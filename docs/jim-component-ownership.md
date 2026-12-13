@@ -344,7 +344,7 @@ re-reads the document just before its atomic rename and refuses changes observed
 at that read. A write between that read and rename can still be lost. The
 leader-key adapter has no such re-read check, so concurrent saves from two
 processes can lose an update through either writer. Consolidating both is
-tracked in [#391](https://github.com/flyingrobots/jim-editor/issues/391).
+tracked in [#391](https://github.com/flyingrobots/jim/issues/391).
 
 The model changes after a successful save. A failed save reports an error and
 retains the previous layout. Other Appearance settings keep their current
@@ -753,7 +753,7 @@ external identities, immutable content references, intents, and observations;
 it does not acquire ambient host paths as application authority.
 
 The current compatibility corridor implements the refusal half of that policy
-([#350](https://github.com/flyingrobots/jim-editor/issues/350)). Every open sends
+([#350](https://github.com/flyingrobots/jim/issues/350)). Every open sends
 the path's host basis: the SHA-256 digest and length of the file's raw bytes,
 or the absence of a file. Creating a buffer records a
 `jedit.text.ImportAnchor.v1` fact in the same admitted Tick, binding the path,
@@ -767,7 +767,7 @@ no anchor, which includes every buffer recovered from a WAL written before
 anchors existed. The file layer of buffer durability is clean only against the
 anchored head. Explicit reconciliation (re-import, keep-buffer, discard) and
 re-anchoring on save are not implemented
-([#357](https://github.com/flyingrobots/jim-editor/issues/357)). Until they are, an open
+([#357](https://github.com/flyingrobots/jim/issues/357)). Until they are, an open
 is refused for as long as the path's basis differs from the anchor, or the buffer
 has no anchor; restoring the anchored bytes makes the buffer reusable again.
 The target moves this decision into `jim.external-policy`.
@@ -1325,7 +1325,7 @@ The audit followed these evidence layers:
 5. The frozen schema, codec vectors, and oracle under
    `contracts/jedit/lawpacks/replace-range-v1/` established what exists without
    pretending those artifacts are executable semantics.
-6. Issue state established that jim-editor #296 is the first operation slice and
+6. Issue state established that jim #296 is the first operation slice and
    that the relevant generic Ambyte prerequisites have landed.
 
 One earlier line of thought treated a generic native rope capability as the
@@ -1368,12 +1368,12 @@ The planned proof sequence is:
 
 | Stage | Required proof | Ownership consequence |
 | --- | --- | --- |
-| jim-editor #296 | Check in real `jedit.text` `ReplaceRange.edict` and its complete application-owned lawpack closure; build through Ambyte; execute the exact verified package through Echo; agree with the independent oracle under the [representation-specific acceptance contract](design/0159-edict-rope-representation.md#replacerange-acceptance-across-representations), including every retained case and separate schema-2 physical evidence | Removes native Rust as the owner of one text operation without calling the text substrate Jim |
-| jim-editor #297 | Author the `jedit.text` `CreateBuffer`, `TextWindow`, and `DeclareCheckpoint` lawpacks | Moves the remaining text operation and optic vocabulary into reusable application-owned source |
+| jim #296 | Check in real `jedit.text` `ReplaceRange.edict` and its complete application-owned lawpack closure; build through Ambyte; execute the exact verified package through Echo; agree with the independent oracle under the [representation-specific acceptance contract](design/0159-edict-rope-representation.md#replacerange-acceptance-across-representations), including every retained case and separate schema-2 physical evidence | Removes native Rust as the owner of one text operation without calling the text substrate Jim |
+| jim #297 | Author the `jedit.text` `CreateBuffer`, `TextWindow`, and `DeclareCheckpoint` lawpacks | Moves the remaining text operation and optic vocabulary into reusable application-owned source |
 | Protocol design gate | Freeze canonical events, durable attempts/readings/outcomes, combined settlement, authority realms and epochs, candidate conflict identities, settlement safety and liveness, retained `JimRelease` lifecycle, coherent view bases, and external certainty, guarantee, evidence, authorship, and supersession classes | Prevents the observer implementation from encoding an RPC-shaped, fork-blind, ambient-version, or filesystem-overclaiming protocol |
 | Echo realm and conflict gate | Host all mutable commit-time preconditions in one explicit realm and epoch; reject a stale candidate without emitting a Jim outcome; recover, consume the identified conflict outcome at most once, and prove conditional resolution liveness | Supplies the serialization and evidence boundary required by combined command settlement |
-| jim-editor #301 | Host the smallest persistent `jim.core` observer under a pinned release and prove one combined Jim-and-buffer command settlement plus the separate conflict-resolver path | Moves mode, event interpretation, observation requests, operation choice, and outcome handling into Jim without permitting torn or ghost commands |
-| jim-editor #298 | Make frontend operation orchestration, native Jim callbacks, and Wesley compatibility execution unreachable, then delete them | Leaves one production semantic authority |
+| jim #301 | Host the smallest persistent `jim.core` observer under a pinned release and prove one combined Jim-and-buffer command settlement plus the separate conflict-resolver path | Moves mode, event interpretation, observation requests, operation choice, and outcome handling into Jim without permitting torn or ghost commands |
+| jim #298 | Make frontend operation orchestration, native Jim callbacks, and Wesley compatibility execution unreachable, then delete them | Leaves one production semantic authority |
 
 For the running `dw` example, “done” means all of the following are true:
 

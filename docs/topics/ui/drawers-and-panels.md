@@ -72,7 +72,7 @@ save action or persistent cache. The projection boundary is recorded in
 
 Search covers currently loaded directory entries. Workspace-wide discovery,
 semantic retrieval, and Graft symbols are deferred to
-[issue #341](https://github.com/flyingrobots/jim-editor/issues/341). No SQLite database
+[issue #341](https://github.com/flyingrobots/jim/issues/341). No SQLite database
 or persistent index is created.
 
 ## Graft Drawer

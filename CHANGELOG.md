@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Run the editor with `npm run jim` instead of `npm run dev`. The repository
+  moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
+
 - A Vim change (`cw`, `cc`) enters Insert mode only after Echo admits the edit (#592). A refused change leaves the editor in Normal mode with the admitted text; the target mode is held with the pending edit and applied on admission.
 - The Pages site edits through Echo's real `warp-wasm` host (#618): the demo
   passes it to Jim as `echoAuthority`, so the footer shows `Echo` and

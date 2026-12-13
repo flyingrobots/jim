@@ -8,7 +8,7 @@ shows the static Jim logo and ordinary workspace chrome.
 Start Jim without a file argument:
 
 ```sh
-npm run dev
+npm run jim
 ```
 
 In a built checkout, use `npm start`. The no-buffer view remains until a file

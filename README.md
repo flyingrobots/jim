@@ -37,7 +37,7 @@ That said, I have started dogfooding it and pushing it toward daily-driver terri
 
 Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. The production text path is now Echo-hosted: a trusted native process registers a Wesley-generated compatibility package, submits generated EINT envelopes through Echo's WAL-backed app capability, and consumes scheduler receipts plus bounded readings. Echo owns admission, runtime lifecycle, scheduling, graph state, receipts, and recovery. Jim currently supports only create/open, single-range editing, checkpoint declaration, and bounded text reads through that path; unsupported operations fail closed. Ambyte will replace the narrow compatibility package when its native invocation corridor is ready. That split is not decorative. Jim should know editor truths, not substrate coordinates.
 
-Jim grows out of the `jedit` repository, now `flyingrobots/jim-editor`. The product arc is Jim. The packages, contracts, release gates, and internal APIs remain named `jedit` until the Echo-backed proof and compatibility plan make a public rename safe. The rename should be earned the same way the rest of the editor is earned: through real product pressure, not theater.
+Jim lives at [flyingrobots/jim](https://github.com/flyingrobots/jim). The packages, contracts, release gates, and internal APIs still use the name `jedit`.
 
 ## Distribution
 
@@ -59,10 +59,10 @@ node dist/main.js
 
 The build and witness tooling live in the repository and the `scripts/` directory. Read `GUIDE.md` for operational guidance, `ARCHITECTURE.md` for layer rules and dependency posture, and `ADVANCED_GUIDE.md` for the render and authority path. [Current posture](#current-posture) below is the statement of current truth.
 
-Running the editor builds and launches the trusted native Echo host:
+To run Jim directly from source after `npm ci`, use the command below. It builds the native Echo host and starts the terminal editor.
 
 ```bash
-npm run dev
+npm run jim
 ```
 
 If the host cannot start, text operations fail closed. There is no local
@@ -187,7 +187,7 @@ Runtime identity follows [the Echo identity doctrine](docs/design/echo-identity-
 
 ### Roadmap
 
-The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim-editor/issues/295). In order:
+The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295). In order:
 
 1. Keep the narrow create/replace/checkpoint/read corridor green against Echo-owned WAL, admission, scheduling, graph state, receipts, and restart recovery.
 2. Avoid restoring broad editor feature parity through transitional APIs.

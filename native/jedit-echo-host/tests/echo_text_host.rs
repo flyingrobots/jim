@@ -415,3 +415,56 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
     };
     assert_eq!(unchanged.head_id, buffer.head_id);
 }
+
+/// Typing near the start of a seven-leaf buffer used to recurse between
+/// opposite join directions until the native host aborted.
+#[test]
+fn consecutive_inserts_preserve_the_whole_multi_leaf_buffer() {
+    let wal = tempfile::tempdir().expect("temporary WAL");
+    let mut host = JeditEchoHost::open(wal.path()).expect("open host");
+    let mut text = "0123456789abcdef\n".repeat(1656);
+    let HostResponse::Opened { mut buffer, .. } = host.handle(open_request(1, &text)) else {
+        panic!("open multi-leaf buffer");
+    };
+    let mut cursor = 316;
+    let mut request_id = 1;
+    for ch in "somee keys in INSERT mode, more text!🦀".chars() {
+        request_id += 1;
+        let offset = u64::try_from(cursor).expect("fixture offset");
+        let response = host.handle(HostRequest::Replace {
+            request_id,
+            buffer_id: buffer.buffer_id,
+            start_byte: offset,
+            end_byte: offset,
+            insert_text: ch.to_string(),
+        });
+        let HostResponse::Applied { buffer: next, .. } = response else {
+            panic!("insert at {offset} failed: {response:?}");
+        };
+        text.insert(cursor, ch);
+        cursor += ch.len_utf8();
+        buffer = next;
+    }
+    let expected_length = u64::try_from(text.len()).expect("expected byte length");
+    assert_eq!(buffer.byte_length, expected_length);
+    // Short lines generate enough line metadata to exceed a single read budget.
+    let mut observed = String::new();
+    for chunk in text.as_bytes().chunks(1024) {
+        request_id += 1;
+        let start_byte = u64::try_from(observed.len()).expect("window start");
+        let length = u64::try_from(chunk.len()).expect("window length");
+        let response = host.handle(HostRequest::Observe {
+            request_id,
+            buffer_id: buffer.buffer_id.clone(),
+            basis_head_id: buffer.head_id.clone(),
+            start_byte,
+            end_byte: start_byte + length,
+            max_bytes: 4096,
+        });
+        let HostResponse::Observed { window, .. } = response else {
+            panic!("read at {start_byte} failed: {response:?}");
+        };
+        observed.push_str(&window.text);
+    }
+    assert_eq!(observed, text);
+}

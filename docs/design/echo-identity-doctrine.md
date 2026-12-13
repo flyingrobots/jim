@@ -92,7 +92,7 @@ No export may claim full replay if it leaves dangling references.
 ## Acceptance
 
 Witnessing this doctrine is tracked in
-[#358](https://github.com/flyingrobots/jim-editor/issues/358).
+[#358](https://github.com/flyingrobots/jim/issues/358).
 
 ## Reference
 

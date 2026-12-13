@@ -39,6 +39,10 @@ const SOURCE_SET_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../src/rope/fault.rs"),
     ),
     (
+        "native/jedit-echo-host/src/rope/join.rs",
+        include_bytes!("../../src/rope/join.rs"),
+    ),
+    (
         "native/jedit-echo-host/src/rope/replace.rs",
         include_bytes!("../../src/rope/replace.rs"),
     ),

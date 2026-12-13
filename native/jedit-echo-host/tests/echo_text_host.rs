@@ -445,15 +445,26 @@ fn consecutive_inserts_preserve_the_whole_multi_leaf_buffer() {
         cursor += ch.len_utf8();
         buffer = next;
     }
-    let HostResponse::Observed { window, .. } = host.handle(HostRequest::Observe {
-        request_id: request_id + 1,
-        buffer_id: buffer.buffer_id,
-        basis_head_id: buffer.head_id,
-        start_byte: 0,
-        end_byte: buffer.byte_length,
-        max_bytes: buffer.byte_length,
-    }) else {
-        panic!("read back the edited buffer");
-    };
-    assert_eq!(window.text, text);
+    let expected_length = u64::try_from(text.len()).expect("expected byte length");
+    assert_eq!(buffer.byte_length, expected_length);
+    // Short lines generate enough line metadata to exceed a single read budget.
+    let mut observed = String::new();
+    for chunk in text.as_bytes().chunks(1024) {
+        request_id += 1;
+        let start_byte = u64::try_from(observed.len()).expect("window start");
+        let length = u64::try_from(chunk.len()).expect("window length");
+        let response = host.handle(HostRequest::Observe {
+            request_id,
+            buffer_id: buffer.buffer_id.clone(),
+            basis_head_id: buffer.head_id.clone(),
+            start_byte,
+            end_byte: start_byte + length,
+            max_bytes: 4096,
+        });
+        let HostResponse::Observed { window, .. } = response else {
+            panic!("read at {start_byte} failed: {response:?}");
+        };
+        observed.push_str(&window.text);
+    }
+    assert_eq!(observed, text);
 }

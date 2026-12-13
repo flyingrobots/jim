@@ -415,3 +415,45 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
     };
     assert_eq!(unchanged.head_id, buffer.head_id);
 }
+
+/// Typing near the start of a seven-leaf buffer used to recurse between
+/// opposite join directions until the native host aborted.
+#[test]
+fn consecutive_inserts_preserve_the_whole_multi_leaf_buffer() {
+    let wal = tempfile::tempdir().expect("temporary WAL");
+    let mut host = JeditEchoHost::open(wal.path()).expect("open host");
+    let mut text = "0123456789abcdef\n".repeat(1656);
+    let HostResponse::Opened { mut buffer, .. } = host.handle(open_request(1, &text)) else {
+        panic!("open multi-leaf buffer");
+    };
+    let mut cursor = 316;
+    let mut request_id = 1;
+    for ch in "somee keys in INSERT mode, more text!🦀".chars() {
+        request_id += 1;
+        let offset = u64::try_from(cursor).expect("fixture offset");
+        let response = host.handle(HostRequest::Replace {
+            request_id,
+            buffer_id: buffer.buffer_id,
+            start_byte: offset,
+            end_byte: offset,
+            insert_text: ch.to_string(),
+        });
+        let HostResponse::Applied { buffer: next, .. } = response else {
+            panic!("insert at {offset} failed: {response:?}");
+        };
+        text.insert(cursor, ch);
+        cursor += ch.len_utf8();
+        buffer = next;
+    }
+    let HostResponse::Observed { window, .. } = host.handle(HostRequest::Observe {
+        request_id: request_id + 1,
+        buffer_id: buffer.buffer_id,
+        basis_head_id: buffer.head_id,
+        start_byte: 0,
+        end_byte: buffer.byte_length,
+        max_bytes: buffer.byte_length,
+    }) else {
+        panic!("read back the edited buffer");
+    };
+    assert_eq!(window.text, text);
+}

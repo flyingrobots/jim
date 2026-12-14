@@ -1148,6 +1148,8 @@ commands, and result types retain their layer of origin. This keeps recovery
 explainable and prevents “obstruction” from hiding compiler, runtime, or
 external-effect failures.
 
+The [History interaction decision](design/0165-history-inspection.md) applies this rule to inspection. A historical basis can cover several submissions. An inspection selection identifies an event and cannot establish the live state or grant permission to reverse it.
+
 ## Rendering consumes one coherent causal cut
 
 Rendering is disposable, but the bases of the projection are not arbitrary.

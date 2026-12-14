@@ -17,7 +17,7 @@ updated: "2026-12-13"
 
 ## Decision Summary
 
-Open History to inspect a change. Preview a document only on an explicit request. Changing the document takes a separate command in the live editor. A reader should be able to say what happened, what has already been reversed and what they can reverse next.
+Selecting a revision immediately shows its text in the main editor. Enter confirms the preview as a new change. Esc cancels and returns to the live document. A reader should be able to say what happened, what has already been reversed and what they can reverse next.
 
 [Walkthrough](#user-journey) · [Keys](#keyboard-and-focus) · [Evidence](#data--state-model) · [Reader protocol](#validation-plan) · [Results](#playback--witness)
 
@@ -51,7 +51,7 @@ No runtime change, history tree, document projection, new undo mechanism or sele
 
 ## User Experience / Product Shape
 
-Keep Live, Undo and Redo above the scrolling list at all widths. A selection marker points to the inspected event. Keep details in a fixed region below the list. Wrap or scroll details inside that region. Moving one row never expands it, pans the editor or animates the list out from under the cursor.
+Keep Live, Undo and Redo above the scrolling list at all widths. A selection marker points to the inspected event. Keep details in a fixed region below the list. Wrap or scroll details inside that region. Update the editor preview in place while keeping list rows steady. Preserve the live viewport separately.
 
 ### User Journey
 
@@ -67,15 +67,15 @@ Start with the [wide greeting](0165-history-reader.md#a-greeting). The writer ty
 
 _Table 1. S03 has the same contents as S01. Undo created a new state. Redo in run B reverses the admitted undo._
 
-In run A, select E2. Its details explain what changed and identify E3 as the reversal. The live document still reads “hello James”. In run B, users can follow E4 to E3 and then to E2. Grouping may shorten the list only if those links remain inspectable.
+In run A, select E2. Its details explain what changed and identify E3 as the reversal. The editor previews “hello world” under a PREVIEW S02 label. The live document still reads “hello James”. Show the difference between the live document and the preview separately from the original edit. Restoring S02 replaces “ James” with “ world”, whereas E2 originally appended “ world” to “hello”. In run B, users can follow E4 to E3 and then to E2. Grouping may shorten the list only if those links remain inspectable.
 
 ### Wide UI Mockup
 
-The [wide frame](0165-history-reader.md#a-greeting) assumes a monochrome 100 × 24 terminal. Keep editor and list side by side. The selected event’s before and after text appears only in details. Show receipt and tick on demand when available.
+The [wide frame](0165-history-reader.md#a-greeting) assumes a monochrome 100 × 24 terminal. Keep editor and list side by side. The editor shows the proposed result and the live-to-preview difference. The drawer describes the original event. Show receipt and tick on demand when available.
 
 ### Narrow UI Mockup
 
-The [narrow frame](0165-history-reader.md#two-identical-greetings) assumes 48 × 18. Overlay the editor. At [24 × 12](0165-history-reader.md#a-smaller-window), shorten summaries first and reduce visible rows next. Keep the three summary lines, inspection label and exit hint. “Outside” means outside the loaded window. A scroll or refresh never substitutes the nearest visible row.
+The [narrow frame](0165-history-reader.md#two-identical-greetings) assumes 48 × 18. Keep a compact preview strip above the summary when the drawer covers the editor. At [24 × 12](0165-history-reader.md#a-smaller-window), shorten summaries first and reduce visible rows next. Keep the three summary lines, inspection label and exit hint. “Outside” means outside the loaded window. A scroll or refresh never substitutes the nearest visible row.
 
 ### Keyboard and focus
 
@@ -84,12 +84,12 @@ Both canonical entry paths work with no function keys.
 | Input | Effect |
 | --- | --- |
 | `:history` or Settings → History | Open or focus the list. Save the prior focus and editor viewport. |
-| j / Down, k / Up | Inspect older or newer loaded entries in provider order. |
-| gg, G | Inspect the newest or oldest loaded entry. Stop at the loaded boundary. |
+| j / Down, k / Up | Preview the result of the older or newer loaded entry in provider order. |
+| gg, G | Preview the newest or oldest loaded entry. Stop at the loaded boundary. |
 | ? | Open local help. Include context about off-page, unknown or blocked targets. |
-| Tab, Shift+Tab | Cycle visible panes forward or backward. From the list in the two-pane example Tab returns to the editor. On a full overlay restore the editor before giving it focus. |
-| Esc | Dismiss help, then any preview, then History, one layer at a time. Return focus to the opener if it still exists, otherwise to the editor. |
-| Enter | Reserve for explicit read-only preview. Hide the hint until preview ships. |
+| Tab, Shift+Tab | Cycle visible panes forward or backward. Leaving History restores live text before focus moves. Returning to History refreshes the selected preview against the current basis. |
+| Esc | Dismiss help first. From the list, cancel preview and close History in one step. Return focus to the opener if it still exists, otherwise to the editor. |
+| Enter | Restore the exact preview as a new change. Show the shortcut only when the action is available. |
 | u, Ctrl+R | Consume in History and preview. Explain how to return to the editor. In the live editor reserve the standard meanings when supported. |
 
 _Table 2. Moving focus changes command routing. It never changes which event is eligible for reversal._
@@ -101,6 +101,16 @@ Leave Ctrl+H unbound to protect Backspace. Leave F4 unbound pending terminal and
 Use text labels, a selection glyph and theme tokens. Announce “Inspecting E2, reversed by E3” on movement. Announce changed live or target facts separately. Keep unavailable commands out of action hints.
 
 ## Runtime / API Contract
+
+### Preview and confirmation
+
+Each selection replaces the preceding preview request. Bind the response to the buffer, live basis, selected historical state and latest request. Clear the old preview immediately. Show loading or unavailable when the result cannot yet be shown. Ignore late replies after another selection, cancellation or focus change. An entry that cannot identify a resulting state remains inspectable without a restore action.
+
+Enter means “make the live buffer look like this preview”. It restores the whole buffer, including changes outside the viewport. Require a complete, applicable target even when the viewport shows only a window. Never apply a displayed excerpt as the whole document. If the text already matches, keep the distinct identities and create no edit.
+
+Recheck the live basis at submission. Send one forward edit and prevent repeats during admission. On success, return focus to the live editor and show the newly admitted state. On refusal, preserve live text and explain why. On stale evidence, require a fresh preview and a new confirmation. Never replay Enter after refresh. A supported undo of the restore creates another state containing the prior text.
+
+### History evidence
 
 A request identifies the buffer, worldline, basis, direction and bounded page. The [pinned reader](https://github.com/flyingrobots/echo/blob/d1701c135ee8eec577303408483317de3867d9c0/crates/warp-core/src/causal_receipt_history.rs#L106-L148) supplies receipt and submission references. The native demonstration must establish the uniqueness domain before Jim chooses an entry key. A cursor belongs to its original scope. Discard late replies after a buffer or basis change.
 
@@ -157,29 +167,29 @@ An explanation must trace each visible claim to its source or to a declared lack
 
 ## Linked Invariants
 
-[Jim’s forward-action rule](../jim-component-ownership.md#undo-repeat-and-results-are-forward-semantic-actions) governs reversals. Browsing preserves text, document projection, editor cursor, viewport, dirty state, basis and both eligibility answers. Editing after focus returns invalidates stale readings.
+[Jim’s forward-action rule](../jim-component-ownership.md#undo-repeat-and-results-are-forward-semantic-actions) governs reversals. Browsing changes the visible projection alone. It preserves live text, cursor, viewport, dirty state, basis and both eligibility answers. Editing after focus returns invalidates stale readings.
 
 ## Design Alternatives Considered
 
-### Inspect first
+### Preview the result in the editor
 
-Keep details local to the drawer. [VS Code’s Timeline](https://code.visualstudio.com/updates/v1_66#_local-history) separates comparison and restoration. [IntelliJ Local History](https://www.jetbrains.com/help/idea/local-history.html) makes the scope of recovery visible.
+The main editor shows the effect of confirmation at reading size. Keeping the result solely in drawer details made the change harder to judge in the prototype. [VS Code’s Timeline](https://code.visualstudio.com/updates/v1_66#_local-history) separates comparison and restoration. [IntelliJ Local History](https://www.jetbrains.com/help/idea/local-history.html) makes the scope of recovery visible.
 
-### Preview or reverse on movement
+### Apply on movement
 
-Automatic projection would move the document during scanning. Automatic reversal would turn navigation into a write. Both violate the inspection guarantee. [Vim’s Undotree](https://github.com/mbbill/undotree) makes superseded changes discoverable, but its tree would imply relationships Jim cannot infer.
+Reject automatic mutation. Moving past several rows must never submit a sequence of edits. [Vim’s Undotree](https://github.com/mbbill/undotree) makes superseded changes discoverable, but its tree would imply relationships Jim cannot infer.
 
 ## Decision
 
-James selected inspection by default. Preview requires explicit intent. A future selective reversal proposes a change for separate review. The design remains subject to human comprehension testing and human merge.
+After trying both prototypes, James selected instant preview with explicit restoration. This replaces the earlier drawer-only design. A future selective reversal proposes a change for separate review. The design remains subject to human comprehension testing and human merge.
 
 ## Implementation Slices
 
-The parked rendering slice uses fixtures and disabled production entry points. The parked integration slice follows it and exercises the real reader. Both wait for this decision and the provider. Neither is authorized here.
+The parked rendering slice uses fixtures and disabled production entry points. The parked integration slice follows it and exercises the real reader. Both wait for this decision and the provider. Both remain read-only. The preview path needs a historical reader and confirmation requires separately authorized mutation work. No production changes are authorized here.
 
 ## Tests To Write First
 
-For rendering, use equal-text states, mixed submissions at a single tick, partial empty pages, unsupported event kinds and off-page targets. For integration, exercise delayed replies, refresh and resize, bounded continuations, both focus directions and zero submitted mutations. Verify the live editor receives neither reversal key while History owns focus.
+For rendering, use equal-text states, mixed submissions at a single tick, partial empty pages, unsupported event kinds and off-page targets. For integration, exercise delayed replies, refresh and resize, bounded continuations, both focus directions and zero mutations during navigation. Test rapid selection, missing or incomplete targets and stale confirmations. For later restoration work, test a single admission on repeated Enter, identical text, refusal and undo. Verify the live editor receives neither reversal key while History owns focus.
 
 ## Acceptance Criteria
 
@@ -191,9 +201,9 @@ Give an unaided reader only the [exercise](0165-history-reader.md). Record first
 
 Use this facilitator key only after recording answers.
 
-1. Run A is live at S04 with “hello James”. The reader inspects E2. Undo targets E4. Redo has confirmed absence.
-2. In History, `u` leaves “hello James” untouched. After Tab, a supported and admitted live undo of E4 produces “hello” in a new state. It never targets E2 because of selection.
-3. Esc from the list closes it. From help or preview it dismisses the innermost surface first.
+1. The preview reads “hello world”. Run A is live at S04 with “hello James”. The reader inspects E2. Undo targets E4. Redo has confirmed absence.
+2. History consumes `u`. The preview stays “hello world” and the live text stays “hello James”. Tab reveals “hello James”. A supported live undo then reverses E4 and produces “hello” in a new state.
+3. Esc cancels and reveals “hello James”. Enter instead restores “hello world” as a new S05. A supported undo of that restoration creates S06 containing “hello James”. Neither action rewinds the head to S02.
 4. E3 produced S03 even though the text matches S01.
 5. E4 reversed E3. Unknown undo eligibility establishes no target or absence.
 6. S09 is live, E3 is selected and E7 is the undo target. Redo is unknown.
@@ -201,7 +211,7 @@ Use this facilitator key only after recording answers.
 
 ## Playback / Witness
 
-On 2026-12-13 James reported a positive overall impression after sharing the [exercise](0165-history-reader.md) with a reader unfamiliar with the design. The available exercise was revision `be8ca04c`. The display size and individual answers were not reported. F4 stays unbound pending host compatibility evidence.
+On 2026-12-13 James reported positive feedback from an unfamiliar reader on the [original drawer-only exercise](https://github.com/flyingrobots/jim/blob/be8ca04ccd1c14db5dafb80eb990ce3e8e2d59ce/docs/design/0165-history-reader.md). Individual answers and display size were not recorded. James then tried an in-memory prototype and preferred seeing the result in the editor immediately. The revised exercise still needs an unaided reader. F4 stays unbound.
 
 ## Risks
 
@@ -213,7 +223,7 @@ One badge on a shared tick would give a single event undue authority. A stale ba
 
 ## Retrospective
 
-The initial feedback supports trying the interaction. It leaves one important distinction unmeasured. A reader can identify the undo target and still expect the highlighted row to receive the command. Record the unaided predictions for both focus positions alongside the identity and reversal answers before closure. Correct any ambiguous cues and repeat the affected steps.
+The first design let people inspect an event without seeing what restoration would change in their document. The revised design puts the proposed result in the editor while preserving the live summary. Check whether a new reader can predict Enter, Esc and undo in each focus position before marking the decision ready.
 
 ## Appendices
 

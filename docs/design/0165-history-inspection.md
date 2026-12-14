@@ -201,7 +201,7 @@ Use this facilitator key only after recording answers.
 
 ## Playback / Witness
 
-No reader session has been recorded. Record the date, design revision, width, answers, observed ambiguity, correction and retest here before closure. F4 has no host compatibility evidence and stays unbound.
+On 2026-12-13 James reported a positive overall impression after sharing the [exercise](0165-history-reader.md) with a reader unfamiliar with the design. The available exercise was revision `be8ca04c`. The display size and individual answers were not reported. F4 stays unbound pending host compatibility evidence.
 
 ## Risks
 
@@ -213,10 +213,10 @@ One badge on a shared tick would give a single event undue authority. A stale ba
 
 ## Retrospective
 
-Pending the reader exercise. Record what participants predicted, what changed and whether the revised view removed the ambiguity before marking this decision ready.
+The initial feedback supports trying the interaction. It leaves one important distinction unmeasured. A reader can identify the undo target and still expect the highlighted row to receive the command. Record the unaided predictions for both focus positions alongside the identity and reversal answers before closure. Correct any ambiguous cues and repeat the affected steps.
 
 ## Appendices
 
 ### Colophon
 
-James Ross supplied the interaction ruling. Codex (GPT-6) prepared this draft on 2026-12-13 using Jim’s design template and the documentation and Markdown standards. Human validation and review remain pending.
+James Ross supplied the interaction ruling. Codex (GPT-6) prepared this draft on 2026-12-13 using Jim’s design template and the documentation and Markdown standards. Initial reader feedback is recorded. Detailed validation and final human review remain pending.

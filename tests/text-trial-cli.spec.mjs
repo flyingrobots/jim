@@ -79,12 +79,11 @@ const steps = rows.map((view, index) => {
 console.log(JSON.stringify({ steps }));`;
 }
 
-// Strict expected failures for the reviewed head. Each assertion must flip on repair.
 test('the output ceiling admits two full rows plus all framing bytes and rejects one byte more', () => {
   const fits = setup(atLimit(4096));
   const result = fits.call('run', JSON.parse(fits.call('pin').stdout).pin, 'split-start');
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /Driver failed for echo/);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(JSON.parse(result.stdout).shortest, null);
   const over = setup(atLimit(4097));
   assert.equal(over.call('run', JSON.parse(over.call('pin').stdout).pin, 'split-start').status, 2);
 });
@@ -94,7 +93,7 @@ test('selection rejects unpinned files in the retained executable closure', () =
   const { pin } = JSON.parse(call('pin').stdout);
   writeFileSync(join(output, 'support/journal/src/unselected.mjs'), 'export const extra = true;');
   const result = call('run', pin, 'shortening');
-  assert.equal(result.status, 1);
+  assert.equal(result.status, 2);
 });
 
 test('a duplicate public field cannot mask an unauthorized cursor, even with an escaped name', () => {
@@ -104,6 +103,6 @@ test('a duplicate public field cannot mask an unauthorized cursor, even with an 
     const driver = refusal.slice(0, refusal.indexOf('console.log')) + 'console.log(' + JSON.stringify(hidden) + ');';
     const { call } = setup(driver);
     const result = call('run', JSON.parse(call('pin').stdout).pin, 'unrecognized-profile');
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 2);
   }
 });

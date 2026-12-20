@@ -66,11 +66,31 @@ export function pin(root, env, data) {
 function validate(root, data, expectedPin) {
   const lock = readJson(join(root, 'selection.json'));
   if (seal(lock) !== expectedPin || lock.freeze !== data.freeze) throw new RangeError('Selection lock changed');
+  const required = [];
   for (const name of [...Object.keys(targets), 'portable']) {
     const files = lock[name].files ?? lock[name].artifacts;
     verifyClosure(join(root, 'support', name), files, seal(files));
+    for (const file of Object.keys(files)) required.push(join(name, file));
+  }
+  if (!isDeepStrictEqual(required.sort(), regularFiles(join(root, 'support')))) {
+    throw new RangeError('Unexpected executable support files');
   }
   return lock;
+}
+
+function wireLimit(ceiling, count) {
+  const envelope = Buffer.byteLength(JSON.stringify({ steps: [] }) + '\n');
+  const separators = Math.max(0, count - 1);
+  return ceiling * count + envelope + separators;
+}
+
+function decode(bytes) {
+  const trace = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  const compact = JSON.stringify(trace);
+  if (!bytes.equals(Buffer.from(compact)) && !bytes.equals(Buffer.from(compact + '\n'))) {
+    throw new RangeError('Expected one unambiguous compact JSON response');
+  }
+  return trace;
 }
 
 function execute(job, kind, input) {
@@ -85,10 +105,10 @@ function execute(job, kind, input) {
       TRIAL_RECIPE: join(root, 'support/portable/operation.json'),
       TRIAL_RECIPE_SHA256: selection.portable.artifacts['operation.json'].slice('sha256:'.length),
     },
-    maxBuffer: ceiling * input.steps.length, timeout: deadline,
+    maxBuffer: wireLimit(ceiling, input.steps.length), timeout: deadline,
   });
   if (result.error || result.status !== 0) throw new RangeError('Driver failed for ' + kind, { cause: result.error });
-  const trace = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(result.stdout));
+  const trace = decode(result.stdout);
   evidenceDigests(evidence, trace);
   for (const step of trace.steps) {
     if (Buffer.byteLength(JSON.stringify(step)) > ceiling) throw new RangeError('Oversized response step');

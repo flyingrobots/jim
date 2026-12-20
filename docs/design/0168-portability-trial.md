@@ -139,4 +139,4 @@ The targets can share a broken lawpack. A hand-authored answer sheet must predat
 
 ## Retrospective
 
-[The trial report](../../contracts/jedit/portability-trial/README.md) records the two fixture corrections, the pinned run and the offline replay. All 15 harness tests passed on Node 22 and 26. The journal matched 292 steps. Echo declined 41 required schedules at selection. The portability claim remains open.
+[The trial report](../../contracts/jedit/portability-trial/README.md) records the two fixture corrections, the pinned run and the offline replay. All 18 harness tests passed on Node 22 and 26. The journal matched 292 steps. Echo declined 41 required schedules at selection. The portability claim remains open.

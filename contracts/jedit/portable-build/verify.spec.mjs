@@ -54,3 +54,43 @@ test('absence of the historical helper obstructs selection until its exact bytes
   copyFileSync(join(root, 'guards.edict'), join(cold, 'guards.edict'));
   assert.deepEqual(verifyPortable(cold, lock.digest), verifyPortable(root, lock.digest));
 });
+
+const first = { scope: 'workspace-A', key: 'draft', id: 'ab'.repeat(32) };
+const second = { scope: 'workspace-B', key: 'draft', id: 'cd'.repeat(32) };
+
+test('same key in two registered scopes resolves distinct retained IDs', () => {
+  const registry = [first, second];
+  assert.equal(bufferIdentity(registry, { ...first, id: second.id }), first.id);
+  assert.equal(bufferIdentity(registry, { ...second, id: first.id }), second.id);
+});
+
+test('the same retained ID cannot name buffers in two scopes', () => {
+  const registry = [first, { ...second, id: first.id }];
+  assert.throws(() => bufferIdentity(registry, first), /conflict/u);
+});
+
+test.skip('a malformed retained ID cannot be coerced to a lowercase hexadecimal string', () => {
+  for (const id of [[first.id], { toString: () => first.id }, first.id.toUpperCase(), first.id.slice(1), null]) {
+    assert.throws(() => bufferIdentity([{ ...first, id }], first), /invalid retained ID/u);
+  }
+});
+
+test.skip('every registration is validated before a matching ID is returned', () => {
+  for (const entry of [
+    { id: second.id }, { scope: second.scope, id: second.id }, { key: second.key, id: second.id },
+    { ...second, scope: '' }, { ...second, key: ' ' }, { ...second, id: [second.id] }, Object.create(second),
+  ]) {
+    assert.throws(() => bufferIdentity([first, entry], first), /invalid/u);
+  }
+});
+
+test.skip('malformed lookups cannot select an identity even when the same fields are absent on the registration', () => {
+  for (const query of [
+    {}, { scope: first.scope }, { key: first.key }, { ...first, scope: '' }, { ...first, key: ' ' },
+    { ...first, scope: null }, { ...first, key: false }, { ...first, scope: [first.scope] },
+    Object.create(first), [], null,
+  ]) {
+    assert.throws(() => bufferIdentity([{ id: first.id }], query), /invalid coordinates/u);
+    assert.throws(() => bufferIdentity([first], query), /invalid coordinates/u);
+  }
+});

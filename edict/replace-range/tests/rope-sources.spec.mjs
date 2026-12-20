@@ -333,7 +333,7 @@ test('every hot fold step returns an idle round before doing work', () => {
   }
 });
 
-test.skip('rope lowering reproduces both pinned laws with no fixture access', async () => {
+test('rope lowering reproduces both pinned laws with no fixture access', async () => {
   const { spawnSync } = await import('node:child_process');
   const source = new URL('./rope-lawpack.mjs', import.meta.url).href;
   const root = path.resolve(ropeSourceRoot, '../../../..');

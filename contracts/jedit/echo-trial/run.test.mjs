@@ -33,21 +33,21 @@ function run(steps, flags = [], bound = limits) {
   return { evidence, outputs: result.steps.map((step) => step.public) };
 }
 
-test.skip('portable selection stops before importing through a different executor', () => {
+test('portable selection stops before importing through a different executor', () => {
   const { outputs, evidence } = run([initial, edit]);
   assert.deepEqual(outputs, [{ tag: 'Unsupported' }]);
   assert.equal(evidence[0].reason, 'portable-lowering-unavailable');
   assert.equal(evidence[0].requests, 0);
 });
 
-test.skip('unsupported limits prevent native intake', () => {
+test('unsupported limits prevent native intake', () => {
   const result = run([initial], compatibility, { ...limits, document: limits.document + 1 });
   assert.deepEqual(result.outputs, [{ tag: 'Unsupported' }]);
   assert.equal(result.evidence[0].requests, 0);
 });
 
 // RFC 0002 section 9.1. Hand-authored byte answers are independent of both adapters.
-test.skip('native readback preserves both heads across a filesystem restart', () => {
+test('native readback preserves both heads across a filesystem restart', () => {
   const before = { op: 'read', basis: 0, start: 0, end: 11 };
   const { outputs, evidence } = run([initial, edit, before, { op: 'restart' }, read], compatibility);
   assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Complete', 'Ready', 'Complete']);
@@ -61,7 +61,7 @@ test.skip('native readback preserves both heads across a filesystem restart', ()
   assert.equal(evidence[4].response.text, 'hello Jim');
 });
 
-test.skip('a host stale refusal without a witnessed decision ends the compatibility trace', () => {
+test('a host stale refusal without a witnessed decision ends the compatibility trace', () => {
   const stale = { ...edit, who: 'agent', id: 'loser', hex: '4465736b' };
   const { outputs, evidence } = run([initial, edit, stale, read], compatibility);
   assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Unsupported']);
@@ -69,7 +69,7 @@ test.skip('a host stale refusal without a witnessed decision ends the compatibil
   assert.deepEqual(outputs[2], { tag: 'Unsupported' });
 });
 
-test.skip('an unsupported invocation cannot escape through the compatibility host', () => {
+test('an unsupported invocation cannot escape through the compatibility host', () => {
   for (const request of [{ ...initial, who: 'agent' }, { ...initial, scope: 'other' },
     { ...initial, release: 'L2' }, { ...initial, hex: 'c0af' }, { ...initial, lawDigest: 'wrong' }]) {
     const { outputs, evidence } = run([request], compatibility);
@@ -78,7 +78,7 @@ test.skip('an unsupported invocation cannot escape through the compatibility hos
   }
 });
 
-test.skip('repeating an invocation cannot create a fresh compatibility write', () => {
+test('repeating an invocation cannot create a fresh compatibility write', () => {
   const { outputs, evidence } = run([initial, edit, edit], compatibility);
   assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Unsupported']);
   assert.equal(evidence[2].requests, 0);

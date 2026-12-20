@@ -83,6 +83,27 @@ test("an admitted edit whose read-back fails recovers the head from its receipt"
   assert.equal(h.inserts[1].basisHeadId, "fixture:head:receipt:1");
 });
 
+test.skip("recovery settles the admitted receipt before applying another edit", async () => {
+  const h = await harness(1);
+  const [pending, editCommands] = h.press(h.model);
+  const [afterFailure, recovery] = h.runtime.update(await editCommands[0](), pending);
+  assert.equal(afterFailure.textAuthority.lastObstruction.message, "read-back failed");
+  const reads = await readMessages(recovery);
+  assert.equal(reads.length, 1);
+  assert.equal(h.observed.at(-1).basisHeadId, "fixture:head:receipt:1");
+  const [recovered] = h.runtime.update(reads[0], afterFailure);
+  assert.equal(recovered.textAuthority.dirty, true);
+  assert.equal(recovered.textAuthority.lastReceiptId, "receipt:1");
+  assert.equal(recovered.textAuthority.lastCausalTransition.nextHeadId, "fixture:head:receipt:1");
+  assert.equal(recovered.textAuthority.blockedByClientSeq, undefined);
+  const [queued, next] = h.press(recovered);
+  const [again] = h.runtime.update(await next[0](), queued);
+  assert.equal(again.textAuthority.cache.textBasis.basisHeadId, "fixture:head:receipt:2");
+  assert.equal(again.textAuthority.lastReceiptId, "receipt:2");
+  assert.equal(h.inserts.length, 2);
+  assert.equal(h.inserts[1].basisHeadId, "fixture:head:receipt:1");
+});
+
 test("a later admitted edit whose read-back fails is not dropped as a stale obstruction", async () => {
   const h = await harness(1);
   const [pending, editCommands] = h.press(h.model);

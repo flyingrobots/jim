@@ -94,3 +94,34 @@ s.key("g")
 s.key("g")
 s.key("\n")
 assert len(s.rows) == 4 and s.undo == 4
+
+
+def check_incomplete_preview() -> None:
+    for width, height in [(100, 24), (48, 18), (24, 12)]:
+        scene = Scene("3")
+        screen = Screen(width, height)
+        before = (
+            scene.live,
+            tuple(scene.rows),
+            scene.undo,
+            scene.redo,
+            scene.summary(),
+        )
+        for key in ("j", "k", "?", "?", "\n", "\n"):
+            scene.key(key)
+            assert scene.focus and scene.opened
+            assert (
+                scene.live,
+                tuple(scene.rows),
+                scene.undo,
+                scene.redo,
+                scene.summary(),
+            ) == before
+            paint(screen, scene)
+            frame = "\n".join(screen.lines)
+            assert "Enter" not in frame and "PRESS ENTER" not in frame, frame
+        assert "Restore unavailable" in scene.note
+        assert "Restore unavailable" in frame
+
+
+# check_incomplete_preview()  # Enable with the case 3 refusal fix.

@@ -72,7 +72,7 @@ describe('Echo wasm host', () => {
     const echo = fakeEcho();
     const changes = [];
     const { port, opened } = await open(echo, changes);
-    const out = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const out = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     assert.equal(out.kind, 'applied');
     assert.equal(out.receiptId, 'c1');
     const proposal = echo.calls.find((c) => c[0] === 'propose');
@@ -81,11 +81,28 @@ describe('Echo wasm host', () => {
     assert.deepEqual(changes.at(-1), ['/w/a.rs', 'Jello\nworld']);
   });
 
+  it('refuses an edit whose basis is not the head the caller observed, before proposing (#578)', async () => {
+    const echo = fakeEcho();
+    const { port, opened } = await open(echo);
+    const first = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
+    assert.equal(first.kind, 'applied');
+    const stale = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 1, endByte: 2, insertText: 'X' });
+    assert.equal(stale.kind, 'obstructed');
+    assert.equal(stale.code, 'stale-basis');
+    assert.equal(echo.calls.filter((c) => c[0] === 'propose').length, 1);
+    const view = await port.observeWindow({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 0, endByte: 11, maxBytes: 100 });
+    assert.equal(view.text, 'Jello\nworld');
+    const missing = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'X' });
+    assert.equal(missing.code, 'stale-basis');
+    const current = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'E' });
+    assert.equal(current.kind, 'applied');
+  });
+
   it('takes the latest basis from each result, so consecutive edits succeed', async () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
-    await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
-    const second = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'E' });
+    const first = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
+    const second = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'E' });
     assert.equal(second.kind, 'applied');
     assert.equal(echo.calls.filter((c) => c[0] === 'propose')[1][1].worldlineTick, 1);
   });
@@ -93,7 +110,7 @@ describe('Echo wasm host', () => {
   it('maps Echo refusals to obstructions and leaves the text alone', async () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
-    const bad = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 999, insertText: 'x' });
+    const bad = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 999, insertText: 'x' });
     assert.equal(bad.kind, 'obstructed');
     assert.equal(bad.code, 'invalid-request');
     const view = await port.observeWindow({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 11, maxBytes: 100 });
@@ -103,23 +120,23 @@ describe('Echo wasm host', () => {
   it('leaves the text unchanged after a stale refusal and still accepts the next edit', async () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
-    await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const first = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     const propose = echo.api.edit_propose;
     echo.api.edit_propose = () => ({ ok: false, refusal: { kind: 'stale_basis', message: 'moved' } });
-    const refused = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'X' });
+    const refused = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'X' });
     assert.equal(refused.kind, 'obstructed');
     assert.equal(refused.code, 'stale-basis');
     const head = await port.observeWindow({ bufferId: opened.bufferId, basisHeadId: 'd:Jello\nworld@1', startByte: 0, endByte: 11, maxBytes: 100 });
     assert.equal(head.text, 'Jello\nworld');
     echo.api.edit_propose = propose;
-    const next = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'E' });
+    const next = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'E' });
     assert.equal(next.kind, 'applied');
   });
 
   it('refuses a read at an old head and at a head never held as stale-basis', async () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
-    await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     for (const head of [opened.headId, 'ab'.repeat(32)]) {
       const out = await port.observeWindow({ bufferId: opened.bufferId, basisHeadId: head, startByte: 0, endByte: 1, maxBytes: 1 });
       assert.equal(out.kind, 'obstructed');
@@ -132,7 +149,7 @@ describe('Echo wasm host', () => {
       const echo = fakeEcho();
       echo.api.edit_propose = () => ({ ok: false, refusal: { kind, message: kind } });
       const { port, opened } = await open(echo);
-      const out = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'x' });
+      const out = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'x' });
       assert.equal(out.kind, 'obstructed');
       assert.equal(out.code, code);
     }
@@ -151,7 +168,7 @@ describe('Echo wasm host', () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
     echo.api.edit_read = () => { throw new Error('closed handle'); };
-    const out = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const out = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     assert.equal(out.kind, 'applied');
     assert.equal(out.receiptId, 'c1');
   });
@@ -228,7 +245,7 @@ describe('Echo wasm host', () => {
     const echo = fakeEcho();
     const { port, opened } = await open(echo);
     echo.api.edit_read = () => { throw new Error('closed handle'); };
-    const out = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 11, insertText: 'J' });
+    const out = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 11, insertText: 'J' });
     assert.equal(out.kind, 'applied');
     assert.equal(out.byteLength, 1);
   });

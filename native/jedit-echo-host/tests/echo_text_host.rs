@@ -42,6 +42,7 @@ fn generated_checkpoint_declaration_ticks_without_mutating_text_and_recovers() {
         let HostResponse::Applied { buffer: edited, .. } = host.handle(HostRequest::Replace {
             request_id: 2,
             buffer_id: buffer.buffer_id,
+            basis_head_id: buffer.head_id.clone(),
             start_byte: 5,
             end_byte: 5,
             insert_text: " world".to_owned(),
@@ -195,6 +196,7 @@ fn generated_operations_tick_in_echo_and_recover_from_the_runtime_wal() {
         } = host.handle(HostRequest::Replace {
             request_id: 2,
             buffer_id: buffer_id.clone(),
+            basis_head_id: initial_head_id.clone(),
             start_byte: 5,
             end_byte: 5,
             insert_text: " world".to_owned(),
@@ -255,6 +257,7 @@ fn generated_operations_tick_in_echo_and_recover_from_the_runtime_wal() {
     } = recovered.handle(HostRequest::Replace {
         request_id: 5,
         buffer_id,
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 11,
         end_byte: 11,
         insert_text: "!".to_owned(),
@@ -311,7 +314,7 @@ fn narrow_replace_preserves_untouched_leaf_identity() {
     let HostResponse::Observed { window: before, .. } = host.handle(HostRequest::Observe {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
-        basis_head_id: buffer.head_id,
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 0,
         end_byte: initial.len() as u64,
         max_bytes: initial.len() as u64,
@@ -334,6 +337,7 @@ fn narrow_replace_preserves_untouched_leaf_identity() {
     let HostResponse::Applied { buffer: edited, .. } = host.handle(HostRequest::Replace {
         request_id: 3,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 6144,
         end_byte: 6145,
         insert_text: "x".to_owned(),
@@ -371,6 +375,7 @@ fn empty_replace_is_obstructed_without_advancing_the_causal_head() {
     let HostResponse::Obstructed { message, .. } = host.handle(HostRequest::Replace {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 2,
         end_byte: 2,
         insert_text: String::new(),
@@ -399,6 +404,7 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
     let HostResponse::Obstructed { message, .. } = host.handle(HostRequest::Replace {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 1,
         end_byte: 4,
         insert_text: "ell".to_owned(),
@@ -415,6 +421,9 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
     };
     assert_eq!(unchanged.head_id, buffer.head_id);
 }
+
+#[path = "echo_text_host/observed_basis.rs"]
+mod observed_basis;
 
 /// Typing near the start of a seven-leaf buffer used to recurse between
 /// opposite join directions until the native host aborted.
@@ -434,6 +443,7 @@ fn consecutive_inserts_preserve_the_whole_multi_leaf_buffer() {
         let response = host.handle(HostRequest::Replace {
             request_id,
             buffer_id: buffer.buffer_id,
+            basis_head_id: buffer.head_id,
             start_byte: offset,
             end_byte: offset,
             insert_text: ch.to_string(),

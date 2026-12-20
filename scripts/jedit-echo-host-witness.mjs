@@ -36,6 +36,7 @@ try {
   const applied = requireOutcome(
     await host.replaceRange({
       bufferId: opened.bufferId,
+      basisHeadId: opened.headId,
       startByte: INITIAL_TEXT.length,
       endByte: INITIAL_TEXT.length,
       insertText: INSERTED_TEXT,

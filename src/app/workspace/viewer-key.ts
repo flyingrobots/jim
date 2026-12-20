@@ -15,7 +15,7 @@ import {
   isNormalModeHistoryKey,
   plannedWorkspaceCommandEventForQueuedEdit,
 } from './workspace-history-commands.js';
-import { EditorModes, PendingNormals } from './editor/mode.js';
+import { EditorModes, PendingNormals, type EditorMode } from './editor/mode.js';
 import { EditorKeys } from './editor/key.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
@@ -157,6 +157,7 @@ function productionNormalModeLocalEdit(
       {
         pendingCommandKind: WorkspaceTextPendingCommandKinds.Vim,
         commandEventEditor: moved,
+        pendingEditorMode: moved.mode,
       },
     );
 }
@@ -167,7 +168,7 @@ function editorWithQueuedVimState(
 ) {
   return {
     ...admitted,
-    mode: moved.mode,
+    mode: admitted.mode,
     pendingNormal: moved.pendingNormal,
     pendingVimKeys: moved.pendingVimKeys,
     register: moved.register,
@@ -388,9 +389,6 @@ function queueProductionTextEdit(
   edit: ProductionTextEditRequest,
   provenance?: QueuedTextProvenance,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  if (model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.editor == null) {
-    return [model, []];
-  }
   return rereadAdmittedHead(model, productionTextSession)
     ?? queueEditAtObservedHead(model, productionTextSession, edit, provenance);
 }
@@ -453,12 +451,16 @@ function textAuthorityForQueuedEdit(
     requestId,
     textAuthority: pendingAuthority,
   });
-  return workspaceTextAuthorityWithPendingEdit(authority, requestId, pendingCommandKind, pendingCommandEvent);
+  return {
+    ...workspaceTextAuthorityWithPendingEdit(authority, requestId, pendingCommandKind, pendingCommandEvent),
+    pendingEditorMode: provenance?.pendingEditorMode,
+  };
 }
 
 interface QueuedTextProvenance {
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly commandEventEditor?: NonNullable<WorkspaceModel['editor']>;
+  readonly pendingEditorMode?: EditorMode;
 }
 
 function hasPendingProductionTextProposal(model: WorkspaceModel): boolean {

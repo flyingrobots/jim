@@ -44,7 +44,11 @@ function artifact(pkg, executable = '/target/compiler') {
   return { reason: 'compiler-artifact', package_id: pkg.id, target: pkg.targets[0], executable };
 }
 
-for (const [name, binary] of [['edict-cli', 'edict'], ['amblicit-cli', 'amblicit']]) {
+for (const [name, binary] of [
+  ['edict-cli', 'edict'],
+  ['amblicit-cli', 'amblicit'],
+  ['ambyte-cli', 'ambyte'],
+]) {
   test(`builds the public ${binary} compiler from its workspace metadata`, (t) => {
     const pkg = compilerPackage(name, binary);
     const fixture = buildFixture(t, [pkg], [artifact(pkg)]);
@@ -75,7 +79,7 @@ test('refuses a workspace without a public compiler before building', (t) => {
 });
 
 test('does not accept an executable from another package', (t) => {
-  const pkg = compilerPackage('amblicit-cli', 'amblicit');
+  const pkg = compilerPackage('ambyte-cli', 'ambyte');
   const forged = { ...artifact(pkg), package_id: 'other-package' };
   const fixture = buildFixture(t, [pkg], [forged]);
   const result = fixture.run();

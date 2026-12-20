@@ -723,7 +723,7 @@ test("normal mode cw submits a production change edit and enters insert mode", a
     productionTextSession,
   );
   assert.deepEqual(queuedChange.editor.lines, ["alpha beta"]);
-  assert.equal(queuedChange.editor.mode, modeModule.EditorModes.Insert);
+  assert.equal(queuedChange.editor.mode, modeModule.EditorModes.Normal);
   const changeMessage = await changeCommands[0]();
   const [changedModel] = runtime.update(changeMessage, queuedChange);
 

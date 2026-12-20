@@ -38,7 +38,7 @@ production editor.
 
 Jim has one production text-authority posture:
 
-1. `npm run dev` builds and launches `jedit-echo-host` as a trusted native
+1. `npm run jim` builds and launches `jedit-echo-host` as a trusted native
    process.
 2. The host initializes a real `WorldlineRuntime`, filesystem runtime WAL, and
    deterministic Echo engine.
@@ -108,7 +108,7 @@ commit, receipt, and reading identities as opaque.
 ## Build And Startup
 
 ```sh
-npm run dev
+npm run jim
 ```
 
 The script first runs:

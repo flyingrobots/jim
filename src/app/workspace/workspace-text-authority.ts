@@ -3,6 +3,7 @@ import type { EditorFileFingerprint } from '../../ports/editor-file.js';
 import type { TextBufferCausalTransition, TextWindowBasis } from '../../ports/text-authority-evidence.js';
 import type { TextRuntimeProfile } from '../text-runtime-profile.js';
 import type { EditorState } from './editor/model.js';
+import type { EditorMode } from './editor/mode.js';
 import type {
   JeditCommandEvent,
   JeditPlannedCommandEvent,
@@ -102,6 +103,8 @@ export interface WorkspaceTextAuthorityOpened {
   readonly pendingClientSeq?: number;
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly pendingCommandEvent?: JeditPlannedCommandEvent;
+  /** The editor mode to enter only once Echo admits the pending edit. */
+  readonly pendingEditorMode?: EditorMode;
   readonly pendingReceiptId?: string;
   readonly pendingIntentStatus?: WorkspaceTextIntentStatus;
   readonly blockedByClientSeq?: number;
@@ -368,6 +371,7 @@ export function workspaceTextAuthorityWithObstruction(
     materialization: WorkspaceMaterializationKinds.Unmaterialized,
     pendingClientSeq: authority.pendingClientSeq ?? pendingClientSeq,
     pendingIntentStatus: WorkspaceTextIntentStatuses.Obstructed,
+    pendingEditorMode: undefined,
     blockedByClientSeq: pendingClientSeq,
     lastObstruction: issue,
   };

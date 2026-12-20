@@ -3,7 +3,7 @@ title: "DX-0165 - Inspecting History"
 legend: "DX"
 lane: "design"
 issue: "https://github.com/flyingrobots/jim/issues/743"
-status: "draft"
+status: "accepted"
 owners: ["@flyingrobots"]
 created: "2026-12-13"
 updated: "2026-12-20"
@@ -17,7 +17,7 @@ updated: "2026-12-20"
 
 ## Decision Summary
 
-Instant preview is the accepted interaction for History. [RFC 0001](../rfc/0001-history-instant-preview.md) walks through the writer’s choices. [ADR 0001](../adr/0001-history-instant-preview.md) records why selection stays read-only and restoration requires confirmation. This cycle remains in draft pending the revised reader exercise and human review.
+Instant preview is the accepted interaction for History. [RFC 0001](../rfc/0001-history-instant-preview.md) walks through the writer’s choices. [ADR 0001](../adr/0001-history-instant-preview.md) records why selection stays read-only and restoration requires confirmation. [Reader validation](https://github.com/flyingrobots/jim/issues/755) follows this decision and remains outstanding before the drawer ships.
 
 [Walkthrough](#user-journey) · [Keys](#keyboard-and-focus) · [Evidence](#data--state-model) · [Reader protocol](#validation-plan) · [Results](#playback--witness)
 
@@ -197,7 +197,7 @@ A reader can identify all four facts and predict the result of the same key unde
 
 ## Validation Plan
 
-Give an unaided reader only the [exercise](0165-history-reader.md). Record first answers verbatim with consent. Do not explain the labels first. After the first pass, ask which cues informed the answers. Revise ambiguous cues and repeat failed steps before closure.
+Give an unaided reader only the [exercise](0165-history-reader.md). Record first answers verbatim with consent. Do not explain the labels first. After the first pass, ask which cues informed the answers. Revise ambiguous cues and repeat failed steps in [the follow-up study](https://github.com/flyingrobots/jim/issues/755).
 
 Use this facilitator key only after recording answers.
 
@@ -225,10 +225,10 @@ One badge on a shared tick would give a single event undue authority. A stale ba
 
 ## Retrospective
 
-The first design let people inspect an event without seeing what restoration would change in their document. The revised design puts the proposed result in the editor while preserving the live summary. Check whether a new reader can predict Enter, Esc and undo in each focus position before marking the decision ready.
+The first design let people inspect an event without seeing what restoration would change in their document. The revised design puts the proposed result in the editor while preserving the live summary. Check whether a new reader can predict Enter, Esc and undo in each focus position before shipping the drawer.
 
 ## Appendices
 
 ### Colophon
 
-James Ross supplied the interaction ruling. Codex (GPT-6) prepared this draft on 2026-12-13 using Jim’s design template and the documentation and Markdown standards. Initial reader feedback is recorded. Detailed validation and final human review remain pending.
+James Ross supplied the interaction ruling. Codex (GPT-6) prepared this draft on 2026-12-13 using Jim’s design template and the documentation and Markdown standards. Initial reader feedback is recorded. James accepted instant preview on 2026-12-20 and deferred the revised reader exercise to #755.

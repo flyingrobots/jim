@@ -53,4 +53,4 @@ Keep the scope visible. Even when only a few lines fit, Restore affects the whol
 
 Give a new reader only the [exercise](../design/0165-history-reader.md). Record their predictions before showing the controls. Can they explain what disappears on Enter, what survives Esc and which edit each use of `u` would reverse? If they mistake the highlighted row for the undo target, revise the focus cues and repeat that step.
 
-The [drawer](../../prototypes/history-drawer/README.md) and [instant preview](../../prototypes/history-preview/README.md) demos let reviewers compare the same greeting. The [recorded feedback](../design/0165-history-inspection.md#playback--witness) establishes a preference. The revised exercise still needs an unaided reader.
+The [drawer](../../prototypes/history-drawer/README.md) and [instant preview](../../prototypes/history-preview/README.md) demos let reviewers compare the same greeting. The [recorded feedback](../design/0165-history-inspection.md#playback--witness) establishes a preference. [Follow-up #755](https://github.com/flyingrobots/jim/issues/755) tracks the unaided exercise before the drawer ships.

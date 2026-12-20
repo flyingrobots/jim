@@ -1,4 +1,5 @@
 {
+  "corpusRevision": 2,
   "profile": "jedit.text.trial/1",
   "limits": {
     "document": 64,

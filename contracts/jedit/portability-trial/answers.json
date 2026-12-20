@@ -125,7 +125,7 @@
   "principal-key": [
     {"tag":"Imported","revision":"r0","decision":"open"},
     {"tag":"Applied","revision":"r1","decision":"w"},
-    {"tag":"StaleRevision","decision":"w"}
+    {"tag":"StaleRevision","decision":"agent-w"}
   ],
   "basis-conflict": [
     {"tag":"Imported","revision":"r0","decision":"open"},

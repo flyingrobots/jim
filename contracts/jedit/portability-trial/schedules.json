@@ -194,8 +194,8 @@
     {"op":"checkpointStatus","id":"save","release":"L1"},
     {"op":"checkpointStatus","id":"save","release":"L2"},
     {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
-    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64"},
-    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64","release":"L2"}
+    {"op":"edit","id":"later","who":"writer","basis":2,"start":6,"end":9,"hex":"776f726c64"},
+    {"op":"edit","id":"later","who":"writer","basis":2,"start":6,"end":9,"hex":"776f726c64","release":"L2"}
   ],
   "fence-drain": [
     {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},

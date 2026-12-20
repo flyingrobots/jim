@@ -39,24 +39,24 @@ function controls(mutate, index) {
   return report;
 }
 
-test.skip('opaque identities map per kind across named targets', () => {
+test('opaque identities map per kind across named targets', () => {
   const report = compare(expected, { echo: sample('e'), journal: sample('j') }, limits);
   assert.deepEqual(report, { first: null, echo: null, journal: null, peer: null });
 });
 
-test.skip('two revisions cannot collapse to one', () => {
+test('two revisions cannot collapse to one', () => {
   controls(rows => { rows[1].public.revision = rows[0].public.revision; }, 1);
 });
 
-test.skip('a cursor on a refusal leaks a field even when the tag agrees', () => {
+test('a cursor on a refusal leaks a field even when the tag agrees', () => {
   controls(rows => { rows[2].public.cursor = 'hidden'; }, 2);
 });
 
-test.skip('a duplicate effect is observable even with the same final bytes', () => {
+test('a duplicate effect is observable even with the same final bytes', () => {
   controls(rows => { rows.splice(2, 0, rows[1]); }, 2);
 });
 
-test.skip('agreement on the wrong refusal fails both targets independently', () => {
+test('agreement on the wrong refusal fails both targets independently', () => {
   const report = controls((left, right) => {
     for (const rows of [left, right]) rows[2].public.tag = 'InvalidRange';
   }, 2);
@@ -64,7 +64,7 @@ test.skip('agreement on the wrong refusal fails both targets independently', () 
   assert.equal(report.peer, null);
 });
 
-test.skip('physical work is bounded per target and never equated across targets', () => {
+test('physical work is bounded per target and never equated across targets', () => {
   const echo = sample('e');
   echo.steps[0].cost = limits.work;
   assert.equal(compare(expected, { echo, journal: sample('j') }, limits).first, null);
@@ -73,7 +73,7 @@ test.skip('physical work is bounded per target and never equated across targets'
   }
 });
 
-test.skip('missing evidence, broken links, extra fields and missing or excess rows fail closed', () => {
+test('missing evidence, broken links, extra fields and missing or excess rows fail closed', () => {
   controls(rows => { rows[1].evidence = ''; }, 1);
   controls(rows => { rows[1].public.decision = rows[0].public.decision; }, 1);
   controls(rows => { rows[3].public.revision = 'unrelated'; }, 3);
@@ -86,7 +86,7 @@ test.skip('missing evidence, broken links, extra fields and missing or excess ro
   assert.equal(compare(expected, { echo, journal: sample('j') }, limits).echo, 0);
 });
 
-test.skip('unsupported inside a required trace records the first omission and peer divergence', () => {
+test('unsupported inside a required trace records the first omission and peer divergence', () => {
   const report = controls(rows => {
     rows[1].public = { tag: 'Unsupported' };
     rows.length = 2;
@@ -95,13 +95,13 @@ test.skip('unsupported inside a required trace records the first omission and pe
   assert.equal(report.peer, 1);
 });
 
-test.skip('disconnected final wins cannot certify a single winner even after convergence', () => {
+test('disconnected final wins cannot certify a single winner even after convergence', () => {
   assert.equal(singleWinner(['Applied', 'Applied']), false);
   assert.equal(singleWinner(['Applied', 'Pending']), false);
   assert.equal(singleWinner(['StaleRevision', 'Applied']), true);
 });
 
-test.skip('selection probes use the locked corpus and never send expectations to providers', () => {
+test('selection probes use the locked corpus and never send expectations to providers', () => {
   const data = corpus();
   const input = request(data, scenario, 3);
   assert.deepEqual(Object.keys(input).sort(), ['limits', 'profile', 'steps']);
@@ -121,7 +121,7 @@ test.skip('selection probes use the locked corpus and never send expectations to
   }
 });
 
-test.skip('raw evidence must exist and stay inside its scenario', () => {
+test('raw evidence must exist and stay inside its scenario', () => {
   const root = mkdtempSync(join(tmpdir(), 'trial-evidence-'));
   const trace = sample('e');
   assert.throws(() => evidenceDigests(root, trace));
@@ -138,7 +138,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { verifyClosure, digest } from '../contracts/jedit/portability-trial/files.mjs';
 
-test.skip('offline verification rejects a mutated pin, a changed artifact and missing support', () => {
+test('offline verification rejects a mutated pin, a changed artifact and missing support', () => {
   const root = mkdtempSync(join(tmpdir(), 'trial-lock-'));
   const path = join(root, 'law');
   writeFileSync(path, 'guard');
@@ -153,7 +153,7 @@ test.skip('offline verification rejects a mutated pin, a changed artifact and mi
   verifyClosure(root, files, pin);
 });
 
-test.skip('CLI returns a bounded request without an answer key', () => {
+test('CLI returns a bounded request without an answer key', () => {
   const path = fileURLToPath(new URL('../contracts/jedit/portability-trial/trial.mjs', import.meta.url));
   const run = (name, count) => spawnSync(process.execPath, [path, 'input', name, count], { encoding: 'utf8' });
   const result = run(scenario, '2');

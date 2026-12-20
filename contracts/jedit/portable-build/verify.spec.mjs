@@ -69,13 +69,13 @@ test('the same retained ID cannot name buffers in two scopes', () => {
   assert.throws(() => bufferIdentity(registry, first), /conflict/u);
 });
 
-test.skip('a malformed retained ID cannot be coerced to a lowercase hexadecimal string', () => {
+test('a malformed retained ID cannot be coerced to a lowercase hexadecimal string', () => {
   for (const id of [[first.id], { toString: () => first.id }, first.id.toUpperCase(), first.id.slice(1), null]) {
     assert.throws(() => bufferIdentity([{ ...first, id }], first), /invalid retained ID/u);
   }
 });
 
-test.skip('every registration is validated before a matching ID is returned', () => {
+test('every registration is validated before a matching ID is returned', () => {
   for (const entry of [
     { id: second.id }, { scope: second.scope, id: second.id }, { key: second.key, id: second.id },
     { ...second, scope: '' }, { ...second, key: ' ' }, { ...second, id: [second.id] }, Object.create(second),
@@ -84,7 +84,7 @@ test.skip('every registration is validated before a matching ID is returned', ()
   }
 });
 
-test.skip('malformed lookups cannot select an identity even when the same fields are absent on the registration', () => {
+test('malformed lookups cannot select an identity even when the same fields are absent on the registration', () => {
   for (const query of [
     {}, { scope: first.scope }, { key: first.key }, { ...first, scope: '' }, { ...first, key: ' ' },
     { ...first, scope: null }, { ...first, key: false }, { ...first, scope: [first.scope] },

@@ -50,14 +50,37 @@ export function verifyPortable(root, expectedDigest) {
   return JSON.parse(loaded.get('operation.json').toString('utf8'));
 }
 
-// A display name and caller-supplied identifier never participate in lookup.
-export function bufferIdentity(registry, { scope, key }) {
-  const entries = registry.filter((item) => item.scope === scope && item.key === key);
-  if (entries.length === 0) throw new Error('unregistered scope or key');
-  const [{ id }] = entries;
-  if (entries.length !== 1 || !/^[a-f0-9]{64}$/u.test(id)
-    || registry.filter((item) => item.id === id).length !== 1) {
-    throw new Error('identity conflict');
+function coordinates(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('invalid coordinates');
+  const scope = Object.getOwnPropertyDescriptor(record, 'scope')?.value;
+  const key = Object.getOwnPropertyDescriptor(record, 'key')?.value;
+  for (const field of [scope, key]) {
+    if (typeof field !== 'string' || !field.isWellFormed() || !field.trim()) throw new Error('invalid coordinates');
   }
+  return { scope, key };
+}
+
+function checkedRegistry(registry) {
+  if (!Array.isArray(registry)) throw new Error('invalid registry');
+  const scopes = new Map();
+  const retained = new Set();
+  for (const entry of registry) {
+    const { scope, key } = coordinates(entry);
+    const id = Object.getOwnPropertyDescriptor(entry, 'id')?.value;
+    if (typeof id !== 'string' || !/^[a-f0-9]{64}$/u.test(id)) throw new Error('invalid retained ID');
+    const keys = scopes.get(scope) ?? new Map();
+    if (keys.has(key) || retained.has(id)) throw new Error('identity conflict');
+    retained.add(id);
+    keys.set(key, id);
+    scopes.set(scope, keys);
+  }
+  return scopes;
+}
+
+// A display name and caller-supplied identifier never participate in lookup.
+export function bufferIdentity(registry, lookup) {
+  const { scope, key } = coordinates(lookup);
+  const id = checkedRegistry(registry).get(scope)?.get(key);
+  if (!id) throw new Error('unregistered scope or key');
   return id;
 }

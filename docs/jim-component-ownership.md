@@ -983,6 +983,8 @@ is explicit.
 
 ## The active observer is a durable protocol
 
+[DX-0166](design/0166-history-provider.md) proposes a bounded, read-only History observation. Echo supplies retained evidence. Jim correlates it with the active buffer and preserves uncertainty across continuations. Reading a submission grants no reversal authority.
+
 The arrows around Jim describe retained protocol states, not in-memory
 callbacks. Every input, observation request, reading, command attempt, outcome,
 and settlement needs stable identity, causal correlation, and idempotent

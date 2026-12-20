@@ -211,6 +211,8 @@ Use this facilitator key only after recording answers.
 
 ## Playback / Witness
 
+Run the [drawer-only prototype](../../prototypes/history-drawer/README.md) and the [instant preview prototype](../../prototypes/history-preview/README.md) to compare the same greeting under both interactions. Keep the walkthrough instructions separate from the unaided reader exercise.
+
 On 2026-12-13 James reported positive feedback from an unfamiliar reader on the [original drawer-only exercise](https://github.com/flyingrobots/jim/blob/be8ca04ccd1c14db5dafb80eb990ce3e8e2d59ce/docs/design/0165-history-reader.md). Individual answers and display size were not recorded. James then tried an in-memory prototype and preferred seeing the result in the editor immediately. The revised exercise still needs an unaided reader. F4 stays unbound.
 
 ## Risks

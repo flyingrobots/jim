@@ -76,7 +76,6 @@ for size in [(100, 24), (76, 18), (48, 18), (24, 12)]:
 for case, previous, new_state in [
     ("1", "hello James", 5),
     ("2", "hello world", 5),
-    ("3", "hello again", 10),
 ]:
     s = Scene(case)
     selected = s.pick
@@ -124,4 +123,4 @@ def check_incomplete_preview() -> None:
         assert "Restore unavailable" in frame
 
 
-# check_incomplete_preview()  # Enable with the case 3 refusal fix.
+check_incomplete_preview()

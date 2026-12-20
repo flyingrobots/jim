@@ -13,6 +13,6 @@ Run `python3 -B prototypes/history-preview/history_demo.py` from the repository 
 
 Use `j` and `k` to preview revisions. Compare the editor text with the live summary. Press Tab to return to live text or Esc to cancel and close History. Type `:history` and press Enter to reopen it.
 
-Press `1` to reset the example. Press Enter to restore the selected revision as a new change, then `u` in the editor to undo that restoration. Try `2` for redo and `3` for partial history. Press `?` for help and `q` to quit.
+Press `1` to reset the example. Press Enter to restore the selected revision as a new change, then `u` in the editor to undo that restoration. Try `2` for redo and `3` for partial history. Case 3 uses placeholder live text, so Enter reports that restoration is unavailable. Press `?` for help and `q` to quit.
 
 Run `python3 -B prototypes/history-preview/check.py` from the repository root to check navigation, rendering at four terminal sizes, restoration, undo and redo. Success is silent. The [reader exercise](../../docs/design/0165-history-reader.md) separately tests whether people can predict those actions.

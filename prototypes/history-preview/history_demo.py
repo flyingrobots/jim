@@ -7,11 +7,14 @@ from dataclasses import dataclass
 
 ESC = "\x1b"
 REDO = "\x12"
+RESTORE_HELP = "Enter Restore as new"
+INCOMPLETE = "Restore unavailable. Live text incomplete."
+PREVIEW = "Preview only. Enter restores as a new change."
 HELP = (
     "j/k   Preview older/newer",
     "gg/G  First / last row",
     "Tab   Live / preview",
-    "Enter Restore as new",
+    RESTORE_HELP,
     ":history   Reopen",
     "u     Undo in editor",
     "^R    Redo in editor",
@@ -59,7 +62,15 @@ class Scene:
         self.help = False
         self.prefix = False
         self.cmd = ""
-        self.note = "Preview only. Enter restores as a new change."
+        self.note = self.preview_note
+
+    @property
+    def preview_note(self) -> str:
+        if self.partial:
+            return INCOMPLETE
+        if self.selected.after == self.live:
+            return "Same text as live. No change needed."
+        return PREVIEW
 
     @property
     def live(self) -> str:
@@ -67,7 +78,8 @@ class Scene:
 
     @property
     def partial(self) -> bool:
-        return self.case == "3" and self.rows[-1].number < 10
+        # Case 3 has only a placeholder for the live document.
+        return self.case == "3"
 
     def event(self, number: int) -> Change:
         return next(row for row in self.rows if row.number == number)
@@ -77,11 +89,14 @@ class Scene:
         return self.event(self.pick)
 
     def confirm(self) -> None:
+        if self.partial:
+            self.note = INCOMPLETE
+            return
         chosen = self.selected
         if self.live == chosen.after:
             self.note = "Same text. No change."
             return
-        number = 10 if self.partial else self.rows[-1].number + 1
+        number = self.rows[-1].number + 1
         self.rows.append(
             Change(
                 number,
@@ -131,7 +146,7 @@ class Scene:
             elif key == "\n":
                 if self.cmd == ":history":
                     self.opened = self.focus = True
-                    self.note = "Preview only"
+                    self.note = self.preview_note
                 else:
                     self.note = "Try :history"
                 self.cmd = ""
@@ -148,11 +163,8 @@ class Scene:
         self.prefix = key == "g" and not twice and self.focus
         if key in ("1", "2", "3"):
             self.__init__(key)
-            self.note = {
-                "1": "Preview only. Enter restores as a new change.",
-                "2": "E4 reverses the undo.",
-                "3": "Only E2 to E4 loaded.",
-            }[key]
+            if key == "2":
+                self.note = "E4 reverses the undo."
         elif key == "?":
             self.help = True
         elif key == ":":
@@ -162,7 +174,7 @@ class Scene:
             self.note = ":history to reopen"
         elif key in ("\t", "backtab") and self.opened:
             self.focus = not self.focus
-            self.note = "Preview only" if self.focus else "Editor has focus."
+            self.note = self.preview_note if self.focus else "Editor has focus."
         elif key in ("u", REDO):
             self.reverse(key)
         elif self.focus:
@@ -179,11 +191,7 @@ class Scene:
                 self.pick = self.rows[
                     min(len(self.rows) - 1, max(0, position + step))
                 ].number
-            self.note = (
-                "Preview only. Enter restores as a new change."
-                if self.selected.after != self.live
-                else "Same text as live. No change needed."
-            )
+            self.note = self.preview_note
 
 
 def paint(win: c.window, s: Scene) -> None:
@@ -222,7 +230,7 @@ def paint(win: c.window, s: Scene) -> None:
             put(2, pad + 6 + len(s.live), " ", mark)
         for y in range(3, h - 4):
             put(y, pad, "  ~", quiet)
-        if s.focus and h >= 15:
+        if s.focus and h >= 15 and not s.partial:
             put(5, pad, "IF YOU PRESS ENTER", quiet)
             if s.live == shown:
                 put(6, pad, "No text change", bold)
@@ -282,7 +290,7 @@ def paint(win: c.window, s: Scene) -> None:
         put(h - 4, x, relation or selected_row.title)
     put(h - 3, 0, "─" * (w - 1), quiet)
     note = s.note
-    if w < 48 and note.startswith("Preview only"):
+    if w < 48 and note == PREVIEW:
         note = "Enter restores as new"
     put(h - 2, pad, s.cmd or note, bold)
     hint = (
@@ -292,6 +300,8 @@ def paint(win: c.window, s: Scene) -> None:
         if s.opened
         else ":history  Open"
     )
+    if s.focus and s.partial:
+        hint = "j/k Preview  Tab Live  Esc Cancel"
     if w < 68:
         hint = "j/k   Esc" if s.focus else "u  ^R"
     put(
@@ -303,6 +313,8 @@ def paint(win: c.window, s: Scene) -> None:
     if s.help:
         win.erase()
         for y, line in enumerate(HELP):
+            if s.partial and line == RESTORE_HELP:
+                line = INCOMPLETE
             put(y, pad, line, bold if y == 0 else 0)
         put(h - 1, pad, "Esc  Back", mark)
     win.refresh()

@@ -36,7 +36,7 @@ function setup() {
   return { call, output, journal, portable };
 }
 
-test.skip('pin, run and replay name the first divergent step and preserve raw evidence', () => {
+test('pin, run and replay name the first divergent step and preserve raw evidence', () => {
   const { call, output } = setup();
   const selection = call('pin');
   assert.equal(selection.status, 0, selection.stderr);
@@ -55,7 +55,7 @@ test.skip('pin, run and replay name the first divergent step and preserve raw ev
   assert.equal(call('replay', ...args).status, 2);
 });
 
-test.skip('a changed release, target or recipe prevents selection before the first request', () => {
+test('a changed release, target or recipe prevents selection before the first request', () => {
   for (const alteration of ['target', 'recipe', 'pin']) {
     const { call, journal, portable } = setup();
     const { pin } = JSON.parse(call('pin').stdout);

@@ -3,7 +3,7 @@ title: "DX-0168 - Compare portable text decisions"
 legend: "DX"
 lane: "design"
 issue: "https://github.com/flyingrobots/jim/issues/763"
-status: "active"
+status: "complete"
 owners: ["@flyingrobots"]
 created: "2026-12-20"
 updated: "2026-12-20"
@@ -111,7 +111,7 @@ Choose B and fail closed on missing evidence.
 
 - [x] Freeze synthetic schedules and expected answers.
 - [x] Exercise negative controls before implementing comparison.
-- [ ] Compare and report real target results.
+- [x] Compare and report real target results.
 
 ## Tests To Write First
 
@@ -139,4 +139,4 @@ The targets can share a broken lawpack. A hand-authored answer sheet must predat
 
 ## Retrospective
 
-Pending trial runs.
+[The trial report](../../contracts/jedit/portability-trial/README.md) records the two fixture corrections, the pinned run and the offline replay. All 15 harness tests passed on Node 22 and 26. The journal matched 292 steps. Echo declined 41 required schedules at selection. The portability claim remains open.

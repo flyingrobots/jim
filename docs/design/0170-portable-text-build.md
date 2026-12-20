@@ -125,4 +125,8 @@ A compiler can accept a source even when a runtime cannot execute it. Target con
 
 ## Retrospective
 
-Pending the build witnesses and review.
+[The implementation](https://github.com/flyingrobots/jim/blob/5f63d5a8ba1ab827ade27c889b02a1764a697bdb/contracts/jedit/portable-build/compiler.rs#L15) produced a canonical pure lawpack, authenticated source closure and compiled Core. The [closed projection](https://github.com/flyingrobots/jim/blob/5f63d5a8ba1ab827ade27c889b02a1764a697bdb/contracts/jedit/portable-build/lower.rs#L11) accepts one reviewed program and extracts its decision order. A type-correct helper change initially reached the projection unchecked. Pinning the whole Core program now refuses that change.
+
+The [rebuild checks](https://github.com/flyingrobots/jim/blob/5f63d5a8ba1ab827ade27c889b02a1764a697bdb/contracts/jedit/portable-build/build.spec.mjs#L16) and [offline selection checks](https://github.com/flyingrobots/jim/blob/5f63d5a8ba1ab827ade27c889b02a1764a697bdb/contracts/jedit/portable-build/verify.spec.mjs#L23) passed nine cases with zero skips on 2026-12-20, including ten repeat runs. The quality gate reported no regressions. The initial compiler run used [binary-pinned build tools](../../contracts/jedit/portable-build/README.md) available on this host. Cross-platform reproduction remains unverified.
+
+[The draft change](https://github.com/flyingrobots/jim/pull/768) supplies a portable build witness only. The exact target executable closures, their enforcement of the decision ABI and replay from witnessed application records remain separate evidence under [the trial](https://github.com/flyingrobots/jim/issues/760).

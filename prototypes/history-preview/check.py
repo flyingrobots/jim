@@ -77,7 +77,8 @@ for case, previous, new_state in [
     ("1", "hello James", 5),
     ("2", "hello world", 5),
 ]:
-    s = Scene(case)
+    s = Scene()
+    s.key(case)
     selected = s.pick
     s.key("\n")
     assert s.live == ("hello world" if case == "1" else "hello")
@@ -97,7 +98,8 @@ assert len(s.rows) == 4 and s.undo == 4
 
 def check_incomplete_preview() -> None:
     for width, height in [(100, 24), (48, 18), (24, 12)]:
-        scene = Scene("3")
+        scene = Scene()
+        scene.key("3")
         screen = Screen(width, height)
         before = (
             scene.live,

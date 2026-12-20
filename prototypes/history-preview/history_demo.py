@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 ESC = "\x1b"
 REDO = "\x12"
+NEW_EDIT, REDO_EXAMPLE, PARTIAL_HISTORY = range(1, 4)
+SCENARIO_KEYS = {"1": NEW_EDIT, "2": REDO_EXAMPLE, "3": PARTIAL_HISTORY}
 RESTORE_HELP = "Enter Restore as new"
 INCOMPLETE = "Restore unavailable. Live text incomplete."
 PREVIEW = "Preview only. Enter restores as a new change."
@@ -38,8 +40,11 @@ class Change:
 class Scene:
     """All example facts live in this object. No editor or filesystem access."""
 
-    def __init__(self, case: str = "1") -> None:
-        self.case = case
+    def __init__(self) -> None:
+        self._load(NEW_EDIT)
+
+    def _load(self, scenario: int) -> None:
+        self.scenario = scenario
         self.rows = [
             Change(1, 'Insert "hello"', "", "hello"),
             Change(2, 'Append " world"', "hello", "hello world"),
@@ -49,11 +54,11 @@ class Scene:
         self.undo = 4
         self.redo = 0
         self.pick = 2
-        if case == "2":
+        if scenario == REDO_EXAMPLE:
             self.rows[-1] = Change(4, "Redo E3", "hello", "hello world", 3)
             self.pick = 3
             self.undo = 0
-        elif case == "3":
+        elif scenario == PARTIAL_HISTORY:
             self.rows = self.rows[1:]
             self.pick = 3
             self.undo = 0
@@ -79,7 +84,7 @@ class Scene:
     @property
     def partial(self) -> bool:
         # Case 3 has only a placeholder for the live document.
-        return self.case == "3"
+        return self.scenario == PARTIAL_HISTORY
 
     def event(self, number: int) -> Change:
         return next(row for row in self.rows if row.number == number)
@@ -117,7 +122,7 @@ class Scene:
             f"S{self.rows[-1].number:02}  {self.live}",
             f"E{self.undo}"
             if self.undo
-            else ("Unknown" if self.case == "2" else "Nothing to undo"),
+            else ("Unknown" if self.scenario == REDO_EXAMPLE else "Nothing to undo"),
             f"E{self.redo}" if self.redo else "Nothing to redo",
         )
 
@@ -125,7 +130,7 @@ class Scene:
         if self.focus:
             self.note = "No change. Tab to editor."
             return
-        if self.case != "1" and not (self.undo or self.redo):
+        if self.scenario != NEW_EDIT and not (self.undo or self.redo):
             self.note = "Use 1 for undo demo."
             return
         source = self.undo if key == "u" else self.redo
@@ -161,9 +166,9 @@ class Scene:
             return
         twice = self.prefix and key == "g"
         self.prefix = key == "g" and not twice and self.focus
-        if key in ("1", "2", "3"):
-            self.__init__(key)
-            if key == "2":
+        if (scenario := SCENARIO_KEYS.get(key)) is not None:
+            self._load(scenario)
+            if scenario == REDO_EXAMPLE:
                 self.note = "E4 reverses the undo."
         elif key == "?":
             self.help = True
@@ -249,10 +254,10 @@ def paint(win: c.window, s: Scene) -> None:
         width = w - x - 1
         if wide:
             put(0, x, " HISTORY ", mark if s.focus else bold)
-            put(0, x + 10, "DEMO " + s.case, quiet)
+            put(0, x + 10, f"DEMO {s.scenario}", quiet)
         else:
             put(0, x, preview, mark)
-            put(0, x + 13, "DEMO " + s.case, quiet)
+            put(0, x + 13, f"DEMO {s.scenario}", quiet)
             put(1, x, shown, bold)
         if width > 32:
             put(0, w - 14, f"{len(s.rows):>4} loaded", quiet)

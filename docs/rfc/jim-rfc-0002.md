@@ -3,15 +3,19 @@ title: RFC 0002 — Runtime-neutral application models for Ambyte
 summary: Define how Jim declares a versioned domain model, how Ambyte preserves its laws, and how different runtimes realize the same edit.
 type: decision
 created: 2026-12-20T14:27:00-08:00
-status: draft
+status: accepted
 related: ["flyingrobots/jim#760", "../jim-component-ownership.md", "../data-model.md"]
 ---
 
 # RFC 0002 — Runtime-neutral application models for Ambyte
 
-**Draft for [Jim #760](https://github.com/flyingrobots/jim/issues/760).** Give applications ownership of their domain models and operations. Let Ambyte carry those contracts through compilation. Require each runtime to demonstrate how it preserves them. Use Jim's `ReplaceRange` as the first test.
+**Editor’s Edition · Accepted design for [Jim #760](https://github.com/flyingrobots/jim/issues/760).** Give applications ownership of their domain models and operations. Let Ambyte carry those contracts through compilation. Require each runtime to demonstrate how it preserves them. Use Jim's `ReplaceRange` as the first test.
 
 A writer and an agent both see `hello world` at revision R7. The writer replaces `world` with `Jim`. The agent tries to replace the same bytes with `Desk` against R7. Once the writer's change commits, the agent's request must fail as stale. Can we make that promise on Echo and on a runtime that has never heard of a graph?
+
+[Acceptance ADR](adr-jim-0002.md) · [Editorial review](jim-0002-yap.md)
+
+Sections 1–10 explain the design. Section 11 controls the bounded trial wherever examples leave room for interpretation. The sketches illustrate proposed interfaces. No runtime has earned a conformance claim through this decision.
 
 ## Contents
 
@@ -26,7 +30,8 @@ Start with the [recommendation](#executive-summary), or follow the edit from its
 7. [Change a model without changing the past](#7-change-a-model-without-changing-the-past)
 8. [Keep Jim independent of its host](#8-keep-jim-independent-of-its-host)
 9. [Test portability with a journal](#9-test-portability-with-a-journal)
-10. [Decisions requested](#10-decisions-requested)
+10. [Decisions and evidence](#10-decisions-and-evidence)
+11. [Trial contract](#11-trial-contract)
 
 The [appendix](#appendix) distinguishes existing implementation evidence from proposed work.
 
@@ -356,7 +361,7 @@ The release procedure has six steps.
 5. **Admit the transition.** Submit `ActivateRelease(L1, L2, expectedBasis, migration)` as a witnessed Intent. Recheck guards at commit. Publish the migration result and new release identity atomically. Failed activation leaves L1 authoritative.
 6. **Verify recovery.** Restart without derived indexes. Observe pre-activation history under L1 and new history under L2. A later rollback needs its own admitted transition. Never relabel old records.
 
-This adopts Jim's existing [strict quiescence rule](../jim-component-ownership.md#the-application-is-a-pinned-release-not-one-giant-jim-module). Include repeat recipes, undo references, cursors with persistent semantics and outstanding evidence in the compatibility review. A migration too large for one bounded activation needs a separately designed staging protocol before it can ship.
+This adopts Jim's existing [strict quiescence rule](https://github.com/flyingrobots/jim/blob/main/docs/jim-component-ownership.md#the-application-is-a-pinned-release-not-one-giant-jim-module). Include repeat recipes, undo references, cursors with persistent semantics and outstanding evidence in the compatibility review. A migration too large for one bounded activation needs a separately designed staging protocol before it can ship.
 
 ### 7.1. Worked upgrade
 
@@ -439,11 +444,11 @@ _Table 9.2. Compare application semantics across targets. Physical IDs, actual c
 
 The [Ambyte two-lowerer trial][lawpack-spec] asks a separate question. Independent implementations of the same target lowering must agree on canonical output for its normative corpus. Cross-runtime tests compare the promised behavior of different target programs. Passing one trial cannot replace the other.
 
-## 10. Decisions requested
+## 10. Decisions and evidence
 
-The first review should settle ownership and the scope of the experiment. No identifier migration, runtime deployment or change to Jim's active architecture follows from this draft alone.
+The ADR adopts the proposed answers below. Evidence gates implementation claims. No identifier migration, runtime deployment or change to Jim's active architecture follows from this draft alone.
 
-| Question | Proposed answer | Evidence to request before acceptance |
+| Question | Proposed answer | Evidence required for the corresponding claim |
 | --- | --- | --- |
 | Where does the portable model live? | Jim owns versioned types and laws. Wesley is a supported frontend. Ambyte Core stays runtime-neutral. | Lower one edit without a graph primitive in its portable imports. |
 | How should model identity survive a new target? | Separate the portable semantic contract from each executable release lock. | Add a journal adapter while preserving the original Echo release and semantic identity. |
@@ -456,6 +461,92 @@ _Table 10.1. These decisions can be reviewed before committing to a general migr
 
 Start with a worked `ReplaceRange` declaration, two verified lowerings and one checkpoint upgrade. If the journal needs a graph or Echo needs editor-specific primitives, revise the boundary before expanding the SDK.
 
+## 11. Trial contract
+
+MUST and DON’T are binding. SHOULD admits a documented reason to deviate. COULD is optional. Each numbered rule names an acceptance probe. Run the probes against locked artifacts with synthetic inputs. Keep the expected answers independent of both adapters.
+
+### MUST
+
+**M1 · Own the meaning.** Jim publishes the portable contract under existing `jedit.text` identities. Wesley is required for Jim’s GraphQL SDL path. Export checked shapes and fixed bounds into the lawpack. Ambyte checks behavior. Neither runtime needs Wesley at execution. Reject unresolved scalars, missing bounds, conflicting type owners and transitive target imports in portable code.
+
+*Probe.* Build once with Echo unavailable to the portable stage. Inject an Echo dependency through an imported helper, then remove the replacement bound in a separate build. Both negative builds fail before lowering. Verify shared scope, isolated scope and a display rename against retained IDs.
+
+**M2 · Freeze a common domain.** Publish a versioned fixture manifest before running either target. Include byte and history ceilings, output and work limits, evidence retention, authority changes, order of settlement and an explicit mapping to each target’s physical ceilings. Include refusal records and recovery work in sizing. A provider advertises support before seeing outcomes. Every positive case fits both declared envelopes with indexes deleted.
+
+*Probe.* Run at each ceiling and one unit beyond. An unsupported profile fails selection. A partial observation reports incomplete coverage. Insufficient edit support blocks settlement. A target that exhausts physical work inside a guaranteed complete case fails that case.
+
+**M3 · Define one answer for overlapping failures.** For a well-formed fresh request within the supported profile, check live authority and binding before exposing domain facts. Resolve the authorized scoped buffer and compare the expected revision before inspecting offsets against the head. With sufficient evidence, apply the first matching rule below. These are semantic tags. Pin wire mappings in the manifest.
+
+| Condition | Decision |
+| --- | --- |
+| No current permission to invoke | Denied without a head or range hint |
+| Authorized, unequal revision | StaleRevision without revealing the winner by default |
+| Start exceeds end or end exceeds byte length, using unsigned offsets | InvalidRange |
+| Either endpoint splits a UTF-8 scalar | SplitScalar |
+| Replacement bytes fail strict UTF-8 validation | InvalidText |
+| Removed bytes equal replacement bytes | Unchanged |
+| Otherwise | Replace the half-open slice verbatim and advance once |
+
+Malformed envelopes fail decoding before this table. Carry replacement as bounded opaque bytes until validation. Never normalize text. An empty slice permits insertion and empty replacement permits deletion. Availability failures cannot establish a domain fact. Pin the same refusal order at admission and settlement for checks applicable at that stage.
+
+*Probe.* The opening loser gets StaleRevision even though 11 exceeds 9. Repeat with `Earth` winning and `Venus` losing. On `AéB` the bytes are `41 c3 a9 42`. Refuse [2,3), accept deletion of [1,3) yielding `AB`, refuse [1,3) → `é`, and accept [1,3) → `e` plus U+0301. Run each from the original basis. Also exercise reversed bounds, invalid bytes, empty insertion and denied plus stale.
+
+**M4 · Serialize the decision.** At one indivisible settlement revalidate active release, binding, authority, causal references, head, support and effect limits. Commit the edit, head, required evidence and durable retry decision together. A refusal may advance the evidence stream. Only a committed text change advances an existing buffer’s text revision. Use the position of its last text commit when deriving a journal head. Retain historical revisions across later edits within the trial.
+
+*Probe.* Admit both writers before releasing either. Run both settlement orders and revoke the scheduled winner in a third run. The remaining valid writer can win. Interpose a checkpoint and a refusal before a valid edit. Neither invalidates its basis. Change A to B and back to A. An edit pinned to the first A still loses.
+
+**M5 · Resolve retries before treating them as fresh edits.** Within a stable application scope key decisions by principal and invocation ID. Bind operation, release, incarnation, object, basis, policy references and all frozen inputs to the canonical request. Authenticate and authorize access to prior decisions before disclosing them. Equal retries join pending work or refer to the original terminal decision, including a witnessed refusal. Different bindings under that key fail with an identity conflict for an authorized caller. Serialize duplicate detection with settlement. Keep decisions for the entire trial. Missing required deduplication evidence blocks execution.
+
+*Probe.* Race two identical deliveries. Lose the winning acknowledgment, restart, then retry after another edit. Observe one original occurrence. Change one byte and expect conflict. Revoke disclosure and retry again. Reveal no receipt contents and perform no new effect. Repeat across activation with the old release pinned as a lookup only.
+
+**M6 · Preserve the observer’s question.** Apply §4.3 to every port. Bind continuations additionally to the original aperture, operation version and progress position. Recheck current disclosure on every page. Historical interpretation and present permission are separate checks.
+
+*Probe.* Compare complete empty, hidden, truncated and unsupported windows through the rendered client. Vary only hidden content and compare all public fields including lengths, IDs and continuation presence under a policy hiding those facts. Reuse a cursor after retirement and across scopes. Neither resumes. Advance the live head between pages and verify the original basis remains fixed.
+
+**M7 · Account for the implementation.** Verify the semantic-to-physical mapping before execution. At settlement enforce observed accesses against the authorized resolved set and charged limits, including support, deduplication and evidence. Record estimates separately from actual effects. A rejected attempt can leave authorized decision evidence only.
+
+*Probe.* Widen a target law to allow another buffer. Reject it. Separately attempt an undeclared touch under the original law and verify enforcement before the touch. Change only a physical ceiling and compare the impact report with one permitting a second logical write.
+
+**M8 · Retain executable history.** Lock the canonical portable export closure separately from each executable closure in §6. Include transitive semantic laws, defaults, refusal order and codecs affecting meaning. Preserve exact historical artifacts. Rebuild from witnessed records with external IO disabled. Report missing support explicitly.
+
+*Probe.* Add the journal without changing the Echo lock or portable digest. Mutate each selected digest independently and reject mismatches. Remove a necessary historical artifact and observe a replay obstruction. Restore it and compare the cold and live projections.
+
+**M9 · Close admission before draining.** Fence the affected release scope against new L1 work, account for every in-flight class in §7, then recheck quiescence and predecessor inside activation. Publish conversion and L2 together. Recovery resolves the durable decision before reopening admission. A failed transition preserves L1. A successful one admits no later L1 mutation.
+
+*Probe.* Hold a prepared effect open and attempt activation. Race a new L1 submission against the fence. Interrupt immediately before and after durable publication. Recover exactly one coherent release in each case. Read the old checkpoint under L1 and its L2 projection as `unestablished` even with a matching loose file present. Repeat with an Echo-only rebalance and unchanged journal semantics.
+
+**M10 · Compare against a third answer.** For each scheduled step retain the fixture, both locks, raw evidence references, public projections and expected answer. Compare each target with the authored expectation and with its peer. Map opaque IDs bijectively within each identity kind using their originating occurrences. Preserve equality, distinctness, causal links, decision references, coverage, authorized bytes and logical effects. Check physical costs locally. Never discard unexpected output fields silently.
+
+*Probe.* Deliberately collapse two revisions, leak a cursor, duplicate an effect and change both adapters’ expected-facing output to the same wrong refusal in separate controls. Each control must make the harness fail. Publish omissions and the shortest failing prefix. Any missing mandatory case leaves the claim open.
+
+### DON’T
+
+- **D1.** Don’t accept a privileged fallback. Disconnect the provider in all four §8 compositions and assert explicit unavailability with zero storage writes or invented readings.
+- **D2.** Don’t grant single-winner status to eventual reconciliation. Disconnect two candidate writers. If both return final success, reject the profile even when their bytes later converge. Pending proposals need a different contract.
+- **D3.** Don’t infer atomic composition. Request a combined Jim-state and text change from a provider offering only separate commits. Assert refusal before either change.
+- **D4.** Don’t substitute fixture-derived permissions for declared law. Add an unrelated rope fact to the fixture and assert that the authorized law digest stays fixed.
+
+### SHOULD
+
+- Publish the first divergent step with a command that replays the smallest retained synthetic prefix.
+- Have a second reviewer author expected answers from the portable rules before seeing target output.
+- Keep target-specific cost reports alongside comparable semantic results so a correct but expensive implementation stays visible.
+
+### COULD
+
+- Enumerate all legal schedules of the two writers, one revocation and one retry within the fixture bound.
+- Add a third storage representation only after Echo and the journal pass the same corpus.
+
+### COOL IDEAS
+
+**The losing edit as a debugger.** Let an authorized developer select a stale occurrence and replay the other legal schedule in an isolated synthetic history. Show the first differing decision and leave the real buffer alone.
+
+**A receipt microscope.** Put the portable promise on the left and the concrete touches on the right. Selecting “advance B once” highlights the guarded Echo rewrite or conditional append. Keep hidden support hidden.
+
+### SENSEI WISDOM
+
+Ask the journal author to explain why the edit failed without saying “edge.” Ask the Echo author to explain how it committed without saying “the editor already checked.” If either gets stuck, you found the missing law.
+
 ## Appendix
 
 The following evidence explains why the proposal is plausible and where implementation work remains. The examples in this RFC are design sketches.
@@ -466,10 +557,10 @@ Jim already has several of the required parts. Their boundaries matter when deci
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Jim ownership and release composition](../jim-component-ownership.md#the-application-is-a-pinned-release-not-one-giant-jim-module) and [current data model](../data-model.md) | Jim already distinguishes reusable text law, release identity, retained evidence and explicit upgrades. |
-| [Current GraphQL operations](../../contracts/jedit/echo-text.graphql) and [generated observer](../../native/jedit-echo-host/src/generated/contract.rs) | A compatibility interface exists. A query observer's schema identity alone does not define a portable application model. |
-| [Native identity domains](../../native/jedit-echo-host/src/records.rs) and [authored type identities](../../edict/replace-range/rope/src/Identity.edict) | Existing identities need explicit compatibility treatment. |
-| [Authored replacement](../../edict/replace-range/rope/src/ReplaceRange.edict) and [lawpack builder](../../edict/replace-range/tests/rope-lawpack.mjs) | The authored rope operation imports Echo directly. The builder derives the concrete graph schema and footprint law from fixture data. This is a starting point for an Echo adapter. |
+| [Jim ownership and release composition](https://github.com/flyingrobots/jim/blob/main/docs/jim-component-ownership.md#the-application-is-a-pinned-release-not-one-giant-jim-module) and [current data model](https://github.com/flyingrobots/jim/blob/main/docs/data-model.md) | Jim already distinguishes reusable text law, release identity, retained evidence and explicit upgrades. |
+| [Current GraphQL operations](https://github.com/flyingrobots/jim/blob/main/contracts/jedit/echo-text.graphql) and [generated observer](https://github.com/flyingrobots/jim/blob/main/native/jedit-echo-host/src/generated/contract.rs) | A compatibility interface exists. A query observer's schema identity alone does not define a portable application model. |
+| [Native identity domains](https://github.com/flyingrobots/jim/blob/main/native/jedit-echo-host/src/records.rs) and [authored type identities](https://github.com/flyingrobots/jim/blob/main/edict/replace-range/rope/src/Identity.edict) | Existing identities need explicit compatibility treatment. |
+| [Authored replacement](https://github.com/flyingrobots/jim/blob/main/edict/replace-range/rope/src/ReplaceRange.edict) and [lawpack builder](https://github.com/flyingrobots/jim/blob/main/edict/replace-range/tests/rope-lawpack.mjs) | The authored rope operation imports Echo directly. The builder derives the concrete graph schema and footprint law from fixture data. This is a starting point for an Echo adapter. |
 | [Wesley schema lowering][wesley] and [Ambyte source profile proposal][bridge] | Wesley produces versioned shape IR. The full SDL-to-lawpack path proposed here still needs validation. |
 | [Ambyte Core][core], [semantic effects][effects] and [lawpack ABI][abi] | Core can name imported effects and obligations. A full manifest can bind target adapters. [Current implementation limits][limits] remain relevant. |
 | [Echo graph schema][schema] and [footprint law][footprint] | Echo has generic type, endpoint and access rules. Decoding them alone grants no authority. |
@@ -481,7 +572,7 @@ Jim [#758](https://github.com/flyingrobots/jim/issues/758) tracks public History
 
 ### Colophon
 
-2026-12-20. James Ross supplied the design constraints and proposed a standalone reference repository in the `ambyte-lang` organization. OpenAI Codex (GPT-6) drafted this RFC. Human review is pending. Document checks include `wide-md --check`, link checks, light and dark Mermaid renders and the UTF-8 example. The proposed SDL, Ambyte pseudocode, target adapters and migrations have not been executed as a cross-runtime application.
+2026-12-20. James Ross supplied the design constraints and proposed a standalone reference repository in the `ambyte-lang` organization. OpenAI Codex (GPT-6) drafted this RFC. This edition incorporates the editorial review and acceptance ADR. The original draft reported checks including `wide-md --check`, link checks, light and dark Mermaid renders and the UTF-8 example. The proposed SDL, Ambyte pseudocode, target adapters and migrations have not been executed as a cross-runtime application.
 
 [wesley]: https://github.com/flyingrobots/wesley/blob/daefc38d061dc3e4852f945c265edf44e221a26b/README.md
 [core]: https://github.com/ambyte-lang/ambyte/blob/d31a68263079f5492c8a511dce78db3b86e01c02/docs/SPEC_edict-language-v1.md#i-001-runtime-neutral-core

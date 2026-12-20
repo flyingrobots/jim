@@ -112,7 +112,7 @@ Choose B. Injection alone cannot prove the provider enforces disclosure.
 
 ## Implementation Slices
 
-- [ ] Exercise absent authority.
+- [x] Exercise absent authority.
 - [ ] Require injection and isolate the fake.
 
 ## Tests To Write First

@@ -1,4 +1,4 @@
-use super::{HostRequest, HostResponse, JeditEchoHost, open_request};
+use super::{open_request, HostRequest, HostResponse, JeditEchoHost};
 
 #[test]
 fn replace_against_a_stale_basis_is_refused_with_stale_basis_and_keeps_the_head() {

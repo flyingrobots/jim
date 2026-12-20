@@ -16,15 +16,15 @@ const { TRIAL_EVIDENCE_DIR } = process.env;
 writeFileSync(TRIAL_EVIDENCE_DIR + '/step', 'no support');
 console.log(JSON.stringify({ steps: [{ public: { tag: 'Unsupported' }, evidence: 'step', cost: 0 }] }));`;
 
-function setup() {
+function setup(driver = refusal) {
   const base = mkdtempSync(join(tmpdir(), 'trial-protocol-'));
   const journal = join(base, 'journal');
   const echo = join(base, 'echo');
   const portable = join(base, 'portable');
   for (const path of [journal, join(journal, 'src'), echo, portable]) mkdirSync(path);
   save(join(journal, 'package.json'), { type: 'module' });
-  writeFileSync(join(journal, 'src/cli.mjs'), refusal);
-  writeFileSync(join(echo, 'run.mjs'), refusal);
+  writeFileSync(join(journal, 'src/cli.mjs'), driver);
+  writeFileSync(join(echo, 'run.mjs'), driver);
   const recipe = '{"test":"opaque"}';
   writeFileSync(join(portable, 'operation.json'), recipe);
   const body = { profile: 'jedit.text.trial/1', artifacts: { 'operation.json': digest(recipe) } };
@@ -64,5 +64,46 @@ test('a changed release, target or recipe prevents selection before the first re
     const result = call('run', alteration === 'pin' ? digest('unrelated') : pin, 'shortening');
     assert.equal(result.status, 2);
     assert.match(result.stderr, /lock|support|digest/i);
+  }
+});
+
+function atLimit(bytes) {
+  return `import { writeFileSync } from 'node:fs';
+const rows = [{ tag: 'Imported', revision: 'r', decision: 'open' }, { tag: 'SplitScalar', decision: 'deny' }];
+const steps = rows.map((view, index) => {
+  const row = { public: view, evidence: String(index), cost: 0 };
+  view.decision += 'x'.repeat(${bytes} - Buffer.byteLength(JSON.stringify(row)));
+  writeFileSync(process.env.TRIAL_EVIDENCE_DIR + '/' + index, JSON.stringify(row));
+  return row;
+});
+console.log(JSON.stringify({ steps }));`;
+}
+
+// Strict expected failures for the reviewed head. Each assertion must flip on repair.
+test('the output ceiling admits two full rows plus all framing bytes and rejects one byte more', () => {
+  const fits = setup(atLimit(4096));
+  const result = fits.call('run', JSON.parse(fits.call('pin').stdout).pin, 'split-start');
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Driver failed for echo/);
+  const over = setup(atLimit(4097));
+  assert.equal(over.call('run', JSON.parse(over.call('pin').stdout).pin, 'split-start').status, 2);
+});
+
+test('selection rejects unpinned files in the retained executable closure', () => {
+  const { call, output } = setup();
+  const { pin } = JSON.parse(call('pin').stdout);
+  writeFileSync(join(output, 'support/journal/src/unselected.mjs'), 'export const extra = true;');
+  const result = call('run', pin, 'shortening');
+  assert.equal(result.status, 1);
+});
+
+test('a duplicate public field cannot mask an unauthorized cursor, even with an escaped name', () => {
+  for (const key of ['public', 'publ\\u0069c']) {
+    const hidden = '{"steps":[{"public":{"tag":"Unsupported","cursor":"leak"},"' + key
+      + '":{"tag":"Unsupported"},"evidence":"step","cost":0}]}';
+    const driver = refusal.slice(0, refusal.indexOf('console.log')) + 'console.log(' + JSON.stringify(hidden) + ');';
+    const { call } = setup(driver);
+    const result = call('run', JSON.parse(call('pin').stdout).pin, 'unrecognized-profile');
+    assert.equal(result.status, 1);
   }
 });

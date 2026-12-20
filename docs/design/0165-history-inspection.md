@@ -6,7 +6,7 @@ issue: "https://github.com/flyingrobots/jim/issues/743"
 status: "draft"
 owners: ["@flyingrobots"]
 created: "2026-12-13"
-updated: "2026-12-13"
+updated: "2026-12-20"
 ---
 
 # DX-0165 - Inspecting History
@@ -17,7 +17,7 @@ updated: "2026-12-13"
 
 ## Decision Summary
 
-Selecting a revision immediately shows its text in the main editor. Enter confirms the preview as a new change. Esc cancels and returns to the live document. A reader should be able to say what happened, what has already been reversed and what they can reverse next.
+Instant preview is the accepted interaction for History. [RFC 0001](../rfc/0001-history-instant-preview.md) walks through the writer’s choices. [ADR 0001](../adr/0001-history-instant-preview.md) records why selection stays read-only and restoration requires confirmation. This cycle remains in draft pending the revised reader exercise and human review.
 
 [Walkthrough](#user-journey) · [Keys](#keyboard-and-focus) · [Evidence](#data--state-model) · [Reader protocol](#validation-plan) · [Results](#playback--witness)
 
@@ -181,7 +181,7 @@ Reject automatic mutation. Moving past several rows must never submit a sequence
 
 ## Decision
 
-After trying both prototypes, James selected instant preview with explicit restoration. This replaces the earlier drawer-only design. A future selective reversal proposes a change for separate review. The design remains subject to human comprehension testing and human merge.
+On 2026-12-20 James confirmed instant preview with explicit restoration after trying both prototypes. [ADR 0001](../adr/0001-history-instant-preview.md) supersedes drawer-only inspection. The remaining reader exercise tests whether the cues communicate that choice. A future selective reversal proposes a change for separate review.
 
 ## Implementation Slices
 

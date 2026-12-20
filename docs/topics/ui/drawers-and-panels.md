@@ -97,7 +97,7 @@ process-local entries and was deleted. A replacement must consume a bounded,
 basis-pinned Echo observation and must not imply that browsing history moved a
 canonical head.
 
-The [History interaction decision](../../design/0165-history-inspection.md) describes the proposed inspection surface, including its [keyboard rules](../../design/0165-history-inspection.md#keyboard-and-focus) and [reader exercise](../../design/0165-history-reader.md). These controls are not active.
+The [instant preview RFC](../../rfc/0001-history-instant-preview.md) shows the accepted interaction. The [keyboard rules](../../design/0165-history-inspection.md#keyboard-and-focus) and [reader exercise](../../design/0165-history-reader.md) cover focus and confirmation. These controls are not active.
 
 ## Diagnostics Panel
 

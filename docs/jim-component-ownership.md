@@ -1148,7 +1148,7 @@ commands, and result types retain their layer of origin. This keeps recovery
 explainable and prevents “obstruction” from hiding compiler, runtime, or
 external-effect failures.
 
-The [History interaction decision](design/0165-history-inspection.md) applies this rule to inspection. A historical basis can cover several submissions. An inspection selection identifies an event and cannot establish the live state or grant permission to reverse it.
+For History, Jedit owns the transient preview and preserves the live projection. Selecting an event grants no authority to edit or reverse it. A historical basis can cover several submissions. On explicit confirmation, Jim can propose a new whole-buffer edit against the live basis. Only admission advances the live document. [ADR 0001](adr/0001-history-instant-preview.md) records the rationale and [DX-0165](design/0165-history-inspection.md) defines the target interaction.
 
 ## Rendering consumes one coherent causal cut
 

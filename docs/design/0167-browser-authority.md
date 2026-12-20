@@ -113,7 +113,7 @@ Choose B. Injection alone cannot prove the provider enforces disclosure.
 ## Implementation Slices
 
 - [x] Exercise absent authority.
-- [ ] Require injection and isolate the fake.
+- [x] Require injection and isolate the fake.
 
 ## Tests To Write First
 
@@ -142,4 +142,4 @@ Desk must supply its session before adopting this version.
 
 ## Retrospective
 
-Pending validation.
+All 127 focused tests passed. The missing-session cases reached the DOM or constructed a workspace before the fix. The storage probe recorded a read and a write. The updated adapter refuses export without a sink and preserves the prior external fingerprint if the sink throws. Desk still needs its session before adoption.

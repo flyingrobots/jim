@@ -1,6 +1,6 @@
 # ADR 0163: Browser Echo Host Strategy (`jedit#423`)
 
-- **Status:** Accepted; superseded for the demo page by Echo's WebAssembly edit host (see Update, 2026-12-07)
+- **Status** Superseded for all embeddings by [DX-0167](0167-browser-authority.md). The simulator survives only in test support.
 - **Date:** 2026-12-02
 - **Issue:** `flyingrobots/jedit#423` (unblocks `flyingrobots/jedit#424`, `flyingrobots/jedit#425`, `flyingrobots/wesley#965`)
 

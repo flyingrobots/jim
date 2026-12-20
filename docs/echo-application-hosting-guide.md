@@ -275,44 +275,13 @@ The acceptance bar is not an Echo-shaped interface. Every user-visible text
 transition and authoritative reading must be supported by first-class
 witnessed Echo history.
 
-## Browser host: authority and temporary behavior
+## Browser host authority
 
-The browser build (`src/adapters/web/web-echo-host.ts`) does not run Echo. It
-is a single-process, in-memory stand-in that implements the same
-`EchoTextContractHostPort` so the workspace code path is the production one.
+Pass a logged Echo host as `echoAuthority` to both browser composition entry
+points. Missing sessions fail before mounting. The in-memory simulator lives
+only in test support. Browser storage cannot override seed bytes or receive
+exports. Supply an explicit `onSave` sink for external output. The file adapter
+retains the exported projection for fingerprint checks during the session.
 
-- **Authority.** The canonical authority for document state and edits is
-  Echo's admitted history, reached through the native host. In the browser the
-  stand-in `WebBufferState` is the only copy and is a temporary mirror of that
-  authority, not a second authority. It owns no semantics the contract does
-  not state.
-- **Receipts.** A browser edit returns `receiptId`, `admittedTickId` and
-  `headId` drawn from one host-wide sequence. They identify one in-process
-  transition (`web-rcpt-N`, `web-tick-N`, `head-N`); they are not Echo
-  receipts and prove nothing outside the page. `bufferVersion` is a separate
-  per-buffer counter (1 at open, plus 1 per edit) and cannot be derived from
-  the head id: buffers A and B can both report `bufferVersion` 2, with heads
-  `head-3` and `head-4`. A real Echo host maps
-  the same fields to a witnessed tick receipt and the post-tick head.
-- **Coordinates.** Window lines follow native `window_lines`: a zero-based,
-  buffer-relative line index, absolute byte offsets, the terminator (`\n`,
-  then one `\r`) excluded from each line's `text` and `endByte`, and a final
-  empty line when the window is empty or ends in a newline. The window's own
-  `text` is the observed bytes unchanged and keeps every terminator, so for
-  `a\r\n` the window text is `a\r\n` while line 0 has text `a` and
-  `endByte` 1. Decoding keeps a U+FEFF anywhere in the text, as native
-  `String::from_utf8` does, so decoded text always matches its byte range.
-- **Windows and edits.** Like native `read_window`, an inverted or over-long
-  window and a nonempty size-bounded window starting inside a character are
-  refused (`invalid-request`); an empty window is valid at any offset; a
-  size limit or an end inside a character trims the end to a boundary. An edit
-  that splits a character is refused with the same code and consumes no
-  sequence number. The vectors in `tests/web-adapters.spec.mjs` are derived by
-  hand from the Rust source, because native has no unit vectors to share.
-- **Basis.** The host keeps no history, so a checkpoint or observation against
-  any head other than the current one is refused with `stale-basis`. That code
-  exists only in the browser host: native reads the named head instead.
-  `replaceRange` carries no basis, so a stale edit cannot be refused.
-- **Retirement.** The stand-in is deleted when the browser build mounts the
-  native host's wasm or remote counterpart; until then its behavior is pinned
-  by `tests/web-adapters.spec.mjs`.
+The [demo](browser-demo.md) uses a limited WASM edit provider. Injection alone
+does not establish [Universal Kitten Symmetry](jim-component-ownership.md#universal-kitten-symmetry).

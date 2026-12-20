@@ -5,30 +5,25 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWebFileSystem } from '../dist/adapters/web/web-filesystem.js';
-import { createWebEchoHost } from '../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 
 describe('web adapters', () => {
-  it('persists writable files to storage and protects read-only files', () => {
-    const store = new Map();
-    const storage = {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => {
-        store.set(k, v);
-      },
-    };
+  it('exports writable files only through the supplied sink', () => {
+    const saved = [];
     const fs = createWebFileSystem(
       {
         '/workspace/schema.graphql': { content: 'type User { id: ID! }', readOnly: false },
         '/workspace/build/wesley.ir.json': { content: '{}', readOnly: true },
       },
-      { storage },
+      { onSave: (path, text) => saved.push([path, text]) },
     );
 
     fs.editorFile.saveEditorFile('/workspace/schema.graphql', ['type Post { id: ID! }']);
-    assert.equal(store.get('jim.web./workspace/schema.graphql'), 'type Post { id: ID! }');
+    assert.deepEqual(saved, [['/workspace/schema.graphql', 'type Post { id: ID! }']]);
 
     fs.editorFile.saveEditorFile('/workspace/build/wesley.ir.json', ['tampered']);
-    assert.equal(fs.getFile('/workspace/build/wesley.ir.json')?.content, '{}');
+    assert.equal(saved.length, 1);
+    assert.deepEqual(fs.editorFile.loadEditorFile('/workspace/build/wesley.ir.json').lines, ['{}']);
   });
 
   it('applies replaceRange and observeWindow in pure-TS Echo host', async () => {

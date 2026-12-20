@@ -1,7 +1,8 @@
+import { withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWebFileSystem } from '../dist/adapters/web/web-filesystem.js';
-import { createWebEchoHost } from '../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 import { createWebWorkspaceDependencies } from '../dist/web/web-workspace-deps.js';
 import { WorkspaceMessageTypes } from '../dist/app/workspace/msg.js';
 import { createJimBrowserRuntime } from '../dist/web/jim-browser-runtime.js';
@@ -13,6 +14,7 @@ const TICK_MESSAGE_TYPES = new Set([WorkspaceMessageTypes.TimeTick, WorkspaceMes
 function browserRuntime(initialFile) {
   const fsBundle = createWebFileSystem({ [SCHEMA_PATH]: { content: SCHEMA_TEXT } });
   const deps = createWebWorkspaceDependencies({
+    echoAuthority: withEchoReceiptLog(createWebEchoHost()),
     fsBundle,
     initialColumns: 80,
     initialRows: 24,
@@ -156,29 +158,18 @@ describe('browser Echo host: reopen (#505)', () => {
   });
 });
 
-describe('browser storage: unreadable persisted storage (#524)', () => {
+describe('browser import and export (#756)', () => {
   const seed = { [SCHEMA_PATH]: { content: SCHEMA_TEXT } };
 
-  it('falls back to seed content when a storage read throws', () => {
-    const writes = new Map();
-    const storage = {
-      getItem() {
-        throw new Error('SecurityError: storage is disabled');
-      },
-      setItem: (k, v) => writes.set(k, v),
-    };
+  it('ignores stale storage even when it is readable', () => {
+    const storage = { getItem: () => 'stale' };
     const fs = createWebFileSystem(seed, { storage });
-    assert.equal(fs.getFile(SCHEMA_PATH)?.content, SCHEMA_TEXT);
-    fs.editorFile.saveEditorFile(SCHEMA_PATH, ['type Post {}']);
-    assert.equal(fs.getFile(SCHEMA_PATH)?.content, 'type Post {}');
+    assert.deepEqual(fs.editorFile.loadEditorFile(SCHEMA_PATH).lines, [SCHEMA_TEXT]);
   });
 
-  it('still admits persisted content when storage works', () => {
-    const store = new Map([[`jim.web.${SCHEMA_PATH}`, 'type Saved {}']]);
-    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-    const fs = createWebFileSystem(seed, { storage });
-    assert.equal(fs.getFile(SCHEMA_PATH)?.content, 'type Saved {}');
-    fs.editorFile.saveEditorFile(SCHEMA_PATH, ['type Next {}']);
-    assert.equal(store.get(`jim.web.${SCHEMA_PATH}`), 'type Next {}');
+  it('keeps the external fingerprint unchanged on export failure', () => {
+    const fs = createWebFileSystem(seed, { onSave() { throw new Error('export failed'); } });
+    assert.throws(() => fs.editorFile.saveEditorFile(SCHEMA_PATH, ['modified']), /export failed/);
+    assert.deepEqual(fs.editorFile.loadEditorFile(SCHEMA_PATH).lines, [SCHEMA_TEXT]);
   });
 });

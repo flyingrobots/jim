@@ -4,7 +4,7 @@ import { mountJimBrowser } from '../dist/web/mount-jim-browser.js';
 import { createWebWorkspaceDependencies } from '../dist/web/web-workspace-deps.js';
 import { createWebFileSystem } from '../dist/adapters/web/web-filesystem.js';
 
-it.skip('refuses a missing session before reading storage or touching the DOM', () => {
+it('refuses a missing session before reading storage or touching the DOM', () => {
   const calls = [];
   const storage = { getItem(key) { calls.push(key); return null; } };
   const files = { '/a': { content: 'seed' } };
@@ -12,7 +12,7 @@ it.skip('refuses a missing session before reading storage or touching the DOM', 
   assert.deepEqual(calls, []);
 });
 
-it.skip('refuses direct workspace composition without an Echo host', () => {
+it('refuses direct workspace composition without an Echo host', () => {
   const fsBundle = createWebFileSystem({});
   for (const echoAuthority of [undefined, null, {}, { host: {} }]) {
     assert.throws(() => createWebWorkspaceDependencies({
@@ -21,14 +21,28 @@ it.skip('refuses direct workspace composition without an Echo host', () => {
   }
 });
 
-it.skip('never consults a browser sidecar or installs a file mutation escape hatch', () => {
+it('never consults a browser sidecar or installs a file mutation escape hatch', () => {
   const calls = [];
   const storage = {
     getItem(key) { calls.push(key); return 'sidecar'; },
     setItem(key) { calls.push(key); },
   };
   const files = createWebFileSystem({ '/a': { content: 'seed' } }, { storage });
-  files.editorFile.saveEditorFile('/a', ['export']);
+  assert.throws(() => files.editorFile.saveEditorFile('/a', ['export']), /export sink/);
   assert.deepEqual(calls, []);
   assert.equal(files.setFile, undefined);
+});
+
+it('reports unavailable WASM without mounting the demo', async (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'document', previous);
+    else delete globalThis.document;
+  });
+  const { promise, resolve } = Promise.withResolvers();
+  const editor = { set textContent(text) { resolve(text); } };
+  globalThis.document = { getElementById: () => editor };
+  t.mock.method(globalThis, 'fetch', async () => new Response('external seed'));
+  await import('../dist/web/demo.js');
+  assert.match(await promise, /Echo could not start.*unavailable/);
 });

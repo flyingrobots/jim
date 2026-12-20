@@ -323,3 +323,63 @@ fn same_tick_history_probe() {
     decisions.sort_unstable();
     assert_eq!(decisions, ["applied", "rejected"]);
 }
+
+/// A run of unrelated edits can exhaust an interaction without showing a row.
+/// The original cursor must still lead to the selected buffer's older edit.
+#[test]
+fn resume_after_unrelated_edits_keeps_the_original_frontier() {
+    use warp_core::CausalReceiptHistoryObstruction::CursorScopeMismatch;
+    const PAGE_CALLS: u64 = 4;
+    const FIRST_OTHER_REQUEST: u64 = 4;
+    const ADVANCE_REQUEST: u64 = FIRST_OTHER_REQUEST + PAGE_CALLS + 1;
+    let wal = tempfile::tempdir().expect("private WAL");
+    let mut host = JeditEchoHost::open(wal.path()).expect("open host");
+    let selected = opened(&mut host, "selected.txt", 1);
+    let mut other = opened(&mut host, "other.txt", 2);
+    let (_, receipt, coordinate) = append(&mut host, &selected, 3);
+    for id in FIRST_OTHER_REQUEST..ADVANCE_REQUEST {
+        other = append(&mut host, &other, id).0;
+    }
+    let mut pinned = request(&host);
+    pinned.page_size = 1;
+    for _ in 0..PAGE_CALLS {
+        read_other(&mut host, &mut pinned, &other);
+    }
+
+    // Advancing another buffer changes the worldline frontier, not our view.
+    append(&mut host, &other, ADVANCE_REQUEST);
+    let current = request(&host);
+    let mut shifted = pinned.clone();
+    shifted.basis_frontier_tick = current.basis_frontier_tick;
+    let mut reversed = pinned.clone();
+    reversed.direction = CausalReceiptHistoryDirection::OldestFirst;
+    for invalid in [shifted, reversed] {
+        assert!(matches!(
+            host.host.app().causal_receipt_history(invalid),
+            Err(CursorScopeMismatch)
+        ));
+    }
+    read_other(&mut host, &mut pinned, &other);
+    let resumed = read(&mut host, pinned);
+    let [entry] = resumed.entries.as_slice() else {
+        panic!("expected the selected buffer's edit")
+    };
+    verify_edit(&mut host, entry, &selected, &receipt, &coordinate);
+    assert_eq!(current, request(&host));
+}
+
+fn read_other(
+    host: &mut JeditEchoHost,
+    pinned: &mut CausalReceiptHistoryRequest,
+    other: &BufferResponse,
+) {
+    let page = read(host, pinned.clone());
+    let [entry] = page.entries.as_slice() else {
+        panic!("expected one unrelated edit")
+    };
+    let vars: ReplaceRangeAsTickVars =
+        echo_wasm_abi::codec::decode_from_bytes(retained(host, entry, OP_REPLACE_RANGE_AS_TICK))
+            .expect("replace input");
+    assert_eq!(vars.input.bufferId, other.buffer_id);
+    pinned.cursor = Some(page.next_cursor.expect("older history remains"));
+}

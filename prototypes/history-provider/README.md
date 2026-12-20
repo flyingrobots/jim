@@ -1,6 +1,6 @@
 ---
 title: Native History reader probe
-summary: Replay two native experiments for the bounded History provider.
+summary: Replay three native experiments for the bounded History provider.
 type: how-to
 created: 2026-12-20T12:21:00-08:00
 ---
@@ -25,9 +25,9 @@ cargo fmt --all --check
 cargo test --locked --lib -j 3 history_probe -- --test-threads=1
 ```
 
-_Listing 1. Run both experiments in a separate copy of the native crate._
+_Listing 1. Run all three experiments in a separate copy of the native crate._
 
-Expect two passing tests. Add `--nocapture` after the final `--` to inspect synthetic requests and responses. Keep the full payloads out of production logs. The temporary directory holds the extracted crate and build output.
+Expect three passing tests. Add `--nocapture` after the final `--` to inspect synthetic requests and responses. Keep the full payloads out of production logs. The temporary directory holds the extracted crate and build output.
 
 ## What the reader can establish
 
@@ -40,6 +40,7 @@ The probe requests the host worldline at a fixed frontier, newest first, with an
 | Receipt and decision | Query the outcome by submission ID and match its receipt reference to the row. An attempted edit alone cannot establish admission. |
 | Two entries at one tick | The second experiment drains two competing requests together. One is applied and one rejected. Their submission IDs and receipt reference digests differ and survive reopening. |
 | Continuation | Two-entry pages reproduce the first experiment's full order. A one-entry page splits the second experiment's shared tick without dropping its sibling. |
+| Resume after unrelated edits | The third experiment reads four single-entry pages for a different buffer. Another edit advances the worldline. Changing the cursor’s frontier or direction fails. Resuming at the original frontier crosses the fifth unrelated edit and reaches the expected receipt. |
 
 _Table 1. Evidence from the [native probe](history_probe.rs) and the limits of each observation._
 

@@ -158,7 +158,7 @@ A real native read round-trips through the TypeScript adapter with correct buffe
 
 ## Validation Plan
 
-Replay the two native experiments, then run protocol, adapter and restart tests against the pinned host. Compare the combined page sequence with a single bounded read on a fixture small enough for both. Include stale responses and a deliberate gap. Record commands and results in the implementation review.
+Replay the three native experiments, then run protocol, adapter and restart tests against the pinned host. Compare the combined page sequence with a single bounded read on a fixture small enough for both. Include stale responses and a deliberate gap. Record commands and results in the implementation review.
 
 ## Playback / Witness
 
@@ -174,7 +174,7 @@ The biggest risk is falsely claiming a complete buffer history from a worldline 
 
 ## Retrospective
 
-The feasibility probe established that a cursor must preserve position inside a tick. The admission and recovery behavior of the public port remains untested. Update this section after implementation.
+The feasibility probe established that a cursor must preserve position inside a tick. A third experiment confirmed that an unrelated edit can advance the worldline while an existing cursor still resumes at the original frontier. Changing direction or substituting the latest frontier caused `CursorScopeMismatch`. The admission and recovery behavior of the public port remains untested. Update this section after implementation.
 
 ### Colophon
 

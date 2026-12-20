@@ -1,0 +1,20 @@
+{
+  "profile": "jedit.text.trial/1",
+  "artifacts": {
+    "closure.cbor": "sha256:133c2ef155613681cf61927f65a80fa2d2448e40013440ac77405bdecb9b00a3",
+    "compatibility.cbor": "sha256:aadead06d22b282139d982ca3da8812cb16148cd53dfa95ccf202049aac59785",
+    "core.cbor": "sha256:3680f8ff958166d1f673e9d1155344773c0c7ca872415887e85ffd253954462b",
+    "exports.cbor": "sha256:91d3551fa3a1724e43dabe85fbf26bd979ea966c1bd9d6c1c6e55e343c7a539c",
+    "fixtures.cbor": "sha256:11a0138155b989b63a68c925693129245a6a1efa56fde2d0afb0cab7744d51b1",
+    "guards.edict": "sha256:6ad7205a2d4e7e82ed78df449927708f7088e5d79ad6d0e04754897009f4ea0b",
+    "identities.json": "sha256:2507c7884dff1f0f9dd9ab1d275b6913507e511ba967c31505b0a9003a59b905",
+    "lawpack.json": "sha256:e99411bf262088d70cac1b65107e7f768f62fcf323bb8c6e24d3bfb6e58944c8",
+    "manifest.cbor": "sha256:21f68e17602d4f68ecd225f5ff2649f027296dac0f92c73ce21d8c37ecea8502",
+    "model.graphql": "sha256:98c0a103bc6fdc8a55c86e65417810a5ac590bd195b71a62e036414c45b9bf99",
+    "operation.json": "sha256:b1768374423162e19d065a9fdaed8c2230b9a6ce1b44fda6aedcfc30f201d49f",
+    "replace.edict": "sha256:1ac783cf4daa4436af8b32b46a71fe13bf227f787be458104f05f4b192dff688",
+    "rules.cbor": "sha256:7a9e90329b9c37081f7fce1577e25c6fdd7bf22275e0a6ac36f57c4ff5480d6f",
+    "shape.json": "sha256:a6ce867a07d7ed8f474a5d4a900b83d1426dd6af34a918cdd39cf57d8a253ad7"
+  },
+  "digest": "sha256:4b79fc725aa8ccb555e4ef2690f81a29d2957083e4a871a94fa69b818e61a188"
+}

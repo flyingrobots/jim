@@ -97,7 +97,7 @@ Exercise the independent closure for this trial. The evidence is limited to the 
 
 - [x] Specify the build, rejection and offline verification witnesses.
 
-- [ ] Publish checked portable artifacts and prove the negative cases.
+- [x] Publish checked portable artifacts and prove the negative cases.
 
 ## Tests To Write First
 

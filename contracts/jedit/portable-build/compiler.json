@@ -1,0 +1,19 @@
+{
+  "tools": {
+    "wesley": "sha256:48e19c9fc47d9d69b684416d61941d5d657f41986b52eb58232770d17ec77da1",
+    "rustc": "sha256:40e58455cb920e9d5ff4e3ffa9c5484c629f0f3e7507962a72f26207fddb820a",
+    "ambyte": "sha256:1b0026c966f2a110fdf4f43001613a8dbc988661c481e9fa1333d78a77d1c4b5",
+    "serde": "sha256:ef3e8925fec88f1b667dc035f25c7d4d9dcff481347b269a35697211eb41ff84"
+  },
+  "wesleyIR": "1.2.0",
+  "coreAbi": "edict.core/v1",
+  "portable": "sha256:4b79fc725aa8ccb555e4ef2690f81a29d2957083e4a871a94fa69b818e61a188",
+  "buildInputs": {
+    "compiler.rs": "sha256:75bfe000822a98f39d4cdb8e652ef44bf8ae5f484bf895f30ba1c2f40d0b7214",
+    "lower.rs": "sha256:94fb33acf04a409803fc684769896be1adf3d078d3d7d6775e0c96248424840f",
+    "build.mjs": "sha256:422ffa92534237d8f9baf90edfbc381e32f3bc50dc58f764ed4119960fd7dc8f",
+    "profile.mjs": "sha256:b88ee13275db23e8194f65de075b7324daba1ace83b15da6e11481c4749fb375",
+    "verify.mjs": "sha256:cfcdae24773e0988816e803d4dcdbc8fad6829a0007901c86865aac3801729ec",
+    "replace.template": "sha256:29327a82393058594ca84faa77154793b8ea15d289bda8f807474f419bd31b55"
+  }
+}

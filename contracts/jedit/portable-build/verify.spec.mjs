@@ -20,7 +20,7 @@ function retained() {
   return { lock, copy };
 }
 
-test.skip('a display rename preserves the retained ID only inside the shared scope', () => {
+test('a display rename preserves the retained ID only inside the shared scope', () => {
   const id = '9a'.repeat(32);
   const registered = { scope: 'shared', key: 'draft', display: 'draft.txt', id };
   assert.equal(bufferIdentity([registered], { ...registered, display: 'notes.txt' }), id);
@@ -29,7 +29,7 @@ test.skip('a display rename preserves the retained ID only inside the shared sco
     /conflict/u);
 });
 
-test.skip('offline selection binds each retained artifact and ignores an extra target lock', () => {
+test('offline selection binds each retained artifact and ignores an extra target lock', () => {
   const { lock, copy } = retained();
   const result = verifyPortable(copy, lock.digest);
   assert.equal(result.operation, 'jedit.text@1.replaceRange');
@@ -44,7 +44,7 @@ test.skip('offline selection binds each retained artifact and ignores an extra t
   assert.deepEqual(verifyPortable(copy, lock.digest), result);
 });
 
-test.skip('absence of the historical helper obstructs selection until its exact bytes return', () => {
+test('absence of the historical helper obstructs selection until its exact bytes return', () => {
   const { lock } = retained();
   const cold = mkdtempSync(join(tmpdir(), 'text-cold-'));
   for (const name of [lockName, ...Object.keys(lock.artifacts).filter((item) => item !== 'guards.edict')]) {

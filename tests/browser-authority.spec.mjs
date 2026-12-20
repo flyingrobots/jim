@@ -20,3 +20,15 @@ it.skip('refuses direct workspace composition without an Echo host', () => {
     }), /Echo session required/);
   }
 });
+
+it.skip('never consults a browser sidecar or installs a file mutation escape hatch', () => {
+  const calls = [];
+  const storage = {
+    getItem(key) { calls.push(key); return 'sidecar'; },
+    setItem(key) { calls.push(key); },
+  };
+  const files = createWebFileSystem({ '/a': { content: 'seed' } }, { storage });
+  files.editorFile.saveEditorFile('/a', ['export']);
+  assert.deepEqual(calls, []);
+  assert.equal(files.setFile, undefined);
+});

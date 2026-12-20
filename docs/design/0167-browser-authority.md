@@ -42,7 +42,7 @@ Local counters can pass for causal evidence.
 
 ## Scope
 
-Browser composition, demo load failure and isolation of the fake host.
+Browser composition, demo load failure, removal of browser storage overrides and direct file setters, and isolation of the fake host.
 
 ## Non-Goals
 

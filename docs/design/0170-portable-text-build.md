@@ -95,7 +95,7 @@ Exercise the independent closure for this trial. The evidence is limited to the 
 
 ## Implementation Slices
 
-- [ ] Specify the build, rejection and offline verification witnesses.
+- [x] Specify the build, rejection and offline verification witnesses.
 
 - [ ] Publish checked portable artifacts and prove the negative cases.
 

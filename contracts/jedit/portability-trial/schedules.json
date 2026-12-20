@@ -1,0 +1,380 @@
+{
+  "shortening": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"read","basis":1,"start":0,"end":9},
+    {"op":"read","basis":0,"start":0,"end":11}
+  ],
+  "equal-length": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4561727468"},
+    {"op":"edit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"56656e7573"},
+    {"op":"read","basis":1,"start":0,"end":11}
+  ],
+  "aba": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64"},
+    {"op":"edit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"read","basis":2,"start":0,"end":11}
+  ],
+  "denied-stale": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"revoke","who":"agent"},
+    {"op":"edit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"ff"}
+  ],
+  "split-start": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":2,"end":3,"hex":"c3a9"}
+  ],
+  "split-end-before-invalid": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":2,"hex":"ff"}
+  ],
+  "unchanged": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":3,"hex":"c3a9"},
+    {"op":"read","basis":0,"start":0,"end":4}
+  ],
+  "delete": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":3,"hex":""},
+    {"op":"read","basis":1,"start":0,"end":2}
+  ],
+  "decomposed": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":3,"hex":"65cc81"},
+    {"op":"read","basis":1,"start":0,"end":5}
+  ],
+  "reversed": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":3,"end":2,"hex":"ff"}
+  ],
+  "past-end": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":5,"hex":"ff"}
+  ],
+  "invalid-utf8": [
+    {"op":"import","id":"open","hex":"41c3a942"},
+    {"op":"edit","id":"u","who":"writer","basis":0,"start":1,"end":3,"hex":"c080"}
+  ],
+  "insert-empty": [
+    {"op":"import","id":"open","hex":""},
+    {"op":"edit","id":"first","who":"writer","basis":0,"start":0,"end":0,"hex":"61"},
+    {"op":"read","basis":1,"start":0,"end":1}
+  ],
+  "empty-noop": [
+    {"op":"import","id":"open","hex":""},
+    {"op":"edit","id":"noop","who":"writer","basis":0,"start":0,"end":0,"hex":""},
+    {"op":"read","basis":0,"start":0,"end":0}
+  ],
+  "writer-first": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"admit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"settle","who":"writer","id":"w"},
+    {"op":"settle","who":"agent","id":"a"},
+    {"op":"read","basis":3,"start":0,"end":9}
+  ],
+  "agent-first": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"admit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"settle","who":"agent","id":"a"},
+    {"op":"settle","who":"writer","id":"w"},
+    {"op":"read","basis":3,"start":0,"end":10}
+  ],
+  "revoked-winner": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"admit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"revoke","who":"writer"},
+    {"op":"settle","who":"writer","id":"w"},
+    {"op":"settle","who":"agent","id":"a"},
+    {"op":"read","basis":5,"start":0,"end":10,"who":"agent"}
+  ],
+  "two-clocks": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"checkpoint","basis":0,"id":"save"},
+    {"op":"edit","id":"bad","who":"writer","basis":0,"start":88,"end":89,"hex":"21"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"restart"},
+    {"op":"edit","id":"bad","who":"writer","basis":0,"start":88,"end":89,"hex":"21"},
+    {"op":"read","basis":3,"start":0,"end":9}
+  ],
+  "pending-retry": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"settle","who":"writer","id":"w"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"read","basis":3,"start":0,"end":9}
+  ],
+  "lost-reply": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"restart"},
+    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a616d"},
+    {"op":"revoke","who":"writer"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"}
+  ],
+  "principal-key": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"w","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"}
+  ],
+  "basis-conflict": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"w","who":"writer","basis":1,"start":6,"end":11,"hex":"4a696d"}
+  ],
+  "bounded-page": [
+    {"op":"import","id":"open","hex":"3031323334353637383961626364656678"},
+    {"op":"read","basis":0,"start":0,"end":17},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"resume","cursor":1,"who":"writer"}
+  ],
+  "page-retired": [
+    {"op":"import","id":"open","hex":"3031323334353637383961626364656678"},
+    {"op":"read","basis":0,"start":0,"end":17},
+    {"op":"retire","who":"writer"},
+    {"op":"resume","cursor":1,"who":"writer"}
+  ],
+  "page-other-scope": [
+    {"op":"import","id":"open","hex":"3031323334353637383961626364656678"},
+    {"op":"read","basis":0,"start":0,"end":17},
+    {"op":"resume","cursor":1,"who":"writer","scope":"other"}
+  ],
+  "page-revoked": [
+    {"op":"import","id":"open","hex":"3031323334353637383961626364656678"},
+    {"op":"read","basis":0,"start":0,"end":17},
+    {"op":"revoke","who":"writer"},
+    {"op":"resume","cursor":1,"who":"writer"}
+  ],
+  "hidden-empty": [
+    {"op":"import","id":"open","hex":""},
+    {"op":"revoke","who":"writer"},
+    {"op":"read","basis":0,"start":0,"end":17}
+  ],
+  "hidden-full": [
+    {"op":"import","id":"open","hex":"3031323334353637383961626364656678"},
+    {"op":"revoke","who":"writer"},
+    {"op":"read","basis":0,"start":0,"end":17}
+  ],
+  "complete-empty": [
+    {"op":"import","id":"open","hex":""},
+    {"op":"read","basis":0,"start":0,"end":0}
+  ],
+  "window-ceiling": [
+    {"op":"import","id":"open","hex":"30313233343536373839616263646566"},
+    {"op":"read","basis":0,"start":0,"end":16}
+  ],
+  "text-ceiling": [
+    {"op":"import","id":"open","hex":"30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566"},
+    {"op":"edit","id":"overflow","who":"writer","basis":0,"start":64,"end":64,"hex":"21"}
+  ],
+  "text-overflow": [
+    {"op":"import","id":"open","hex":"6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"}
+  ],
+  "replacement-ceiling": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"max","who":"writer","basis":0,"start":6,"end":11,"hex":"30313233343536373839616263646566"},
+    {"op":"edit","id":"large","who":"writer","basis":1,"start":6,"end":11,"hex":"3031323334353637383961626364656678"}
+  ],
+  "activate-lookup": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"checkpoint","basis":0,"id":"save"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"activate","id":"upgrade"},
+    {"op":"restart"},
+    {"op":"checkpointStatus","id":"save","release":"L1"},
+    {"op":"checkpointStatus","id":"save","release":"L2"},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64"},
+    {"op":"edit","id":"later","who":"writer","basis":1,"start":6,"end":9,"hex":"776f726c64","release":"L2"}
+  ],
+  "fence-drain": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"admit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"fence"},
+    {"op":"edit","id":"a","who":"agent","basis":0,"start":6,"end":11,"hex":"4465736b"},
+    {"op":"settle","who":"writer","id":"w"},
+    {"op":"activate","id":"upgrade"}
+  ],
+  "busy-prepared": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"prepare","id":"hold"},
+    {"op":"activate","id":"upgrade"},
+    {"op":"cancel","id":"hold"},
+    {"op":"activate","id":"upgrade"}
+  ],
+  "cut-before": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"checkpoint","basis":0,"id":"save"},
+    {"op":"activate","id":"upgrade","cut":"before"},
+    {"op":"restart"},
+    {"op":"checkpointStatus","id":"save","release":"L1"},
+    {"op":"checkpointStatus","id":"save","release":"L2"}
+  ],
+  "cut-after": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"checkpoint","basis":0,"id":"save"},
+    {"op":"activate","id":"upgrade","cut":"after"},
+    {"op":"restart"},
+    {"op":"checkpointStatus","id":"save","release":"L1"},
+    {"op":"checkpointStatus","id":"save","release":"L2"}
+  ],
+  "no-combined-commit": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"combined","id":"joint"}
+  ],
+  "history-and-work": [
+    {"op":"import","id":"open","hex":"30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566"},
+    {"op":"edit","id":"id1","who":"writer","basis":0,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id2","who":"writer","basis":1,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id3","who":"writer","basis":2,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id4","who":"writer","basis":3,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id5","who":"writer","basis":4,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id6","who":"writer","basis":5,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id7","who":"writer","basis":6,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id8","who":"writer","basis":7,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id9","who":"writer","basis":8,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id10","who":"writer","basis":9,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id11","who":"writer","basis":10,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id12","who":"writer","basis":11,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id13","who":"writer","basis":12,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id14","who":"writer","basis":13,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id15","who":"writer","basis":14,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id16","who":"writer","basis":15,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id17","who":"writer","basis":16,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id18","who":"writer","basis":17,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id19","who":"writer","basis":18,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id20","who":"writer","basis":19,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id21","who":"writer","basis":20,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id22","who":"writer","basis":21,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id23","who":"writer","basis":22,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id24","who":"writer","basis":23,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id25","who":"writer","basis":24,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id26","who":"writer","basis":25,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id27","who":"writer","basis":26,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id28","who":"writer","basis":27,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id29","who":"writer","basis":28,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id30","who":"writer","basis":29,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id31","who":"writer","basis":30,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id32","who":"writer","basis":31,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id33","who":"writer","basis":32,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id34","who":"writer","basis":33,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id35","who":"writer","basis":34,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id36","who":"writer","basis":35,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id37","who":"writer","basis":36,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id38","who":"writer","basis":37,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id39","who":"writer","basis":38,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id40","who":"writer","basis":39,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id41","who":"writer","basis":40,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id42","who":"writer","basis":41,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id43","who":"writer","basis":42,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id44","who":"writer","basis":43,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id45","who":"writer","basis":44,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id46","who":"writer","basis":45,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id47","who":"writer","basis":46,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id48","who":"writer","basis":47,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id49","who":"writer","basis":48,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id50","who":"writer","basis":49,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id51","who":"writer","basis":50,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id52","who":"writer","basis":51,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id53","who":"writer","basis":52,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id54","who":"writer","basis":53,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id55","who":"writer","basis":54,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id56","who":"writer","basis":55,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id57","who":"writer","basis":56,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id58","who":"writer","basis":57,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id59","who":"writer","basis":58,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id60","who":"writer","basis":59,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id61","who":"writer","basis":60,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"id62","who":"writer","basis":61,"start":0,"end":1,"hex":"79"},
+    {"op":"edit","id":"id63","who":"writer","basis":62,"start":0,"end":1,"hex":"78"},
+    {"op":"edit","id":"beyond","who":"writer","basis":63,"start":0,"end":1,"hex":"79"},
+    {"op":"restart"},
+    {"op":"edit","id":"id63","who":"writer","basis":62,"start":0,"end":1,"hex":"78"},
+    {"op":"read","basis":63,"start":0,"end":16}
+  ],
+  "refusal-capacity": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"},
+    {"op":"edit","id":"bad1","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad2","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad3","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad4","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad5","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad6","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad7","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad8","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad9","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad10","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad11","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad12","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad13","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad14","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad15","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad16","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad17","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad18","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad19","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad20","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad21","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad22","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad23","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad24","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad25","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad26","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad27","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad28","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad29","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad30","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad31","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad32","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad33","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad34","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad35","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad36","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad37","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad38","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad39","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad40","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad41","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad42","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad43","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad44","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad45","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad46","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad47","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad48","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad49","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad50","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad51","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad52","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad53","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad54","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad55","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad56","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad57","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad58","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad59","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad60","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad61","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad62","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"bad63","who":"writer","basis":0,"start":14,"end":15,"hex":""},
+    {"op":"edit","id":"w","who":"writer","basis":0,"start":6,"end":11,"hex":"4a696d"},
+    {"op":"restart"},
+    {"op":"edit","id":"bad63","who":"writer","basis":0,"start":14,"end":15,"hex":""}
+  ],
+  "work-overflow": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"}
+  ],
+  "unrecognized-profile": [
+    {"op":"import","id":"open","hex":"68656c6c6f20776f726c64"}
+  ]
+}

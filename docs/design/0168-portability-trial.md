@@ -109,7 +109,7 @@ Choose B and fail closed on missing evidence.
 
 ## Implementation Slices
 
-- [ ] Freeze synthetic schedules and expected answers.
+- [x] Freeze synthetic schedules and expected answers.
 - [ ] Exercise negative controls before implementing comparison.
 - [ ] Compare and report real target results.
 

@@ -13,11 +13,11 @@ updated: "2026-12-20"
 
 ## Linked Issue
 
-[Jim #744](https://github.com/flyingrobots/jim/issues/744) supplies the evidence for [History inspection](https://github.com/flyingrobots/jim/issues/743). The provider can ship independently of the drawer.
+[Jim #744](https://github.com/flyingrobots/jim/issues/744) supplies the evidence for [History inspection](https://github.com/flyingrobots/jim/issues/743). The provider requires [a qualified public History Optic](https://github.com/flyingrobots/jim/issues/758).
 
 ## Decision Summary
 
-Ask the native host for one bounded observation of the active buffer at an exact head. Echo supplies retained submissions in traversal order. Jim checks their buffer identity and describes what the evidence establishes. The caller can stop, deliberately resume or discard the view. No read submits an edit.
+Every Kitten requests the same bounded History Optic. Echo applies disclosure law and buffer attribution before returning a Hologram in traversal order. Jim may render only the disclosed fields. The caller can stop, deliberately resume or discard the view. No read submits an edit.
 
 ## Sponsored Human
 
@@ -55,9 +55,11 @@ The port has no visual surface. A caller can present a live summary even when th
 
 ## Runtime / API Contract
 
-A start request names the active buffer, worldline, expected buffer head, direction and positive row limit. The adapter checks the active identity, captures the frontier with the matching head and returns both in the view scope. Recheck applicability before publishing a result. Discard an obsolete response after a buffer switch, head change or newer request, including a switch away and back.
+Supply Basis, Aperture, Law and Posture to Echo. Echo checks the live binding and grants on start and resume. A denied read discloses no hidden counts, payloads or continuation. Only complete authorized coverage can establish absence. An incomplete view must retain its limitations.
 
-A resume request presents the same scope and a host-issued opaque handle. The [Echo cursor](https://github.com/flyingrobots/echo/blob/d1701c135ee8eec577303408483317de3867d9c0/crates/warp-core/src/causal_receipt_history.rs#L48-L63) carries private traversal state, including the position within a tick. Keep it on the native side with the accumulated evidence. Retain at most one current traversal per active view. Expire the handle on replacement, completion, close or restart. Reject mismatches without advancing the traversal. A stale handle requires a new start. Never reconstruct a cursor from a tick or list index.
+A start request names the active buffer, worldline, expected buffer head, direction and positive row limit. Echo checks the active identity, captures the frontier with the matching head and returns both in the view scope. Recheck applicability before publishing a result. Discard an obsolete response after a buffer switch, head change or newer request, including a switch away and back.
+
+A resume request presents the same scope and an Echo-issued opaque handle. The [Echo cursor](https://github.com/flyingrobots/echo/blob/d1701c135ee8eec577303408483317de3867d9c0/crates/warp-core/src/causal_receipt_history.rs#L48-L63) carries private traversal state, including the position within a tick. Only Echo holds the cursor. Bind the handle to the observer incarnation, disclosure scope and basis. Retain at most one current traversal per active view. Expire the handle on replacement, completion, close or restart. Reject mismatches without advancing the traversal. A stale handle requires a new start. Never reconstruct a cursor from a tick or list index.
 
 ### Interaction budget
 
@@ -68,9 +70,9 @@ Start with at most four Echo page calls and 64 returned rows per explicit action
 | Native History requests | 1 | One start or resume message, no automatic client retries |
 | Echo page calls | 4 | Charge before every call |
 | Ticks and attribution records inspected | 4,096 of each | Four times the pinned per-page limits |
-| Candidate entries returned by Echo | 256 | At most 64 per call before buffer filtering |
+| Candidates examined inside Echo | 256 | At most 64 per call before buffer filtering |
 | Matching rows returned to the caller | 64 | Clamp each request to the remaining output allowance |
-| Witnessed input decoding | 1 MiB total | Check encoded lengths before decoding and enforce allocation bounds during decoding |
+| Witness decoding inside Echo | 1 MiB total | Check encoded lengths before decoding and enforce allocation bounds during decoding |
 
 _Table 1. Proposed limits for the first implementation. The [pinned Echo limits](https://github.com/flyingrobots/echo/blob/d1701c135ee8eec577303408483317de3867d9c0/crates/warp-core/src/causal_receipt_history.rs#L17-L38) bound each page independently._
 
@@ -126,11 +128,12 @@ A worldline with many unrelated submissions would allow one keypress to trigger 
 
 ## Decision
 
-Propose native traversal with caller-controlled continuation. Confirm the limits against the real protocol before treating them as supported guarantees.
+Require public Optic execution with caller-controlled continuation. Keep receipt traversal, envelope correlation and outcome lookup inside Echo. Jim must never join private submissions or use host authority to resolve a missing field. Confirm the limits against the real protocol before treating them as supported guarantees.
 
 ## Implementation Slices
 
 - [x] Demonstrate retained edits, same-tick decisions and continuation in the private host.
+- [ ] Pass #758 with the same authorized result for equivalent native, WASM and agent requests.
 - [ ] Exercise a real read-only host request and prove its scope and field sources.
 - [ ] Bound traversal and retain cumulative evidence across resumes.
 - [ ] Decode the port in TypeScript and verify unsupported and stale cases end to end.

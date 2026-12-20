@@ -4,7 +4,7 @@ import type { TextBufferCausalTransition } from '../../ports/text-authority-evid
 import type { TextPosition } from './workspace-text-position.js';
 import type { WorkspaceTextHostBasisKind } from './workspace-text-authority.js';
 import type { WorkspaceBufferCausalLineChanges } from './workspace-buffer-durability.js';
-import type { TextWindowBasis } from '../../ports/text-authority-evidence.js';
+import type { ApplyIntentResult } from '../../ports/text-authority-evidence.js';
 import type { WorkspaceTextReadingCache } from './workspace-text-reading-cache.js';
 import type { WorkspaceMaterializationKind } from './workspace-materialization.js';
 
@@ -81,7 +81,7 @@ export interface WorkspaceTextObstructedResult {
    * Set when Echo admitted the edit but the reading after it failed: the basis from the commit receipt,
    * the only head the editor may re-read at.
    */
-  readonly admittedTextBasis?: TextWindowBasis;
+  readonly admission?: Pick<ApplyIntentResult, 'receiptId' | 'causalTransition' | 'textBasis'> & { readonly bufferId: string };
 }
 
 export type WorkspaceTextOpenResult =

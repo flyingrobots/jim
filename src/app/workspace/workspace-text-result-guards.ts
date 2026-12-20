@@ -68,7 +68,7 @@ export function textEditResultTargetsAuthority(
 ): authority is WorkspaceTextAuthorityOpened {
   return isOpenedAuthority(authority) && (
     result.kind === WorkspaceTextResultKinds.Obstructed
-      ? result.filePath === authority.filePath
+      ? result.filePath === authority.filePath && (result.admission == null || result.admission.bufferId === authority.bufferId)
       : textResultBufferMatchesAuthority(authority, result)
   );
 }

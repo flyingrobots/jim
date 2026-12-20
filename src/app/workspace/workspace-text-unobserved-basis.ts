@@ -18,5 +18,5 @@ export function settledUnobservedBasis(
     return { ...authority, cache };
   }
   const { unobservedTextBasis: _settled, ...rest } = authority;
-  return { ...rest, cache };
+  return { ...rest, cache, lastObstruction: undefined };
 }

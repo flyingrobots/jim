@@ -83,7 +83,7 @@ test("an admitted edit whose read-back fails recovers the head from its receipt"
   assert.equal(h.inserts[1].basisHeadId, "fixture:head:receipt:1");
 });
 
-test.skip("recovery settles the admitted receipt before applying another edit", async () => {
+test("recovery settles the admitted receipt before applying another edit", async () => {
   const h = await harness(1);
   const [pending, editCommands] = h.press(h.model);
   const [afterFailure, recovery] = h.runtime.update(await editCommands[0](), pending);

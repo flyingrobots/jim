@@ -157,7 +157,7 @@ function applyTextEditResult(
   }
   if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
     return shouldIgnoreTextEditObstruction(authority, msg.requestId, model.textRequestId)
-      ? applyStaleAdmittedBasis(deps, msg.result.admittedTextBasis, model, authority, msg.requestId)
+      ? applyStaleAdmittedBasis(deps, msg.result.admission?.textBasis, model, authority, msg.requestId)
       : applyTextEditObstruction(deps, msg, model, authority);
   }
   if (msg.requestId !== model.textRequestId) {
@@ -287,14 +287,17 @@ function applyTextEditObstruction(
   if (msg.result.kind !== WorkspaceTextResultKinds.Obstructed) {
     return [model, []];
   }
-  const admitted = msg.result.admittedTextBasis;
-  const obstructedAuthority = workspaceTextAuthorityWithObstruction(authority, msg.requestId, msg.result.issue);
-  const obstructed = {
-    ...model,
-    textAuthority: admitted == null
-      ? obstructedAuthority
-      : workspaceTextAuthorityWithUnobservedBasis(obstructedAuthority, admitted),
-  };
+  const admission = msg.result.admission;
+  const admitted = admission?.textBasis;
+  const textAuthority = admission == null
+    ? workspaceTextAuthorityWithObstruction(authority, msg.requestId, msg.result.issue)
+    : workspaceTextAuthorityWithUnobservedBasis({
+      ...workspaceTextAuthorityWithAppliedJeditCommandReceipt(
+        authority, msg.requestId, admission.receiptId, undefined, { causalTransition: admission.causalTransition },
+      ),
+      lastObstruction: msg.result.issue,
+    }, admission.textBasis);
+  const obstructed = { ...model, textAuthority };
   const [toasted, toastCommands] = pushRuntimeIssueToast(
     obstructed,
     msg.result.issue,

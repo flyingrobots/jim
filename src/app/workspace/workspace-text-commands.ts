@@ -22,6 +22,7 @@ import {
   type WorkspaceTextEditResult,
   type WorkspaceTextExportResult,
   type WorkspaceTextOpenResult,
+  type WorkspaceTextObstructedResult,
   type WorkspaceTextReadCommandResult,
 } from './workspace-text-results.js';
 import type {
@@ -269,27 +270,28 @@ async function appliedEdit(
 async function editWorkspaceText(
   request: WorkspaceTextEditCommandRequest,
 ): Promise<WorkspaceTextEditResult> {
-  let admittedTextBasis: TextWindowBasis | undefined;
+  let admission: WorkspaceTextObstructedResult['admission'];
   try {
     const edited = await applyWorkspaceTextEdit(request);
     if (edited.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
       return obstructedEdit(request.filePath, edited.obstruction.issue);
     }
-    admittedTextBasis = edited.result.textBasis;
+    const { receiptId, causalTransition, textBasis } = edited.result;
+    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis };
     const observed = await request.productionTextSession.observeWindow({
       bufferId: request.bufferId, ...edited.result.textBasis,
       aperture: request.aperture,
       atMs: request.atMs,
     });
     if (observed.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
-      return obstructedEdit(request.filePath, observed.obstruction.issue, admittedTextBasis);
+      return obstructedEdit(request.filePath, observed.obstruction.issue, admission);
     }
     return await appliedEdit(request, edited.result, observed.observed.value);
   } catch (cause) {
     return obstructedEdit(
       request.filePath,
       runtimeIssue(`${EDIT_FAILURE_PREFIX}: ${cause instanceof Error ? cause.message : String(cause)}`, request.atMs),
-      admittedTextBasis,
+      admission,
     );
   }
 }
@@ -425,13 +427,13 @@ function obstructedOpen(filePath: string, issue: RuntimeIssue): WorkspaceTextOpe
 function obstructedEdit(
   filePath: string,
   issue: RuntimeIssue,
-  admittedTextBasis?: TextWindowBasis,
+  admission?: WorkspaceTextObstructedResult['admission'],
 ): WorkspaceTextEditResult {
   return {
     kind: WorkspaceTextResultKinds.Obstructed,
     filePath,
     issue,
-    ...(admittedTextBasis == null ? {} : { admittedTextBasis }),
+    ...(admission == null ? {} : { admission }),
   };
 }
 

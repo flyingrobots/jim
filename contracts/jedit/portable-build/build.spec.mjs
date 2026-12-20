@@ -52,3 +52,9 @@ test.skip('conflicting nominal type authorities cannot share a coordinate', () =
   const change = (sdl) => sdl.replace('scalar HeadId', 'scalar BufferId');
   assert.throws(() => buildPortable({ change }), /BufferId|HeadId/u);
 });
+
+test.skip('a type-correct change to a refusal tag cannot execute under the selected decision profile', () => {
+  // M8, a transitive helper is semantic law even if every type is unchanged.
+  const helper = readFileSync(join(root, 'guards.edict'), 'utf8').replace('return 2u32', 'return 1u32');
+  assert.throws(() => buildPortable({ helper }), /unsupported Core/u);
+});

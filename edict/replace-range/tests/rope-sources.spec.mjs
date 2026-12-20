@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { octetsSource } from './octets-source.mjs';
@@ -331,4 +331,23 @@ test('every hot fold step returns an idle round before doing work', () => {
         `${file} ${name} works before its idle check`);
     }
   }
+});
+
+test.skip('rope lowering reproduces both pinned laws with no fixture access', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const source = new URL('./rope-lawpack.mjs', import.meta.url).href;
+  const root = path.resolve(ropeSourceRoot, '../../../..');
+  const program = `
+    import { ropeLawpackText, basisReadLawpackText } from '${source}';
+    process.stdout.write(JSON.stringify([ropeLawpackText(), basisReadLawpackText()]));
+  `;
+  const allowed = ['edict/replace-range', 'node_modules', 'tests/support/replace-range-schema-2'];
+  const child = spawnSync(process.execPath, ['--permission',
+    ...allowed.map((part) => `--allow-fs-read=${path.join(root, part)}`),
+    `--allow-fs-read=${realpathSync(path.join(root, 'node_modules'))}`, '--input-type=module', '-e', program],
+  { encoding: 'utf8' });
+  assert.equal(child.status, 0, child.stderr);
+  const expected = ['edict.lawpack.json', 'basis-read.lawpack.json']
+    .map((file) => readFileSync(path.join(ropeSourceRoot, '..', file), 'utf8'));
+  assert.deepEqual(JSON.parse(child.stdout), expected);
 });

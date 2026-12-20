@@ -96,7 +96,7 @@ Use the authored package as the physical witness and disclose missing portable o
 
 ## Implementation Slices
 
-- [ ] Specify the unsupported profile, declared law and collision witness.
+- [x] Specify the unsupported profile, declared law and collision witness.
 
 - [ ] Implement and validate the supported surface and publish gaps.
 

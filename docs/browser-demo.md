@@ -89,7 +89,7 @@ full-viewport canvas editor has no component surface to build from.
 repository settings; the workflow does not change settings. Its token reads
 repository contents, and only the `deploy` job also gets `pages: write` and
 `id-token: write`. `spec/pages-workflow-hardening.spec.mjs` holds that line and
-keeps every other workflow and job on the read-only rules of #533.
+keeps every other workflow and job on the read-only rules of #533, except the changelog ledger's `record` job (`contents: write`, jim-editor#665).
 
 ## Provenance Echo does not issue
 

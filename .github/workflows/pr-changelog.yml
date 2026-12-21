@@ -1,0 +1,59 @@
+name: PR Changelog
+
+# Every pull request carries a `## Changelog` section in its description and never edits CHANGELOG.md
+# (docs/method/ci.md#changelog-entries). Security: `pull_request`, never `pull_request_target`, so a fork's run
+# has a read-only token and no secrets. The body reaches the checker only through an environment
+# variable. The checker that judges the pull request is the default branch's copy, so a pull request
+# cannot weaken the script that checks it; the pull request's own copy runs only before the default
+# branch has one, and its tests always run.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-changelog-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-changelog:
+    name: PR Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the checker from the default branch
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: checker
+          persist-credentials: false
+          sparse-checkout: scripts/changelog_sections.py
+          sparse-checkout-cone-mode: false
+      - name: Test the changelog section tooling
+        run: |
+          python3 scripts/tests/changelog_sections_test.py
+          python3 scripts/tests/changelog_ledger_store_test.py
+      - name: Check the PR's ## Changelog section and CHANGELOG.md edits
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED_FILES="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          export CHANGED_FILES
+          checker=checker/scripts/changelog_sections.py
+          if [ ! -f "$checker" ]; then
+            echo "::notice::The default branch has no checker yet; using this pull request's copy."
+            checker=scripts/changelog_sections.py
+          fi
+          python3 "$checker" check

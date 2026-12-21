@@ -135,3 +135,35 @@ describe('the native host process attributes its refusals (#669)', () => {
     }
   });
 });
+
+function nativeReceipts() {
+  const { runtime, logged } = jimRuntime({ echo: true });
+  const entries = Array.from({ length: 8 }, (_, i) => ({
+    kind: EchoReceiptLogEntryKinds.Applied,
+    admittedTickId: 'ab'.repeat(32) + ':' + (10 + i) + ':' + 'f'.repeat(62) + '99',
+    receiptId: String(i).repeat(64),
+  }));
+  logged.receiptLog.entries = () => entries;
+  return { runtime, entries };
+}
+
+it.skip('shows the native tick instead of the trailing hash digits', async () => {
+  const { runtime } = nativeReceipts();
+  const model = await runCommand(runtime, await startedModel(runtime), 'receipts');
+  assert.match(model.inlinePanel.message, /^tick 17\s/);
+});
+
+it.skip('selects a single full ID beyond the six newest entries', async () => {
+  const { runtime, entries } = nativeReceipts();
+  const model = await runCommand(runtime, await startedModel(runtime), 'receipts full 8');
+  assert.equal(commandLineInputInvalid({ active: true, input: 'receipts full 8' }), false);
+  assert.equal(commandLineInputInvalid({ active: true, input: 'receipts full 0' }), true);
+  assert.ok(model.inlinePanel.message.includes(entries[0].receiptId));
+  assert.ok(!model.inlinePanel.message.includes(entries[1].receiptId));
+});
+
+it.skip('limits current-head refusal wording to the browser', () => {
+  for (const name of ['try-stale', 'try-unknown']) {
+    assert.match(workspaceCommandHelpLines(name).join(' '), /browser/i);
+  }
+});

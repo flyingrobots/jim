@@ -37,7 +37,7 @@ jobs:
         if: github.event.number == 771
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: '357dbdbf663c3aebafb3ee61d603f25df9a6f56d'
+          ref: '6bb4d611034ab23c36ca853891dec03c87f83eb8'
           path: bootstrap
           persist-credentials: false
           sparse-checkout: /scripts/

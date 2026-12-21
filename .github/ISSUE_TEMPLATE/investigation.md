@@ -6,7 +6,7 @@ labels: lane:inbox, type:investigation
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jim-editor#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: investigation
 .blocked_by: []

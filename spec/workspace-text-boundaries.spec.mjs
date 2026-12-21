@@ -256,7 +256,7 @@ test('replace command submits through production text session and refreshes read
     kind: commands.WorkspaceTextEditCommandKinds.Replace,
     requestId: 7,
     filePath: '/repo/notes.md',
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:observed',
     productionTextSession,
     atMs: 42,
     aperture: commands.defaultWorkspaceTextAperture(),
@@ -267,7 +267,7 @@ test('replace command submits through production text session and refreshes read
   })();
 
   assert.deepEqual(calls.replace, [{
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:observed',
     startByte: { kind: 'utf8-byte-offset', value: 1 },
     endByte: { kind: 'utf8-byte-offset', value: 4 },
     insertText: 'XYZ',
@@ -344,7 +344,7 @@ test('committed text edit remains applied when causal line observation is obstru
     kind: commands.WorkspaceTextEditCommandKinds.Insert,
     requestId: 8,
     filePath: '/repo/notes.md',
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:observed',
     productionTextSession,
     atMs: 42,
     aperture: commands.defaultWorkspaceTextAperture(),

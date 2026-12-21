@@ -1,0 +1,41 @@
+directive @bytes(max: Int!) on SCALAR
+directive @trial(history: Int!, window: Int!, work: Int!, writes: Int!) on FIELD_DEFINITION
+
+scalar BufferId
+scalar HeadId
+scalar ByteOffset
+scalar TextContent @bytes(max: 64)
+scalar ReplacementBytes @bytes(max: 16)
+
+input ReplaceRangeInput {
+  bufferId: BufferId!
+  basisHeadId: HeadId!
+  startByte: ByteOffset!
+  endByte: ByteOffset!
+  replacement: ReplacementBytes!
+}
+
+enum Decision {
+  Denied
+  StaleRevision
+  InvalidRange
+  SplitScalar
+  InvalidText
+  Unchanged
+  Applied
+}
+
+type Buffer {
+  id: BufferId!
+  head: HeadId!
+  content: TextContent!
+}
+
+type Query {
+  buffer(id: BufferId!): Buffer!
+}
+
+type Mutation {
+  replaceRange(input: ReplaceRangeInput!): Decision!
+    @trial(history: 64, window: 16, work: 4096, writes: 1)
+}

@@ -252,7 +252,7 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
     const response = await this.#send({ kind: EchoTextHostRequestKinds.Observe, ...request });
     if (response.kind === EchoTextHostOutcomeKinds.Observed) {
       const { requestId: _requestId, ...outcome } = response;
-      return outcome;
+      return { ...outcome, provenance: { kind: 'echo-issued' } };
     }
     return response.kind === EchoTextHostOutcomeKinds.Obstructed
       ? withoutRequestId(response)

@@ -76,6 +76,11 @@ export interface EchoTextHostOpenRequest {
 
 export interface EchoTextHostReplaceRequest {
   readonly bufferId: string;
+  /**
+   * The head the caller observed when it chose the offsets. A host refuses
+   * with the `stale-basis` obstruction when this is not the head it holds.
+   */
+  readonly basisHeadId: string;
   readonly startByte: number;
   readonly endByte: number;
   readonly insertText: string;
@@ -144,8 +149,24 @@ export interface EchoTextHostWindowSupport {
   readonly endByte: number;
 }
 
+/**
+ * Present when the host built the worldline, reading, observer and policy identities itself because
+ * Echo issued none. Such values are labels for this host, never Echo observation evidence.
+ */
+export interface EchoTextHostLocalProvenance {
+  readonly kind: 'host-local';
+  readonly echoIssued: false;
+}
+
+/** The host that produced the observation vouches that Echo issued its identities. */
+export interface EchoTextHostEchoProvenance {
+  readonly kind: 'echo-issued';
+}
+
 export interface EchoTextHostObserved {
   readonly kind: typeof EchoTextHostOutcomeKinds.Observed;
+  /** Every producer states it; a consumer treats a missing value as not Echo-issued. */
+  readonly provenance: EchoTextHostEchoProvenance | EchoTextHostLocalProvenance;
   readonly worldlineId: string;
   readonly readingId: string;
   readonly observerPlanId: string;

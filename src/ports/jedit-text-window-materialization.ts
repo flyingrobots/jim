@@ -27,6 +27,8 @@ export interface JeditTextWindowMaterializationProvenance {
   readonly key: JeditTextWindowMaterializationKey;
   readonly completeness: typeof JEDIT_TEXT_WINDOW_MATERIALIZATION_COMPLETENESS_COMPLETE;
   readonly materializedProjectionBytes: number;
+  /** Absent for identities the host reported as Echo's; `host-local` when the host built them itself. */
+  readonly identitySource?: 'host-local';
   /**
    * A display label for the host's logical clock at this reading, made below
    * the app boundary. App code prints it and never reads or compares it.

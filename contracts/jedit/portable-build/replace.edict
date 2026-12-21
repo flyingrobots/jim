@@ -1,0 +1,33 @@
+package jedit.text.replace_range@1;
+
+use lawpack jedit.text@1 digest "sha256:8a2c51ded13f46c49d2d06b25fd167bcad2f1991ea447601bafeb637dd674b76" as text;
+use module jedit.text.guards@1 digest "sha256:9b3750ad4c7b27930c06047430b464d3021dfea58dc5df3dc2e42d79b3dcdcb8" as tags;
+
+type Edit = {
+  authorized: Bool, bufferId: text.BufferId, basisHeadId: text.HeadId, liveHeadId: text.HeadId,
+  content: text.TextContent, startByte: U64, endByte: U64, replacement: text.TrialReplacement,
+};
+
+type Verdict = { tag: U32, content: Bytes<max=144>, };
+
+intent replaceRange(input: Edit) returns Verdict
+  profile trial.read
+  basis input.basisHeadId
+  budget <= trial.bounded
+{
+  let tag = if !input.authorized then tags.denied()
+    else if !(input.basisHeadId == input.liveHeadId) then tags.staleRevision()
+    else if input.startByte <= input.endByte && input.endByte <= len(input.content)
+      && input.startByte <= len(input.content) then
+      if !isUtf8(slice(input.content, 0u64, input.startByte))
+        || !isUtf8(slice(input.content, 0u64, input.endByte)) then tags.splitScalar()
+      else if !isUtf8(input.replacement) then tags.invalidText()
+      else if slice(input.content, input.startByte, input.endByte) == input.replacement then tags.unchanged()
+      else tags.applied()
+    else tags.invalidRange();
+  let content = if tag == tags.applied() && input.startByte <= input.endByte
+    && input.startByte <= len(input.content) && input.endByte <= len(input.content)
+    then slice(input.content, 0u64, input.startByte) + input.replacement
+      + slice(input.content, input.endByte, len(input.content)) else b"";
+  return { tag, content };
+}

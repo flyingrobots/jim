@@ -42,6 +42,7 @@ fn generated_checkpoint_declaration_ticks_without_mutating_text_and_recovers() {
         let HostResponse::Applied { buffer: edited, .. } = host.handle(HostRequest::Replace {
             request_id: 2,
             buffer_id: buffer.buffer_id,
+            basis_head_id: buffer.head_id.clone(),
             start_byte: 5,
             end_byte: 5,
             insert_text: " world".to_owned(),
@@ -195,6 +196,7 @@ fn generated_operations_tick_in_echo_and_recover_from_the_runtime_wal() {
         } = host.handle(HostRequest::Replace {
             request_id: 2,
             buffer_id: buffer_id.clone(),
+            basis_head_id: initial_head_id.clone(),
             start_byte: 5,
             end_byte: 5,
             insert_text: " world".to_owned(),
@@ -255,6 +257,7 @@ fn generated_operations_tick_in_echo_and_recover_from_the_runtime_wal() {
     } = recovered.handle(HostRequest::Replace {
         request_id: 5,
         buffer_id,
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 11,
         end_byte: 11,
         insert_text: "!".to_owned(),
@@ -311,7 +314,7 @@ fn narrow_replace_preserves_untouched_leaf_identity() {
     let HostResponse::Observed { window: before, .. } = host.handle(HostRequest::Observe {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
-        basis_head_id: buffer.head_id,
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 0,
         end_byte: initial.len() as u64,
         max_bytes: initial.len() as u64,
@@ -334,6 +337,7 @@ fn narrow_replace_preserves_untouched_leaf_identity() {
     let HostResponse::Applied { buffer: edited, .. } = host.handle(HostRequest::Replace {
         request_id: 3,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 6144,
         end_byte: 6145,
         insert_text: "x".to_owned(),
@@ -371,6 +375,7 @@ fn empty_replace_is_obstructed_without_advancing_the_causal_head() {
     let HostResponse::Obstructed { message, .. } = host.handle(HostRequest::Replace {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 2,
         end_byte: 2,
         insert_text: String::new(),
@@ -399,6 +404,7 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
     let HostResponse::Obstructed { message, .. } = host.handle(HostRequest::Replace {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 1,
         end_byte: 4,
         insert_text: "ell".to_owned(),
@@ -414,4 +420,61 @@ fn text_equivalent_replace_is_obstructed_without_advancing_the_causal_head() {
         panic!("existing buffer should reopen");
     };
     assert_eq!(unchanged.head_id, buffer.head_id);
+}
+
+#[path = "echo_text_host/observed_basis.rs"]
+mod observed_basis;
+
+/// Typing near the start of a seven-leaf buffer used to recurse between
+/// opposite join directions until the native host aborted.
+#[test]
+fn consecutive_inserts_preserve_the_whole_multi_leaf_buffer() {
+    let wal = tempfile::tempdir().expect("temporary WAL");
+    let mut host = JeditEchoHost::open(wal.path()).expect("open host");
+    let mut text = "0123456789abcdef\n".repeat(1656);
+    let HostResponse::Opened { mut buffer, .. } = host.handle(open_request(1, &text)) else {
+        panic!("open multi-leaf buffer");
+    };
+    let mut cursor = 316;
+    let mut request_id = 1;
+    for ch in "somee keys in INSERT mode, more text!🦀".chars() {
+        request_id += 1;
+        let offset = u64::try_from(cursor).expect("fixture offset");
+        let response = host.handle(HostRequest::Replace {
+            request_id,
+            buffer_id: buffer.buffer_id,
+            basis_head_id: buffer.head_id,
+            start_byte: offset,
+            end_byte: offset,
+            insert_text: ch.to_string(),
+        });
+        let HostResponse::Applied { buffer: next, .. } = response else {
+            panic!("insert at {offset} failed: {response:?}");
+        };
+        text.insert(cursor, ch);
+        cursor += ch.len_utf8();
+        buffer = next;
+    }
+    let expected_length = u64::try_from(text.len()).expect("expected byte length");
+    assert_eq!(buffer.byte_length, expected_length);
+    // Short lines generate enough line metadata to exceed a single read budget.
+    let mut observed = String::new();
+    for chunk in text.as_bytes().chunks(1024) {
+        request_id += 1;
+        let start_byte = u64::try_from(observed.len()).expect("window start");
+        let length = u64::try_from(chunk.len()).expect("window length");
+        let response = host.handle(HostRequest::Observe {
+            request_id,
+            buffer_id: buffer.buffer_id.clone(),
+            basis_head_id: buffer.head_id.clone(),
+            start_byte,
+            end_byte: start_byte + length,
+            max_bytes: 4096,
+        });
+        let HostResponse::Observed { window, .. } = response else {
+            panic!("read at {start_byte} failed: {response:?}");
+        };
+        observed.push_str(&window.text);
+    }
+    assert_eq!(observed, text);
 }

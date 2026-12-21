@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- An admitted edit whose read-back fails no longer wedges the editor (#679). The
+  obstructed edit result now carries the basis from Echo's commit receipt. The
+  workspace records it as the head still owed a reading and re-reads at exactly
+  that head (never a guessed one); a keystroke that arrives while the re-read is
+  still owed re-reads instead of editing at the old head, so the editor cannot be
+  left refusing every edit with `stale-basis`. Only a reading at the receipt's
+  head settles it.
+
+- An edit now carries the head the caller observed (#578). The edit-host port's
+  `replaceRange` request has a required `basisHeadId`, taken from the reading the
+  editor shows and passed through the workspace edit commands and the production
+  text session. The native, preview and warp-wasm hosts each compare it with the
+  head they hold and refuse a different one with the `stale-basis` obstruction
+  before producing any durable edit (no receipt, no tick, no text change); the
+  native host also puts the caller's head in the generated ReplaceRange intent,
+  so Echo's admission compares it again. An edit at the current head behaves as
+  before. A workspace edit with no observed reading is not queued.
+
 - The Ambyte package chain runs as three parallel CI jobs and caches what cargo
   builds for the pinned Ambyte and Echo commits (#670). The proof harness, the
   bounded-read chain and the rope runtime with the W9 mutation and calibration
@@ -9,6 +27,27 @@
   check. `check` requires all three, and the wiring spec binds every command to
   its job. The job `edict / replace-range package and pure runtime chain` keeps
   its name.
+
+- Run the editor with `npm run jim` instead of `npm run dev`. The repository
+  moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
+
+- A Vim change (`cw`, `cc`) enters Insert mode only after Echo admits the edit (#592). A refused change leaves the editor in Normal mode with the admitted text; the target mode is held with the pending edit and applied on admission.
+- The Pages site edits through Echo's real `warp-wasm` host (#618): the demo
+  passes it to Jim as `echoAuthority`, so the footer shows `Echo` and
+  `echo · tick N`, `:about` shows the tagline, `:receipts` lists the receipts
+  Echo returned (its refusal rows also include refusals the host adapter makes itself), and `:try-stale` and `:try-unknown` show the host refusing a
+  read at a head other than Echo's current one. The page keeps no text. The
+  vendored module is pinned to Echo `dac5712e` (a reproducible CI build, run 47984868832) with its digests and a path-leak scan checked. If it
+  cannot load, the page stays the labelled local preview. The WAL is in memory.
+  Echo's edit read issues only text and a `{digest, tick}` basis, so the host
+  now labels the worldline, reading, observer and policy identities it reports
+  as `host-local:` (distinct per buffer), marks the observation
+  `provenance: host-local` (every producer now states `echo-issued` or
+  `host-local`; a missing value is treated as not Echo-issued), and the
+  workspace session records the materialization with `identitySource:
+  host-local`. The labels also ride in-band on the reading, observer, policy and
+  coordinate values, so no consumer sees them unlabelled. A committed edit
+  keeps its committed byte length if the read-back fails.
 
 - The `echo / no text intrinsic` scan no longer counts Echo's test-only module
   chains and example targets as production (#633). A `#[cfg(test)] #[path]`

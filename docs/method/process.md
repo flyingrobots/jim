@@ -21,6 +21,24 @@ bad design doc mostly says that a document exists, a feature would be nice, or a
 user will be happier, without naming the contract, failure mode, lower mode, or
 proof.
 
+## Taskalisk read scope
+
+Jim tracks prerequisites in Ambyte and work items in Taskalisk. The
+[repository allowlist](../../.taskalisk/scope.toml) grants read access to
+those two repositories for planning. It grants no write or dispatch authority.
+Clients that support published scope read the file from the default branch.
+
+Before the file lands, or with an older client, run the full plan from
+the repository root with the same two grants.
+
+```sh
+taskalisk plan --repo . --trust-repo ambyte-lang/ambyte --trust-repo taskalisk/taskalisk --capture-bundle
+```
+
+For a diagnosis under the same scope, pass the captured run's
+`bundle.json` to `taskalisk doctor --bundle`. A separate live doctor run
+on older clients can omit the two grants.
+
 ## Design Classes
 
 Use the smallest design class that still produces executable proof.

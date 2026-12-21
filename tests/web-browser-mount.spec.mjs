@@ -80,7 +80,7 @@ describe('browser Echo host: reopen (#505)', () => {
       projectionPath: SCHEMA_PATH,
       hostBasis: basis,
     });
-    const edited = await host.replaceRange({ bufferId: opened.bufferId, startByte: 5, endByte: 9, insertText: 'Post' });
+    const edited = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 5, endByte: 9, insertText: 'Post' });
     return { opened, edited };
   }
 

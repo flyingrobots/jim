@@ -26,7 +26,7 @@ Use these documents for current planning posture:
 - The README's [Current posture](../README.md#current-posture) for current truth and the roadmap.
 - [`docs/method/roadmap-planning.md`](method/roadmap-planning.md) for roadmap
   process.
-- [#128](https://github.com/flyingrobots/jim-editor/issues/128) for the Jim/Vim
+- [#128](https://github.com/flyingrobots/jim/issues/128) for the Jim/Vim
   power-move work.
 - [`docs/jedit-echo-end-to-end.md`](jedit-echo-end-to-end.md) for the current
   jedit plus Echo proof path.
@@ -182,7 +182,7 @@ These terms appear throughout the codebase with precise meanings that differ fro
 
 ## 1. What is jedit?
 
-`jedit` is a **terminal UI text editor** rendered entirely within a terminal emulator. Run `npm run dev` and you get:
+`jedit` is a **terminal UI text editor** rendered entirely within a terminal emulator. Run `npm run jim` and you get:
 
 - A one-line header identifying the active file
 - A main editor pane with Vim-shaped Normal/Insert modes, a growing motion and

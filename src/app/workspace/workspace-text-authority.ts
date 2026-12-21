@@ -1,8 +1,9 @@
 import type { RuntimeIssue } from '@flyingrobots/bijou-tui';
 import type { EditorFileFingerprint } from '../../ports/editor-file.js';
-import type { TextBufferCausalTransition } from '../../ports/text-authority-evidence.js';
+import type { TextBufferCausalTransition, TextWindowBasis } from '../../ports/text-authority-evidence.js';
 import type { TextRuntimeProfile } from '../text-runtime-profile.js';
 import type { EditorState } from './editor/model.js';
+import type { EditorMode } from './editor/mode.js';
 import type {
   JeditCommandEvent,
   JeditPlannedCommandEvent,
@@ -33,6 +34,7 @@ import {
   type WorkspaceTextReadingCache,
   type WorkspaceTextReadingPosture,
 } from './workspace-text-reading-cache.js';
+import { settledUnobservedBasis } from './workspace-text-unobserved-basis.js';
 import { workspaceTextProjectionMatchesLines } from './workspace-text-observed-reading.js';
 
 const AUTHORITY_NONE = 'none';
@@ -96,9 +98,13 @@ export interface WorkspaceTextAuthorityOpened {
   readonly hostBasis: WorkspaceTextHostBasisKind;
   readonly hostFingerprint?: EditorFileFingerprint;
   readonly cache?: WorkspaceTextReadingCache;
+  /** Basis of an admitted edit the editor has not yet read back; the next edit must re-read here first. */
+  readonly unobservedTextBasis?: TextWindowBasis;
   readonly pendingClientSeq?: number;
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly pendingCommandEvent?: JeditPlannedCommandEvent;
+  /** The editor mode to enter only once Echo admits the pending edit. */
+  readonly pendingEditorMode?: EditorMode;
   readonly pendingReceiptId?: string;
   readonly pendingIntentStatus?: WorkspaceTextIntentStatus;
   readonly blockedByClientSeq?: number;
@@ -242,10 +248,7 @@ export function workspaceTextAuthorityWithCache(
   authority: WorkspaceTextAuthorityOpened,
   cache: WorkspaceTextReadingCache,
 ): WorkspaceTextAuthorityOpened {
-  return {
-    ...authority,
-    cache,
-  };
+  return settledUnobservedBasis(authority, cache);
 }
 
 export function projectedSourceWindow(authority: WorkspaceTextAuthorityOpened) {
@@ -368,6 +371,7 @@ export function workspaceTextAuthorityWithObstruction(
     materialization: WorkspaceMaterializationKinds.Unmaterialized,
     pendingClientSeq: authority.pendingClientSeq ?? pendingClientSeq,
     pendingIntentStatus: WorkspaceTextIntentStatuses.Obstructed,
+    pendingEditorMode: undefined,
     blockedByClientSeq: pendingClientSeq,
     lastObstruction: issue,
   };

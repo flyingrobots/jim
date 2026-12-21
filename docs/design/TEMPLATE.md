@@ -2,7 +2,7 @@
 title: "<LEGEND>-<ID> - <Short Title>"
 legend: "<DX|DF|RE|LX|WF|DL|HT>"
 lane: "design"
-issue: "https://github.com/flyingrobots/jim-editor/issues/<number>"
+issue: "https://github.com/flyingrobots/jim/issues/<number>"
 status: "draft|active|landed"
 owners:
   - "@flyingrobots"
@@ -14,7 +14,7 @@ updated: "YYYY-MM-DD"
 
 ## Linked Issue
 
-- https://github.com/flyingrobots/jim-editor/issues/<number>
+- https://github.com/flyingrobots/jim/issues/<number>
 
 ## Decision Summary
 
@@ -59,7 +59,7 @@ test results at specific, fully qualified git commit SHAs.
 Citation format:
 
 ```md
-[<repo-relative-path>#<line-number>:<fully-qualified-commit-sha>](https://github.com/flyingrobots/jim-editor/blob/<fully-qualified-commit-sha>/<repo-relative-path>#L<line-number>)
+[<repo-relative-path>#<line-number>:<fully-qualified-commit-sha>](https://github.com/flyingrobots/jim/blob/<fully-qualified-commit-sha>/<repo-relative-path>#L<line-number>)
 ```
 
 Use the merge target SHA for pre-change truth. Use the PR or landed SHA in the
@@ -379,4 +379,4 @@ What remains open:
 
 PR:
 
-- https://github.com/flyingrobots/jim-editor/pull/<number>
+- https://github.com/flyingrobots/jim/pull/<number>

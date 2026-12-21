@@ -3,8 +3,8 @@
 
 import { spawnSync } from 'node:child_process';
 
-const CLI_PACKAGES = new Set(['edict-cli', 'amblicit-cli']);
-const CLI_BINARIES = new Set(['edict', 'amblicit']);
+const CLI_PACKAGES = new Set(['edict-cli', 'amblicit-cli', 'ambyte-cli']);
+const CLI_BINARIES = new Set(['edict', 'amblicit', 'ambyte']);
 
 function cargo(repository, toolchain, args) {
   const result = spawnSync('cargo', [`+${toolchain}`, ...args], {

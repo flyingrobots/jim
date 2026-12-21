@@ -38,7 +38,7 @@ production editor.
 
 Jim has one production text-authority posture:
 
-1. `npm run dev` builds and launches `jedit-echo-host` as a trusted native
+1. `npm run jim` builds and launches `jedit-echo-host` as a trusted native
    process.
 2. The host initializes a real `WorldlineRuntime`, filesystem runtime WAL, and
    deterministic Echo engine.
@@ -108,7 +108,7 @@ commit, receipt, and reading identities as opaque.
 ## Build And Startup
 
 ```sh
-npm run dev
+npm run jim
 ```
 
 The script first runs:
@@ -203,6 +203,7 @@ sequenceDiagram
     UI->>UI: derive UTF-8 range and current basis head
     UI->>TS: replaceRange(request)
     TS->>Host: JSONL replace request
+    Host->>Host: refuse stale-basis unless the request's head is the buffer's head
     Host->>Host: validate buffer, basis, range, UTF-8 boundary
     Host->>Host: pack generated ReplaceRange EINT
     Host->>App: submit_intent_with_runtime_wal_ack(envelope)
@@ -230,7 +231,11 @@ sequenceDiagram
 ```
 
 The UI must not render the changed text as settled before the final observation
-returns. The local Vim planner shown here is transitional semantic authority;
+returns. If the edit is admitted but that observation fails, the editor keeps the
+old reading on screen, records the basis from the commit receipt as the head it
+still owes a reading, and re-reads at exactly that head before it edits again; it
+never guesses a head, so a failed read-back cannot leave every later edit refused
+with `stale-basis`. The local Vim planner shown here is transitional semantic authority;
 final production must deliver the canonical event to `Jim.edict`, which alone
 interprets the command, derives the operation intent, and advances Jim state.
 

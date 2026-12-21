@@ -370,7 +370,7 @@ bytes `[startByte, endByte)` with `insertedByteLength` bytes) by these laws:
 `spec/anchor-transform.contract.spec.mjs` and
 `tests/anchor-transform-cycle.spec.mjs` pin them. Interval anchors,
 persistence, and editor integration are not specified yet
-([#359](https://github.com/flyingrobots/jim-editor/issues/359)).
+([#359](https://github.com/flyingrobots/jim/issues/359)).
 
 ## Suggested Runtime Shapes
 

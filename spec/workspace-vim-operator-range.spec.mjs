@@ -81,6 +81,7 @@ for (const operatorCase of OPERATOR_RANGE_CASES) {
     assert.deepEqual(replacements, [
       {
         bufferId: "buffer:notes",
+        basisHeadId: "head:test",
         startByte: byteOffset(operatorCase.expectedStart),
         endByte: byteOffset(operatorCase.expectedEnd),
         atMs: 12,

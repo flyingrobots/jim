@@ -1779,7 +1779,7 @@ test("production normal edits keep Vim state and proposal provenance without mut
     textAuthority: authority.openedWorkspaceTextAuthority({
       profile: "echoHosted",
       filePath: "/repo/notes.md",
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", cache: { textBasis: { basisHeadId: "head:test" } },
       readOnly: false,
       dirty: false,
     }),

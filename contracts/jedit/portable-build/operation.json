@@ -1,0 +1,22 @@
+{
+  "profile": "jedit.text.trial/1",
+  "operation": "jedit.text@1.replaceRange",
+  "limits": {
+    "document": 64,
+    "replacement": 16,
+    "history": 64,
+    "window": 16,
+    "work": 4096
+  },
+  "guards": [
+    "Denied",
+    "StaleRevision",
+    "InvalidRange",
+    "SplitScalar",
+    "InvalidText",
+    "Unchanged",
+    "Applied"
+  ],
+  "writeBuffers": 1,
+  "codec": "strict-utf8"
+}

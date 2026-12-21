@@ -255,11 +255,13 @@ fn an_unreferenced_leaf_row_is_refused() {
         .find(|row| row.node_type == case.ty("nodeTypes", "Leaf").0)
         .unwrap()
         .clone();
-    schedule.nodes.push(jedit_echo_host::rope::edit_schedule::ScheduleRow {
-        atom: Vec::new(),
-        node_id: [0x5a; 32],
-        ..leaf
-    });
+    schedule
+        .nodes
+        .push(jedit_echo_host::rope::edit_schedule::ScheduleRow {
+            atom: Vec::new(),
+            node_id: [0x5a; 32],
+            ..leaf
+        });
     let input = encode_input(store.warp_id(), &schedule_edit, &schedule);
     let invocation = proof.invocation(&input);
     let outcome = submit_raw(&mut proof, &case, invocation);
@@ -281,7 +283,10 @@ fn a_buffer_key_over_4096_bytes_is_fact_malformed() {
     let node = nodes.iter_mut().find(|node| node["id"] == buffer).unwrap();
     let atom = decode(&hex::decode(node["atomHex"].as_str().unwrap()).unwrap()).unwrap();
     let version = field(&atom, "version").clone();
-    let long = map(vec![("version", version), ("bufferKey", t(&"k".repeat(4097)))]);
+    let long = map(vec![
+        ("version", version),
+        ("bufferKey", t(&"k".repeat(4097))),
+    ]);
     let bytes = encode(&long).unwrap();
     assert!(bytes.len() <= 4352, "the atom fits the read limit");
     node["atomHex"] = Value::String(hex::encode(bytes));
@@ -325,7 +330,10 @@ fn submit_schedule(
 fn rows_named_out_of_order_are_refused() {
     let case = case(ROW);
     let outcome = submit_schedule(&case, |schedule| {
-        assert!(schedule.nodes.len() > 2, "the schedule has two edge rows to swap");
+        assert!(
+            schedule.nodes.len() > 2,
+            "the schedule has two edge rows to swap"
+        );
         schedule.nodes.swap(1, 2);
         let swap = |n: u64| match n {
             1 => 2,
@@ -356,7 +364,10 @@ fn a_buffer_key_of_4096_bytes_still_commits() {
     let node = nodes.iter_mut().find(|node| node["id"] == buffer).unwrap();
     let atom = decode(&hex::decode(node["atomHex"].as_str().unwrap()).unwrap()).unwrap();
     let version = field(&atom, "version").clone();
-    let long = map(vec![("version", version), ("bufferKey", t(&"k".repeat(4096)))]);
+    let long = map(vec![
+        ("version", version),
+        ("bufferKey", t(&"k".repeat(4096))),
+    ]);
     node["atomHex"] = Value::String(hex::encode(encode(&long).unwrap()));
     let mut proof = open(&case, None, true);
     let input = case.input("limit", &case.store(), &case.edit());

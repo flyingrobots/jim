@@ -10,6 +10,28 @@
   the operator's text range, and the planner converts it to UTF-8 byte offsets
   and uses the diff only when no matching operator range is recorded.
 
+- An admitted edit whose read-back fails no longer wedges the editor (#679). The
+  obstructed edit result now carries the basis from Echo's commit receipt. The
+  workspace records it as the head still owed a reading and re-reads at exactly
+  that head (never a guessed one); a keystroke that arrives while the re-read is
+  still owed re-reads instead of editing at the old head, so the editor cannot be
+  left refusing every edit with `stale-basis`. Only a reading at the receipt's
+  head settles it.
+
+- An edit now carries the head the caller observed (#578). The edit-host port's
+  `replaceRange` request has a required `basisHeadId`, taken from the reading the
+  editor shows and passed through the workspace edit commands and the production
+  text session. The native, preview and warp-wasm hosts each compare it with the
+  head they hold and refuse a different one with the `stale-basis` obstruction
+  before producing any durable edit (no receipt, no tick, no text change); the
+  native host also puts the caller's head in the generated ReplaceRange intent,
+  so Echo's admission compares it again. An edit at the current head behaves as
+  before. A workspace edit with no observed reading is not queued.
+
+- Run the editor with `npm run jim` instead of `npm run dev`. The repository
+  moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
+
+- A Vim change (`cw`, `cc`) enters Insert mode only after Echo admits the edit (#592). A refused change leaves the editor in Normal mode with the admitted text; the target mode is held with the pending edit and applied on admission.
 - The Pages site edits through Echo's real `warp-wasm` host (#618): the demo
   passes it to Jim as `echoAuthority`, so the footer shows `Echo` and
   `echo · tick N`, `:about` shows the tagline, `:receipts` lists the receipts

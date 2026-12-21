@@ -26,6 +26,10 @@ pub enum HostRequest {
         request_id: u64,
         #[serde(rename = "bufferId")]
         buffer_id: String,
+        /// The head the caller observed when it chose the offsets. Required:
+        /// a request without one cannot be bound to what the caller saw.
+        #[serde(rename = "basisHeadId")]
+        basis_head_id: String,
         #[serde(rename = "startByte")]
         start_byte: u64,
         #[serde(rename = "endByte")]

@@ -15,7 +15,7 @@ import {
   isNormalModeHistoryKey,
   plannedWorkspaceCommandEventForQueuedEdit,
 } from './workspace-history-commands.js';
-import { EditorModes, PendingNormals } from './editor/mode.js';
+import { EditorModes, PendingNormals, type EditorMode } from './editor/mode.js';
 import { EditorKeys } from './editor/key.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
@@ -157,6 +157,7 @@ function productionNormalModeLocalEdit(
       {
         pendingCommandKind: WorkspaceTextPendingCommandKinds.Vim,
         commandEventEditor: moved,
+        pendingEditorMode: moved.mode,
       },
     );
 }
@@ -167,7 +168,7 @@ function editorWithQueuedVimState(
 ) {
   return {
     ...admitted,
-    mode: moved.mode,
+    mode: admitted.mode,
     pendingNormal: moved.pendingNormal,
     pendingVimKeys: moved.pendingVimKeys,
     register: moved.register,
@@ -303,7 +304,7 @@ function updateProductionTextView(
       requestId,
       filePath: model.textAuthority.filePath,
       bufferId: model.textAuthority.bufferId,
-      ...model.textAuthority.cache.textBasis,
+      ...(model.textAuthority.unobservedTextBasis ?? model.textAuthority.cache.textBasis),
       productionTextSession,
       atMs: model.time,
       aperture: workspaceTextApertureFromEditor(editor, editorViewport(nextModel).height),
@@ -359,13 +360,51 @@ function queueProductionTextPlan(
     }, provenance);
 }
 
+/** An admitted edit was never read back, so the shown reading is behind it: re-read at the receipt's head first. */
+function rereadAdmittedHead(
+  model: WorkspaceModel,
+  productionTextSession: ProductionTextSession,
+): [WorkspaceModel, Cmd<WorkspaceMsg>[]] | undefined {
+  const authority = model.textAuthority;
+  if (authority.kind !== WorkspaceTextAuthorityKinds.Opened || authority.unobservedTextBasis == null || model.editor == null) {
+    return undefined;
+  }
+  const requestId = model.textRequestId + 1;
+  return [{ ...model, textRequestId: requestId }, [
+    createWorkspaceTextReadCmd({
+      requestId,
+      filePath: authority.filePath,
+      bufferId: authority.bufferId,
+      ...authority.unobservedTextBasis,
+      productionTextSession,
+      atMs: model.time,
+      aperture: workspaceTextApertureFromEditor(model.editor, editorViewport(model).height),
+    }),
+  ]];
+}
+
 function queueProductionTextEdit(
   model: WorkspaceModel,
   productionTextSession: ProductionTextSession,
   edit: ProductionTextEditRequest,
   provenance?: QueuedTextProvenance,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  return rereadAdmittedHead(model, productionTextSession)
+    ?? queueEditAtObservedHead(model, productionTextSession, edit, provenance);
+}
+
+function queueEditAtObservedHead(
+  model: WorkspaceModel,
+  productionTextSession: ProductionTextSession,
+  edit: ProductionTextEditRequest,
+  provenance?: QueuedTextProvenance,
+): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   if (model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.editor == null) {
+    return [model, []];
+  }
+  // The offsets come from the reading the editor shows; without one the caller has observed no head to bind them to.
+  const observedHeadId = model.textAuthority.cache?.textBasis.basisHeadId;
+  if (observedHeadId == null) {
     return [model, []];
   }
   const requestId = model.textRequestId + 1;
@@ -377,6 +416,7 @@ function queueProductionTextEdit(
     requestId,
     filePath: model.textAuthority.filePath,
     bufferId: model.textAuthority.bufferId,
+    basisHeadId: observedHeadId,
     productionTextSession,
     atMs: model.time,
     aperture: workspaceTextApertureFromEditor(editor, viewport.height),
@@ -411,12 +451,16 @@ function textAuthorityForQueuedEdit(
     requestId,
     textAuthority: pendingAuthority,
   });
-  return workspaceTextAuthorityWithPendingEdit(authority, requestId, pendingCommandKind, pendingCommandEvent);
+  return {
+    ...workspaceTextAuthorityWithPendingEdit(authority, requestId, pendingCommandKind, pendingCommandEvent),
+    pendingEditorMode: provenance?.pendingEditorMode,
+  };
 }
 
 interface QueuedTextProvenance {
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly commandEventEditor?: NonNullable<WorkspaceModel['editor']>;
+  readonly pendingEditorMode?: EditorMode;
 }
 
 function hasPendingProductionTextProposal(model: WorkspaceModel): boolean {

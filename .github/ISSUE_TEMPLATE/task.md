@@ -6,7 +6,7 @@ labels: lane:inbox, type:task
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jim-editor#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: task
 .blocked_by: []

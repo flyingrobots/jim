@@ -15,7 +15,7 @@ describe('the receipt log around an Echo host (#637)', () => {
     const { host, receiptLog } = withEchoReceiptLog(createWebEchoHost());
     const opened = await host.openBuffer(OPEN);
     assert.equal(opened.kind, 'opened');
-    const edit = { bufferId: opened.bufferId, startByte: 0, endByte: 0, insertText: 'x' };
+    const edit = { bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 0, insertText: 'x' };
     const applied = await host.replaceRange(edit);
     assert.equal(applied.kind, 'applied');
     const refused = await host.observeWindow({ bufferId: opened.bufferId, basisHeadId: 'never-held', startByte: 0, endByte: 1, maxBytes: 8 });
@@ -27,7 +27,7 @@ describe('the receipt log around an Echo host (#637)', () => {
     // A host inside the wrapper answers exactly as it does outside it.
     const bareOpened = await bare.openBuffer(OPEN);
     assert.deepEqual(
-      await bare.replaceRange({ ...edit, bufferId: bareOpened.bufferId }),
+      await bare.replaceRange({ ...edit, bufferId: bareOpened.bufferId, basisHeadId: bareOpened.headId }),
       { ...applied, bufferId: bareOpened.bufferId },
     );
   });
@@ -41,7 +41,7 @@ describe('the receipt log around an Echo host (#637)', () => {
       replaceRange: async () => down,
       observeWindow: async () => ({ ...down, code: EchoTextHostAdapterObstructionCodes.Protocol }),
     });
-    await host.replaceRange({ bufferId: 'b', startByte: 0, endByte: 0, insertText: '' });
+    await host.replaceRange({ bufferId: 'b', basisHeadId: 'h', startByte: 0, endByte: 0, insertText: '' });
     await host.observeWindow({ bufferId: 'b', basisHeadId: 'h', startByte: 0, endByte: 1, maxBytes: 1 });
     assert.deepEqual(receiptLog.entries(), []);
   });
@@ -57,8 +57,10 @@ describe('the receipt log around an Echo host (#637)', () => {
   it('hands out copies and keeps a bounded log', async () => {
     const { host, receiptLog } = withEchoReceiptLog(createWebEchoHost(), 3);
     const opened = await host.openBuffer(OPEN);
+    let head = opened.headId;
     for (let n = 0; n < 5; n += 1) {
-      await host.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 0, insertText: 'y' });
+      const edited = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: head, startByte: 0, endByte: 0, insertText: 'y' });
+      head = edited.headId;
     }
     const entries = receiptLog.entries();
     assert.equal(entries.length, 3);
@@ -102,6 +104,7 @@ describe('the receipt log around an Echo host (#637)', () => {
     assert.equal(outcome.kind, 'opened');
     await dependencies.productionTextSession.replaceRange({
       bufferId: outcome.bufferId,
+      basisHeadId: outcome.textBasis.basisHeadId,
       startByte: { kind: 'utf8-byte-offset', value: 0 },
       endByte: { kind: 'utf8-byte-offset', value: 0 },
       insertText: 'z',

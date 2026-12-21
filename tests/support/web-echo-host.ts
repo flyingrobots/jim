@@ -128,6 +128,7 @@ async function handleReplaceRange(
 ): Promise<EchoTextHostReplaceOutcome> {
   const state = store.byId.get(request.bufferId);
   if (!state) return missingBufferOutcome(request.bufferId);
+  if (request.basisHeadId !== state.headId) return staleBasisOutcome(request.basisHeadId, state.headId);
   const bytes = encoder.encode(state.text);
   const start = Math.max(0, Math.min(bytes.length, request.startByte));
   const end = Math.max(start, Math.min(bytes.length, request.endByte));

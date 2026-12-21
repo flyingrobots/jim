@@ -253,3 +253,6 @@ fn recovery_boundary_edit_after_acceptance_applies_exactly_once() {
 fn recovery_boundary_edit_after_tick_applies_exactly_once() {
     recover("cross-leaf-rebalance", Kill::AfterTick);
 }
+
+#[path = "support/echo_trial.rs"]
+mod echo_trial;

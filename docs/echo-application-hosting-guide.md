@@ -222,6 +222,10 @@ require a causal anchor.
 
 ## Failure Posture
 
+An edit request names the head the caller observed when it chose its offsets
+(`basisHeadId`). A host refuses a request whose head is not the one it holds
+with the `stale-basis` obstruction, before any durable edit.
+
 Missing Echo, a failed package registration, stale basis, invalid coordinates,
 or unsupported operations produce typed obstructions. The application must
 not:

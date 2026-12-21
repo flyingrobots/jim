@@ -177,8 +177,13 @@ function readAfterCommit(session: EchoSession, buffer: EchoBuffer): EchoEditView
 function replaceRange(session: EchoSession, request: EchoTextHostReplaceRequest): EchoTextHostReplaceOutcome {
   const buffer = session.byId.get(request.bufferId);
   if (!buffer) return obstructed('missing-buffer', `Unknown buffer ${request.bufferId}`);
-  // The port's replace request carries no basis, so the host proposes against the head it last
-  // took from Echo. Echo's result carries the next basis; the page never reuses the one it sent.
+  // The request names the head the caller observed. The host proposes only when that is the head it
+  // holds from Echo, and Echo compares the basis again at admission. Echo's result carries the next
+  // basis; the page never reuses the one it sent.
+  const held = headIdOf(buffer.basis);
+  if (request.basisHeadId !== held) {
+    return obstructed('stale-basis', `Requested head ${request.basisHeadId} is not Echo's current head ${held}`);
+  }
   const result = session.api.edit_propose(buffer.handle, buffer.basis, request.startByte, request.endByte, request.insertText);
   if (!result.ok) {
     return refusalOutcome(result.refusal);

@@ -2,15 +2,31 @@
 // lawpack authoring document for the persistent-rope ReplaceRange. The
 // echo.dpo@2 profile, Target IR and intrinsic catalog pins come from
 // rope/echo-dpo-2-profile.json; the graph schema and footprint law are
-// derived from the #404 fixture profile's type ids.
+// built solely from the declared jedit.text@2 schema below.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode } from 'cbor-x';
+import { blake3 } from '../../../tests/support/replace-range-schema-2/blake3.mts';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FIXTURES = path.join(ROOT, '..', '..', 'contracts', 'jedit', 'acceptance', 'replace-range-schema-2',
-  'replace-range-schema-2.fixtures.json');
+// Echo make_type_id hashes "type:" followed by the exact published label.
+// Neither a fixture's type table nor an observed graph can widen this schema.
+const FACTS = ['Buffer', 'Head', 'Branch', 'Leaf', 'Import', 'HostBasis'];
+const EDGES = ['canonicalHead', 'acceptedHostBasis', 'root', 'anchor', 'left', 'right'];
+
+function declaredTypes(names, label) {
+  return Object.fromEntries(names.map((kind) => {
+    const digest = blake3(Buffer.from('type:' + label(kind)));
+    return [kind, { id: Buffer.from(digest).toString('hex') }];
+  }));
+}
+
+const declaredProfile = {
+  nodeTypes: declaredTypes(FACTS, (kind) => 'jedit.text.v2.' + kind),
+  atomTypes: declaredTypes(FACTS, (kind) => 'jedit.text.v2.' + kind + 'Fact'),
+  edgeTypes: declaredTypes(EDGES, (edge) => 'jedit.text.' + edge),
+};
 const LAWPACK = 'jedit.text@2';
 const ADDRESSING = Object.freeze({ content: 0, mutable: 1 });
 const ID = 'Bytes<exact=32>';
@@ -81,7 +97,7 @@ function graphSchema(profile) {
   const nodes = new Map();
   // HostBasis and acceptedHostBasis are never written, but Echo checks every
   // edge it reads at a touched Buffer against this schema.
-  for (const kind of ['Buffer', 'Head', 'Branch', 'Leaf', 'Import', 'HostBasis']) {
+  for (const kind of FACTS) {
     nodes.set(hexId(profile.nodeTypes[kind].id), {
       addressing: kind === 'Buffer' ? ADDRESSING.mutable : ADDRESSING.content,
       atom_types: [hexId(profile.atomTypes[kind].id)],
@@ -187,7 +203,7 @@ export function ropeKeyTemplates(profile) {
  * witness, and `keys: false` leaves out the key templates.
  */
 export function ropeLawpack({ closure = true, keys = true, outputDirectory = 'vendor/jedit-text-2' } = {}) {
-  const profile = JSON.parse(readFileSync(FIXTURES, 'utf8')).profile;
+  const profile = declaredProfile;
   const pins = JSON.parse(readFileSync(path.join(ROOT, 'rope', 'echo-dpo-2-profile.json'), 'utf8'));
   // Each failure takes the authority class Echo's catalog fixes for the failure it maps to.
   const catalog = decode(Buffer.from(pins.intrinsicCatalogHex, 'hex'));

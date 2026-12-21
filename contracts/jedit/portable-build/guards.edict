@@ -1,0 +1,9 @@
+package jedit.text.guards@1;
+
+fn denied() -> U32 { return 0u32; }
+fn staleRevision() -> U32 { return 1u32; }
+fn invalidRange() -> U32 { return 2u32; }
+fn splitScalar() -> U32 { return 3u32; }
+fn invalidText() -> U32 { return 4u32; }
+fn unchanged() -> U32 { return 5u32; }
+fn applied() -> U32 { return 6u32; }

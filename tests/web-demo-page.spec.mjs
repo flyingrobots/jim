@@ -23,4 +23,10 @@ describe('the Pages site is only Jim\'s canvas (#637)', () => {
   it('wires nothing from the page into Jim: no status, tutorial or link handling', () => {
     assert.equal(/onStatus|createTutorial|getElementById\('st-|window\.open/.test(ENTRY), false);
   });
+
+  it('passes the Echo wasm host through echoAuthority, behind the receipt log, and keeps no text', () => {
+    assert.match(ENTRY, /withEchoReceiptLog\(createEchoWasmHost\(/);
+    assert.match(ENTRY, /echoAuthority/);
+    assert.equal(/onChange|onBufferChanged|textHost|inspector/.test(ENTRY), false);
+  });
 });

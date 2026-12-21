@@ -30,6 +30,11 @@ await build({
   logLevel: 'warning',
 });
 for (const file of ['index.html', 'welcome.rs']) copyFileSync(resolve(root, 'web-demo', file), resolve(out, file));
+const echoOut = resolve(out, 'echo');
+mkdirSync(echoOut, { recursive: true });
+for (const file of ['warp_wasm.js', 'warp_wasm_bg.wasm', 'manifest.json']) {
+  copyFileSync(resolve(root, 'web-demo/vendor/echo', file), resolve(echoOut, file));
+}
 const wasmOut = resolve(out, 'wasm');
 mkdirSync(wasmOut, { recursive: true });
 for (const { name, bytes } of loadPinnedHighlightWasm(root)) writeFileSync(resolve(wasmOut, name), bytes);

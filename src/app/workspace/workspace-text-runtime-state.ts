@@ -1,4 +1,6 @@
+import type { EditorMode } from './editor/mode.js';
 import type { Cmd, RuntimeIssue } from '@flyingrobots/bijou-tui';
+import type { TextWindowBasis } from '../../ports/text-authority-evidence.js';
 import { pushRuntimeIssueToast } from '../../ui/feedback.js';
 import {
   beginEditorProjectionRefresh,
@@ -21,6 +23,7 @@ import {
   workspaceTextAuthorityWithExport,
   workspaceTextAuthorityWithObstruction,
 } from './workspace-text-authority.js';
+import { workspaceTextAuthorityWithUnobservedBasis } from './workspace-text-unobserved-basis.js';
 import { WorkspaceTextResultKinds, type WorkspaceTextAppliedResult, type WorkspaceTextOpenedResult } from './workspace-text-results.js';
 import {
   dependentEditBlockedIssue,
@@ -32,7 +35,11 @@ import {
   textExportResultTargetsAuthority,
   textReadResultTargetsAuthority,
 } from './workspace-text-result-guards.js';
-import { createWorkspaceTextCheckpointCmd } from './workspace-text-commands.js';
+import {
+  createWorkspaceTextCheckpointCmd,
+  createWorkspaceTextReadCmd,
+  workspaceTextApertureFromEditor,
+} from './workspace-text-commands.js';
 import { editorFromWorkspaceTextLines, workspaceModelWithTextAuthorityEditor } from './workspace-text-reading-cache.js';
 import {
   receivedJeditCommandEventForRequest,
@@ -150,7 +157,7 @@ function applyTextEditResult(
   }
   if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
     return shouldIgnoreTextEditObstruction(authority, msg.requestId, model.textRequestId)
-      ? [model, []]
+      ? applyStaleAdmittedBasis(deps, msg.result.admission?.textBasis, model, authority, msg.requestId)
       : applyTextEditObstruction(deps, msg, model, authority);
   }
   if (msg.requestId !== model.textRequestId) {
@@ -214,6 +221,7 @@ function applyAppliedTextEditResult(
   if (msg.result.kind !== WorkspaceTextResultKinds.Applied) {
     return [model, []];
   }
+  const admittedMode = msg.requestId === authority.pendingClientSeq ? authority.pendingEditorMode : undefined;
   const withCache = workspaceTextAuthorityWithCache(
     workspaceTextAuthorityWithAppliedJeditCommandReceipt(
       authority, msg.requestId, msg.result.receiptId, undefined,
@@ -221,13 +229,53 @@ function applyAppliedTextEditResult(
     ),
     msg.result.cache,
   );
-  const withCurrentObservation = workspaceTextAuthorityWithCurrentJeditCommandObservation(withCache);
+  const withCurrentObservation = {
+    ...workspaceTextAuthorityWithCurrentJeditCommandObservation(withCache),
+    pendingEditorMode: undefined,
+  };
   const applied = {
     ...model, inlinePanel: undefined,
     textAuthority: withCurrentObservation,
-    editor: editorAfterTextEdit(model, withCurrentObservation, msg.result.cursorAfter),
+    editor: editorAfterTextEdit(model, withCurrentObservation, msg.result.cursorAfter, admittedMode),
   };
   return refreshAfterEdit(deps, applied);
+}
+
+/** A stale obstruction is dropped, but the receipt's head of an admitted edit is never lost: re-read at it. */
+function applyStaleAdmittedBasis(
+  deps: WorkspaceRuntimeDependencies,
+  admitted: TextWindowBasis | undefined,
+  model: WorkspaceModel,
+  authority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
+  failedRequestId: number,
+): WorkspaceRuntimeResult {
+  if (admitted == null || failedRequestId > model.textRequestId || model.editor == null) {
+    return [model, []];
+  }
+  const requestId = model.textRequestId + 1;
+  return [{
+    ...model,
+    textRequestId: requestId,
+    textAuthority: workspaceTextAuthorityWithUnobservedBasis(authority, admitted),
+  }, [rereadCmd(deps, authority, admitted, model, requestId)]];
+}
+
+function rereadCmd(
+  deps: WorkspaceRuntimeDependencies,
+  authority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
+  basis: TextWindowBasis,
+  model: WorkspaceModel,
+  requestId: number,
+): Cmd<WorkspaceMsg> {
+  return createWorkspaceTextReadCmd({
+    requestId,
+    filePath: authority.filePath,
+    bufferId: authority.bufferId,
+    ...basis,
+    productionTextSession: deps.productionTextSession,
+    atMs: deps.nowMs(),
+    aperture: workspaceTextApertureFromEditor({ scrollRow: model.editor?.scrollRow ?? 0 }, editorViewport(model).height),
+  });
 }
 
 function applyTextEditObstruction(
@@ -239,15 +287,31 @@ function applyTextEditObstruction(
   if (msg.result.kind !== WorkspaceTextResultKinds.Obstructed) {
     return [model, []];
   }
-  const obstructed = {
-    ...model,
-    textAuthority: workspaceTextAuthorityWithObstruction(authority, msg.requestId, msg.result.issue),
-  };
-  return pushRuntimeIssueToast(
+  const admission = msg.result.admission;
+  const admitted = admission?.textBasis;
+  const textAuthority = admission == null
+    ? workspaceTextAuthorityWithObstruction(authority, msg.requestId, msg.result.issue)
+    : workspaceTextAuthorityWithUnobservedBasis({
+      ...workspaceTextAuthorityWithAppliedJeditCommandReceipt(
+        authority, msg.requestId, admission.receiptId, undefined, { causalTransition: admission.causalTransition },
+      ),
+      lastObstruction: msg.result.issue,
+    }, admission.textBasis);
+  const obstructed = { ...model, textAuthority };
+  const [toasted, toastCommands] = pushRuntimeIssueToast(
     obstructed,
     msg.result.issue,
     deps.createNotificationTickCmd,
   );
+  if (admitted == null || model.editor == null) {
+    return [toasted, toastCommands];
+  }
+  // Echo admitted the edit but the read-back failed: re-read at the receipt's head, never a guessed one.
+  const requestId = toasted.textRequestId + 1;
+  return [{ ...toasted, textRequestId: requestId }, [
+    ...toastCommands,
+    rereadCmd(deps, authority, admitted, model, requestId),
+  ]];
 }
 
 function applyBlockedDependentTextEdit(
@@ -275,8 +339,10 @@ function editorAfterTextEdit(
   model: WorkspaceModel,
   authority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
   cursorAfter: WorkspaceTextAppliedResult['cursorAfter'],
+  admittedMode?: EditorMode,
 ) {
-  const editor = workspaceModelWithTextAuthorityEditor(model, authority).editor;
+  const projected = workspaceModelWithTextAuthorityEditor(model, authority).editor;
+  const editor = projected == null || admittedMode == null ? projected : { ...projected, mode: admittedMode };
   if (editor == null || cursorAfter == null) {
     return editor;
   }

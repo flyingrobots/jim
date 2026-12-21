@@ -39,5 +39,6 @@ export const JeditTextWindowMaterializationProvenanceSchema = z.object({
   key: JeditTextWindowMaterializationKeySchema,
   completeness: z.literal(JEDIT_TEXT_WINDOW_MATERIALIZATION_COMPLETENESS_COMPLETE),
   materializedProjectionBytes: z.number().int().nonnegative(),
+  identitySource: z.literal('host-local').optional(),
   authorityClockLabel: z.string().min(1).optional(),
 });

@@ -38,7 +38,7 @@ production editor.
 
 Jim has one production text-authority posture:
 
-1. `npm run dev` builds and launches `jedit-echo-host` as a trusted native
+1. `npm run jim` builds and launches `jedit-echo-host` as a trusted native
    process.
 2. The host initializes a real `WorldlineRuntime`, filesystem runtime WAL, and
    deterministic Echo engine.
@@ -108,7 +108,7 @@ commit, receipt, and reading identities as opaque.
 ## Build And Startup
 
 ```sh
-npm run dev
+npm run jim
 ```
 
 The script first runs:
@@ -203,6 +203,7 @@ sequenceDiagram
     UI->>UI: derive UTF-8 range and current basis head
     UI->>TS: replaceRange(request)
     TS->>Host: JSONL replace request
+    Host->>Host: refuse stale-basis unless the request's head is the buffer's head
     Host->>Host: validate buffer, basis, range, UTF-8 boundary
     Host->>Host: pack generated ReplaceRange EINT
     Host->>App: submit_intent_with_runtime_wal_ack(envelope)
@@ -230,7 +231,11 @@ sequenceDiagram
 ```
 
 The UI must not render the changed text as settled before the final observation
-returns. The local Vim planner shown here is transitional semantic authority;
+returns. If the edit is admitted but that observation fails, the editor keeps the
+old reading on screen, records the basis from the commit receipt as the head it
+still owes a reading, and re-reads at exactly that head before it edits again; it
+never guesses a head, so a failed read-back cannot leave every later edit refused
+with `stale-basis`. The local Vim planner shown here is transitional semantic authority;
 final production must deliver the canonical event to `Jim.edict`, which alone
 interprets the command, derives the operation intent, and advances Jim state.
 
@@ -353,13 +358,13 @@ At that Echo pin authored-effect Actions could not commit yet
 (flyingrobots/echo#1226, flyingrobots/echo#1227). From Echo `2801f9d9` they
 commit and recover; see the ReplaceRange section below.
 
-Reproduce: `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`; it last passed at Echo `d1701c135ee8eec577303408483317de3867d9c0`, the pin before #624; the current pin is Echo `20c793bc76e5a17b41e5f9ceca8e4072ef0ce2e4`).
+Reproduce: `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`; it passes at the current pin, Echo `d1701c135ee8eec577303408483317de3867d9c0`).
 
 ## ReplaceRange through Echo's tick, with recovery
 
 `native/jedit-echo-host/tests/replace_range_tick.rs` runs Jim's compiled
 ReplaceRange as an authored-effect Action through `tick_once`, pinned to Echo
-`20c793bc76e5a17b41e5f9ceca8e4072ef0ce2e4` and Ambyte `1f46a521` (#436, repinned by #460, #473, #475 and #623). The
+`d1701c135ee8eec577303408483317de3867d9c0` and Ambyte `1f46a521` (#436, repinned by #460, #473 and #475). The
 package fixture (`tests/fixtures/replace-range-candidate`) is built through
 Echo's provider path from Jim's source. Its program carries an
 `effect_profile` (`ambyte-tariff/3`, constant bound 51,739,957,024 units) and a

@@ -36,7 +36,7 @@ flat-text targets, and the build closure includes both test sources.
 
 The toolchain pins the Ambyte compiler commit `1f46a521459f57058fe0083c6b7e59d019e5035d`
 (on `design/ambyte-language`, after ambyte-lang/ambyte#455) and Echo main
-`20c793bc76e5a17b41e5f9ceca8e4072ef0ce2e4` (echo#1403 line, jim-editor#623; previously `d1701c13`, echo#1355, jedit#475). The generated
+`d1701c135ee8eec577303408483317de3867d9c0` (echo#1355, jedit#475). The generated
 build and executable-subject locks bind the changed source, vendor publication,
 provider and test closure. The relock reproduces the locked package and
 verifier-report bytes on macOS; the required CI job checks the package chain on
@@ -211,7 +211,7 @@ and node and edge ensures and replaces. The graph schema and footprint law
 come from the #404 fixture profile's type ids. The profile, Target IR and
 intrinsic catalog pins in `rope/echo-dpo-2-profile.json` are Echo
 `2801f9d9`'s `echo.dpo@2` profile and its `/v3` intrinsic catalog, which
-Echo `d1701c13` (the pin before #624) published unchanged, and
+Echo `d1701c13` (the current pin) publishes unchanged, and
 `rope/edict.application.json` builds under `edict.core-cost/v2` (#465).
 Its budget is Echo's authored-effect ceilings, 2^29 steps and 256 MiB of
 allocation (`EFFECT_STEP_CEILING_V1`, `EFFECT_ALLOCATION_CEILING_V1`,
@@ -224,7 +224,7 @@ lowers the copy's adapter budget to a 1,000-step and 1,000-byte probe,
 rebuilds the lawpack and re-pins the sources to that lawpack's digest,
 and builds again. The compiler refuses the probe and reports the
 whole-program static bound (62,448,675 steps and 140,027,481 allocated
-bytes at Ambyte `1f46a521` and Echo `d1701c13`, jedit#475; the same bound at Echo `20c793bc`, #624). The probe differs from the committed
+bytes at Ambyte `1f46a521` and Echo `d1701c13`, jedit#475). The probe differs from the committed
 application only in that budget and the lawpack digest the sources pin,
 so the bound it reports is that of the committed sources. The script then
 requires bound ≤ budget ≤ ceilings. CI runs it after the vendor rebuild.

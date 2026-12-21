@@ -17,6 +17,7 @@
       "native/jedit-echo-host/src/rope.rs",
       "native/jedit-echo-host/src/rope/fact_read.rs",
       "native/jedit-echo-host/src/rope/fault.rs",
+      "native/jedit-echo-host/src/rope/join.rs",
       "native/jedit-echo-host/src/rope/replace.rs",
       "native/jedit-echo-host/src/rope/tree.rs",
       "native/jedit-echo-host/src/rope/window.rs",
@@ -31,7 +32,7 @@
       "native/jedit-echo-host/tests/support/replace_range_oracle_tests.rs",
       "native/jedit-echo-host/tests/support/replace_range_source_set.rs"
     ],
-    "digestHex": "1bc8c4e72b0fb9f397017b6b30e09fb757817f2c369d0499be54e0428205e6d6"
+    "digestHex": "d1045e93baebb6e8eafa5e3c3e7e96708298124cbc4a47b280cd756e12c4094b"
   },
   "evidenceGrade": "deterministic-self-validation",
   "independenceLimit": "independent finite-corpus evidence begins only when a separately implemented Echo evaluator agrees",

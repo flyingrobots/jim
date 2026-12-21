@@ -22,6 +22,7 @@ import {
   type WorkspaceTextEditResult,
   type WorkspaceTextExportResult,
   type WorkspaceTextOpenResult,
+  type WorkspaceTextObstructedResult,
   type WorkspaceTextReadCommandResult,
 } from './workspace-text-results.js';
 import type {
@@ -72,6 +73,8 @@ export interface WorkspaceTextCommandBase {
   readonly requestId: number;
   readonly filePath: string;
   readonly bufferId: string;
+  /** The head the caller observed when it chose the edit's offsets. */
+  readonly basisHeadId: string;
   readonly productionTextSession: ProductionTextSession;
   readonly atMs: number;
   readonly aperture: ProductionTextViewportAperture;
@@ -247,41 +250,48 @@ function openAnchoredBuffer(request: WorkspaceTextOpenCommandRequest, basis: Wor
   });
 }
 
+async function appliedEdit(
+  request: WorkspaceTextEditCommandRequest,
+  admitted: Extract<Awaited<ReturnType<typeof applyWorkspaceTextEdit>>, { kind: 'applied' }>['result'],
+  reading: Parameters<typeof readingCache>[1],
+): Promise<WorkspaceTextEditResult> {
+  return {
+    kind: WorkspaceTextResultKinds.Applied,
+    filePath: request.filePath,
+    bufferId: request.bufferId,
+    receiptId: admitted.receiptId,
+    causalTransition: admitted.causalTransition,
+    lineChanges: await observeWorkspaceCausalLineChanges(request, admitted.textBasis.basisHeadId),
+    cache: readingCache(request.bufferId, reading),
+    cursorAfter: request.cursorAfter,
+  };
+}
+
 async function editWorkspaceText(
   request: WorkspaceTextEditCommandRequest,
 ): Promise<WorkspaceTextEditResult> {
+  let admission: WorkspaceTextObstructedResult['admission'];
   try {
     const edited = await applyWorkspaceTextEdit(request);
     if (edited.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
       return obstructedEdit(request.filePath, edited.obstruction.issue);
     }
+    const { receiptId, causalTransition, textBasis } = edited.result;
+    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis };
     const observed = await request.productionTextSession.observeWindow({
       bufferId: request.bufferId, ...edited.result.textBasis,
       aperture: request.aperture,
       atMs: request.atMs,
     });
     if (observed.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
-      return obstructedEdit(request.filePath, observed.obstruction.issue);
+      return obstructedEdit(request.filePath, observed.obstruction.issue, admission);
     }
-    const cache = readingCache(request.bufferId, observed.observed.value);
-    const lineChanges = await observeWorkspaceCausalLineChanges(
-      request,
-      edited.result.textBasis.basisHeadId,
-    );
-    return {
-      kind: WorkspaceTextResultKinds.Applied,
-      filePath: request.filePath,
-      bufferId: request.bufferId,
-      receiptId: edited.result.receiptId,
-      causalTransition: edited.result.causalTransition,
-      lineChanges,
-      cache,
-      cursorAfter: request.cursorAfter,
-    };
+    return await appliedEdit(request, edited.result, observed.observed.value);
   } catch (cause) {
     return obstructedEdit(
       request.filePath,
       runtimeIssue(`${EDIT_FAILURE_PREFIX}: ${cause instanceof Error ? cause.message : String(cause)}`, request.atMs),
+      admission,
     );
   }
 }
@@ -290,6 +300,7 @@ function applyWorkspaceTextEdit(request: WorkspaceTextEditCommandRequest) {
   if (request.kind === EDIT_COMMAND_INSERT) {
     return request.productionTextSession.insertText({
       bufferId: request.bufferId,
+      basisHeadId: request.basisHeadId,
       startByte: request.startByte,
       insertText: request.insertText,
       atMs: request.atMs,
@@ -298,6 +309,7 @@ function applyWorkspaceTextEdit(request: WorkspaceTextEditCommandRequest) {
   if (request.kind === EDIT_COMMAND_REPLACE) {
     return request.productionTextSession.replaceRange({
       bufferId: request.bufferId,
+      basisHeadId: request.basisHeadId,
       startByte: request.startByte,
       endByte: request.endByte,
       insertText: request.insertText,
@@ -306,6 +318,7 @@ function applyWorkspaceTextEdit(request: WorkspaceTextEditCommandRequest) {
   }
   return request.productionTextSession.deleteRange({
     bufferId: request.bufferId,
+    basisHeadId: request.basisHeadId,
     startByte: request.startByte,
     endByte: request.endByte,
     atMs: request.atMs,
@@ -411,11 +424,16 @@ function obstructedOpen(filePath: string, issue: RuntimeIssue): WorkspaceTextOpe
   };
 }
 
-function obstructedEdit(filePath: string, issue: RuntimeIssue): WorkspaceTextEditResult {
+function obstructedEdit(
+  filePath: string,
+  issue: RuntimeIssue,
+  admission?: WorkspaceTextObstructedResult['admission'],
+): WorkspaceTextEditResult {
   return {
     kind: WorkspaceTextResultKinds.Obstructed,
     filePath,
     issue,
+    ...(admission == null ? {} : { admission }),
   };
 }
 

@@ -2,7 +2,7 @@
   "schema": "jedit.w9-low-u-mutation-lock/v1",
   "issue": "flyingrobots/echo#1085 option 3",
   "echo": {
-    "commit": "20c793bc76e5a17b41e5f9ceca8e4072ef0ce2e4",
+    "commit": "d1701c135ee8eec577303408483317de3867d9c0",
     "patchPath": "tests/ambyte-w9-conformance/mutations/low-u-guard-unpriced.patch",
     "mutatedFile": "crates/echo-edict-semantic-bound/src/lib.rs"
   },

@@ -320,6 +320,7 @@ test('the production process adapter executes generated operations in Echo and r
     assert.deepEqual(opened.importAnchor, { headId: opened.textBasis.basisHeadId, hostBasis: fileBasis('hello') });
     const edited = await session.insertText({
       bufferId: opened.bufferId,
+      basisHeadId: opened.textBasis.basisHeadId,
       startByte: { kind: 'utf8-byte-offset', value: 5 },
       insertText: ' world',
       atMs: 2,
@@ -419,5 +420,56 @@ test('a file changed while the host was down is refused on reopen and the buffer
   } finally {
     await host?.close();
     rmSync(walDirectory, { recursive: true, force: true });
+  }
+});
+
+test('the production session carries the caller-observed head to the host on every edit kind (#578)', async () => {
+  const adapter = await importDist('adapters', 'workspace-production-text-session.js');
+  const requests = [];
+  const session = adapter.createWorkspaceProductionTextSession({
+    async replaceRange(request) {
+      requests.push(request);
+      return { kind: 'obstructed', code: 'stale-basis', message: 'moved' };
+    },
+  });
+  const at = (value) => ({ kind: 'utf8-byte-offset', value });
+  await session.insertText({ bufferId: 'b', basisHeadId: 'head:seen', startByte: at(1), insertText: 'i', atMs: 0 });
+  await session.replaceRange({ bufferId: 'b', basisHeadId: 'head:seen', startByte: at(1), endByte: at(2), insertText: 'r', atMs: 0 });
+  await session.deleteRange({ bufferId: 'b', basisHeadId: 'head:seen', startByte: at(1), endByte: at(2), atMs: 0 });
+  assert.deepEqual(requests.map((r) => r.basisHeadId), ['head:seen', 'head:seen', 'head:seen']);
+  const refused = await session.replaceRange({ bufferId: 'b', basisHeadId: 'head:seen', startByte: at(0), endByte: at(0), insertText: '', atMs: 9 });
+  assert.equal(refused.kind, 'obstructed');
+});
+
+test('the native host refuses an edit against a head the caller no longer observes and keeps its state (#578)', async () => {
+  const processAdapter = await importDist('adapters', 'echo-text-contract-host-process.js');
+  const sessionAdapter = await importDist('adapters', 'workspace-production-text-session.js');
+  const walDirectory = mkdtempSync(path.join(tmpdir(), 'jedit-echo-host-'));
+  const host = processAdapter.createEchoTextContractHostProcess({ cwd: REPO_ROOT, walDirectory });
+  try {
+    const session = sessionAdapter.createWorkspaceProductionTextSession(host);
+    const at = (value) => ({ kind: 'utf8-byte-offset', value });
+    const opened = await session.openBuffer({
+      bufferKey: 'stale-basis.txt', initialText: 'hello', projectionPath: null, hostBasis: fileBasis('hello'), atMs: 1,
+    });
+    const seen = opened.textBasis.basisHeadId;
+    const first = await session.insertText({ bufferId: opened.bufferId, basisHeadId: seen, startByte: at(5), insertText: ' world', atMs: 2 });
+    assert.equal(first.kind, 'applied');
+    const current = first.result.textBasis.basisHeadId;
+    const stale = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: seen, startByte: 0, endByte: 1, insertText: 'J' });
+    assert.equal(stale.kind, 'obstructed');
+    assert.equal(stale.code, 'stale-basis');
+    const refused = await session.replaceRange({ bufferId: opened.bufferId, basisHeadId: seen, startByte: at(0), endByte: at(1), insertText: 'J', atMs: 3 });
+    assert.equal(refused.kind, 'obstructed');
+    const read = await session.observeWindow({
+      bufferId: opened.bufferId, basisHeadId: current, byteRange: first.result.textBasis.byteRange,
+      aperture: { cursorLine: 0, viewportLineCount: 24, beforeLines: 0, afterLines: 0, maxBytes: 1024 }, atMs: 4,
+    });
+    assert.equal(read.kind, 'observed');
+    assert.equal(read.observed.value.projection.text, 'hello world');
+    const next = await session.replaceRange({ bufferId: opened.bufferId, basisHeadId: current, startByte: at(0), endByte: at(1), insertText: 'J', atMs: 5 });
+    assert.equal(next.kind, 'applied');
+  } finally {
+    await host.close();
   }
 });

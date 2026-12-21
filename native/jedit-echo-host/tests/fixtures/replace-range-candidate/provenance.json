@@ -12,8 +12,8 @@
     "source": "edict/replace-range/rope, the committed application, built as committed"
   },
   "echo": {
-    "commit": "20c793bc76e5a17b41e5f9ceca8e4072ef0ce2e4",
-    "note": "Echo main at the echo#1403 line (relock for RUSTSEC-2026-0649, flyingrobots/jim-editor#623); the package builds byte-identical at this Echo, with the same static bound. Earlier pin d1701c13: Echo main after echo#1355 (the batched promotion d0a6e1cd with echo#1327/#1331/#1332, and echo#1325). The package builds byte-identical to the jedit#473 build at Echo 6c02bc5e; only Echo's static bound moved, because the lowerer and verifier promoted in d0a6e1cd (echo#1331/#1332) price it lower."
+    "commit": "d1701c135ee8eec577303408483317de3867d9c0",
+    "note": "Echo main after echo#1355 (the batched promotion d0a6e1cd with echo#1327/#1331/#1332, and echo#1325). The package builds byte-identical to the jedit#473 build at Echo 6c02bc5e; only Echo's static bound moved, because the lowerer and verifier promoted in d0a6e1cd (echo#1331/#1332) price it lower."
   },
   "ambyte": {
     "commit": "1f46a521459f57058fe0083c6b7e59d019e5035d",

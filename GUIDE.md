@@ -10,16 +10,16 @@ For the render path and runtime details, read
 Install dependencies once:
 
 ```sh
-npm install
+npm ci
 ```
 
 Start the TUI:
 
 ```sh
-npm run dev
+npm run jim
 ```
 
-`npm run dev` first compiles `native/jedit-echo-host`, then starts the TUI. The
+`npm run jim` first compiles `native/jedit-echo-host`, then starts the TUI. The
 workspace launches that trusted Rust host as a child process. Set
 `JEDIT_ECHO_HOST_BIN` only to select another compatible host binary and
 `JEDIT_ECHO_WAL_DIR` only to select its filesystem runtime-WAL directory. If the

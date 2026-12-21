@@ -9,6 +9,7 @@ use crate::records::{
 };
 
 use super::fault::{RopeFault, RopeResult};
+use super::join::join;
 use super::{GraphFacts, NodeMetrics, PlanContext, RopeNode, MAX_LEAF_BYTES};
 pub(super) fn build_text<T: GraphFacts>(
     context: &mut PlanContext<'_, T>,
@@ -328,86 +329,6 @@ pub(super) fn split<T: GraphFacts>(
             }
         }
     }
-}
-
-pub(super) fn join<T: GraphFacts>(
-    context: &mut PlanContext<'_, T>,
-    left: Option<NodeId>,
-    right: Option<NodeId>,
-) -> RopeResult<Option<NodeId>> {
-    let (Some(left_id), Some(right_id)) = (left, right) else {
-        return Ok(left.or(right));
-    };
-    let left_metrics = context
-        .node_metrics(left_id)
-        .map_err(RopeFault::structural_dependency)?;
-    let right_metrics = context
-        .node_metrics(right_id)
-        .map_err(RopeFault::structural_dependency)?;
-    let right_height_limit =
-        RopeFault::checked_add_u32(right_metrics.height, 1, "right rope height overflow")?;
-    if left_metrics.height > right_height_limit {
-        let RopeNode::Branch(left_branch) = context
-            .rope_node(left_id)
-            .map_err(RopeFault::structural_dependency)?
-        else {
-            return Err(RopeFault::fact_malformed(
-                "unbalanced leaf height".to_owned(),
-            ));
-        };
-        let joined = join(
-            context,
-            Some(NodeId::from(left_branch.right)),
-            Some(right_id),
-        )?;
-        return join(context, Some(NodeId::from(left_branch.left)), joined);
-    }
-    let left_height_limit =
-        RopeFault::checked_add_u32(left_metrics.height, 1, "left rope height overflow")?;
-    if right_metrics.height > left_height_limit {
-        let RopeNode::Branch(right_branch) = context
-            .rope_node(right_id)
-            .map_err(RopeFault::structural_dependency)?
-        else {
-            return Err(RopeFault::fact_malformed(
-                "unbalanced leaf height".to_owned(),
-            ));
-        };
-        let joined = join(
-            context,
-            Some(left_id),
-            Some(NodeId::from(right_branch.left)),
-        )?;
-        return join(context, joined, Some(NodeId::from(right_branch.right)));
-    }
-    let branch = BranchFact {
-        left: left_id.into(),
-        right: right_id.into(),
-        byte_length: RopeFault::checked_add_u64(
-            left_metrics.byte_length,
-            right_metrics.byte_length,
-            "rope byte length overflow",
-        )?,
-        utf16_length: RopeFault::checked_add_u64(
-            left_metrics.utf16_length,
-            right_metrics.utf16_length,
-            "rope UTF-16 length overflow",
-        )?,
-        line_breaks: RopeFault::checked_add_u64(
-            left_metrics.line_breaks,
-            right_metrics.line_breaks,
-            "rope line break count overflow",
-        )?,
-        height: RopeFault::checked_add_u32(
-            left_metrics.height.max(right_metrics.height),
-            1,
-            "rope height overflow",
-        )?,
-    };
-    context
-        .write_content_fact(&branch)
-        .map(Some)
-        .map_err(RopeFault::structural_dependency)
 }
 
 pub(super) fn root_metrics<T: GraphFacts>(

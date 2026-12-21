@@ -5,7 +5,7 @@ canvas host and `src/web/demo.ts` mounts Jim's browser host in it. The page has
 no top bar, status bar, links, badge or focus frame of its own: everything on
 screen is drawn by Jim, so the native terminal and the page show the same
 features. `npm run build:site` assembles `dist/site` (the bundled entry and its lazy
-chunks, the page, `welcome.rs`, the pinned `wasm/` files and `.nojekyll`); it needs no `cargo`.
+chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` files and `.nojekyll`); it needs no `cargo`.
 
 ## What Jim shows, native and web
 
@@ -35,14 +35,38 @@ browser, so the tour does not teach them.
 
 ## What the page claims
 
-Stage 1 runs on the TypeScript browser host described in
-[ADR 0163](design/0163-browser-echo-host.md). Edits apply to a local preview
-buffer in the tab; Echo does not admit or commit them yet. Jim's footer says
-`local` and the badge says `Preview`, and `:about` states the stage; with no Echo
-host it makes no claim about Echo, receipts, causal history or memory. A host
-behind `withEchoReceiptLog` (the native `jedit-echo-host` already, and the web
-Echo host once it lands) turns the badge to `Echo` and enables the receipt and
-probe commands.
+With the vendored Echo module loaded (stage 2), `src/web/demo.ts` passes
+`echoAuthority: withEchoReceiptLog(createEchoWasmHost(module))` to
+`mountJimBrowser`. Echo admits and commits every edit with a receipt; the page
+holds no text, and Jim's footer shows `Echo` and `echo · tick N` from the
+runtime. `:about` then shows the tagline "An editor with a memory." and
+`:receipts` lists the receipts Echo returned. Its refusal rows are not all Echo's: the host adapter makes its own refusals (`stale-basis` on a read, `missing-buffer`, `checkpoint-unsupported`, `invalid-request`) and the log lists them alongside Echo's. `:try-stale` and `:try-unknown` read
+at an old head and at a head never held; Echo's read takes no basis, so the host
+adapter compares the requested head with Echo's current head and refuses both as
+`stale-basis` (Echo's own `unknown_basis` comes only from a proposal). The host
+reports its own changes, so `onBufferChanged` is not wired to it.
+
+If the module cannot load, the page stays the stage 1 labelled preview: edits
+apply to a local preview buffer from [ADR 0163](design/0163-browser-echo-host.md),
+Jim's footer says `local` and the badge says `Preview`, and `:about` makes no
+claim about Echo, receipts, causal history or memory.
+
+The module is `web-demo/vendor/echo/`, pinned by `manifest.json` (Echo commit,
+build command, sha256 of the four files and the CI run id);
+`tests/web-demo-echo-vendor.spec.mjs` checks the digests. It is a trusted-host
+demo build, not an app-safe package, with an in-memory WAL: no durability or
+crash recovery. Basis values are objects (`{digest, worldlineTick}`); the adapter
+always takes the next basis from Echo's result and never reuses the one it sent.
+Echo's edit is the fixed anchored-atom compare-and-set, not the Ambyte provider
+path.
+
+The port's replace request carries no basis from the caller (the preview and
+native hosts are the same), so the host proposes each edit against the head it
+last took from Echo; Echo's compare-and-set judges that basis, and a stale head
+cannot be named by the editor. Binding edits to the head the caller observed is a
+port change, tracked in jim#578; this stage-2 scope is recorded in
+jim#664. A file over 256 KiB is refused by Echo and does not fall back to
+the preview.
 
 ## Syntax highlighting
 
@@ -72,3 +96,14 @@ repository settings; the workflow does not change settings. Its token reads
 repository contents, and only the `deploy` job also gets `pages: write` and
 `id-token: write`. `spec/pages-workflow-hardening.spec.mjs` holds that line and
 keeps every other workflow and job on the read-only rules of #533, except the changelog ledger's `record` job (`contents: write`, jim-editor#665).
+
+## Provenance Echo does not issue
+
+Echo's edit read returns the text and a `{digest, worldlineTick}` basis only. It
+issues no worldline, reading, observer or policy identity. The host therefore
+reports those four values prefixed `host-local:` (the worldline and reading carry
+the buffer id, so two buffers never share one), sets `provenance: host-local`
+on the observation (the commit coordinate carries the prefix too; every producer states `echo-issued` or `host-local`, and a missing value is treated as not Echo-issued), and the workspace session copies that into the
+materialization as `identitySource: host-local`. Receipts, ticks and text come
+from Echo unchanged. Echo-issued provenance needs a new `warp-wasm` export; the
+port-wide change is tracked separately from #578, which covers caller bases only (decision task #672).

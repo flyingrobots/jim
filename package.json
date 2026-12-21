@@ -9,7 +9,7 @@
     "echo:atom-write:prove": "cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test atom_write_recovery",
     "lawpack:replace-range:check": "cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_oracle && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema_conformance && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_corpus_conformance",
     "lawpack:replace-range:update": "JEDIT_UPDATE_REPLACE_RANGE_SCHEMA=1 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema published_schema_and_codec_vectors_regenerate_byte_for_byte -- --exact --test-threads=1 && JEDIT_UPDATE_REPLACE_RANGE_ORACLE=1 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_oracle replace_range_oracle_matches_the_committed_corpus -- --exact --test-threads=1 && npm run lawpack:replace-range:check",
-    "dev": "npm run echo:build && tsx src/main.ts",
+    "jim": "npm run echo:build && tsx src/main.ts",
     "clean": "node scripts/clean-dist.mjs",
     "build": "npm run echo:build && npm run clean && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "start": "node dist/main.js",

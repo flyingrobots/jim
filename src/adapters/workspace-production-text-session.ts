@@ -77,6 +77,7 @@ interface TimedRequest {
 function insertText(host: EchoTextContractHostPort, request: ProductionTextInsertRequest) {
   return applyEdit(host, {
     bufferId: request.bufferId,
+    basisHeadId: request.basisHeadId,
     startByte: request.startByte,
     endByte: request.startByte,
     insertText: request.insertText,
@@ -210,6 +211,7 @@ function unsupportedOperation(code: ProductionTextObstructionCode, request: Time
 
 interface EditBoundaryRequest {
   readonly bufferId: string;
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly insertText: string;
@@ -219,6 +221,7 @@ interface EditBoundaryRequest {
 async function applyEdit(host: EchoTextContractHostPort, request: EditBoundaryRequest) {
   const outcome = await host.replaceRange({
     bufferId: request.bufferId,
+    basisHeadId: request.basisHeadId,
     startByte: request.startByte.value,
     endByte: request.endByte.value,
     insertText: request.insertText,
@@ -315,6 +318,7 @@ function windowMaterialization(
     },
     completeness: JEDIT_TEXT_WINDOW_MATERIALIZATION_COMPLETENESS_COMPLETE,
     materializedProjectionBytes: new TextEncoder().encode(outcome.text).length,
+    ...(outcome.provenance?.kind === 'echo-issued' ? {} : { identitySource: 'host-local' as const }),
     authorityClockLabel: String(outcome.resolvedWorldlineTick),
   };
 }

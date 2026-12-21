@@ -13,8 +13,8 @@ import {
   type EchoTextHostOpenRequest,
   type EchoTextHostReplaceOutcome,
   type EchoTextHostReplaceRequest,
-  type EchoTextHostWindowLine,
 } from '../../ports/echo-text-contract-host.js';
+import { computeLines, decoder, encoder, isCharBoundary, windowRefusal } from './web-text-window.js';
 
 interface WebBufferState {
   readonly bufferId: string;
@@ -29,72 +29,6 @@ interface WebBufferState {
 
 // The native host rejects this case as an invalid request (import_anchor.rs).
 const INVALID_REQUEST_CODE = 'invalid-request';
-
-const encoder = new TextEncoder();
-// Keep a U+FEFF wherever it sits so decoded text always matches its byte range;
-// native decodes with `String::from_utf8`, which never strips one.
-const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
-
-/**
- * Lines of the window [startByte, endByte), as native `window_lines` reports
- * them: split the window text after each newline, number lines from the
- * zero-based buffer-relative index of the first one, report absolute byte
- * offsets with the line terminator (`\n`, then one `\r`) excluded, and end
- * with an empty line when the window is empty or ends in a newline.
- */
-function computeLines(bytes: Uint8Array, startByte: number, endByte: number): readonly EchoTextHostWindowLine[] {
-  let lineNumber = 0;
-  for (let i = 0; i < startByte; i += 1) if (bytes[i] === NEWLINE) lineNumber += 1;
-  const out: EchoTextHostWindowLine[] = [];
-  let segmentStart = startByte;
-  while (segmentStart < endByte) {
-    let newline = segmentStart;
-    while (newline < endByte && bytes[newline] !== NEWLINE) newline += 1;
-    const contentEnd = withoutCarriageReturn(bytes, segmentStart, newline);
-    out.push({
-      lineNumber,
-      startByte: segmentStart,
-      endByte: contentEnd,
-      text: decoder.decode(bytes.subarray(segmentStart, contentEnd)),
-    });
-    lineNumber += 1;
-    segmentStart = newline + 1;
-  }
-  return endsWithEmptyLine(bytes, startByte, endByte) ? [...out, { lineNumber, startByte: endByte, endByte, text: '' }] : out;
-}
-
-const CARRIAGE_RETURN = 0x0d;
-
-function endsWithEmptyLine(bytes: Uint8Array, start: number, end: number): boolean {
-  return end === start || bytes[end - 1] === NEWLINE;
-}
-
-function withoutCarriageReturn(bytes: Uint8Array, start: number, end: number): number {
-  return end > start && bytes[end - 1] === CARRIAGE_RETURN ? end - 1 : end;
-}
-const NEWLINE = 0x0a;
-
-function isCharBoundary(bytes: Uint8Array, offset: number): boolean {
-  if (offset <= 0 || offset >= bytes.length) return true;
-  return ((bytes[offset] ?? 0) & 0xc0) !== 0x80;
-}
-
-/**
- * Native `read_window` refuses an inverted or over-long range, and a start
- * inside a character only when the size-bounded window is nonempty; an empty
- * window is valid at any offset.
- */
-function windowRefusal(bytes: Uint8Array, startByte: number, endByte: number, boundedEnd: number) {
-  const outOfRange = startByte < 0 || startByte > endByte || endByte > bytes.length;
-  if (!outOfRange && (boundedEnd <= startByte || isCharBoundary(bytes, startByte))) return undefined;
-  return {
-    kind: EchoTextHostOutcomeKinds.Obstructed,
-    code: 'invalid-request',
-    message: outOfRange
-      ? `window ${startByte}..${endByte} exceeds ${bytes.length} bytes`
-      : 'window range splits a UTF-8 code point',
-  } as const;
-}
 
 function staleBasisOutcome(requested: string, current: string) {
   return {
@@ -194,6 +128,7 @@ async function handleReplaceRange(
 ): Promise<EchoTextHostReplaceOutcome> {
   const state = store.byId.get(request.bufferId);
   if (!state) return missingBufferOutcome(request.bufferId);
+  if (request.basisHeadId !== state.headId) return staleBasisOutcome(request.basisHeadId, state.headId);
   const bytes = encoder.encode(state.text);
   const start = Math.max(0, Math.min(bytes.length, request.startByte));
   const end = Math.max(start, Math.min(bytes.length, request.endByte));
@@ -271,10 +206,11 @@ async function handleObserveWindow(
   const sliceText = decoder.decode(bytes.subarray(startByte, endByte));
   return {
     kind: EchoTextHostOutcomeKinds.Observed,
-    worldlineId: 'web-worldline',
-    readingId: `web-read-${state.tick}`,
-    observerPlanId: 'web-observer',
-    packageArtifactHash: 'web-echo',
+    provenance: { kind: 'host-local', echoIssued: false },
+    worldlineId: `host-local:worldline:${state.bufferId}`,
+    readingId: `host-local:reading:${state.bufferId}@${state.tick}`,
+    observerPlanId: 'host-local:observer:preview',
+    packageArtifactHash: 'host-local:policy:preview',
     bufferId: state.bufferId,
     basisHeadId: state.headId,
     rootNodeId: null,
@@ -286,7 +222,7 @@ async function handleObserveWindow(
     lines: computeLines(bytes, startByte, endByte),
     support: [],
     resolvedWorldlineTick: state.tick,
-    commitHash: state.headId,
+    commitHash: `host-local:head:${state.headId}`,
   };
 }
 

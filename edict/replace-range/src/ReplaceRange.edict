@@ -1,6 +1,6 @@
 package jedit.text.replace_range@1;
 
-use lawpack jedit.text@1 digest "sha256:90913770bc3da2c339c5bd5dfe667d2eb20ad1076e6b663b287b7420896ef3ed" as text;
+use lawpack jedit.text@1 digest "sha256:3f2838e36a9867d69fe933639ed6b1c11b7dbb455d87fb86e8ad777bda682717" as text;
 
 type ReplaceRangeInput = {
   bufferId: text.BufferId,

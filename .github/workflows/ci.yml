@@ -200,6 +200,8 @@ jobs:
     env:
       # Git reads of pinned content and pin resolution ignore refs/replace.
       GIT_NO_REPLACE_OBJECTS: '1'
+      # Smaller cache, same build: no incremental state to save.
+      CARGO_INCREMENTAL: '0'
 
     steps:
       - name: Checkout Jedit
@@ -256,6 +258,19 @@ jobs:
       - name: Setup pinned Rust
         run: rustup toolchain install '${{ steps.toolchain.outputs.rust_toolchain }}' --profile minimal
 
+      # Speed only: the cache holds what cargo built for these exact pinned
+      # commits, the toolchain and the lock files. Cargo still decides what to
+      # rebuild, and every step below still runs in full.
+      - name: Cache Cargo registry, git and the shared target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            runtime-target
+          key: edict-chain-chain-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-${{ hashFiles('edict/Cargo.lock', 'jedit/edict/replace-range/tests/runtime/Cargo.lock', 'jedit/edict/replace-range/rope/runtime/Cargo.lock', 'jedit/native/jedit-echo-host/Cargo.lock') }}
+          restore-keys: edict-chain-chain-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-
+
       - name: Install Jedit dependencies
         working-directory: jedit
         run: npm ci
@@ -284,6 +299,203 @@ jobs:
         working-directory: jedit
         run: npm run test:edict-rope
 
+      - name: Verify authoritative checkouts remain clean
+        run: |
+          for repository in jedit edict echo; do
+            if [[ -n "$(git -C "$repository" status --porcelain=v1 --untracked-files=all)" ]]; then
+              echo "$repository changed during the package-chain gate" >&2
+              git -C "$repository" status --short >&2
+              exit 1
+            fi
+          done
+
+# Split from edict-replace-range so the independent chains run in parallel (#670). Every step and assertion is unchanged.
+  edict-bounded-read-chain:
+    name: edict / bounded-read package chain
+    needs: [ plan ]
+    if: needs.plan.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Git reads of pinned content and pin resolution ignore refs/replace.
+      GIT_NO_REPLACE_OBJECTS: '1'
+      # Smaller cache, same build: no incremental state to save.
+      CARGO_INCREMENTAL: '0'
+
+    steps:
+      - name: Checkout Jedit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: jedit
+
+      - name: Verify literal submitted head
+        working-directory: jedit
+        env:
+          EXPECTED_JEDIT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_JEDIT_HEAD"
+
+      - name: Read pinned toolchain commits
+        id: toolchain
+        working-directory: jedit
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { readFileSync } from "node:fs";
+          const lock = JSON.parse(
+            readFileSync("edict/replace-range/edict.toolchain-lock.json", "utf8"),
+          );
+          console.log(`edict_commit=${lock.edict.commit}`);
+          console.log(`echo_commit=${lock.echo.commit}`);
+          console.log(`rust_toolchain=${lock.rust.toolchain}`);
+          console.log(`node_version=${lock.validation.nodeVersion}`);
+          NODE
+
+      - name: Checkout pinned Edict
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          repository: ambyte-lang/ambyte
+          ref: ${{ steps.toolchain.outputs.edict_commit }}
+          path: edict
+
+      - name: Checkout pinned Echo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          repository: flyingrobots/echo
+          ref: ${{ steps.toolchain.outputs.echo_commit }}
+          path: echo
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ steps.toolchain.outputs.node_version }}
+          cache: 'npm'
+          cache-dependency-path: jedit/package-lock.json
+
+      - name: Setup pinned Rust
+        run: rustup toolchain install '${{ steps.toolchain.outputs.rust_toolchain }}' --profile minimal
+
+      # Speed only: the cache holds what cargo built for these exact pinned
+      # commits, the toolchain and the lock files. Cargo still decides what to
+      # rebuild, and every step below still runs in full.
+      - name: Cache Cargo registry, git and the shared target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            runtime-target
+          key: edict-chain-bounded-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-${{ hashFiles('edict/Cargo.lock', 'jedit/edict/replace-range/tests/runtime/Cargo.lock', 'jedit/edict/replace-range/rope/runtime/Cargo.lock', 'jedit/native/jedit-echo-host/Cargo.lock') }}
+          restore-keys: edict-chain-bounded-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-
+
+      - name: Install Jedit dependencies
+        working-directory: jedit
+        run: npm ci
+
+      - name: Verify the authored bounded read builds to Echo's retained package
+        working-directory: jedit
+        env:
+          EDICT_REPO: ${{ github.workspace }}/edict
+          ECHO_REPO: ${{ github.workspace }}/echo
+          CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
+        run: node --test edict/bounded-read/tests/package-chain.spec.mjs
+
+      - name: Verify authoritative checkouts remain clean
+        run: |
+          for repository in jedit edict echo; do
+            if [[ -n "$(git -C "$repository" status --porcelain=v1 --untracked-files=all)" ]]; then
+              echo "$repository changed during the package-chain gate" >&2
+              git -C "$repository" status --short >&2
+              exit 1
+            fi
+          done
+
+  edict-rope-w9:
+    name: edict / rope runtime and W9 low-U mutation
+    needs: [ plan ]
+    if: needs.plan.outputs.heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Git reads of pinned content and pin resolution ignore refs/replace.
+      GIT_NO_REPLACE_OBJECTS: '1'
+      # Smaller cache, same build: no incremental state to save.
+      CARGO_INCREMENTAL: '0'
+
+    steps:
+      - name: Checkout Jedit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: jedit
+
+      - name: Verify literal submitted head
+        working-directory: jedit
+        env:
+          EXPECTED_JEDIT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_JEDIT_HEAD"
+
+      - name: Read pinned toolchain commits
+        id: toolchain
+        working-directory: jedit
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { readFileSync } from "node:fs";
+          const lock = JSON.parse(
+            readFileSync("edict/replace-range/edict.toolchain-lock.json", "utf8"),
+          );
+          console.log(`edict_commit=${lock.edict.commit}`);
+          console.log(`echo_commit=${lock.echo.commit}`);
+          console.log(`rust_toolchain=${lock.rust.toolchain}`);
+          console.log(`node_version=${lock.validation.nodeVersion}`);
+          NODE
+
+      - name: Checkout pinned Edict
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          repository: ambyte-lang/ambyte
+          ref: ${{ steps.toolchain.outputs.edict_commit }}
+          path: edict
+
+      - name: Checkout pinned Echo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          repository: flyingrobots/echo
+          ref: ${{ steps.toolchain.outputs.echo_commit }}
+          path: echo
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ steps.toolchain.outputs.node_version }}
+          cache: 'npm'
+          cache-dependency-path: jedit/package-lock.json
+
+      - name: Setup pinned Rust
+        run: rustup toolchain install '${{ steps.toolchain.outputs.rust_toolchain }}' --profile minimal
+
+      # Speed only: the cache holds what cargo built for these exact pinned
+      # commits, the toolchain and the lock files. Cargo still decides what to
+      # rebuild, and every step below still runs in full.
+      - name: Cache Cargo registry, git and the shared target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            runtime-target
+          key: edict-chain-w9-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-${{ hashFiles('edict/Cargo.lock', 'jedit/edict/replace-range/tests/runtime/Cargo.lock', 'jedit/edict/replace-range/rope/runtime/Cargo.lock', 'jedit/native/jedit-echo-host/Cargo.lock') }}
+          restore-keys: edict-chain-w9-${{ runner.os }}-${{ steps.toolchain.outputs.rust_toolchain }}-${{ steps.toolchain.outputs.edict_commit }}-${{ steps.toolchain.outputs.echo_commit }}-
+
+      - name: Install Jedit dependencies
+        working-directory: jedit
+        run: npm ci
+
       - name: Rebuild the rope vendor outputs and hold the static bound under the budget and Echo's ceilings
         working-directory: jedit
         env:
@@ -303,14 +515,6 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
         run: cargo +${{ steps.toolchain.outputs.rust_toolchain }} test --locked --manifest-path edict/replace-range/rope/runtime/Cargo.toml --test consumer
-
-      - name: Verify the authored bounded read builds to Echo's retained package
-        working-directory: jedit
-        env:
-          EDICT_REPO: ${{ github.workspace }}/edict
-          ECHO_REPO: ${{ github.workspace }}/echo
-          CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
-        run: node --test edict/bounded-read/tests/package-chain.spec.mjs
 
       # MUTATION RUN, not conformance. It builds a scratch copy of Echo with
       # the guard's price removed, in its own target directory; the normal
@@ -413,7 +617,7 @@ jobs:
 
   check:
     name: check
-    needs: [ plan, build, test-shards, quality, release-gate, edict-replace-range, echo-no-text-intrinsic, echo-host-tests ]
+    needs: [ plan, build, test-shards, quality, release-gate, edict-replace-range, edict-bounded-read-chain, edict-rope-w9, echo-no-text-intrinsic, echo-host-tests ]
     if: always()
     runs-on: ubuntu-latest
 
@@ -427,6 +631,8 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           RELEASE_GATE_RESULT: ${{ needs.release-gate.result }}
           EDICT_REPLACE_RANGE_RESULT: ${{ needs.edict-replace-range.result }}
+          EDICT_BOUNDED_READ_CHAIN_RESULT: ${{ needs.edict-bounded-read-chain.result }}
+          EDICT_ROPE_W9_RESULT: ${{ needs.edict-rope-w9.result }}
           ECHO_NO_TEXT_INTRINSIC_RESULT: ${{ needs.echo-no-text-intrinsic.result }}
           ECHO_HOST_TESTS_RESULT: ${{ needs.echo-host-tests.result }}
         run: |
@@ -438,7 +644,7 @@ jobs:
           done
           # The Rust, Edict and Echo jobs may be skipped only when the plan itself said so (E5):
           # heavy is exactly false. Any other value, or no value, requires success.
-          for result in "$EDICT_REPLACE_RANGE_RESULT" "$ECHO_NO_TEXT_INTRINSIC_RESULT" "$ECHO_HOST_TESTS_RESULT"; do
+          for result in "$EDICT_REPLACE_RANGE_RESULT" "$EDICT_BOUNDED_READ_CHAIN_RESULT" "$EDICT_ROPE_W9_RESULT" "$ECHO_NO_TEXT_INTRINSIC_RESULT" "$ECHO_HOST_TESTS_RESULT"; do
             if [[ "$result" != "success" && ! ( "$PLAN_HEAVY" == "false" && "$result" == "skipped" ) ]]; then
               failed=1
             fi
@@ -460,6 +666,8 @@ jobs:
             echo "| quality | $QUALITY_RESULT |"
             echo "| release gate | $RELEASE_GATE_RESULT |"
             echo "| edict / replace-range package chain | $EDICT_REPLACE_RANGE_RESULT |"
+            echo "| edict / bounded-read package chain | $EDICT_BOUNDED_READ_CHAIN_RESULT |"
+            echo "| edict / rope runtime and W9 mutation | $EDICT_ROPE_W9_RESULT |"
             echo "| echo / no text intrinsic | $ECHO_NO_TEXT_INTRINSIC_RESULT |"
             echo "| echo / jedit-echo-host tests | $ECHO_HOST_TESTS_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"

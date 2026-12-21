@@ -85,6 +85,7 @@ Start here:
 - `docs/browser-demo.md` — the static browser demo page and what it does and does not claim.
 - `docs/browser-bundle.md` — how `npm run build:web` builds the browser bundle from source.
 - `docs/jim-component-ownership.md` — who owns what across Jim, Jedit, Ambyte, and Echo, now and in the target.
+- [ADR 0002](docs/adr/0002-portable-application-semantics.md) — the accepted application model and the [Echo and journal trial](docs/rfc/jim-rfc-0002.md#11-trial-contract).
 - `docs/design/` — active design documents and accepted doctrine.
 - `docs/design/echo-identity-doctrine.md` — canonical Echo identity, scope, and transport doctrine.
 - `docs/method/` — process, roadmap, documentation, CI, and proof policy.

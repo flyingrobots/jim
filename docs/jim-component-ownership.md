@@ -397,6 +397,16 @@ boundary has not yet been completed. If a crash can preserve the text edit
 without the corresponding Jim consequences, the causal boundary has not been
 completed either.
 
+## Portable application law
+
+[ADR 0002](adr/0002-portable-application-semantics.md) assigns Jim ownership of application types, operations, bounds, disclosure and failure semantics. Preserve published `jedit.text` identities. A namespace migration requires a reviewed mapping and historical verification. A type name conveys no grant.
+
+Wesley compiles Jim's SDL into checked shapes at build time. Ambyte checks the imported law and carries its obligations through Core. Keep target imports out of the portable dependency closure, including transitive helpers. An adapter owns the mapping to its target, including its representation schema, access rules and cost ceilings. Fixture contents cannot grant permission. Pin every footprint law by digest and version independently selectable obligations separately.
+
+Identify portable semantics independently of each target's executable lock. Retain both closures with the evidence for each occurrence. Changes to permitted logical effects require semantic review. A different physical ceiling requires target review even when the observable law stays fixed.
+
+[RFC 0002 §11](rfc/jim-rfc-0002.md#11-trial-contract) controls the bounded Echo and journal trial. Keep text revisions distinct from evidence positions. Resolve retries against durable decisions under current disclosure before evaluating a fresh edit. Only a text commit advances an existing buffer's revision. The trial authorizes no production fallback. A git-warp target still needs proof of single-winner settlement.
+
 ## The application is a pinned release, not one giant Jim module
 
 Jim should compose independently specified application capabilities rather
@@ -456,8 +466,7 @@ remains available in a content-addressed artifact store. A digest may prove
 which absent object once existed, but it cannot execute that object during
 recovery.
 
-The first release-upgrade protocol uses strict quiescence rather than
-accidentally creating a multiversion runtime:
+The first release-upgrade protocol fences new admissions in the affected scope before draining L1. Recheck quiescence, the predecessor and live authority inside the atomic publication of conversion and L2 activation. After interruption, recover the durable decision before reopening admission. Failure preserves L1. After success an L1 retry can look up a decision but cannot mutate state.
 
 ```text
 ActivateRelease L1 -> L2 is admissible only when:
@@ -508,7 +517,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Echo | Generic causal runtime | Package installation, admission, footprints, budgets, scheduling, private evaluation, atomic Ticks, WAL, receipts, readings, recovery | `Jim`, `Buffer`, `Rope`, `ReplaceRange`, `TextWindow`, Vim policy, native planner callbacks | Real production authority already exists through the compatibility host |
 | Echo authority realm | Serialized current-head authority for commit-time mutable read and write preconditions during one epoch | Realm identity, authority epoch, hosted-worldline membership, transaction order, and authoritative WAL or consensus history | Independent contradictory commits by multiple hosts or claims of atomic revalidation over another realm's mutable head | Target shared-worldline contract; not yet proven by the current per-process composition |
 | Graft | Structural intelligence over bounded text | Syntax spans, folds, outlines, parser diagnostics, cursor-node context, structural selections and diffs | Text mutation authority, Jim state, or a reason to specialize Echo | Adapter/projection role; not the editor kernel |
-| Wesley | Transitional contract compiler and generator | GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Active compatibility dependency; scheduled for retirement from semantic execution |
+| Wesley | Build-time compiler for Jim's SDL and current compatibility generator | Checked shapes, GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Retain shape compilation while retiring compatibility execution. Neither trial runtime needs Wesley at execution. |
 | Canonical-event adapter | Normalize physical input without deciding editor commands | Stable event identity, source principal, source order, normalized key/text/paste/resize/pointer payload, composition boundaries, capability context, and payload digest where applicable | Turning `d` plus `w` into delete-word | Target contract not yet frozen |
 | Generated clients | Typed syscall-style stubs | Canonical encoding/decoding, package addresses, event and artifact transport | Command interpretation, range derivation, rope patches, optimistic authority | Allowed in target only as non-semantic membrane code |
 | Filesystem | External file storage and ecosystem interchange | Bytes at paths under operating-system authority | Current in-editor buffer truth after import | Import source and export destination, not canonical editor state |

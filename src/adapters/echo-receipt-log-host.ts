@@ -72,4 +72,3 @@ function entryOf(outcome: LoggableOutcome): EchoReceiptLogEntry | undefined {
     !ADAPTER_CODES.has(outcome.code);
   return refused ? { kind: EchoReceiptLogEntryKinds.Refused, code: outcome.code, issuer: outcome.issuer ?? EchoRefusalIssuers.Echo } : undefined;
 }
-

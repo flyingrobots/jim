@@ -1,0 +1,268 @@
+{
+  "version": "1.2.0",
+  "types": [
+    {
+      "name": "Buffer",
+      "kind": "OBJECT",
+      "directives": {},
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "base": "BufferId",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "head",
+          "type": {
+            "base": "HeadId",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "content",
+          "type": {
+            "base": "TextContent",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        }
+      ]
+    },
+    {
+      "name": "BufferId",
+      "kind": "SCALAR",
+      "directives": {}
+    },
+    {
+      "name": "ByteOffset",
+      "kind": "SCALAR",
+      "directives": {}
+    },
+    {
+      "name": "Decision",
+      "kind": "ENUM",
+      "directives": {},
+      "enumValues": [
+        "Denied",
+        "StaleRevision",
+        "InvalidRange",
+        "SplitScalar",
+        "InvalidText",
+        "Unchanged",
+        "Applied"
+      ]
+    },
+    {
+      "name": "HeadId",
+      "kind": "SCALAR",
+      "directives": {}
+    },
+    {
+      "name": "Mutation",
+      "kind": "OBJECT",
+      "directives": {},
+      "fields": [
+        {
+          "name": "replaceRange",
+          "type": {
+            "base": "Decision",
+            "nullable": false,
+            "isList": false
+          },
+          "arguments": [
+            {
+              "name": "input",
+              "type": {
+                "base": "ReplaceRangeInput",
+                "nullable": false,
+                "isList": false
+              },
+              "directives": {}
+            }
+          ],
+          "directives": {
+            "trial": {
+              "history": 64,
+              "window": 16,
+              "work": 4096,
+              "writes": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Query",
+      "kind": "OBJECT",
+      "directives": {},
+      "fields": [
+        {
+          "name": "buffer",
+          "type": {
+            "base": "Buffer",
+            "nullable": false,
+            "isList": false
+          },
+          "arguments": [
+            {
+              "name": "id",
+              "type": {
+                "base": "BufferId",
+                "nullable": false,
+                "isList": false
+              },
+              "directives": {}
+            }
+          ],
+          "directives": {}
+        }
+      ]
+    },
+    {
+      "name": "ReplaceRangeInput",
+      "kind": "INPUT_OBJECT",
+      "directives": {},
+      "fields": [
+        {
+          "name": "bufferId",
+          "type": {
+            "base": "BufferId",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "basisHeadId",
+          "type": {
+            "base": "HeadId",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "startByte",
+          "type": {
+            "base": "ByteOffset",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "endByte",
+          "type": {
+            "base": "ByteOffset",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "replacement",
+          "type": {
+            "base": "ReplacementBytes",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        }
+      ]
+    },
+    {
+      "name": "ReplacementBytes",
+      "kind": "SCALAR",
+      "directives": {
+        "bytes": {
+          "max": 16
+        }
+      }
+    },
+    {
+      "name": "TextContent",
+      "kind": "SCALAR",
+      "directives": {
+        "bytes": {
+          "max": 64
+        }
+      }
+    }
+  ],
+  "directiveDefinitions": [
+    {
+      "name": "bytes",
+      "arguments": [
+        {
+          "name": "max",
+          "type": {
+            "base": "Int",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        }
+      ],
+      "locations": [
+        "SCALAR"
+      ],
+      "repeatable": false
+    },
+    {
+      "name": "trial",
+      "arguments": [
+        {
+          "name": "history",
+          "type": {
+            "base": "Int",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "window",
+          "type": {
+            "base": "Int",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "work",
+          "type": {
+            "base": "Int",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        },
+        {
+          "name": "writes",
+          "type": {
+            "base": "Int",
+            "nullable": false,
+            "isList": false
+          },
+          "directives": {}
+        }
+      ],
+      "locations": [
+        "FIELD_DEFINITION"
+      ],
+      "repeatable": false
+    }
+  ],
+  "operationRoots": {
+    "query": "Query",
+    "mutation": "Mutation"
+  }
+}

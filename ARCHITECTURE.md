@@ -48,6 +48,8 @@ Echo, with Jedit, Bijou, and the native adapters as Jim's body. Every
 normative rule about who owns what lives in the document above; this file does
 not restate them.
 
+[Portable application law](docs/jim-component-ownership.md#portable-application-law) defines the boundary between Jim's domain and a runtime realization. [ADR 0002](docs/adr/0002-portable-application-semantics.md) authorizes a synthetic portability trial. Echo remains the production authority.
+
 ## Non-Negotiables
 
 - One file, one runtime truth.

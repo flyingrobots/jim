@@ -108,6 +108,8 @@ export interface ProductionTextOpenRequest {
 
 export interface ProductionTextReplaceRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly insertText: string;
@@ -116,6 +118,8 @@ export interface ProductionTextReplaceRequest {
 
 export interface ProductionTextInsertRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly insertText: string;
   readonly atMs: number;
@@ -123,6 +127,8 @@ export interface ProductionTextInsertRequest {
 
 export interface ProductionTextDeleteRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly atMs: number;

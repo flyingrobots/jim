@@ -99,6 +99,7 @@ fn import_then_restart(root: &std::path::Path, edit: bool) -> (BufferResponse, S
     let HostResponse::Applied { buffer: edited, .. } = host.handle(HostRequest::Replace {
         request_id: 2,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 5,
         end_byte: 5,
         insert_text: " world".to_owned(),

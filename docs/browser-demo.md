@@ -66,8 +66,8 @@ The port's replace request carries no basis from the caller (the preview and
 native hosts are the same), so the host proposes each edit against the head it
 last took from Echo; Echo's compare-and-set judges that basis, and a stale head
 cannot be named by the editor. Binding edits to the head the caller observed is a
-port change, tracked in jim-editor#578; this stage-2 scope is recorded in
-jim-editor#664. A file over 256 KiB is refused by Echo and does not fall back to
+port change, tracked in jim#578; this stage-2 scope is recorded in
+jim#664. A file over 256 KiB is refused by Echo and does not fall back to
 the preview.
 
 ## Syntax highlighting

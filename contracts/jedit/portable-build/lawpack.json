@@ -1,0 +1,138 @@
+{
+  "schema": "edict.lawpack-authoring/v1",
+  "id": "jedit.text",
+  "version": "1",
+  "acceptedCoreAbi": [
+    "edict.core/v1"
+  ],
+  "dependencies": [],
+  "exportsCoordinate": "jedit.text.exports/v1",
+  "exports": {
+    "types": [
+      {
+        "coordinate": "jedit.text@1.NodeId",
+        "definition": "Bytes<exact=32>"
+      },
+      {
+        "coordinate": "jedit.text@1.BufferId",
+        "definition": "Nominal<jedit.text@1.NodeId>"
+      },
+      {
+        "coordinate": "jedit.text@1.HeadId",
+        "definition": "Nominal<jedit.text@1.NodeId>"
+      },
+      {
+        "coordinate": "jedit.text@1.TextContent",
+        "definition": "Bytes<max=64>"
+      },
+      {
+        "coordinate": "jedit.text@1.TrialReplacement",
+        "definition": "Bytes<max=16>"
+      }
+    ],
+    "constants": [
+      {
+        "coordinate": "jedit.text@1.trial_document",
+        "type": "U64",
+        "value": 64
+      },
+      {
+        "coordinate": "jedit.text@1.trial_replacement",
+        "type": "U64",
+        "value": 16
+      },
+      {
+        "coordinate": "jedit.text@1.trial_history",
+        "type": "U64",
+        "value": 64
+      },
+      {
+        "coordinate": "jedit.text@1.trial_window",
+        "type": "U64",
+        "value": 16
+      },
+      {
+        "coordinate": "jedit.text@1.trial_work",
+        "type": "U64",
+        "value": 4096
+      }
+    ],
+    "pureFunctions": [],
+    "effects": [],
+    "obstructions": [],
+    "operationProfiles": {}
+  },
+  "targetAdapters": [],
+  "verifier": {
+    "class": "declarative",
+    "ruleset": {
+      "local": "rules"
+    }
+  },
+  "compatibility": {
+    "local": "compatibility"
+  },
+  "conformanceFixtureCorpus": {
+    "local": "fixtures"
+  },
+  "localResources": [
+    {
+      "name": "rules",
+      "coordinate": "jedit.text.trial.rules/v1",
+      "output": "rules.cbor",
+      "value": {
+        "profile": "jedit.text.trial/1",
+        "operation": "jedit.text@1.replaceRange",
+        "limits": {
+          "document": 64,
+          "replacement": 16,
+          "history": 64,
+          "window": 16,
+          "work": 4096
+        },
+        "guards": [
+          "Denied",
+          "StaleRevision",
+          "InvalidRange",
+          "SplitScalar",
+          "InvalidText",
+          "Unchanged",
+          "Applied"
+        ],
+        "writeBuffers": 1,
+        "codec": "strict-utf8",
+        "offsets": "unsigned-half-open",
+        "normalization": "none",
+        "defaults": {
+          "who": "writer",
+          "scope": "s",
+          "buffer": "B",
+          "incarnation": 1,
+          "release": "L1"
+        }
+      }
+    },
+    {
+      "name": "compatibility",
+      "coordinate": "jedit.text.trial.compatibility/v1",
+      "output": "compatibility.cbor",
+      "value": {
+        "namespace": "jedit.text",
+        "idBytes": 32,
+        "displayIsIdentity": false
+      }
+    },
+    {
+      "name": "fixtures",
+      "coordinate": "jedit.text.trial.fixtures/v1",
+      "output": "fixtures.cbor",
+      "value": {
+        "content": "41c3a942",
+        "start": 2,
+        "end": 3,
+        "replacement": "",
+        "tag": "SplitScalar"
+      }
+    }
+  ]
+}

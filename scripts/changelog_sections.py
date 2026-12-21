@@ -36,6 +36,8 @@ _UNRELEASED = re.compile(r"^## \[?Unreleased\]?[ \t]*$", re.IGNORECASE | re.MULT
 _NEXT_RELEASE = re.compile(r"^## ", re.MULTILINE)
 _LIST_ITEM = re.compile(r"^((?:[-*+]|\d+[.)])\s+)(.*)$")
 _FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+# A release list continuation adds two spaces to the author's opening fence.
+_RELEASE_FENCE_OPEN = re.compile(r"^ {0,5}(`{3,}|~{3,})")
 
 
 class Section(NamedTuple):
@@ -53,17 +55,17 @@ def _outside_fences(lines: Sequence[str]) -> list[bool]:
     return _scan_fences(lines)[0]
 
 
-def _scan_fences(lines: Sequence[str]) -> tuple[list[bool], bool, set[int]]:
+def _scan_fences(
+    lines: Sequence[str], opening: re.Pattern[str] = _FENCE_OPEN
+) -> tuple[list[bool], bool, set[int]]:
     """Return the outside-fence marks and whether a fence is still open after the last line."""
     marks: list[bool] = []
     fence = ""
-    delimiters: set[int] = set()
+    closers: set[int] = set()
     for index, line in enumerate(lines):
         if not fence:
-            opener = _FENCE_OPEN.match(line)
+            opener = opening.match(line)
             fence = opener.group(1) if opener else ""
-            if opener:
-                delimiters.add(index)
             marks.append(not opener)
             continue
         marks.append(False)
@@ -71,9 +73,9 @@ def _scan_fences(lines: Sequence[str]) -> tuple[list[bool], bool, set[int]]:
             r"^ {0,3}(" + re.escape(fence[0]) + rf"{{{len(fence)},}})\s*$", line
         )
         if close:
-            delimiters.add(index)
+            closers.add(index)
             fence = ""
-    return marks, bool(fence), delimiters
+    return marks, bool(fence), closers
 
 
 def extract(body: str) -> Section:
@@ -147,11 +149,11 @@ def _blocks(text: str) -> list[list[str]]:
 
 
 def _indent(lines: Sequence[str]) -> list[str]:
-    # Keep emitted fence delimiters within three columns. Literal lines
-    # inside a block retain all their whitespace relative to the list.
-    _, _, delimiters = _scan_fences(lines)
+    # Align only the closing delimiter with the list continuation. The
+    # opening delimiter sets the indentation stripped from literal code.
+    _, _, closers = _scan_fences(lines)
     return [
-        "  " + (line.lstrip(" ") if index in delimiters else line) if line else ""
+        "  " + (line.lstrip(" ") if index in closers else line) if line else ""
         for index, line in enumerate(lines)
     ]
 
@@ -201,7 +203,7 @@ def insert_release(changelog: str, section: str) -> str:
     entries = entries.strip("\n")
     version = release_heading.split("]")[0] + "]"
     lines = changelog.split("\n")
-    outside, unfinished, _ = _scan_fences(lines)
+    outside, unfinished, _ = _scan_fences(lines, _RELEASE_FENCE_OPEN)
     if unfinished:
         raise ValueError("unclosed code fence in CHANGELOG.md")
     headings = "\n".join(

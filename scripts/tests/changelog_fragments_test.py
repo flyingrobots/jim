@@ -270,6 +270,17 @@ class History(unittest.TestCase):
                     finally:
                         file.write_bytes(original)
 
+    def test_relative_code_indentation_survives_list_rendering(self):
+        text = "Example\n\n  ~~~py\n  print(1)\n    print(2)\n  ~~~"
+        end = self.commit({".changelog/fragments/7.md": text})
+        output = self.release(self.pin, end).stdout
+        self.assertIn("    ~~~py\n    print(1)\n      print(2)\n", output)
+        self.release(self.pin, end, "--write")
+        file = self.root / "CHANGELOG.md"
+        initial = file.read_bytes()
+        self.release(self.pin, end, "--write")
+        self.assertEqual(file.read_bytes(), initial)
+
     def test_orders_and_equal_prose(self):
         for order in [(4, 7), (7, 4)]:
             self.git("switch", "-q", "--detach", self.pin)

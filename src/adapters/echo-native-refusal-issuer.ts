@@ -9,6 +9,7 @@ import { EchoRefusalIssuers, type EchoRefusalIssuer } from '../ports/echo-receip
  */
 const NATIVE_HOST_CODES: ReadonlySet<string> = new Set([
   'invalid-request',
+  'stale-basis',
   'missing-fact',
   'malformed-fact',
   'generated-operation-unavailable',

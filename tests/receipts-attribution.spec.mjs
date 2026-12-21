@@ -131,7 +131,7 @@ describe('the native host process attributes its refusals (#669)', () => {
       'invalid-protocol-request', 'file-changed-since-import', 'file-and-buffer-changed-since-import', 'import-anchor-missing']) {
       assert.equal(nativeRefusalIssuer(code), EchoRefusalIssuers.Host, code);
     }
-    for (const code of ['echo-obstructed', 'intent-not-applied', 'observation-obstructed', 'stale-basis']) {
+    for (const code of ['echo-obstructed', 'intent-not-applied', 'observation-obstructed']) {
       assert.equal(nativeRefusalIssuer(code), EchoRefusalIssuers.Echo, code);
     }
   });
@@ -174,4 +174,10 @@ it('rejects an index beyond the retained receipts without reporting an empty log
   const model = await runCommand(runtime, await startedModel(runtime), 'receipts full 9');
   assert.equal(model.commandLine.dispatchPosture?.kind, 'invalid');
   assert.equal(model.inlinePanel, undefined);
+});
+
+// The native host rejects an obsolete replacement before submitting it to Echo (#578).
+it('attributes the native replacement preflight refusal to the host', async () => {
+  const { nativeRefusalIssuer } = await import('../dist/adapters/echo-native-refusal-issuer.js');
+  assert.equal(nativeRefusalIssuer('stale-basis'), EchoRefusalIssuers.Host);
 });

@@ -2,6 +2,8 @@
 # © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 """Resolve historical release evidence against the caller's reviewed archive pin."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 from dataclasses import dataclass
@@ -13,7 +15,7 @@ _PROVENANCE = ("original_event", "corroborated_recovery")
 _BINDINGS = {"commit", "pr", "sha256", "provenance", "sources", "approval"}
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Legacy:
     pr: int
     text: str

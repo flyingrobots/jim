@@ -51,7 +51,7 @@ class History(unittest.TestCase):
 
     def call(self, *args: str, ok: bool = True) -> subprocess.CompletedProcess[str]:
         result = subprocess.run(
-            [sys.executable, str(CLI), *args],
+            [sys.executable, "-B", str(CLI), *args],
             cwd=self.root,
             env=self.env,
             check=False,
@@ -222,6 +222,16 @@ class History(unittest.TestCase):
         )
         d = archive(legacy_pair(second, 771, "Duplicate."))
         self.release(self.base, self.pin, "--archive", d, ok=False)
+
+    def test_fenced_list_is_literal_across_writes(self):
+        text = "- Example\n```md\n## Demo\n- foo\n```"
+        end = self.commit({".changelog/fragments/7.md": text})
+        self.release(self.pin, end, "--write")
+        changelog = self.root / "CHANGELOG.md"
+        initial = changelog.read_bytes()
+        self.release(self.pin, end, "--write")
+        self.assertEqual(changelog.read_bytes(), initial)
+        self.assertIn("## Demo\n- foo\n", initial.decode())
 
     def test_orders_and_equal_prose(self):
         for order in [(4, 7), (7, 4)]:

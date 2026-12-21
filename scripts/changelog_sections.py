@@ -3,6 +3,8 @@
 # © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 """Validate a committed fragment or render an offline first-parent release."""
 
+from __future__ import annotations
+
 import argparse
 import datetime
 import json
@@ -151,8 +153,8 @@ def _render_entry(number: int, text: str, reconstructed: bool = False) -> list[s
     for block in _blocks(text):
         item = _LIST_ITEM.match(block[0])
         if item:
-            for line in block:
-                top = _LIST_ITEM.match(line)
+            for line, outside in zip(block, _outside_fences(block)):
+                top = _LIST_ITEM.match(line) if outside else None
                 out.append(f"{top.group(1)}{ref} {top.group(2)}" if top else line)
         elif out:
             out.append("")
@@ -188,7 +190,12 @@ def insert_release(changelog: str, section: str) -> str:
     release_heading, _, entries = section.partition("\n")
     entries = entries.strip("\n")
     version = release_heading.split("]")[0] + "]"
-    existing = re.search("^" + re.escape(version) + ".*$", changelog, re.MULTILINE)
+    lines = changelog.split("\n")
+    headings = "\n".join(
+        line if out else " " * len(line)
+        for line, out in zip(lines, _outside_fences(lines))
+    )
+    existing = re.search("^" + re.escape(version) + ".*$", headings, re.MULTILINE)
     if existing is not None:
         # A release-prep scaffold already wrote this heading: put the entries first under it.
         if existing.group(0).rstrip() != release_heading.rstrip():
@@ -196,7 +203,7 @@ def insert_release(changelog: str, section: str) -> str:
                 f"CHANGELOG.md has `{existing.group(0)}`, not `{release_heading}`: pass its --date"
             )
         cut = existing.end() + 1
-        following = _NEXT_RELEASE.search(changelog, cut)
+        following = _NEXT_RELEASE.search(headings, cut)
         body = changelog[
             cut : following.start() if following else len(changelog)
         ].strip("\n")
@@ -207,11 +214,11 @@ def insert_release(changelog: str, section: str) -> str:
             + ("\n" + entries + "\n" if entries else "")
             + changelog[cut:]
         )
-    heading = _UNRELEASED.search(changelog)
+    heading = _UNRELEASED.search(headings)
     if heading is None:
         raise ValueError("CHANGELOG.md has no `## Unreleased` heading")
     body_start = heading.end() + 1
-    following = _NEXT_RELEASE.search(changelog, body_start)
+    following = _NEXT_RELEASE.search(headings, body_start)
     body_end = following.start() if following else len(changelog)
     legacy = changelog[body_start:body_end].strip("\n")
     parts = (

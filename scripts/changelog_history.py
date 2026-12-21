@@ -2,6 +2,8 @@
 # © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 """Classify first-parent integrations and validate the permanent release namespace."""
 
+from __future__ import annotations
+
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -15,7 +17,7 @@ FRAGMENT = re.compile(r"\.changelog/fragments/([1-9][0-9]*)\.md")
 REGULAR = "100644"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Record:
     commit: str
     path: str

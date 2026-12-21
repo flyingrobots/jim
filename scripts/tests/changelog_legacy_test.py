@@ -9,7 +9,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import chdir
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -83,7 +82,8 @@ def pin(files: dict[str, bytes]) -> str:
 
 class ArchiveTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.enterContext(chdir(tempfile.mkdtemp(prefix="jim-legacy-")))
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(tempfile.mkdtemp(prefix="jim-legacy-"))
         command("init", "-q", "--object-format=sha1")
         self.files = legacy_pair(FIRST, 645, TEXT)
 

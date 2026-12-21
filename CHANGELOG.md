@@ -28,6 +28,10 @@
   so Echo's admission compares it again. An edit at the current head behaves as
   before. A workspace edit with no observed reading is not queued.
 
+- Browser embeddings now require a logged Echo host (#756). Replace storage,
+  change callbacks and direct file access with explicit import seeds and an
+  export sink. Existing browser storage stays untouched.
+
 - Run the editor with `npm run jim` instead of `npm run dev`. The repository
   moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
 
@@ -38,7 +42,7 @@
   Echo returned (its refusal rows also include refusals the host adapter makes itself), and `:try-stale` and `:try-unknown` show the host refusing a
   read at a head other than Echo's current one. The page keeps no text. The
   vendored module is pinned to Echo `dac5712e` (a reproducible CI build, run 47984868832) with its digests and a path-leak scan checked. If it
-  cannot load, the page stays the labelled local preview. The WAL is in memory.
+  cannot load, editing is unavailable. The WAL is in memory.
   Echo's edit read issues only text and a `{digest, tick}` basis, so the host
   now labels the worldline, reading, observer and policy identities it reports
   as `host-local:` (distinct per buffer), marks the observation

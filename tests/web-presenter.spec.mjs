@@ -1,3 +1,5 @@
+import { withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderSurfaceToCanvas, drawSurfaceCell, cellMetrics, cellRect, backingSize, fitGrid, paintRowBackgrounds, FONT_STACK } from '../dist/web/canvas-presenter.js';
@@ -211,6 +213,7 @@ describe('browser mount layout and painting', () => {
   it('sizes from layout dimensions, follows resizes, and stop releases observation', async () => {
     const dom = installFakeDom();
     const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
       files: { '/workspace/a.txt': { content: 'hi' } },
       initialFile: '/workspace/a.txt',
     });
@@ -245,6 +248,7 @@ describe('browser mount layout and painting', () => {
       };
     };
     const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
       files: { '/workspace/a.txt': { content: 'hi' } },
       initialFile: '/workspace/a.txt',
     });
@@ -269,6 +273,7 @@ describe('browser mount layout and painting', () => {
       return { addEventListener: (_t, f) => listeners.add(f), removeEventListener: (_t, f) => listeners.delete(f) };
     };
     const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
       files: { '/workspace/a.txt': { content: 'hi' } },
       initialFile: '/workspace/a.txt',
     });
@@ -288,6 +293,7 @@ describe('browser mount layout and painting', () => {
   it('leaves the canvas alone when an update does not change the model', async () => {
     const dom = installFakeDom();
     const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
       files: { '/workspace/a.txt': { content: 'hi' } },
     });
     await new Promise((r) => setTimeout(r, 20));
@@ -306,6 +312,7 @@ describe('browser mount layout and painting', () => {
   it('explicit paint always draws', async () => {
     const dom = installFakeDom();
     const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
       files: { '/workspace/a.txt': { content: 'hi' } },
     });
     await new Promise((r) => setTimeout(r, 20));

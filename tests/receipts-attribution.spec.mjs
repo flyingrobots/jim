@@ -169,7 +169,7 @@ it('limits current-head refusal wording to the browser', () => {
   }
 });
 
-it.skip('rejects an index beyond the retained receipts without reporting an empty log', async () => {
+it('rejects an index beyond the retained receipts without reporting an empty log', async () => {
   const { runtime } = nativeReceipts();
   const model = await runCommand(runtime, await startedModel(runtime), 'receipts full 9');
   assert.equal(model.commandLine.dispatchPosture?.kind, 'invalid');

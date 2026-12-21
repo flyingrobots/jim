@@ -3,7 +3,7 @@ import { JIM_LINKS } from '../../domain/jim-links.js';
 import { makeByteOffset, makeTextByteRange } from '../../domain/graph-rope-coordinates.js';
 import { EchoReceiptLogEntryKinds, EchoRefusalIssuers, type EchoReceiptLogEntry } from '../../ports/echo-receipt-log.js';
 import type { I18nPort } from '../../ports/i18n.js';
-import { closeWorkspaceCommandLine } from './command-line.js';
+import { closeWorkspaceCommandLine, invalidateWorkspaceCommandLine } from './command-line.js';
 import type { WorkspaceKeyBindingContext } from './key-binding-context.js';
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceMessageTypes, type WorkspaceMsg } from './msg.js';
@@ -87,7 +87,7 @@ export function dispatchHelpCommand(
   }, context);
 }
 
-/** A host command takes no argument, except `:receipts full`. */
+/** A host command takes no argument, except `:receipts full [N]`. */
 export function hostCommandAcceptsArgument(name: string, argument: string): boolean {
   if (argument.length === 0) return true;
   if (name !== WorkspaceCommandNames.Receipts) return false;
@@ -112,8 +112,10 @@ export function dispatchWorkspaceHostCommand(
       return showLink(model, context, JIM_LINKS.GitHub, t.t(KEYS.GithubTitle));
     case WorkspaceCommandNames.About:
       return showWorkspaceReport(model, aboutReport(model), context);
-    case WorkspaceCommandNames.Receipts:
-      return showWorkspaceReport(model, receiptsReport(model, context, argument), context);
+    case WorkspaceCommandNames.Receipts: {
+      const report = receiptsReport(model, context, argument);
+      return report ? showWorkspaceReport(model, report, context) : [invalidateWorkspaceCommandLine(model), []];
+    }
     case WorkspaceCommandNames.TryStale:
       return dispatchProbe(model, context, ProbeKinds.Stale);
     default:
@@ -148,7 +150,7 @@ function receiptIndex(argument: string): number | undefined {
   return Number.isSafeInteger(index) ? index : undefined;
 }
 
-function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingContext, argument: string): WorkspaceReport {
+function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingContext, argument: string): WorkspaceReport | undefined {
   const t = model.i18n;
   const title = t.t(KEYS.ReceiptsTitle);
   const log = context.deps.receiptLog;
@@ -156,14 +158,14 @@ function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingConte
     return { title, message: t.t(KEYS.NoAuthority), tone: WORKSPACE_INLINE_PANEL_TONE.Warning };
   }
   const entries = log.entries();
-  if (entries.length === 0) {
-    return { title, message: t.t(KEYS.ReceiptsEmpty), tone: WORKSPACE_INLINE_PANEL_TONE.Info };
-  }
   const index = receiptIndex(argument);
   if (index !== undefined) {
     const entry = entries.at(-index);
-    const message = entry ? receiptLine(t, entry, ReceiptDetails.Full) : t.t(KEYS.ReceiptsEmpty);
-    return { title, message, tone: WORKSPACE_INLINE_PANEL_TONE.Info };
+    if (!entry) return undefined;
+    return { title, message: receiptLine(t, entry, ReceiptDetails.Full), tone: WORKSPACE_INLINE_PANEL_TONE.Info };
+  }
+  if (entries.length === 0) {
+    return { title, message: t.t(KEYS.ReceiptsEmpty), tone: WORKSPACE_INLINE_PANEL_TONE.Info };
   }
   const detail = argument === RECEIPTS_FULL_ARGUMENT ? ReceiptDetails.Full : ReceiptDetails.Short;
   const shown = entries.slice(-RECEIPTS_SHOWN).reverse().map((entry) => receiptLine(t, entry, detail));

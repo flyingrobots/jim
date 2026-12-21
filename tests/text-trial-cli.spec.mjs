@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { digest, save } from '../contracts/jedit/portability-trial/files.mjs';
+import { digest, readJson, save } from '../contracts/jedit/portability-trial/files.mjs';
 
 const cli = fileURLToPath(new URL('../contracts/jedit/portability-trial/trial.mjs', import.meta.url));
 const refusal = `import { writeFileSync } from 'node:fs';
@@ -106,3 +106,23 @@ test('a duplicate public field cannot mask an unauthorized cursor, even with an 
     assert.equal(result.status, 2);
   }
 });
+
+test('one diagnostic byte leaves the full two-row stdout budget available', () => {
+  const { call } = setup("process.stderr.write('!');\n" + atLimit(4096));
+  const { pin } = JSON.parse(call('pin').stdout);
+  const result = call('run', pin, 'split-start');
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Driver failed for echo/);
+});
+
+for (const field of ['files', 'extra']) {
+  test('pin rejects a portable lock with an unsigned ' + field + ' field', () => {
+    const { call, portable } = setup();
+    const path = join(portable, 'portable.lock.json');
+    const lock = readJson(path);
+    writeFileSync(path, JSON.stringify({ ...lock, [field]: {} }));
+    const result = call('pin');
+    assert.equal(result.status, 0);
+    assert.ok(JSON.parse(result.stdout).pin);
+  });
+}

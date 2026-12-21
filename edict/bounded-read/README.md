@@ -74,7 +74,7 @@ including a one-byte source change and a one-byte lawpack configuration change,
 both of which must fail. The lawpack check fails on a configuration change
 that alters the published closure; a change the compiler normalises away
 (such as added whitespace) does not. The required CI job
-`edict / replace-range package and pure runtime chain` runs the spec, and
+`edict / bounded-read package chain` runs the spec, and
 `tests/ci-wiring.spec.mjs`, run by the separate `quality` job, checks that the
 step exists, runs the chain with no condition, tolerance or shell override,
 and that both jobs are in the `check` aggregate's `needs`.
@@ -180,7 +180,7 @@ normal specs. `low-u/mutation.sh`:
 - verifies `low-u/low-u-guard-unpriced.patch`, a vendored copy of Echo's
   `tests/ambyte-w9-conformance/mutations/low-u-guard-unpriced.patch`, against
   `low-u/mutation.lock.json`, which records that source path, the Echo commit
-  (`2801f9d9`, the one Jim pins) and the SHA-256
+  (see `echo.commit` in that lock) and the SHA-256
   `e17380d8aa3b2bb56231dccfc56e7605b626db19dbe4f9d11db0972c8f5cc1b7`, and
   against Echo's object at that commit (Echo never edits Jim's copy, and Jim
   never edits Echo: a pin move re-vendors the patch);

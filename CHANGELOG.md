@@ -24,7 +24,7 @@
   builds for the pinned Ambyte and Echo commits (#670). The proof harness, the
   bounded-read chain and the rope runtime with the W9 mutation and calibration
   each run every command they ran before, and each ends with the clean-checkout
-  check. `check` requires all three, and the wiring spec binds every command to
+  check. `check` requires all three, and the wiring spec binds each moved command to
   its job. The job `edict / replace-range package and pure runtime chain` keeps
   its name.
 

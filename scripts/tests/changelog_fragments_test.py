@@ -233,6 +233,26 @@ class History(unittest.TestCase):
         self.assertEqual(changelog.read_bytes(), initial)
         self.assertIn("## Demo\n- foo\n", initial.decode())
 
+    def test_nested_fences_preserve_prior_release_and_repeated_write(self):
+        file = self.root / "CHANGELOG.md"
+        original = "## Unreleased\n\n## [1] - 2026-12-19\n\n- (#6) note\n"
+        for fence in ("```", "~~~"):
+            for width in (1, 2, 3):
+                with self.subTest(fence=fence, width=width):
+                    self.git("switch", "-q", "--detach", self.pin)
+                    text = f"Example\n\n{' ' * width}{fence}md\ncode\n{fence}\n\n- More\n{fence}\n## Demo\n{fence}"
+                    end = self.commit({".changelog/fragments/7.md": text})
+                    file.write_text(original)
+                    self.release(self.pin, end, "--write")
+                    initial = file.read_bytes()
+                    self.release(self.pin, end, "--write")
+                    repeated = file.read_bytes()
+                    file.write_text("# Notes\n\n## Unreleased\n")
+                    self.assertEqual(repeated, initial)
+                    self.assertTrue(
+                        initial.endswith(original.partition("\n\n")[2].encode())
+                    )
+
     def test_orders_and_equal_prose(self):
         for order in [(4, 7), (7, 4)]:
             self.git("switch", "-q", "--detach", self.pin)

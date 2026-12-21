@@ -191,9 +191,14 @@ def insert_release(changelog: str, section: str) -> str:
     entries = entries.strip("\n")
     version = release_heading.split("]")[0] + "]"
     lines = changelog.split("\n")
+    # The renderer indents continuation blocks by one list level. Scan the
+    # original fence columns, keeping all offsets in the rendered document.
+    unindented = [line.removeprefix("  ") for line in lines]
+    outside, unfinished = _scan_fences(unindented)
+    if unfinished:
+        raise ValueError("unclosed code fence in CHANGELOG.md")
     headings = "\n".join(
-        line if out else " " * len(line)
-        for line, out in zip(lines, _outside_fences(lines))
+        line if out else " " * len(line) for line, out in zip(lines, outside)
     )
     existing = re.search("^" + re.escape(version) + ".*$", headings, re.MULTILINE)
     if existing is not None:

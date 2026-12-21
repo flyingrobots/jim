@@ -53,6 +53,11 @@
   coordinate values, so no consumer sees them unlabelled. A committed edit
   keeps its committed byte length if the read-back fails.
 
+- The Echo no-text-intrinsic scan reads Rust block comments as nesting and
+  treats a `mod` inside macro tokens (parentheses, brackets, or a `name!` or
+  `macro_rules!` brace body) as no declaration, so neither can exempt a file
+  the build still compiles (#614). Both Echo pins still scan with 0 hits.
+
 - The `echo / no text intrinsic` scan no longer counts Echo's test-only module
   chains and example targets as production (#633). A `#[cfg(test)] #[path]`
   module is proven test-only even when its crate holds a `macro_rules!` that

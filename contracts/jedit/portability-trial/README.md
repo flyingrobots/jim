@@ -43,9 +43,11 @@ node "$cli" replay "$out" "${archive:?supply the returned archive digest}" short
 
 _Listing 2. Replay the first failing prefix offline. Read the archive digest from the run result. Exit 1 reports an open trial or divergent replay. Exit 2 indicates an input or evidence problem._
 
-Each driver emits one compact `JSON.stringify` response with an optional trailing LF. Each row can occupy 4,096 bytes. The envelope, commas and trailing newline have a separate allowance. Re-encoding must reproduce the exact response, so duplicate fields cannot obscure a leaked cursor.
+The portable lock accepts only `profile`, `artifacts` and `digest`. The runner copies and validates every file in `artifacts`.
 
-The run used the portable build at `277e077d`, the selector at `ab0b1425` and the journal at `5ed1f72d`. The selection and capture for the recorded run are pinned in [witness.json](witness.json). Replaying the stored comparison verifies the archive and reads raw evidence without executing either provider. A fresh run can produce different physical IDs, executable locks and archive bytes. Run the independent controls with `node --test tests/text-portability.spec.mjs tests/text-trial-cli.spec.mjs`.
+Each driver emits one compact `JSON.stringify` response with an optional trailing LF. The runner discards driver stderr so diagnostics consume none of the response budget. Each row can occupy 4,096 bytes. The envelope, commas and trailing newline have a separate allowance. Re-encoding must reproduce the exact response, so duplicate fields cannot obscure a leaked cursor.
+
+The run used the portable build at `277e077d`, the selector at `ab0b1425` and the journal at `fc16ea97`. The selection and capture for the recorded run are pinned in [witness.json](witness.json). Replaying the stored comparison verifies the archive and reads raw evidence without executing either provider. A fresh run can produce different physical IDs, executable locks and archive bytes. Run the independent controls with `node --test tests/text-portability.spec.mjs tests/text-trial-cli.spec.mjs`.
 
 ## How to inspect a trace
 

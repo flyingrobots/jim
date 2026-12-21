@@ -8,10 +8,9 @@ Closes OWNER/REPO#NUMBER
 
 <!-- The commands you ran and what they showed. For a bug fix, the failing run before the fix. -->
 
-## Changelog
+## Release record
 
-<!-- Required; keep this section last, since it runs to the end of the
-description or the next heading. Describe the user-visible change as
-paragraphs or a Markdown list; the release process copies the entry accepted
-at merge into CHANGELOG.md. With no user-visible effect, write
-`none: <reason>`. Do not edit CHANGELOG.md in this PR. -->
+<!-- After opening the draft, commit .changelog/fragments/<PR number>.md.
+Use paragraphs or a Markdown list without a heading, or only none: <reason>.
+Keep earlier fragments intact, including on reverts. Only same-repository
+release/* branches may update CHANGELOG.md. See docs/method/ci.md. -->

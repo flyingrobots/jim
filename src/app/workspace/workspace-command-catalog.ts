@@ -181,7 +181,7 @@ const WORKSPACE_COMMAND_DESCRIPTORS = [
     help: [
       "Show one row per receipt: the tick Echo admitted, a shortened receipt id and its outcome.",
       "A refusal shows its code and whether Echo or the host adapter issued it.",
-      ":receipts full lists the whole receipt ids.",
+      ":receipts full lists recent IDs. Use :receipts full N for one entry, counting from 1 (newest).",
       "Available only while an Echo authority is attached.",
     ],
   },
@@ -194,7 +194,7 @@ const WORKSPACE_COMMAND_DESCRIPTORS = [
     usage: "try-stale",
     help: [
       "Ask the host to read at the head this buffer opened at, after the head has moved on.",
-      "The host compares the head with Echo's current head and refuses any other; the refusal and its issuer show in :receipts.",
+      "The browser host refuses old heads. Native reads can succeed. Check :receipts for refusal details.",
     ],
     requiresOpenFile: true,
   },
@@ -207,7 +207,7 @@ const WORKSPACE_COMMAND_DESCRIPTORS = [
     usage: "try-unknown",
     help: [
       "Ask the host to read at a head this buffer never held.",
-      "The host refuses a head that is not Echo's current head; the refusal and its issuer show in :receipts.",
+      "The browser host refuses a head it does not hold. Check :receipts for refusal details.",
     ],
     requiresOpenFile: true,
   },

@@ -204,7 +204,11 @@ function replaceRange(session: EchoSession, request: EchoTextHostReplaceRequest)
   const view = readAfterCommit(session, buffer);
   if (view !== undefined) {
     sync(buffer, view);
-    session.onBufferChanged?.(buffer.projectionPath, view.text);
+    try {
+      session.onBufferChanged?.(buffer.projectionPath, view.text);
+    } catch {
+      // Echo has committed. A listener failure cannot turn this receipt into a refusal.
+    }
   }
   return applied(buffer, result.committed);
 }

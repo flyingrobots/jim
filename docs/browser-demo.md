@@ -20,7 +20,8 @@ chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` fil
   receipt, newest first: `tick 5  3862407…fd4502  applied` (the admitted tick,
   a shortened receipt id; an edit, a checkpoint, or an open that returns one), and
   `refused  stale-basis  host` for a refusal, with its code and whether Echo or
-  the host adapter issued it. `:receipts full` lists the whole receipt ids.
+  the host adapter issued it. `:receipts full` lists recent IDs. Use `:receipts full N` for one retained entry, counting from 1 (newest).
+  Edit the buffer first so the opening head becomes stale.
   `:try-stale` and `:try-unknown` ask the host to read at an old head and at a
   head never held; it refuses both, and the refusal and its issuer show in
   `:receipts`. Every value comes from the host's own outcome. With no Echo host these

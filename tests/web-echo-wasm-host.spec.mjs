@@ -264,7 +264,7 @@ describe('Echo wasm host', () => {
   });
 });
 
-it.skip('keeps the committed receipt when the change listener throws', async () => {
+it('keeps the committed receipt when the change listener throws', async () => {
   const { port, opened } = await open(fakeEcho(), { push() { throw new Error('listener failed'); } });
   const out = await port.replaceRange({
     bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J',

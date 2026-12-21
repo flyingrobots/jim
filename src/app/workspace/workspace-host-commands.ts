@@ -70,7 +70,9 @@ type ReceiptDetail = typeof ReceiptDetails[keyof typeof ReceiptDetails];
 const DIGEST_HEAD_CHARS = 7;
 const DIGEST_TAIL_CHARS = 6;
 const ELLIPSIS = '\u2026';
-const TICK_NUMBER = /(\d+)$/;
+const WEB_TICK = /^(?:echo|web)-tick-(\d+)$/;
+const NATIVE_TICK = /^[a-f0-9]+:(\d+):[a-f0-9]+$/;
+const RECEIPT_INDEX = /^full ([1-9]\d*)$/;
 
 export function dispatchHelpCommand(
   model: WorkspaceModel,
@@ -87,7 +89,9 @@ export function dispatchHelpCommand(
 
 /** A host command takes no argument, except `:receipts full`. */
 export function hostCommandAcceptsArgument(name: string, argument: string): boolean {
-  return argument.length === 0 || (name === WorkspaceCommandNames.Receipts && argument === RECEIPTS_FULL_ARGUMENT);
+  if (argument.length === 0) return true;
+  if (name !== WorkspaceCommandNames.Receipts) return false;
+  return argument === RECEIPTS_FULL_ARGUMENT || receiptIndex(argument) !== undefined;
 }
 
 export function isWorkspaceHostCommand(name: string): boolean {
@@ -109,7 +113,7 @@ export function dispatchWorkspaceHostCommand(
     case WorkspaceCommandNames.About:
       return showWorkspaceReport(model, aboutReport(model), context);
     case WorkspaceCommandNames.Receipts:
-      return showWorkspaceReport(model, receiptsReport(model, context, receiptDetailOf(argument)), context);
+      return showWorkspaceReport(model, receiptsReport(model, context, argument), context);
     case WorkspaceCommandNames.TryStale:
       return dispatchProbe(model, context, ProbeKinds.Stale);
     default:
@@ -139,11 +143,12 @@ function aboutReport(model: WorkspaceModel): WorkspaceReport {
   return { title: t.t(KEYS.AboutTitle), message: lines.join(LINE_SEPARATOR), tone: WORKSPACE_INLINE_PANEL_TONE.Info };
 }
 
-function receiptDetailOf(argument: string): ReceiptDetail {
-  return argument === RECEIPTS_FULL_ARGUMENT ? ReceiptDetails.Full : ReceiptDetails.Short;
+function receiptIndex(argument: string): number | undefined {
+  const index = Number(RECEIPT_INDEX.exec(argument)?.[1]);
+  return Number.isSafeInteger(index) ? index : undefined;
 }
 
-function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingContext, detail: ReceiptDetail): WorkspaceReport {
+function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingContext, argument: string): WorkspaceReport {
   const t = model.i18n;
   const title = t.t(KEYS.ReceiptsTitle);
   const log = context.deps.receiptLog;
@@ -154,6 +159,13 @@ function receiptsReport(model: WorkspaceModel, context: WorkspaceKeyBindingConte
   if (entries.length === 0) {
     return { title, message: t.t(KEYS.ReceiptsEmpty), tone: WORKSPACE_INLINE_PANEL_TONE.Info };
   }
+  const index = receiptIndex(argument);
+  if (index !== undefined) {
+    const entry = entries.at(-index);
+    const message = entry ? receiptLine(t, entry, ReceiptDetails.Full) : t.t(KEYS.ReceiptsEmpty);
+    return { title, message, tone: WORKSPACE_INLINE_PANEL_TONE.Info };
+  }
+  const detail = argument === RECEIPTS_FULL_ARGUMENT ? ReceiptDetails.Full : ReceiptDetails.Short;
   const shown = entries.slice(-RECEIPTS_SHOWN).reverse().map((entry) => receiptLine(t, entry, detail));
   const hidden = entries.length - shown.length;
   const lines = hidden > 0 ? [...shown, t.t(KEYS.ReceiptsEarlier, { count: hidden })] : shown;
@@ -176,7 +188,8 @@ function shortDigest(id: string): string {
 }
 
 function tickNumber(tickId: string, detail: ReceiptDetail): string {
-  return detail === ReceiptDetails.Full ? tickId : TICK_NUMBER.exec(tickId)?.[1] ?? tickId;
+  if (detail === ReceiptDetails.Full) return tickId;
+  return NATIVE_TICK.exec(tickId)?.[1] ?? WEB_TICK.exec(tickId)?.[1] ?? shortDigest(tickId);
 }
 
 const ProbeKinds = Object.freeze({ Stale: 'stale', Unknown: 'unknown' } as const);

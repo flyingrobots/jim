@@ -19,7 +19,8 @@
 //   :github   the source
 //
 // Once Echo admits your edits, :receipts lists each receipt, and
-// :try-stale and :try-unknown show a refused read, and who refused it.
+// :try-stale and :try-unknown show a refused read.
+// Run :receipts to see who refused it.
 
 fn main() {
     let name = "Jim";

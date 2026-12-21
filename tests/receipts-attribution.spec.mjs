@@ -31,7 +31,8 @@ describe('help text does not attribute host refusals to Echo (#669)', () => {
   it('keeps every locale free of the overclaim', () => {
     const catalog = JSON.parse(readFileSync(new URL('../translations.json', import.meta.url), 'utf8'));
     for (const [id, locale] of Object.entries(catalog.locales)) {
-      const { commandDetail, hostCommand } = { commandDetail: locale.messages.command?.detail ?? {}, hostCommand: locale.messages.hostCommand };
+      const { commandDetail, hostCommand } = { commandDetail: locale.messages.footer.command.details, hostCommand: locale.messages.hostCommand };
+      for (const key of ['receipts', 'try_stale', 'try_unknown']) assert.ok(commandDetail[key], id + key);
       const text = [commandDetail.receipts, commandDetail.try_stale, commandDetail.try_unknown, hostCommand.receipts_empty, hostCommand.probe_unknown_title]
         .filter((s) => s !== undefined).join('\n');
       assert.doesNotMatch(text, ECHO_OVERCLAIM, id);
@@ -147,13 +148,13 @@ function nativeReceipts() {
   return { runtime, entries };
 }
 
-it.skip('shows the native tick instead of the trailing hash digits', async () => {
+it('shows the native tick instead of the trailing hash digits', async () => {
   const { runtime } = nativeReceipts();
   const model = await runCommand(runtime, await startedModel(runtime), 'receipts');
   assert.match(model.inlinePanel.message, /^tick 17\s/);
 });
 
-it.skip('selects a single full ID beyond the six newest entries', async () => {
+it('selects a single full ID beyond the six newest entries', async () => {
   const { runtime, entries } = nativeReceipts();
   const model = await runCommand(runtime, await startedModel(runtime), 'receipts full 8');
   assert.equal(commandLineInputInvalid({ active: true, input: 'receipts full 8' }), false);
@@ -162,7 +163,7 @@ it.skip('selects a single full ID beyond the six newest entries', async () => {
   assert.ok(!model.inlinePanel.message.includes(entries[1].receiptId));
 });
 
-it.skip('limits current-head refusal wording to the browser', () => {
+it('limits current-head refusal wording to the browser', () => {
   for (const name of ['try-stale', 'try-unknown']) {
     assert.match(workspaceCommandHelpLines(name).join(' '), /browser/i);
   }

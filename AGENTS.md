@@ -105,6 +105,9 @@ The repo is still converging toward the full architecture doctrine.
 
 ## Delivery Workflow
 
+- Never edit `CHANGELOG.md` in a pull request. Write the entry in the PR
+  description's `## Changelog` section (`none: <reason>` when there is no
+  user-visible change); see `docs/method/ci.md`.
 - Add or update tests/specs first when behavior changes.
 - Make invalid states unrepresentable at runtime where possible.
 - Move stringly external data into runtime objects at the boundary immediately.

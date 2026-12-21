@@ -1,0 +1,52 @@
+name: Changelog Ledger
+
+# Records the accepted `## Changelog` entry of each merged pull request as immutable release evidence
+# (E4, jim-editor#643). The entry is the body in the closed event's payload, which GitHub fixes at the
+# moment of the merge, so editing the description afterwards cannot change it. One file per merge
+# commit, `entries/<merge sha>.json`, on the `changelog-ledger` branch. Nothing is ever pushed to
+# the default branch, an existing entry is never overwritten, and release generation reads only this
+# ledger. A run that fails or is cancelled is repaired by re-running it: GitHub replays the original
+# event payload, so the body is still the one at merge. The pull request's code is never checked out or run: its body is data in an environment
+# variable and the script is the default branch's copy.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-ledger-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    name: Record the merged pull request's changelog entry
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/changelog_sections.py
+            scripts/ci/changelog-ledger-store.sh
+          sparse-checkout-cone-mode: false
+      - name: Build the ledger entry
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: python3 scripts/changelog_sections.py record > "$RUNNER_TEMP/entry.json"
+      - name: Store it on the ledger branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash scripts/ci/changelog-ledger-store.sh "$RUNNER_TEMP/entry.json"

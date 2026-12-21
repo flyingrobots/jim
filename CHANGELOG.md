@@ -28,14 +28,6 @@
   so Echo's admission compares it again. An edit at the current head behaves as
   before. A workspace edit with no observed reading is not queued.
 
-- The Ambyte package chain runs as three parallel CI jobs and caches what cargo
-  builds for the pinned Ambyte and Echo commits (#670). The proof harness, the
-  bounded-read chain and the rope runtime with the W9 mutation and calibration
-  each run every command they ran before, and each ends with the clean-checkout
-  check. `check` requires all three, and the wiring spec binds each moved command to
-  its job. The job `edict / replace-range package and pure runtime chain` keeps
-  its name.
-
 - Browser embeddings now require a logged Echo host (#756). Replace storage,
   change callbacks and direct file access with explicit import seeds and an
   export sink. Existing browser storage stays untouched.
@@ -78,6 +70,11 @@
   Regression fixtures and controls are in
   `spec/echo-no-text-intrinsic-633.spec.mjs`.
 
+
+- Release notes now come from each pull request's `## Changelog` section, as
+  accepted at merge and recorded per merge commit on the `changelog-ledger`
+  branch; later edits to a description cannot change them. A `PR Changelog`
+  check refuses a missing section and any edit to this file (#645).
 
 - The browser highlights Rust (#636). A web `SourceHighlighter` parses with
   `web-tree-sitter` and the Rust grammar from `tree-sitter-wasms`, loaded on

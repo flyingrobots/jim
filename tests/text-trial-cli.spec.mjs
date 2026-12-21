@@ -111,8 +111,8 @@ test('one diagnostic byte leaves the full two-row stdout budget available', () =
   const { call } = setup("process.stderr.write('!');\n" + atLimit(4096));
   const { pin } = JSON.parse(call('pin').stdout);
   const result = call('run', pin, 'split-start');
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /Driver failed for echo/);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(JSON.parse(result.stdout).shortest, null);
 });
 
 for (const field of ['files', 'extra']) {
@@ -122,7 +122,7 @@ for (const field of ['files', 'extra']) {
     const lock = readJson(path);
     writeFileSync(path, JSON.stringify({ ...lock, [field]: {} }));
     const result = call('pin');
-    assert.equal(result.status, 0);
-    assert.ok(JSON.parse(result.stdout).pin);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /portable lock/);
   });
 }

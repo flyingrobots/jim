@@ -23,16 +23,27 @@ function selected(root, names) {
   return Object.fromEntries(names.map(name => [name, fileDigest(root, name)]));
 }
 
+function portableArtifacts(lock, profile, expected) {
+  const { artifacts } = lock;
+  if (!isDeepStrictEqual(lock, { profile, artifacts, digest: expected })
+      || seal({ profile, artifacts }) !== expected || !artifacts?.['operation.json']) {
+    throw new RangeError('Incorrect portable lock shape or digest');
+  }
+  return artifacts;
+}
+
+function supportFiles(selection, kind, profile) {
+  return kind === 'portable'
+    ? portableArtifacts(selection.portable, profile, selection.portable.digest)
+    : selection[kind].files;
+}
+
 function providers(env, data) {
   const portable = resolve(env.TRIAL_PORTABLE);
   const journal = resolve(env.TRIAL_JOURNAL);
   const echo = resolve(env.TRIAL_ECHO);
   const lock = readJson(join(portable, 'portable.lock.json'));
-  const { profile, artifacts } = lock;
-  if (lock.digest !== env.TRIAL_PORTABLE_DIGEST || profile !== data.manifest.profile
-      || seal({ profile, artifacts }) !== lock.digest || !artifacts['operation.json']) {
-    throw new RangeError('Incorrect portable lock digest');
-  }
+  const artifacts = portableArtifacts(lock, data.manifest.profile, env.TRIAL_PORTABLE_DIGEST);
   verifyClosure(portable, artifacts, seal(artifacts));
   const runtime = digest(readFileSync(process.execPath));
   const target = (root, files) => {
@@ -52,7 +63,7 @@ export function pin(root, env, data) {
   const { selection, roots } = providers(env, data);
   mkdirSync(root, { mode: 0o700 });
   for (const [kind, source] of Object.entries(roots)) {
-    const files = selection[kind].files ?? selection[kind].artifacts;
+    const files = supportFiles(selection, kind, data.manifest.profile);
     for (const name of Object.keys(files)) {
       const to = join(root, 'support', kind, name);
       mkdirSync(dirname(to), { recursive: true });
@@ -68,7 +79,7 @@ function validate(root, data, expectedPin) {
   if (seal(lock) !== expectedPin || lock.freeze !== data.freeze) throw new RangeError('Selection lock changed');
   const required = [];
   for (const name of [...Object.keys(targets), 'portable']) {
-    const files = lock[name].files ?? lock[name].artifacts;
+    const files = supportFiles(lock, name, data.manifest.profile);
     verifyClosure(join(root, 'support', name), files, seal(files));
     for (const file of Object.keys(files)) required.push(join(name, file));
   }
@@ -105,6 +116,7 @@ function execute(job, kind, input) {
       TRIAL_RECIPE: join(root, 'support/portable/operation.json'),
       TRIAL_RECIPE_SHA256: selection.portable.artifacts['operation.json'].slice('sha256:'.length),
     },
+    stdio: ['pipe', 'pipe', 'ignore'],
     maxBuffer: wireLimit(ceiling, input.steps.length), timeout: deadline,
   });
   if (result.error || result.status !== 0) throw new RangeError('Driver failed for ' + kind, { cause: result.error });

@@ -253,6 +253,23 @@ class History(unittest.TestCase):
                         initial.endswith(original.partition("\n\n")[2].encode())
                     )
 
+    def test_indented_literal_delimiter_inside_fence(self):
+        for fence in ("```", "~~~"):
+            for intro in ("- More\n", "Example\n\n"):
+                with self.subTest(fence=fence, intro=intro):
+                    self.git("switch", "-q", "--detach", self.pin)
+                    text = f"{intro}{fence}md\n    {fence}\nsample\n{fence}"
+                    end = self.commit({".changelog/fragments/7.md": text})
+                    file = self.root / "CHANGELOG.md"
+                    original = file.read_bytes()
+                    try:
+                        self.release(self.pin, end, "--write")
+                        initial = file.read_bytes()
+                        self.release(self.pin, end, "--write")
+                        self.assertEqual(file.read_bytes(), initial)
+                    finally:
+                        file.write_bytes(original)
+
     def test_orders_and_equal_prose(self):
         for order in [(4, 7), (7, 4)]:
             self.git("switch", "-q", "--detach", self.pin)

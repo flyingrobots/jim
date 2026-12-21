@@ -53,14 +53,17 @@ def _outside_fences(lines: Sequence[str]) -> list[bool]:
     return _scan_fences(lines)[0]
 
 
-def _scan_fences(lines: Sequence[str]) -> tuple[list[bool], bool]:
+def _scan_fences(lines: Sequence[str]) -> tuple[list[bool], bool, set[int]]:
     """Return the outside-fence marks and whether a fence is still open after the last line."""
     marks: list[bool] = []
     fence = ""
-    for line in lines:
+    delimiters: set[int] = set()
+    for index, line in enumerate(lines):
         if not fence:
             opener = _FENCE_OPEN.match(line)
             fence = opener.group(1) if opener else ""
+            if opener:
+                delimiters.add(index)
             marks.append(not opener)
             continue
         marks.append(False)
@@ -68,8 +71,9 @@ def _scan_fences(lines: Sequence[str]) -> tuple[list[bool], bool]:
             r"^ {0,3}(" + re.escape(fence[0]) + rf"{{{len(fence)},}})\s*$", line
         )
         if close:
+            delimiters.add(index)
             fence = ""
-    return marks, bool(fence)
+    return marks, bool(fence), delimiters
 
 
 def extract(body: str) -> Section:
@@ -143,7 +147,13 @@ def _blocks(text: str) -> list[list[str]]:
 
 
 def _indent(lines: Sequence[str]) -> list[str]:
-    return ["  " + line if line else "" for line in lines]
+    # Keep emitted fence delimiters within three columns. Literal lines
+    # inside a block retain all their whitespace relative to the list.
+    _, _, delimiters = _scan_fences(lines)
+    return [
+        "  " + (line.lstrip(" ") if index in delimiters else line) if line else ""
+        for index, line in enumerate(lines)
+    ]
 
 
 def _render_entry(number: int, text: str, reconstructed: bool = False) -> list[str]:
@@ -191,10 +201,7 @@ def insert_release(changelog: str, section: str) -> str:
     entries = entries.strip("\n")
     version = release_heading.split("]")[0] + "]"
     lines = changelog.split("\n")
-    # The renderer indents continuation blocks by one list level. Scan the
-    # original fence columns, keeping all offsets in the rendered document.
-    unindented = [line.removeprefix("  ") for line in lines]
-    outside, unfinished = _scan_fences(unindented)
+    outside, unfinished, _ = _scan_fences(lines)
     if unfinished:
         raise ValueError("unclosed code fence in CHANGELOG.md")
     headings = "\n".join(

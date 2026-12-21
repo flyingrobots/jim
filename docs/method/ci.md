@@ -46,18 +46,24 @@ The workflow token has `contents: read` only, set once at the top; no job in `ci
 
 Open a draft, then commit one new `.changelog/fragments/<number>.md` using the decimal PR number. Write up to 64 KiB of UTF-8 Markdown without a heading, or just `none: <reason>`. Keep old fragments unchanged. Give a revert or correction its own entry referencing the original PR. A same-repository `release/*` branch may also update `CHANGELOG.md`.
 
-The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The validator checks the proposed merge's two parents against the event and reads its blobs using the base scripts. Transition PR #771 also passes the legacy description check and uses a pinned checker because its base lacks the new one. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 permission exception retire together.
+The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The validator checks the proposed merge's two parents against the event and reads its blobs using the base scripts. [Transition PR #771](https://github.com/flyingrobots/jim/pull/771) passed both the legacy description check and the pinned bootstrap validator. Later PRs use the validator from the current base. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 write exception retired together.
 
-### Switch and release
+### Boundary and offline release
 
-Keep publication blocked. Serialize the switch, review validator and workflow changes, require fresh validation against the current base, and restrict main to one PR per squash or normal merge. Exclude direct pushes, rebase merges and queue batches. Convert queued changes to fragments before integration resumes. Require the read-only check and pin the first main commit adding `.changelog/format-v1` in the release configuration and implementation report after merge. The bootstrap checker revision and the boundary have different roles.
+The [release configuration](../../release/changelog-cutover) identifies the first main integration that added both the format marker and [its own fragment](../../.changelog/fragments/771.md). The bootstrap validator commit identifies the code that checked that transition. Use the integration commit for releases.
 
-From a complete local history, record the release range, tool revision, version, explicit date and reviewed pins. Use full commit IDs for both pins. Omit the archive option only for a wholly fragment-era range.
+Use one PR per merge commit. Update older branches against main and supply a permanent fragment before merging. Direct pushes, rebase merges and queue batches fall outside this format. Preserve the marker and every previous fragment. Publication remains blocked for ranges with unapproved historical gaps.
+
+From a complete local history, check out the reviewed tooling revision and record it with the range, version, explicit date and any reviewed archive SHA. Read the boundary from that revision even when the range predates it. For an entirely fragment-era range run
 
 ```sh
+set -euo pipefail
+CUTOVER=$(git show HEAD:release/changelog-cutover)
 python3 scripts/changelog_sections.py release "$FROM" "$TO" "$VERSION" \
-  --date "$DATE" --cutover "$CUTOVER" --archive "$ARCHIVE"
+  --date "$DATE" --cutover "$CUTOVER"
 ```
+
+For a range containing older integrations, append `--archive "$ARCHIVE"` with the full reviewed archive commit ID.
 
 Review Markdown on stdout and JSON coverage on stderr. The range excludes FROM and includes TO. Coverage identifies landed bytes and leaves platform attribution unverified offline. Repeat with `--write` to update the file atomically. Give the release PR its own reasoned omission and record the exact range with the release tag. A failure blocks publication. Preserve evidence and repair forward.
 
@@ -65,7 +71,7 @@ For historical integrations, pin a separately reviewed archive commit containing
 
 ## Planning rules
 
-- The required GitHub check is `check`.
+- Main requires both `check` and `PR Changelog` on an up-to-date branch.
 - Every push (not only to `main`), manual runs with `full`, and pull requests labelled `full-ci` run every shard and the release gate.
 - Changes to `.github/`, `scripts/ci/`, the quality gate, TypeScript configuration, or non-Bijou package changes run every shard and the release gate. A package change that only bumps Bijou dependencies runs a narrower compatibility set.
 - Contract and generated-contract changes run `contract-api`, `echo-authority`, and the release gate. Echo authority surfaces run `echo-authority`, `workspace-ui`, and the release gate. Workspace, title, and other UI surfaces run their owning shards. Changes under `docs/`, `ARCHITECTURE.md`, and `README.md` run no test shard, because tests never read documentation; other root documents count as unrecognised paths. A changed spec runs its own shard.

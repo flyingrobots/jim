@@ -65,6 +65,7 @@ function assertWired(workflow) {
   assertRequiredStep(workflow, CHAIN_JOB, CHAIN_COMMAND, heavy);
   assertRequiredStep(workflow, W9_JOB, MUTATION_COMMAND, heavy);
   assertRequiredStep(workflow, W9_JOB, CALIBRATION_COMMAND, heavy);
+  assertRequiredStep(workflow, W9_JOB, Object.values(ROPE_VENDOR_LINES).join("\n"), heavy);
   assertRequiredStep(workflow, W9_JOB, ROPE_CONSUMER_COMMAND, heavy);
   // Each split job still ends by proving the authoritative checkouts are clean.
   for (const job of SPLIT_JOBS) {
@@ -176,7 +177,6 @@ for (const [name, line] of Object.entries(ROPE_VENDOR_LINES)) {
     const workflow = await workflowText();
     const mutated = workflow.replace(`          ${line}\n`, "");
     assert.notEqual(mutated, workflow);
-    // Strict expected failure until the wiring check requires the complete block.
-    assert.doesNotThrow(() => assertWired(mutated));
+    assert.throws(() => assertWired(mutated), { message: /^job edict-rope-w9 must run `compiler=/ });
   });
 }

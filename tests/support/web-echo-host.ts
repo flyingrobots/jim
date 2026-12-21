@@ -13,8 +13,8 @@ import {
   type EchoTextHostOpenRequest,
   type EchoTextHostReplaceOutcome,
   type EchoTextHostReplaceRequest,
-} from '../../ports/echo-text-contract-host.js';
-import { computeLines, decoder, encoder, isCharBoundary, windowRefusal } from './web-text-window.js';
+} from '../../dist/ports/echo-text-contract-host.js';
+import { computeLines, decoder, encoder, isCharBoundary, windowRefusal } from '../../dist/adapters/web/web-text-window.js';
 
 interface WebBufferState {
   readonly bufferId: string;

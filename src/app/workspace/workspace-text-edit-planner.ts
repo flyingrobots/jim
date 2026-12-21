@@ -250,6 +250,40 @@ function workspaceTextTransition(
 ): WorkspaceTextTransition | undefined {
   const before = editorText(editor);
   const after = editorText(nextEditor);
+  return operatorRangeTransition(editor, nextEditor, before, after)
+    ?? diffTransition(editor, nextEditor, before, after);
+}
+
+// The operator's own range is authoritative: equal output text can come from
+// a different occurrence when surrounding text repeats. The diff is only a
+// fallback for transitions that carry no operator range.
+function operatorRangeTransition(
+  editor: EditorState,
+  nextEditor: EditorState,
+  before: string,
+  after: string,
+): WorkspaceTextTransition | undefined {
+  const range = nextEditor.lastOperatorRange;
+  if (range == null || range.startIndex >= range.endIndex || range.endIndex > before.length) {
+    return undefined;
+  }
+  if (`${before.slice(0, range.startIndex)}${before.slice(range.endIndex)}` !== after) {
+    return undefined;
+  }
+  return {
+    startByte: byteOffsetForTextPosition(editor.lines, textPositionAtIndex(editor.lines, range.startIndex)),
+    endByte: byteOffsetForTextPosition(editor.lines, textPositionAtIndex(editor.lines, range.endIndex)),
+    insertText: '',
+    cursorAfter: editorTextPosition(nextEditor),
+  };
+}
+
+function diffTransition(
+  editor: EditorState,
+  nextEditor: EditorState,
+  before: string,
+  after: string,
+): WorkspaceTextTransition | undefined {
   const prefixLength = commonPrefixLength(before, after);
   const suffixLength = commonSuffixLength(before, after, prefixLength);
   const endIndex = before.length - suffixLength;

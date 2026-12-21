@@ -12,7 +12,8 @@ const PATH_ATTRIBUTE_LITERAL = /#\s*\[\s*path\s*=\s*"([^"\\\n]+)"/g;
 const INNER_OPEN = /\s*#\s*!\s*\[/y;
 // Comments and string and char literals; their contents cannot open or close
 // a block, and an attribute inside them is not an attribute.
-const LITERAL = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|[bc]?r(#*)"[\s\S]*?"\1|b?"(?:[^"\\]|\\[\s\S])*"|b?'(?:[^'\\\n]|\\[^\n][^'\n]*)'/g;
+// Block comments nest, so they are matched by hand (#614).
+const LITERAL = /\/\/[^\n]*|[bc]?r(#*)"[\s\S]*?"\1|b?"(?:[^"\\]|\\[\s\S])*"|b?'(?:[^'\\\n]|\\[^\n][^'\n]*)'/y;
 // A complete inline module head (everything since the previous `;`, `{` or
 // `}`) right before its `{`: its attributes and name.
 const INLINE_MODULE = /^\s*((?:#\s*!?\s*\[[^\]]*\]\s*)*)(?:pub\s*(?:\([^)]*\)\s*)?)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/;
@@ -27,7 +28,30 @@ const OPEN = { '{': '}', '(': ')', '[': ']' };
 
 // `text` with comment and literal contents blanked, so offsets still index `text`.
 function blankLiterals(text) {
-  return text.replace(LITERAL, (literal) => literal.replace(/[^\n]/g, ' '));
+  const blank = (from, to) => text.slice(from, to).replace(/[^\n]/g, ' ');
+  let out = '';
+  let copied = 0;
+  for (let index = 0; index < text.length;) {
+    let end = -1;
+    if (text.startsWith('/*', index)) {
+      // An unterminated comment runs to the end of the text.
+      let depth = 1;
+      end = index + 2;
+      while (depth > 0 && end < text.length) {
+        if (text.startsWith('/*', end)) { depth += 1; end += 2; }
+        else if (text.startsWith('*/', end)) { depth -= 1; end += 2; }
+        else end += 1;
+      }
+    } else {
+      LITERAL.lastIndex = index;
+      if (LITERAL.exec(text) !== null) end = LITERAL.lastIndex;
+    }
+    if (end < 0) { index += 1; continue; }
+    out += text.slice(copied, index) + blank(index, end);
+    copied = end;
+    index = end;
+  }
+  return out + text.slice(copied);
 }
 
 /**
@@ -183,6 +207,39 @@ function outerAttributes(code, start) {
   }
 }
 
+// A `{` that opens a macro body: `name! {` or `macro_rules! name {`.
+const MACRO_BRACE = /(?:\bmacro_rules\s*!\s*[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*\s*!)\s*$/;
+
+/**
+ * The offsets in `offsets` that sit inside macro tokens (#614): inside any
+ * parentheses or brackets, or a brace body opened by `name!` or
+ * `macro_rules! name`. A `;` or `mod` there belongs to the macro, not to this
+ * file's items. Delimiters are tracked on blanked `code`; a stray closer
+ * pops nothing.
+ */
+function opaqueOffsets(code, offsets) {
+  const inside = new Set();
+  const pending = [...offsets].sort((a, b) => a - b);
+  const stack = [];
+  let opaque = 0;
+  let next = 0;
+  for (let index = 0; index <= code.length && next < pending.length; index += 1) {
+    for (; next < pending.length && pending[next] <= index; next += 1) {
+      if (opaque > 0) inside.add(pending[next]);
+    }
+    const character = code[index];
+    if (character === '(' || character === '[' || (character === '{' && MACRO_BRACE.test(code.slice(Math.max(0, index - 200), index)))) {
+      stack.push(true);
+      opaque += 1;
+    } else if (character === '{') {
+      stack.push(false);
+    } else if (character === ')' || character === ']' || character === '}') {
+      if (stack.pop() === true) opaque -= 1;
+    }
+  }
+  return inside;
+}
+
 /**
  * True when `text` holds an out-of-line `mod name;` whose attributes the
  * scan can read and none of which is a `path` attribute (directly or through
@@ -191,7 +248,10 @@ function outerAttributes(code, start) {
 export function declaresDefaultModule(text, name) {
   const code = blankLiterals(text);
   const declaration = new RegExp(`(^|[^A-Za-z0-9_])mod\\s+${name}\\s*;`, 'g');
-  for (const match of code.matchAll(declaration)) {
+  const matches = [...code.matchAll(declaration)];
+  const opaque = opaqueOffsets(code, matches.map((match) => match.index));
+  for (const match of matches) {
+    if (opaque.has(match.index)) continue;
     const attributes = outerAttributes(code, match.index + match[1].length);
     if (attributes !== null && !attributes.some((attribute) => /\bpath\s*=/.test(attribute))) return true;
   }

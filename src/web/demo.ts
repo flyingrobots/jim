@@ -13,10 +13,8 @@ interface EchoModule extends EchoEditApi {
   default(input: { module_or_path: string }): Promise<void>;
 }
 
-/**
- * Echo's WebAssembly edit host behind a receipt log; undefined when the module
- * cannot load, so the page stays Jim's labelled local preview.
- */
+const ECHO_UNAVAILABLE = 'Echo could not start. Editing is unavailable.';
+
 async function loadEcho(): Promise<EchoReceiptLoggedHost | undefined> {
   try {
     const module: EchoModule = await import(new URL(ECHO_GLUE, import.meta.url).href);
@@ -38,11 +36,15 @@ async function start(): Promise<void> {
   }
   const source = await response.text();
   const echoAuthority = await loadEcho();
+  if (!echoAuthority) {
+    editor.textContent = ECHO_UNAVAILABLE;
+    return;
+  }
   const handle = mountJimBrowser(editor, {
     files: { [DEMO_FILE]: { content: source } },
     initialFile: DEMO_FILE,
     workingDirectory: '/workspace',
-    ...(echoAuthority === undefined ? {} : { echoAuthority }),
+    echoAuthority,
   });
   editor.querySelector('canvas')?.focus();
   window.addEventListener('pagehide', () => handle.stop());

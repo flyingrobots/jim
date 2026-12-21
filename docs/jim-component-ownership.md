@@ -990,6 +990,71 @@ one authoritative realm and epoch. Independent realms branch; one realm
 serializes; authority movement fences the past host; cross-realm reconciliation
 is explicit.
 
+## Universal Kitten Symmetry
+
+Witnessed causal history is the sole domain substrate. Native Jim, browser
+Jim, Desk, human operators and agents are Kittens. Each uses the same two
+ports. A host can transport a request. It cannot lend a grant, supply a fresher
+basis, enumerate private submissions or repair an incomplete answer.
+
+**Read.** Echo projects a Hologram from Basis, Aperture, Law and Posture.
+The aperture bounds the subject, window and work. The law governs disclosure
+under the observer's current evidence. Return the resolved basis, visible
+result and coverage. Only complete authorized coverage can establish absence.
+Distinguish denial, incomplete evidence and unsupported capability. An empty
+page alone says nothing about absence. Bind continuations to the same basis,
+scope, law and live observer incarnation. Reauthorize every resume.
+
+**Write.** A witnessed Intent names the operation and version, principal,
+invocation, target scope, expected basis and references, binding incarnation,
+frozen inputs and policy references. Echo alone admits, schedules and commits.
+It checks the basis, references, live binding and grants at admission and
+again at commit. If two Kittens race on one revision, the loser receives a
+refusal and retains its tentative input. A retry requires a new observation
+and decision. Never silently retarget the edit.
+
+**Replay.** Freeze external choices at admission, including exact imported
+bytes, human edits, model completions and sampled values. Witness an external
+outcome separately from the request that caused it. Retiring a seat cancels
+its authority to commit late effects. Replay preserves earlier commits under
+their witnessed law without spending current grants, contacting a model,
+reading a loose file or repeating an external effect. Current grants still
+govern what an observer can see. Delete every derived graph, index and cache
+and repeat the same authorized query to test this rule.
+
+### Jim SDK migration
+
+The following are proposed Ambyte lawpack boundaries. Only ReplaceRange has
+an existing authored package here. The browser session requirement closes
+one bypass. The native compatibility host and WASM edit demo still lack
+parts of this contract.
+
+| Jim SDK capability | Move into Ambyte | Keep behind ports |
+| --- | --- | --- |
+| CreateBuffer | Validate frozen import bytes, identity and import anchors | File selection and byte acquisition |
+| ReplaceRange | Reuse the authored rope rewrite, validate ranges and observed references, derive edit evidence | Key decoding, tentative composition and submission |
+| TextWindow | Project bounded text, coordinates and coverage at the requested basis | Paint disclosed cells and manage focus |
+| DeclareCheckpoint | Bind the expected revision to witnessed export intent and outcome | Perform the authorized file effect once |
+| History | Select disclosed events, causal references and coverage inside Echo | Present pages and discard stale responses |
+| Restore and reversal | Determine eligibility and propose a fresh basis-pinned forward action | Preview, confirmation and cancellation |
+
+_Table. Proposed ownership of editor semantics and external effects._
+
+Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
+Replace native snapshot preflight and browser whole-buffer slicing with
+TextWindow. Qualify [public History](https://github.com/flyingrobots/jim/issues/758)
+before enabling #744. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
+to the same session. Desk owns its project, conversation, tool and agent
+lawpacks. Its [project replay](https://github.com/flyingrobots/desk/issues/107)
+must support [chat](https://github.com/flyingrobots/desk/issues/114) and
+[tool releases](https://github.com/flyingrobots/desk/issues/112) without
+live JSON or JSONL sidecars.
+
+Keep focus, cursor blink, geometry and tentative typing local. Restrict codecs
+and IO to adapters. Test equivalent postures across clients, denial versus
+absence, stale races, retirement between admission and commit, and cold replay
+with all derived data removed.
+
 ## The active observer is a durable protocol
 
 The arrows around Jim describe retained protocol states, not in-memory

@@ -113,6 +113,7 @@ export function deleteTextRange(
       kind: options.register,
       text: text.slice(from, to),
     },
+    lastOperatorRange: { startIndex: from, endIndex: to },
   });
 }
 

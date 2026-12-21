@@ -20,6 +20,12 @@ const PROOF_COMMAND = "node --test edict/replace-range/tests/proof-harness.spec.
 const CHAIN_JOB = "edict-bounded-read-chain";
 const W9_JOB = "edict-rope-w9";
 const ROPE_SOURCES_COMMAND = "npm run test:edict-rope";
+const ROPE_VENDOR_LINES = {
+  compiler: "compiler=$(node --input-type=module -e \"import { buildCompiler } from './edict/replace-range/tests/compiler.mjs'; "
+    + "console.log(buildCompiler(process.env.EDICT_REPO, process.env.RUST_TOOLCHAIN));\" | tail -n 1)",
+  vendor: "node edict/replace-range/tests/rope-vendor.mjs \"$compiler\"",
+  bound: "node edict/replace-range/tests/rope-static-bound.mjs \"$compiler\"",
+};
 const ROPE_CONSUMER_COMMAND =
   "cargo +${{ steps.toolchain.outputs.rust_toolchain }} test --locked --manifest-path edict/replace-range/rope/runtime/Cargo.toml --test consumer";
 const CLEAN_STEP = "Verify authoritative checkouts remain clean";
@@ -164,3 +170,13 @@ test("the low-U mutation run is a labelled step that never builds in the ordinar
   const step = workflow.slice(workflow.indexOf(`- name: ${MUTATION_STEP}`)).split("\n      - name:")[0];
   assert.ok(!step.includes("CARGO_TARGET_DIR"), "the step takes no shared target directory");
 });
+
+for (const [name, line] of Object.entries(ROPE_VENDOR_LINES)) {
+  test(`the W9 job requires the rope ${name} command`, async () => {
+    const workflow = await workflowText();
+    const mutated = workflow.replace(`          ${line}\n`, "");
+    assert.notEqual(mutated, workflow);
+    // Strict expected failure until the wiring check requires the complete block.
+    assert.doesNotThrow(() => assertWired(mutated));
+  });
+}

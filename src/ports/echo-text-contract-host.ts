@@ -1,3 +1,4 @@
+import type { EchoRefusalIssuer } from './echo-receipt-log.js';
 export const EchoTextHostOutcomeKinds = Object.freeze({
   Opened: 'opened',
   Applied: 'applied',
@@ -189,6 +190,8 @@ export interface EchoTextHostObstructed {
   readonly kind: typeof EchoTextHostOutcomeKinds.Obstructed;
   readonly code: string;
   readonly message: string;
+  /** Who refused. A host sets it on every refusal it builds; absent means Echo, for an outcome passed through unchanged. */
+  readonly issuer?: EchoRefusalIssuer;
 }
 
 export type EchoTextHostOpenOutcome = EchoTextHostOpened | EchoTextHostObstructed;

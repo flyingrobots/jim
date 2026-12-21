@@ -22,7 +22,7 @@ describe('the receipt log around an Echo host (#637)', () => {
     assert.equal(refused.kind, 'obstructed');
     assert.deepEqual(receiptLog.entries(), [
       { kind: EchoReceiptLogEntryKinds.Applied, receiptId: applied.receiptId, admittedTickId: applied.admittedTickId },
-      { kind: EchoReceiptLogEntryKinds.Refused, code: refused.code },
+      { kind: EchoReceiptLogEntryKinds.Refused, code: refused.code, issuer: 'host' },
     ]);
     // A host inside the wrapper answers exactly as it does outside it.
     const bareOpened = await bare.openBuffer(OPEN);

@@ -5,11 +5,13 @@ import {
   type WorkspaceCommandDescriptor,
 } from "./workspace-command-catalog.js";
 import type { WorkspaceModel } from "./model.js";
+import { hostCommandAcceptsArgument } from "./workspace-host-commands.js";
 import { WorkspaceCommandNames } from "./workspace-command-names.js";
 
 interface CommandLineToken {
   readonly name: string;
   readonly hasArgument: boolean;
+  readonly argument: string;
 }
 
 const COMMAND_LINE_VALIDATION_EMPTY = "";
@@ -48,11 +50,12 @@ function commandLineToken(input: string): CommandLineToken | undefined {
 
   const commandEnd = trimmed.search(/\s/);
   return commandEnd === COMMAND_LINE_VALIDATION_NO_WHITESPACE
-    ? { name: trimmed.toLowerCase(), hasArgument: false }
+    ? { name: trimmed.toLowerCase(), hasArgument: false, argument: COMMAND_LINE_VALIDATION_EMPTY }
     : {
         name: trimmed.slice(0, commandEnd).toLowerCase(),
         hasArgument:
           trimmed.slice(commandEnd).trim() !== COMMAND_LINE_VALIDATION_EMPTY,
+        argument: trimmed.slice(commandEnd).trim(),
       };
 }
 
@@ -94,7 +97,8 @@ function commandDescriptorMatchesTokenPrefix(
 }
 
 function commandTokenHasInvalidArgument(token: CommandLineToken): boolean {
-  return token.hasArgument && !commandTokenAcceptsArgument(token.name);
+  return token.hasArgument && !commandTokenAcceptsArgument(token.name) &&
+    !hostCommandAcceptsArgument(token.name, token.argument);
 }
 
 function commandTokenAcceptsArgument(name: string): boolean {

@@ -123,7 +123,7 @@ describe(':receipts (#637)', () => {
     assert.match((await runCommand(runtime, model, 'receipts')).inlinePanel.message, /no receipts yet/i);
     model = await pressAll(runtime, model, ['i', 'x', 'escape']);
     model = await runCommand(runtime, model, 'try-stale');
-    model = await runCommand(runtime, model, 'receipts');
+    model = await runCommand(runtime, model, 'receipts full');
     const entries = logged.receiptLog.entries();
     const applied = entries.filter((entry) => entry.kind === EchoReceiptLogEntryKinds.Applied);
     const refused = entries.filter((entry) => entry.kind === EchoReceiptLogEntryKinds.Refused);

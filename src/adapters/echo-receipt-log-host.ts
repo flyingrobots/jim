@@ -5,6 +5,8 @@ import {
 } from '../ports/echo-text-contract-host.js';
 import {
   EchoReceiptLogEntryKinds,
+  EchoRefusalIssuers,
+  type EchoRefusalIssuer,
   type EchoReceiptLogEntry,
   type EchoReceiptLogPort,
 } from '../ports/echo-receipt-log.js';
@@ -22,13 +24,14 @@ const ADAPTER_CODES: ReadonlySet<string> = new Set(Object.values(EchoTextHostAda
 interface LoggableOutcome {
   readonly kind: string;
   readonly code?: string;
+  readonly issuer?: EchoRefusalIssuer;
   readonly receiptId?: string;
   readonly admittedTickId?: string;
 }
 
 /**
  * Wraps an Echo host so each applied receipt and each refusal code is logged
- * as the host reports it. The wrapper forwards every call and outcome
+ * as the host reports it, with who issued the refusal. The wrapper forwards every call and outcome
  * unchanged, so a host behaves the same inside it.
  */
 export function withEchoReceiptLog(
@@ -67,5 +70,5 @@ function entryOf(outcome: LoggableOutcome): EchoReceiptLogEntry | undefined {
   const refused = outcome.kind === EchoTextHostOutcomeKinds.Obstructed &&
     outcome.code !== undefined &&
     !ADAPTER_CODES.has(outcome.code);
-  return refused ? { kind: EchoReceiptLogEntryKinds.Refused, code: outcome.code } : undefined;
+  return refused ? { kind: EchoReceiptLogEntryKinds.Refused, code: outcome.code, issuer: outcome.issuer ?? EchoRefusalIssuers.Echo } : undefined;
 }

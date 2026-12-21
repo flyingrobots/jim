@@ -1,3 +1,4 @@
+import { EchoRefusalIssuers, type EchoRefusalIssuer } from '../../ports/echo-receipt-log.js';
 import {
   EchoTextHostOutcomeKinds,
   EchoTextHostBasisKinds,
@@ -63,27 +64,35 @@ interface EchoSession {
 
 const headIdOf = (basis: EchoEditBasis): string => `${basis.digest}${HEAD_SEPARATOR}${basis.worldlineTick}`;
 
-function obstructed(code: string, message: string): EchoTextHostObstructed {
-  return { kind: EchoTextHostOutcomeKinds.Obstructed, code, message };
+/** An Echo refusal, or one the host made itself while reading Echo's answer. */
+type EchoReadRefusal = EchoEditRefusal & { readonly issuer?: EchoRefusalIssuer };
+
+/** A refusal the host adapter makes itself unless the caller says Echo made it. */
+function obstructed(code: string, message: string, issuer: EchoRefusalIssuer = EchoRefusalIssuers.Host): EchoTextHostObstructed {
+  return { kind: EchoTextHostOutcomeKinds.Obstructed, code, message, issuer };
 }
 
-function refusalOutcome(refusal: EchoEditRefusal): EchoTextHostObstructed {
-  return obstructed(REFUSAL_CODES[refusal.kind], refusal.message);
+function refusalOutcome(refusal: EchoReadRefusal): EchoTextHostObstructed {
+  return obstructed(REFUSAL_CODES[refusal.kind], refusal.message, refusal.issuer ?? EchoRefusalIssuers.Echo);
 }
 
-function readAll(session: EchoSession, buffer: EchoEditBufferRef): EchoEditView | EchoEditRefusal {
+function readAll(session: EchoSession, buffer: EchoEditBufferRef): EchoEditView | EchoReadRefusal {
   const read = session.api.edit_read(buffer.handle, 0, MAX_WHOLE_NUMBER);
   if (!read.ok) return read.refusal;
   // A capped read is partial text; never report it as the whole buffer.
   if (read.view.truncated) {
-    return { kind: EchoEditRefusalKinds.TooLarge, message: 'Echo returned a truncated read; the host will not report partial text as whole' };
+    return {
+      kind: EchoEditRefusalKinds.TooLarge,
+      message: 'Echo returned a truncated read; the host will not report partial text as whole',
+      issuer: EchoRefusalIssuers.Host,
+    };
   }
   return read.view;
 }
 
 type EchoEditBufferRef = Pick<EchoBuffer, 'handle'>;
 
-function isView(value: EchoEditView | EchoEditRefusal): value is EchoEditView {
+function isView(value: EchoEditView | EchoReadRefusal): value is EchoEditView {
   return 'basis' in value;
 }
 
@@ -195,7 +204,11 @@ function replaceRange(session: EchoSession, request: EchoTextHostReplaceRequest)
   const view = readAfterCommit(session, buffer);
   if (view !== undefined) {
     sync(buffer, view);
-    session.onBufferChanged?.(buffer.projectionPath, view.text);
+    try {
+      session.onBufferChanged?.(buffer.projectionPath, view.text);
+    } catch {
+      // Echo has committed. A listener failure cannot turn this receipt into a refusal.
+    }
   }
   return applied(buffer, result.committed);
 }
@@ -254,7 +267,7 @@ function guarded<T>(run: () => T | EchoTextHostObstructed): T | EchoTextHostObst
   try {
     return run();
   } catch (error) {
-    return obstructed(REFUSAL_CODES[EchoEditRefusalKinds.Echo], error instanceof Error ? error.message : String(error));
+    return obstructed(REFUSAL_CODES[EchoEditRefusalKinds.Echo], error instanceof Error ? error.message : String(error), EchoRefusalIssuers.Echo);
   }
 }
 

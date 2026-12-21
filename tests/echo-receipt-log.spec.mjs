@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWebEchoHost } from '../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 import { ECHO_RECEIPT_LOG_CAPACITY, withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
 import { createWorkspaceProductionTextDependencies } from '../dist/adapters/workspace-production-text-dependencies.js';
 import { EchoTextHostAdapterObstructionCodes } from '../dist/ports/echo-text-contract-host.js';

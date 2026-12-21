@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BijouI18nAdapter } from '../dist/adapters/bijou-i18n-adapter.js';
-import { createWebEchoHost } from '../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 import { withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
 import { EchoReceiptLogEntryKinds, EchoRefusalIssuers } from '../dist/ports/echo-receipt-log.js';
 import { workspaceCommandDescriptors, workspaceCommandHelpLines } from '../dist/app/workspace/workspace-command-catalog.js';

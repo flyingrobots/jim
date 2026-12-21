@@ -1,5 +1,5 @@
 import { createWebFileSystem } from '../../dist/adapters/web/web-filesystem.js';
-import { createWebEchoHost } from '../../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './web-echo-host.ts';
 import { withEchoReceiptLog } from '../../dist/adapters/echo-receipt-log-host.js';
 import { createWebWorkspaceDependencies } from '../../dist/web/web-workspace-deps.js';
 import { createJimBrowserRuntime } from '../../dist/web/jim-browser-runtime.js';
@@ -18,10 +18,11 @@ export function jimRuntime({ echo = false, linkOpener, text = SOURCE_TEXT } = {}
     initialColumns: 120,
     initialRows: 30,
     initialWorkingDirectory: '/workspace',
-    ...(logged === undefined ? {} : { echoAuthority: logged }),
+    echoAuthority: logged ?? withEchoReceiptLog(createWebEchoHost()),
     ...(linkOpener === undefined ? {} : { linkOpener }),
   });
-  return { runtime: createJimBrowserRuntime(deps, { fsBundle, initialFile: SOURCE_PATH }), logged };
+  const runtimeDeps = echo ? deps : { ...deps, receiptLog: undefined };
+  return { runtime: createJimBrowserRuntime(runtimeDeps, { fsBundle, initialFile: SOURCE_PATH }), logged };
 }
 
 /** Runs commands the way the browser driver does until none is left. */

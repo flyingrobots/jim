@@ -20,7 +20,6 @@ import { BijouI18nAdapter } from '../adapters/bijou-i18n-adapter.js';
 import { resolveInitialJeditTheme } from '../ui/jedit-themes.js';
 import type { createWorkspaceRuntime } from '../app/workspace/runtime.js';
 import { createWebRustHighlighter, type WebRustHighlighterAssets } from '../adapters/web/web-rust-highlighter.js';
-import { createWebEchoHost } from '../adapters/web/web-echo-host.js';
 import type { WebFileSystemBundle } from '../adapters/web/web-filesystem.js';
 import type { EchoReceiptLoggedHost } from '../adapters/echo-receipt-log-host.js';
 import type { PlatformLinkOpenerPort } from '../ports/platform-link-opener.js';
@@ -32,13 +31,7 @@ export interface WebWorkspaceDependenciesOptions {
   readonly initialColumns: number;
   readonly initialRows: number;
   readonly initialWorkingDirectory: string;
-  readonly onBufferChanged?: (projectionPath: string | null, text: string) => void;
-  /**
-   * An Echo host behind a receipt log. Without one the page edits a local
-   * preview buffer and Jim reports `local`; with one, Jim is Echo-backed. The
-   * supplied host reports its own changes, so `onBufferChanged` is not wired to it.
-   */
-  readonly echoAuthority?: EchoReceiptLoggedHost;
+  readonly echoAuthority: EchoReceiptLoggedHost;
   readonly linkOpener?: PlatformLinkOpenerPort;
   /** Where the Rust parser's WebAssembly lives. Defaults to `./wasm/` beside the page. */
   readonly highlighterAssets?: WebRustHighlighterAssets;
@@ -149,9 +142,21 @@ function createWebJimSettings() {
   };
 }
 
+const SESSION_REQUIRED = 'Echo session required for browser editing.';
+
+export function requireEchoSession(session: EchoReceiptLoggedHost): EchoReceiptLoggedHost {
+  const host = session?.host;
+  const operations = [
+    host?.openBuffer, host?.observeWindow, host?.replaceRange, host?.declareCheckpoint, session?.receiptLog?.entries,
+  ];
+  if (operations.some((operation) => typeof operation !== 'function')) throw new TypeError(SESSION_REQUIRED);
+  return session;
+}
+
 export function createWebWorkspaceDependencies(
   options: WebWorkspaceDependenciesOptions,
 ): WebWorkspaceRuntimeDependencies {
+  const { host, receiptLog } = requireEchoSession(options.echoAuthority);
   const nowMs = () => Date.now();
   const footerPreferences = createWebFooterPreferences();
   const { graftDiagnostics, graftSession } = createWebGraftAdapters();
@@ -168,10 +173,8 @@ export function createWebWorkspaceDependencies(
     fileSystem: options.fsBundle.fileSystem,
     editorFile: options.fsBundle.editorFile,
     graftDiagnostics,
-    productionTextSession: createWorkspaceProductionTextSession(
-      options.echoAuthority?.host ?? createWebEchoHost(options.onBufferChanged),
-    ),
-    ...(options.echoAuthority === undefined ? {} : { receiptLog: options.echoAuthority.receiptLog }),
+    productionTextSession: createWorkspaceProductionTextSession(host),
+    receiptLog,
     ...(options.linkOpener === undefined ? {} : { linkOpener: options.linkOpener }),
     graftSession,
     sourceHighlighter: highlighter,

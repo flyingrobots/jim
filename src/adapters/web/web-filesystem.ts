@@ -30,59 +30,22 @@ export interface WebFileSystemBundle {
   readonly fileSystem: FileSystemPort;
   readonly editorFile: EditorFilePort;
   readonly filePreviewSource: FilePreviewSource;
-  readonly setFile: (filePath: string, content: string, options?: { readonly readOnly?: boolean }) => void;
-  readonly getFile: (filePath: string) => WebVirtualFile | undefined;
-}
-
-
-
-export interface WebStorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  readonly hasFile: (filePath: string) => boolean;
 }
 
 export interface WebFileSystemOptions {
-  readonly storage?: WebStorageLike;
-  readonly storagePrefix?: string;
-  readonly onSave?: (filePath: string, content: string) => void;
-}
-
-function resolveFsOptions(
-  optionsOrOnSave?: ((filePath: string, content: string) => void) | WebFileSystemOptions,
-): WebFileSystemOptions {
-  if (typeof optionsOrOnSave === 'function') {
-    return { onSave: optionsOrOnSave, storagePrefix: 'jim.web.' };
-  }
-  return {
-    storage: optionsOrOnSave?.storage,
-    storagePrefix: optionsOrOnSave?.storagePrefix ?? 'jim.web.',
-    onSave: optionsOrOnSave?.onSave,
-  };
+  readonly onSave?: (filePath: string, content: string) => undefined;
 }
 
 function seedVirtualFiles(
   initialFiles: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>,
-  opts: WebFileSystemOptions,
 ): Map<string, WebVirtualFile> {
   const files = new Map<string, WebVirtualFile>();
-  const prefix = opts.storagePrefix ?? 'jim.web.';
   for (const [rawPath, spec] of Object.entries(initialFiles)) {
     const norm = normalizePosix(rawPath);
-    const persisted = spec.readOnly ? null : readPersisted(opts.storage, `${prefix}${norm}`);
-    files.set(norm, { content: persisted ?? spec.content, readOnly: Boolean(spec.readOnly) });
+    files.set(norm, { content: spec.content, readOnly: Boolean(spec.readOnly) });
   }
   return files;
-}
-
-// A storage read can throw (private mode, disabled or sandboxed storage).
-// The seed content stays usable, so the workspace still starts.
-function readPersisted(storage: WebStorageLike | undefined, key: string): string | null {
-  if (!storage) return null;
-  try {
-    return storage.getItem(key);
-  } catch {
-    return null;
-  }
 }
 
 function pushDirectoryEntry(
@@ -122,8 +85,9 @@ function isVirtualDirectory(files: ReadonlyMap<string, WebVirtualFile>, normaliz
   return false;
 }
 
+const MISSING_EXPORT_SINK = 'Browser export sink unavailable.';
+
 function createEditorFileAdapter(files: Map<string, WebVirtualFile>, opts: WebFileSystemOptions): EditorFilePort {
-  const prefix = opts.storagePrefix ?? 'jim.web.';
   return {
     loadEditorFile(filePath: string): EditorFileLoadResult {
       const normalized = normalizePosix(filePath);
@@ -140,13 +104,14 @@ function createEditorFileAdapter(files: Map<string, WebVirtualFile>, opts: WebFi
       const normalized = normalizePosix(filePath);
       if (files.get(normalized)?.readOnly) return;
       const content = lines.join('\n');
-      files.set(normalized, { content, readOnly: false });
-      try {
-        opts.storage?.setItem(`${prefix}${normalized}`, content);
-      } catch {
-        // Ignore storage quota/private-mode errors.
+      if (!opts.onSave) throw new TypeError(MISSING_EXPORT_SINK);
+      const result = opts.onSave(normalized, content);
+      if (result !== undefined) {
+        void Promise.resolve(result).catch(() => undefined);
+        throw new TypeError('Export requires a synchronous sink returning undefined');
       }
-      opts.onSave?.(normalized, content);
+      // Keep the exported file fingerprint available for the next save preflight.
+      files.set(normalized, { content, readOnly: false });
     },
   };
 }
@@ -169,10 +134,10 @@ function createPreviewAdapter(files: ReadonlyMap<string, WebVirtualFile>): FileP
 
 export function createWebFileSystem(
   initialFiles: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>,
-  optionsOrOnSave?: ((filePath: string, content: string) => void) | WebFileSystemOptions,
+  optionsOrOnSave?: WebFileSystemOptions['onSave'] | WebFileSystemOptions,
 ): WebFileSystemBundle {
-  const opts = resolveFsOptions(optionsOrOnSave);
-  const files = seedVirtualFiles(initialFiles, opts);
+  const opts = typeof optionsOrOnSave === 'function' ? { onSave: optionsOrOnSave } : optionsOrOnSave ?? {};
+  const files = seedVirtualFiles(initialFiles);
   const fileSystem: FileSystemPort = {
     loadEntries: (cwd) => collectDirectoryEntries(files, cwd),
     describeDirectoryIssue: (_action: DirectoryAction, cwd: string, cause: Error | string): DirectoryIssue => ({
@@ -187,10 +152,6 @@ export function createWebFileSystem(
     fileSystem,
     editorFile: createEditorFileAdapter(files, opts),
     filePreviewSource: createPreviewAdapter(files),
-    setFile(filePath: string, content: string, options?: { readonly readOnly?: boolean }): void {
-      const normalized = normalizePosix(filePath);
-      files.set(normalized, { content, readOnly: options?.readOnly ?? files.get(normalized)?.readOnly ?? false });
-    },
-    getFile: (filePath) => files.get(normalizePosix(filePath)),
+    hasFile: (filePath) => files.has(normalizePosix(filePath)),
   };
 }

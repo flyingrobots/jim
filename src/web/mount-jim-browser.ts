@@ -7,8 +7,8 @@ type WorkspaceRuntimeMsg = Parameters<ReturnType<typeof createWorkspaceRuntime>[
 
 type WebCmdCapabilities = Parameters<Cmd<WorkspaceRuntimeMsg>>[1];
 import { fitGrid, measureCellMetrics, renderSurfaceToCanvas } from './canvas-presenter.js';
-import { createWebFileSystem, type WebStorageLike } from '../adapters/web/web-filesystem.js';
-import { createWebWorkspaceDependencies } from './web-workspace-deps.js';
+import { createWebFileSystem, type WebFileSystemOptions } from '../adapters/web/web-filesystem.js';
+import { createWebWorkspaceDependencies, requireEchoSession } from './web-workspace-deps.js';
 import type { EchoReceiptLoggedHost } from '../adapters/echo-receipt-log-host.js';
 import type { PlatformLinkOpenerPort } from '../ports/platform-link-opener.js';
 
@@ -16,11 +16,8 @@ export interface MountJimBrowserOptions {
   readonly files: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>;
   readonly initialFile?: string;
   readonly workingDirectory?: string;
-  readonly storage?: WebStorageLike;
-  readonly onChange?: (filePath: string, content: string) => void;
-  readonly onSave?: (filePath: string, content: string) => void;
-  /** An Echo host behind a receipt log; without it Jim is a local preview. */
-  readonly echoAuthority?: EchoReceiptLoggedHost;
+  readonly onSave?: WebFileSystemOptions['onSave'];
+  readonly echoAuthority: EchoReceiptLoggedHost;
   /** Defaults to opening a new tab with `window.open`. */
   readonly linkOpener?: PlatformLinkOpenerPort;
 }
@@ -31,13 +28,7 @@ const browserLinkOpener: PlatformLinkOpenerPort = {
   },
 };
 
-export interface JimBrowserFileOptions {
-  readonly readOnly?: boolean;
-}
-
 export interface JimBrowserHandle {
-  setFile(filePath: string, content: string, options?: JimBrowserFileOptions): void;
-  getFile(filePath: string): string | undefined;
   paint(): void;
   stop(): void;
 }
@@ -236,7 +227,8 @@ function watchLayout(
 }
 
 export function mountJimBrowser(container: HTMLElement, options: MountJimBrowserOptions): JimBrowserHandle {
-  const fsBundle = createWebFileSystem(options.files, { storage: options.storage, onSave: options.onSave });
+  const echoAuthority = requireEchoSession(options.echoAuthority);
+  const fsBundle = createWebFileSystem(options.files, { onSave: options.onSave });
   const canvas = createCanvasElement(container);
   const grid = gridSize(container, canvas);
   const deps = createWebWorkspaceDependencies({
@@ -244,11 +236,8 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     initialColumns: grid.columns,
     initialRows: grid.rows,
     initialWorkingDirectory: options.workingDirectory ?? '/workspace',
-    onBufferChanged: (path, text) => {
-      if (path) options.onChange?.(path, text);
-    },
+    echoAuthority,
     linkOpener: options.linkOpener ?? browserLinkOpener,
-    ...(options.echoAuthority === undefined ? {} : { echoAuthority: options.echoAuthority }),
   });
   const driver = createRuntimeDriver(createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile }), canvas);
   const onKeyDown = (event: KeyboardEvent) => {
@@ -259,11 +248,6 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
   canvas.addEventListener('keydown', onKeyDown);
   const stopWatching = watchLayout(container, canvas, grid, driver.dispatch, driver.paint);
   return {
-    setFile(filePath, content, fileOpts) {
-      fsBundle.setFile(filePath, content, fileOpts);
-      driver.paint();
-    },
-    getFile: (filePath) => fsBundle.getFile(filePath)?.content,
     paint: driver.paint,
     stop() {
       driver.stop();

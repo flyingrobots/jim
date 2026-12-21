@@ -10,6 +10,11 @@
   left refusing every edit with `stale-basis`. Only a reading at the receipt's
   head settles it.
 
+- The [synthetic text trial](contracts/jedit/portability-trial/README.md)
+  compares 43 schedules and replays the first divergent step (#763). The
+  journal matched all 292 results. Echo declined 41 schedules at selection,
+  so portability remains open (#760).
+
 - An edit now carries the head the caller observed (#578). The edit-host port's
   `replaceRange` request has a required `basisHeadId`, taken from the reading the
   editor shows and passed through the workspace edit commands and the production

@@ -142,4 +142,4 @@ Desk must supply its session before adopting this version.
 
 ## Retrospective
 
-All 127 focused tests passed. The missing-session cases reached the DOM or constructed a workspace before the fix. The storage probe recorded a read and a write. The updated adapter refuses export without a sink and preserves the prior external fingerprint if the sink throws. Desk still needs its session before adoption.
+All 130 focused tests passed. The missing-session cases reached the DOM or constructed a workspace before the fix. The storage probe recorded a read and a write. The updated adapter refuses export without a sink and preserves the prior external fingerprint if the sink throws or returns a value. A synchronous sink must complete before returning undefined. Desk still needs its session before adoption.

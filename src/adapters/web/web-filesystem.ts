@@ -34,7 +34,7 @@ export interface WebFileSystemBundle {
 }
 
 export interface WebFileSystemOptions {
-  readonly onSave?: (filePath: string, content: string) => void;
+  readonly onSave?: (filePath: string, content: string) => undefined;
 }
 
 function seedVirtualFiles(
@@ -105,7 +105,11 @@ function createEditorFileAdapter(files: Map<string, WebVirtualFile>, opts: WebFi
       if (files.get(normalized)?.readOnly) return;
       const content = lines.join('\n');
       if (!opts.onSave) throw new TypeError(MISSING_EXPORT_SINK);
-      opts.onSave(normalized, content);
+      const result = opts.onSave(normalized, content);
+      if (result !== undefined) {
+        void Promise.resolve(result).catch(() => undefined);
+        throw new TypeError('Export requires a synchronous sink returning undefined');
+      }
       // Keep the exported file fingerprint available for the next save preflight.
       files.set(normalized, { content, readOnly: false });
     },
@@ -130,7 +134,7 @@ function createPreviewAdapter(files: ReadonlyMap<string, WebVirtualFile>): FileP
 
 export function createWebFileSystem(
   initialFiles: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>,
-  optionsOrOnSave?: ((filePath: string, content: string) => void) | WebFileSystemOptions,
+  optionsOrOnSave?: WebFileSystemOptions['onSave'] | WebFileSystemOptions,
 ): WebFileSystemBundle {
   const opts = typeof optionsOrOnSave === 'function' ? { onSave: optionsOrOnSave } : optionsOrOnSave ?? {};
   const files = seedVirtualFiles(initialFiles);

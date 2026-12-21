@@ -49,7 +49,7 @@ If the module cannot load, the page reports that editing is unavailable.
 [DX-0167](design/0167-browser-authority.md) requires an explicit logged
 session. The mount no longer accepts storage or change callbacks and no
 longer exposes direct file access. Supply initial files and an explicit
-export sink through `onSave`.
+synchronous export sink through `onSave`. Return `undefined` after exporting or throw on failure. A returned promise fails the save and preserves the prior fingerprint.
 
 The module is `web-demo/vendor/echo/`, pinned by `manifest.json` (Echo commit,
 build command, sha256 of the four files and the CI run id);
@@ -60,11 +60,7 @@ always takes the next basis from Echo's result and never reuses the one it sent.
 Echo's edit is the fixed anchored-atom compare-and-set, not the Ambyte provider
 path.
 
-The port's replace request carries no basis from the caller (as on native), so the host proposes each edit against the head it
-last took from Echo; Echo's compare-and-set judges that basis, and a stale head
-cannot be named by the editor. Binding edits to the head the caller observed is a
-port change, tracked in jim#578; this stage-2 scope is recorded in
-jim#664. A file over 256 KiB is refused by Echo before editing.
+The editor includes its observed `basisHeadId` with each replacement. The host refuses stale heads before submitting an edit to Echo. Echo checks the corresponding basis during settlement. A file over 256 KiB is refused by Echo before editing.
 
 ## Syntax highlighting
 

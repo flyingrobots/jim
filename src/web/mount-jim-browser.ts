@@ -7,7 +7,7 @@ type WorkspaceRuntimeMsg = Parameters<ReturnType<typeof createWorkspaceRuntime>[
 
 type WebCmdCapabilities = Parameters<Cmd<WorkspaceRuntimeMsg>>[1];
 import { fitGrid, measureCellMetrics, renderSurfaceToCanvas } from './canvas-presenter.js';
-import { createWebFileSystem } from '../adapters/web/web-filesystem.js';
+import { createWebFileSystem, type WebFileSystemOptions } from '../adapters/web/web-filesystem.js';
 import { createWebWorkspaceDependencies, requireEchoSession } from './web-workspace-deps.js';
 import type { EchoReceiptLoggedHost } from '../adapters/echo-receipt-log-host.js';
 import type { PlatformLinkOpenerPort } from '../ports/platform-link-opener.js';
@@ -16,7 +16,7 @@ export interface MountJimBrowserOptions {
   readonly files: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>;
   readonly initialFile?: string;
   readonly workingDirectory?: string;
-  readonly onSave?: (filePath: string, content: string) => void;
+  readonly onSave?: WebFileSystemOptions['onSave'];
   readonly echoAuthority: EchoReceiptLoggedHost;
   /** Defaults to opening a new tab with `window.open`. */
   readonly linkOpener?: PlatformLinkOpenerPort;

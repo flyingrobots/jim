@@ -15,7 +15,7 @@ describe('web adapters', () => {
         '/workspace/schema.graphql': { content: 'type User { id: ID! }', readOnly: false },
         '/workspace/build/wesley.ir.json': { content: '{}', readOnly: true },
       },
-      { onSave: (path, text) => saved.push([path, text]) },
+      { onSave: (path, text) => { saved.push([path, text]); } },
     );
 
     fs.editorFile.saveEditorFile('/workspace/schema.graphql', ['type Post { id: ID! }']);

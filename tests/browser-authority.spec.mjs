@@ -46,3 +46,12 @@ it('reports unavailable WASM without mounting the demo', async (t) => {
   await import('../dist/web/demo.js');
   assert.match(await promise, /Echo could not start.*unavailable/);
 });
+
+it('refuses asynchronous export without marking the new bytes saved', () => {
+  for (const onSave of [async () => { throw new Error('disk full'); }, () => ({ then(resolve) { resolve(); } })]) {
+    const { editorFile } = createWebFileSystem({ '/a': { content: 'seed' } }, { onSave });
+    const before = editorFile.loadEditorFile('/a');
+    assert.throws(() => editorFile.saveEditorFile('/a', ['changed']), /synchronous/);
+    assert.deepEqual(editorFile.loadEditorFile('/a'), before);
+  }
+});

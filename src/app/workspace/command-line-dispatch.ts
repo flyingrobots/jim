@@ -32,7 +32,12 @@ import {
   workspaceInlinePanelAnchorFromEditor,
 } from "./workspace-why-range.js";
 import { cwdEntries } from './file-tree-expansion.js';
-import { dispatchHelpCommand, dispatchWorkspaceHostCommand, isWorkspaceHostCommand } from './workspace-host-commands.js';
+import {
+  dispatchHelpCommand,
+  dispatchWorkspaceHostCommand,
+  hostCommandAcceptsArgument,
+  isWorkspaceHostCommand,
+} from './workspace-host-commands.js';
 
 type KeyBindingResult = [WorkspaceModel, Cmd<WorkspaceMsg>[]];
 
@@ -68,8 +73,8 @@ export function dispatchWorkspaceCommandLine(
     return dispatchHelpCommand(model, command.argument, context);
   }
   if (isWorkspaceHostCommand(command.name)) {
-    return hasNoArgument(command)
-      ? dispatchWorkspaceHostCommand(model, command.name, context)
+    return hostCommandAcceptsArgument(command.name, command.argument)
+      ? dispatchWorkspaceHostCommand(model, command.name, context, command.argument)
       : [invalidateWorkspaceCommandLine(model), []];
   }
   if (!hasNoArgument(command)) {

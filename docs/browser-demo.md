@@ -16,12 +16,15 @@ chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` fil
 - **Commands.** `:about` lists the links, the stage and, only with Echo behind
   the editor, the tagline. `:docs` and `:github` show their URL in the inline
   panel and, where the platform can open a link, open it: the browser uses
-  `window.open`, the terminal only shows the URL. `:receipts` lists each applied
-  receipt (receipt id and admitted tick id; an edit, a checkpoint, or an open that
-  returns one) and each refusal code the Echo host returned, including refused
-  reads and the two probes, newest first. `:try-stale` and `:try-unknown` ask Echo to read at an
-  old head and at a head never held, and show the refusal as the host returns
-  it. Every value comes from the host's own outcome. With no Echo host these
+  `window.open`, the terminal only shows the URL. `:receipts` lists one row per
+  receipt, newest first: `tick 5  3862407…fd4502  applied` (the admitted tick,
+  a shortened receipt id; an edit, a checkpoint, or an open that returns one), and
+  `refused  stale-basis  host` for a refusal, with its code and whether Echo or
+  the host adapter issued it. `:receipts full` lists recent IDs. Use `:receipts full N` for one retained entry, counting from 1 (newest).
+  Edit the buffer first so the opening head becomes stale.
+  `:try-stale` and `:try-unknown` ask the host to read at an old head and at a
+  head never held; it refuses both, and the refusal and its issuer show in
+  `:receipts`. Every value comes from the host's own outcome. With no Echo host these
   commands say so instead of inventing an answer.
 
 ## The document is the tutorial

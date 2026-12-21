@@ -1,3 +1,4 @@
+import { EchoRefusalIssuers } from '../ports/echo-receipt-log.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -38,6 +39,8 @@ import {
   WireBoundedReadOpenedSchema,
   WireBoundedReadSettledSchema,
 } from './echo-bounded-read-wire.js';
+
+import { nativeRefusalIssuer } from './echo-native-refusal-issuer.js';
 
 const HOST_BINARY_ENV = 'JEDIT_ECHO_HOST_BIN';
 const HOST_WAL_DIRECTORY_ENV = 'JEDIT_ECHO_WAL_DIR';
@@ -444,7 +447,7 @@ export function createEchoBoundedReadHostProcess(
 
 function withoutRequestId(response: z.infer<typeof WireObstructedSchema>) {
   const { requestId: _requestId, ...outcome } = response;
-  return outcome;
+  return { ...outcome, issuer: nativeRefusalIssuer(outcome.code) };
 }
 
 function protocolObstruction(message: string) {
@@ -452,6 +455,7 @@ function protocolObstruction(message: string) {
     kind: EchoTextHostOutcomeKinds.Obstructed,
     code: HOST_PROTOCOL_CODE,
     message,
+    issuer: EchoRefusalIssuers.Host,
   } as const;
 }
 

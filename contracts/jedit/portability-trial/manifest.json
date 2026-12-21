@@ -1,0 +1,66 @@
+{
+  "corpusRevision": 2,
+  "profile": "jedit.text.trial/1",
+  "limits": {
+    "document": 64,
+    "replacement": 16,
+    "history": 64,
+    "window": 16,
+    "work": 4096
+  },
+  "units": {
+    "document": "bytes per revision",
+    "replacement": "opaque bytes",
+    "history": "retained records including decisions and refusals",
+    "window": "visible bytes per page",
+    "work": "bytes of reconstructed text per step including recovery"
+  },
+  "outputBytesPerStep": 4096,
+  "retention": "entire scenario, no pruning, fresh store per case, restart drops derived indexes",
+  "defaults": {
+    "who": "writer",
+    "scope": "s",
+    "buffer": "B",
+    "incarnation": 1,
+    "release": "L1"
+  },
+  "authority": "writer and agent can invoke, read and look up until revoked or retired; scope change invalidates continuation",
+  "order": "array order; admit queues, settle chooses winner; edit settles synchronously",
+  "wire": "paired by position in schedules.json and answers.json; tagged public fields exact, hex lowercase, basis and cursor reference zero-based originating step, opaque revision/decision/cursor IDs distinct within kind",
+  "limitsProbes": {
+    "work-overflow": {
+      "work": 4097
+    },
+    "unrecognized-profile": {
+      "profile": "jedit.text.trial/2"
+    }
+  },
+  "targets": {
+    "journal": {
+      "selection": "candidate",
+      "historyRecords": 64,
+      "bytesPerRecordSupport": 4096,
+      "requestBytesPerStep": 4096,
+      "recoveryBytes": 4096,
+      "writesPerStep": 1,
+      "work": "sum of text revision lengths incl new revision <= 64 * 64"
+    },
+    "echo": {
+      "selection": "unsupported",
+      "packageBytes": 2097152,
+      "inputBytes": 65536,
+      "outputBytes": 4096,
+      "steps": 536870912,
+      "allocatedBytes": 268435456,
+      "rangeEdges": 256,
+      "tariff3": 51739957024,
+      "replacementBytes": 4201,
+      "missing": [
+        "recovery",
+        "refusal retention",
+        "work mapping",
+        "portable lowering"
+      ]
+    }
+  }
+}

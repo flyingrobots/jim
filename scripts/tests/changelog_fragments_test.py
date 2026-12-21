@@ -281,6 +281,36 @@ class History(unittest.TestCase):
         self.release(self.pin, end, "--write")
         self.assertEqual(file.read_bytes(), initial)
 
+    def test_list_fences_accept_matching_indented_closers(self):
+        for width in (4, 5):
+            with self.subTest(width=width):
+                self.git("switch", "-q", "--detach", self.pin)
+                text = (
+                    "- Example\n"
+                    + " " * width
+                    + "~~~py\n    print(1)\n"
+                    + " " * width
+                    + "~~~"
+                )
+                end = self.commit({".changelog/fragments/7.md": text})
+                file = self.root / "CHANGELOG.md"
+                original = file.read_bytes()
+                try:
+                    self.check(end, "7", ok=True)
+                    self.release(self.pin, end, "--write")
+                    expected = file.read_bytes()
+                    self.release(self.pin, end, "--write")
+                    self.assertEqual(file.read_bytes(), expected)
+                finally:
+                    file.write_bytes(original)
+
+    def test_blank_line_does_not_double_indent_a_list_fence(self):
+        text = "- Item\n\n    ~~~py\n    print(1)\n    ~~~"
+        end = self.commit({".changelog/fragments/7.md": text})
+        self.assertIn("\n    ~~~py\n    print(1)", self.release(self.pin, end).stdout)
+        self.release(self.pin, end, "--write")
+        self.release(self.pin, end, "--write")
+
     def test_orders_and_equal_prose(self):
         for order in [(4, 7), (7, 4)]:
             self.git("switch", "-q", "--detach", self.pin)

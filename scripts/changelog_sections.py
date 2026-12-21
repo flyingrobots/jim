@@ -37,7 +37,7 @@ _NEXT_RELEASE = re.compile(r"^## ", re.MULTILINE)
 _LIST_ITEM = re.compile(r"^((?:[-*+]|\d+[.)])\s+)(.*)$")
 _FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 # A release list continuation adds two spaces to the author's opening fence.
-_RELEASE_FENCE_OPEN = re.compile(r"^ {0,5}(`{3,}|~{3,})")
+_LIST_FENCE_OPEN = re.compile(r"^ {0,5}(`{3,}|~{3,})")
 
 
 class Section(NamedTuple):
@@ -50,32 +50,49 @@ class MergedPr(NamedTuple):
     body: str | None
 
 
+class MarkdownLine(NamedTuple):
+    text: str
+    outside: bool
+    nested: bool
+    closing: bool
+
+    def continuation(self) -> str:
+        """Indent once. Align only the closer so code keeps its original margin."""
+        if not self.text or self.nested:
+            return self.text
+        return "  " + (self.text.lstrip(" ") if self.closing else self.text)
+
+
 def _outside_fences(lines: Sequence[str]) -> list[bool]:
-    """Mark each line True when it is outside fenced code (CommonMark fences; fence lines count as inside)."""
-    return _scan_fences(lines)[0]
+    return [line.outside for line in _scan_fences(lines)[0]]
 
 
-def _scan_fences(
-    lines: Sequence[str], opening: re.Pattern[str] = _FENCE_OPEN
-) -> tuple[list[bool], bool, set[int]]:
-    """Return the outside-fence marks and whether a fence is still open after the last line."""
-    marks: list[bool] = []
-    fence = ""
-    closers: set[int] = set()
-    for index, line in enumerate(lines):
-        if not fence:
-            opener = opening.match(line)
-            fence = opener.group(1) if opener else ""
-            marks.append(not opener)
+def _scan_fences(lines: Sequence[str]) -> tuple[list[MarkdownLine], bool]:
+    """Classify a complete document before splitting paragraphs or adding list indentation."""
+    result: list[MarkdownLine] = []
+    closing: re.Pattern[str] | None = None
+    in_list = False
+    nested = False
+    for line in lines:
+        if closing:
+            ends = bool(closing.fullmatch(line))
+            result.append(MarkdownLine(line, False, nested, ends))
+            if ends:
+                closing = None
             continue
-        marks.append(False)
-        close = re.match(
-            r"^ {0,3}(" + re.escape(fence[0]) + rf"{{{len(fence)},}})\s*$", line
-        )
-        if close:
-            closers.add(index)
-            fence = ""
-    return marks, bool(fence), closers
+        if line and not line.startswith(" "):
+            in_list = bool(_LIST_ITEM.match(line))
+        opener = (_LIST_FENCE_OPEN if in_list else _FENCE_OPEN).match(line)
+        nested = bool(opener and opener.start(1) > 3)
+        result.append(MarkdownLine(line, not opener, nested, False))
+        if opener:
+            # A flush fence can contain a literal delimiter indented four spaces.
+            margin = 5 if nested else 3
+            fence = opener.group(1)
+            closing = re.compile(
+                rf" {{0,{margin}}}{re.escape(fence[0])}{{{len(fence)},}}\s*"
+            )
+    return result, closing is not None
 
 
 def extract(body: str) -> Section:
@@ -136,46 +153,39 @@ def check_message(section: Section) -> str | None:
     return None
 
 
-def _blocks(text: str) -> list[list[str]]:
-    """Split on blank lines outside fenced code; a fenced block is never split."""
-    lines = text.split("\n")
-    blocks: list[list[str]] = [[]]
-    for line, out in zip(lines, _outside_fences(lines)):
-        if out and not line.strip():
+def _blocks(text: str) -> list[list[MarkdownLine]]:
+    """Split only on blank lines outside code, retaining the original list context."""
+    lines, unfinished = _scan_fences(text.split("\n"))
+    if unfinished:
+        raise ValueError("unclosed code fence in entry")
+    blocks: list[list[MarkdownLine]] = [[]]
+    for line in lines:
+        if line.outside and not line.text.strip():
             blocks.append([])
         else:
             blocks[-1].append(line)
     return [block for block in blocks if block]
 
 
-def _indent(lines: Sequence[str]) -> list[str]:
-    # Align only the closing delimiter with the list continuation. The
-    # opening delimiter sets the indentation stripped from literal code.
-    _, _, closers = _scan_fences(lines)
-    return [
-        "  " + (line.lstrip(" ") if index in closers else line) if line else ""
-        for index, line in enumerate(lines)
-    ]
-
-
 def _render_entry(number: int, text: str, reconstructed: bool = False) -> list[str]:
-    """Render one PR's entry; the `(#N)` reference opens each top-level item, never inside code."""
+    """Attach PR references to top-level items, preserving literal code."""
     ref = f"(#{number})" + (" **Reconstructed**" if reconstructed else "")
     out: list[str] = []
     for block in _blocks(text):
-        item = _LIST_ITEM.match(block[0])
-        if item:
-            for line, outside in zip(block, _outside_fences(block)):
-                top = _LIST_ITEM.match(line) if outside else None
-                out.append(f"{top.group(1)}{ref} {top.group(2)}" if top else line)
-        elif out:
+        first = block[0]
+        if first.outside and _LIST_ITEM.match(first.text):
+            for line in block:
+                top = _LIST_ITEM.match(line.text) if line.outside else None
+                out.append(f"{top.group(1)}{ref} {top.group(2)}" if top else line.text)
+            continue
+        if out:
             out.append("")
-            out.extend(_indent(block))
-        elif _FENCE_OPEN.match(block[0]):
-            out.extend([f"- {ref}", ""] + _indent(block))
+        elif not first.outside:
+            out.extend([f"- {ref}", ""])
         else:
-            out.append(f"- {ref} {block[0]}")
-            out.extend(_indent(block[1:]))
+            out.append(f"- {ref} {first.text}")
+            block = block[1:]
+        out.extend(line.continuation() for line in block)
     return out
 
 
@@ -203,11 +213,11 @@ def insert_release(changelog: str, section: str) -> str:
     entries = entries.strip("\n")
     version = release_heading.split("]")[0] + "]"
     lines = changelog.split("\n")
-    outside, unfinished, _ = _scan_fences(lines, _RELEASE_FENCE_OPEN)
+    marked, unfinished = _scan_fences(lines)
     if unfinished:
         raise ValueError("unclosed code fence in CHANGELOG.md")
     headings = "\n".join(
-        line if out else " " * len(line) for line, out in zip(lines, outside)
+        line.text if line.outside else " " * len(line.text) for line in marked
     )
     existing = re.search("^" + re.escape(version) + ".*$", headings, re.MULTILINE)
     if existing is not None:

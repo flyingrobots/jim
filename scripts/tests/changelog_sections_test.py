@@ -112,6 +112,54 @@ class Extract(unittest.TestCase):
 
 
 class Render(unittest.TestCase):
+    def test_fence_matrix_preserves_repeated_insertion(self):
+        from itertools import product
+
+        prefixes = (
+            "- Item\n",
+            "Example\n\n",
+            "Example\n",
+            "- Item\n\n",
+            "",
+            "Example\n\n- Item\n\n",
+            "- Item\n\nExample\n\n",
+            "- Item\n\n  continuation\n\n",
+        )
+        accepted = 0
+        failures = []
+        for intro, start, end, literal, fence in product(
+            prefixes, range(6), range(6), range(8), ("~~~", "```")
+        ):
+            raw = (
+                intro
+                + start * " "
+                + fence
+                + "py\n"
+                + literal * " "
+                + fence
+                + "\nsample\n"
+                + end * " "
+                + fence
+            )
+            try:
+                parsed = cs.parse_fragment(raw)
+            except ValueError:
+                continue
+            accepted += 1
+            section = (
+                "## [1] - 2026-12-20\n\n"
+                + "\n".join(cs._render_entry(1, parsed.text))
+                + "\n"
+            )
+            first = cs.insert_release("## Unreleased\n", section)
+            try:
+                if cs.insert_release(first, section) != first:
+                    failures.append(raw)
+            except ValueError:
+                failures.append(raw)
+        self.assertEqual(len(failures), 0, failures[:2])
+        self.assertEqual(accepted, 2304)
+
     def test_release_section_lists_entries_with_pr_refs_and_skips_none(self):
         prs = [
             cs.MergedPr(7, fixture("paragraphs.md")),

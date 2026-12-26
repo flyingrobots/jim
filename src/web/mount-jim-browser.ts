@@ -234,6 +234,7 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     initialRows: grid.rows,
     initialWorkingDirectory: options.workingDirectory ?? '/workspace',
     echoAuthority,
+    requireCompleteReadings: options.onChange !== undefined,
     linkOpener: options.linkOpener ?? browserLinkOpener,
   });
   const runtime = createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile });

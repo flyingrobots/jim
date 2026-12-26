@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import test from 'node:test';
+
+const host = resolve(process.env.JEDIT_ECHO_HOST_BIN ?? 'native/jedit-echo-host/target/debug/jedit-echo-host');
+const open = { kind: 'open', initialText: 'abc' };
+const frame = (body, index) => JSON.stringify({ requestId: index + 1, ...body });
+const key = (view) => ({
+  kind: 'key', sequence: view.sequence + 1, basis: view.basis,
+  key: 'x', modifiers: 0, composing: false,
+});
+const digest = /^[0-9a-f]{64}$/u;
+
+function workspace(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-echo-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function run(dir, ...requests) {
+  const result = spawnSync(host, ['--jim'], {
+    cwd: dir,
+    env: { ...process.env, JEDIT_ECHO_WAL_DIR: join(dir, 'realm') },
+    input: requests.map(frame).join('\n') + '\n',
+    encoding: 'utf8',
+    timeout: 90_000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const responses = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(responses.map(r => r.requestId), requests.map((_, i) => i + 1));
+  return responses;
+}
+
+function check(view, text, register, sequence) {
+  assert.equal(view.kind, 'projection', JSON.stringify(view));
+  assert.equal(view.mode, 'normal');
+  assert.equal(view.cursor, 0);
+  assert.equal(view.pending, '');
+  assert.equal(view.register, register);
+  assert.equal(view.text, text);
+  assert.equal(view.sequence, sequence);
+  assert.match(view.basis, digest);
+  if (sequence === 0) return;
+  for (const field of ['attempt', 'release', 'reading', 'receipt', 'observation']) {
+    assert.match(view.evidence[field], digest, field);
+  }
+  assert.ok(view.evidence.order >= sequence);
+}
+
+test('Jim commits a key once and recovers the same editor, reading and terminal evidence', t => {
+  const dir = workspace(t);
+  const [initial] = run(dir, open);
+  check(initial, 'abc', '', 0);
+  const first = key(initial);
+  const [, applied, duplicate] = run(dir, open, first, first);
+  check(applied, 'bc', 'a', 1);
+  assert.notEqual(applied.basis, initial.basis);
+  if (duplicate.kind === 'projection') {
+    assert.deepEqual(duplicate, { ...applied, requestId: duplicate.requestId });
+  } else {
+    assert.equal(duplicate.kind, 'obstructed');
+  }
+  const [recovered, stale, next] = run(dir, open, { ...first, sequence: 2 }, key(applied));
+  assert.deepEqual(recovered, { ...applied, requestId: 1 });
+  assert.equal(stale.kind, 'obstructed');
+  check(next, 'c', 'b', 2);
+  assert.equal(next.evidence.release, applied.evidence.release);
+  for (const field of ['attempt', 'reading', 'receipt', 'observation', 'order']) {
+    assert.notEqual(next.evidence[field], applied.evidence[field], field);
+  }
+  const [changed] = run(dir, { ...open, initialText: 'xyz' });
+  assert.equal(changed.kind, 'obstructed');
+  assert.deepEqual(run(dir, open)[0], { ...next, requestId: 1 });
+});
+
+test('the Jim process refuses caller commands, patches, packages and fallback without changing state', t => {
+  const dir = workspace(t);
+  const [initial] = run(dir, open);
+  check(initial, 'abc', '', 0);
+  const valid = key(initial);
+  const attempts = [
+    { ...valid, kind: 'replace', startByte: 0, endByte: 1, insertText: '' },
+    { ...valid, patch: [] }, { ...valid, package: '00' }, { ...valid, fallback: true },
+    { ...valid, key: 'q' }, { ...valid, composing: true }, { ...valid, modifiers: 1 },
+    { ...valid, sequence: 2 }, { ...valid, basis: '0'.repeat(64) },
+  ];
+  const [, ...answers] = run(dir, open, ...attempts);
+  for (const answer of answers) {
+    assert.equal(answer.kind, 'obstructed', JSON.stringify(answer));
+    assert.match(answer.code, /^[a-z-]+$/u);
+  }
+  assert.deepEqual(run(dir, open)[0], initial);
+});

@@ -88,6 +88,7 @@ async function runFile(file: string, initialText: string): Promise<number> {
     host.close();
     process.stdin.pause();
     if (process.stdin.isTTY) process.stdin.setRawMode(raw);
+    process.stdin.destroy();
     if (process.stdout.isTTY) process.stdout.write(DISABLE_PASTE_MARKERS);
   }
 }

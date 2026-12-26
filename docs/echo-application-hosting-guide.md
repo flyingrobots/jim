@@ -331,7 +331,7 @@ the reading ID and basis. A subsequent checkpoint is a separate operation.
 The [filesystem policy](jim-component-ownership.md) describes the remaining
 limitations on concurrent writers, recovery and reopening a changed path.
 
-After `npm run build`, run `node --test spec/workspace-native-export.spec.mjs`
+After `npm run build`, run `node --test spec/workspace-production-export.spec.mjs`
 with the repository's locked native dependencies. The witness compares the
 file bytes, receipt log, head, tick and commit around export. It also requests
 an earlier head and checks refusal of an unheld head.

@@ -1,5 +1,5 @@
 //! Jim's ReplaceRange through Echo's Tick (jedit#436, goal items 3 and 4),
-//! pinned to Echo main and Ambyte `1f46a521` (see `Cargo.toml`).
+//! built with the revisions in `fixtures/replace-range-candidate/provenance.json`.
 //!
 //! A schema-2 rope from the fixture set is seeded in Echo's graph store as the
 //! worldline's state. Jim's `rope::edit_schedule` builds the edit schedule,

@@ -233,8 +233,8 @@ sequenceDiagram
 If Echo admits an edit but observation fails, the workspace keeps the last
 confirmed text and cursor on screen. It retains the planned cursor alongside
 the commit receipt’s basis and retries the read at that head. A reading for a
-different head or a partial window leaves recovery pending. A cursor motion
-on stale text requests recovery before navigation resumes. Both automatic
+different head or a partial window leaves recovery pending. The next editor
+key requests recovery before motion, mode changes or edits resume. Both automatic
 and manual retries request the full admitted extent. Only a complete read
 at that head restores text and cursor together without another edit.
 

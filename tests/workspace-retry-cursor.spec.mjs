@@ -86,3 +86,18 @@ for (const [mode, keys, left, recoveredText, admittedCol] of [
     assert.deepEqual(receipts().map(entry => entry.kind), ['applied', 'refused', 'refused', 'refused']);
   });
 }
+
+for (const content of ['', 'abc']) {
+  test('escape waits for the admitted insert at column zero in ' + JSON.stringify(content), async t => {
+    const { runtime, model } = await open(t, 2, content);
+    const waiting = await pressAll(runtime, model, ['i', 'X']);
+    const recovered = await press(runtime, waiting, 'escape');
+    assert.equal(recovered.editor.mode, waiting.editor.mode);
+    assert.deepEqual(recovered.editor.lines, ['X' + content]);
+    assert.equal(recovered.editor.cursorCol, 1);
+    const normal = await press(runtime, recovered, 'escape');
+    assert.equal(normal.editor.cursorCol, 0);
+    const deleted = await press(runtime, normal, 'x');
+    assert.deepEqual(deleted.editor.lines, [content]);
+  });
+}

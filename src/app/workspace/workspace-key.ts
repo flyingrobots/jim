@@ -80,3 +80,28 @@ export function isWorkspaceScenePickerNextKey(msg: KeyMsg): boolean {
 export function isWorkspaceScenePickerAcceptKey(msg: KeyMsg): boolean {
   return msg.key === WorkspaceKeys.Enter || msg.key === WorkspaceKeys.Return;
 }
+
+const SPACE_TEXT = ' ';
+const LOWERCASE_A = 'a';
+const LOWERCASE_Z = 'z';
+const SINGLE_CHARACTER_KEY_LENGTH = 1;
+
+export function keyToText(msg: KeyMsg): string | undefined {
+  if (msg.ctrl || msg.alt) {
+    return undefined;
+  }
+
+  if (msg.key === WorkspaceKeys.Space) {
+    return SPACE_TEXT;
+  }
+
+  if (msg.key.length !== SINGLE_CHARACTER_KEY_LENGTH) {
+    return undefined;
+  }
+
+  if (msg.shift && msg.key >= LOWERCASE_A && msg.key <= LOWERCASE_Z) {
+    return msg.key.toUpperCase();
+  }
+
+  return msg.key;
+}

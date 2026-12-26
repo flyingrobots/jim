@@ -1,16 +1,17 @@
-import { type Surface } from '@flyingrobots/bijou';
-import { type Cmd, type KeyMsg } from '@flyingrobots/bijou-tui';
+import type { Surface } from '@flyingrobots/bijou';
+import type { Cmd } from '@flyingrobots/bijou-tui';
 import { createWorkspaceRuntime } from '../app/workspace/runtime.js';
 import { createJimBrowserRuntime } from './jim-browser-runtime.js';
-
-type WorkspaceRuntimeMsg = Parameters<ReturnType<typeof createWorkspaceRuntime>['update']>[0];
-
-type WebCmdCapabilities = Parameters<Cmd<WorkspaceRuntimeMsg>>[1];
-import { fitGrid, measureCellMetrics, renderSurfaceToCanvas } from './canvas-presenter.js';
+import { CELL_W, CELL_H } from './canvas-presenter.js';
+import { createBrowserPresenter } from './bijou-presenter.js';
+import { bindBrowserInput } from './bijou-input.js';
 import { createWebFileSystem, type WebFileSystemOptions } from '../adapters/web/web-filesystem.js';
 import { createWebWorkspaceDependencies, requireEchoSession } from './web-workspace-deps.js';
 import type { EchoReceiptLoggedHost } from '../adapters/echo-receipt-log-host.js';
 import type { PlatformLinkOpenerPort } from '../ports/platform-link-opener.js';
+
+type WorkspaceRuntimeMsg = Parameters<ReturnType<typeof createWorkspaceRuntime>['update']>[0];
+type WebCmdCapabilities = Parameters<Cmd<WorkspaceRuntimeMsg>>[1];
 
 export interface MountJimBrowserOptions {
   readonly files: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>;
@@ -31,28 +32,6 @@ const browserLinkOpener: PlatformLinkOpenerPort = {
 export interface JimBrowserHandle {
   paint(): void;
   stop(): void;
-}
-
-const KEY_MAP: Readonly<Record<string, string>> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  Enter: 'enter',
-  Escape: 'escape',
-  Backspace: 'backspace',
-  Delete: 'delete',
-  Tab: 'tab',
-  Home: 'home',
-  End: 'end',
-  PageUp: 'pageup',
-  PageDown: 'pagedown',
-};
-
-function mapDomKey(event: KeyboardEvent): KeyMsg {
-  const mapped = KEY_MAP[event.key];
-  const key = mapped ?? (event.key.length === 1 ? event.key : event.key.toLowerCase());
-  return { type: 'key', key, ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey };
 }
 
 function createPulseController(isStopped: () => boolean) {
@@ -108,17 +87,30 @@ function isSurfaceView(view: ReturnType<ReturnType<typeof createWorkspaceRuntime
   return typeof view === 'object' && view !== null && 'width' in view && 'height' in view && 'get' in view;
 }
 
+function runCommands(
+  commands: readonly Cmd<WorkspaceRuntimeMsg>[],
+  dispatch: (msg: WorkspaceRuntimeMsg) => void,
+  capabilities: WebCmdCapabilities,
+) {
+  for (const cmd of commands) {
+    void Promise.resolve(cmd(dispatch, capabilities)).then((out) => {
+      if (typeof out === 'object' && out !== null && 'type' in out) dispatch(out);
+    });
+  }
+}
+
 function createRuntimeDriver(
   runtime: ReturnType<typeof createWorkspaceRuntime>,
   canvas: HTMLCanvasElement,
 ) {
+  const presenter = createBrowserPresenter(canvas);
   let [model, cmds] = runtime.init();
   let stopped = false;
   const pulse = createPulseController(() => stopped);
   const paint = () => {
     if (stopped) return;
     const view = runtime.view(model);
-    if (isSurfaceView(view)) renderSurfaceToCanvas(view, canvas);
+    if (isSurfaceView(view)) presenter.paint(view);
   };
   const dispatch = (msg: WorkspaceRuntimeMsg) => {
     if (stopped) return;
@@ -126,22 +118,17 @@ function createRuntimeDriver(
     const changed = nextModel !== model;
     model = nextModel;
     if (changed) paint();
-    runCmds(nextCmds);
-  };
-  const runCmds = (cmdList: readonly Cmd<WorkspaceRuntimeMsg>[]) => {
-    for (const cmd of cmdList) {
-      void Promise.resolve(cmd(dispatch, pulse.capabilities)).then((out) => {
-        if (typeof out === 'object' && out !== null && 'type' in out) dispatch(out);
-      });
-    }
+    runCommands(nextCmds, dispatch, pulse.capabilities);
   };
   paint();
-  runCmds(cmds);
+  runCommands(cmds, dispatch, pulse.capabilities);
   return {
     paint,
     dispatch,
     stop() {
+      if (stopped) return;
       stopped = true;
+      presenter.dispose();
       pulse.dispose();
     },
   };
@@ -149,15 +136,15 @@ function createRuntimeDriver(
 
 // Layout size, not the transformed bounding rectangle: a scaled or rotated
 // container keeps the grid its layout box can hold.
-function gridSize(container: HTMLElement, canvas: HTMLCanvasElement): { columns: number; rows: number } {
-  const metrics = measureCellMetrics(canvas.getContext('2d'), window.devicePixelRatio || 1);
-  const fit = fitGrid(container.clientWidth || 640, container.clientHeight || 440, metrics);
-  return { columns: Math.max(40, fit.columns), rows: Math.max(16, fit.rows) };
+function gridSize(container: HTMLElement): { columns: number; rows: number } {
+  return {
+    columns: Math.max(40, Math.floor((container.clientWidth || 640) / CELL_W)),
+    rows: Math.max(16, Math.floor((container.clientHeight || 440) / CELL_H)),
+  };
 }
 
 function observeGrid(
   container: HTMLElement,
-  canvas: HTMLCanvasElement,
   initial: { columns: number; rows: number },
   dispatch: (msg: WorkspaceRuntimeMsg) => void,
   repaint: () => void,
@@ -166,7 +153,7 @@ function observeGrid(
   // `initial` is shared by both watchers and updated in place, so neither compares against a stale grid.
   const last = initial;
   const observer = new ResizeObserver(() => {
-    const next = gridSize(container, canvas);
+    const next = gridSize(container);
     if (next.columns === last.columns && next.rows === last.rows) {
       repaint();
       return;
@@ -182,7 +169,6 @@ function observeGrid(
 // A zoom or a move to another display changes the device-pixel ratio without resizing the box.
 function observeDpr(
   container: HTMLElement,
-  canvas: HTMLCanvasElement,
   initial: { columns: number; rows: number },
   dispatch: (msg: WorkspaceRuntimeMsg) => void,
   repaint: () => void,
@@ -192,11 +178,12 @@ function observeDpr(
   const last = initial;
   let query: MediaQueryList | undefined;
   const onChange = () => {
-    query?.removeEventListener('change', onChange);
-    const next = gridSize(container, canvas);
+    if (!query) return;
+    query.removeEventListener('change', onChange);
+    const next = gridSize(container);
     if (next.columns !== last.columns || next.rows !== last.rows) {
       last.columns = next.columns;
-    last.rows = next.rows;
+      last.rows = next.rows;
       dispatch({ type: 'resize', columns: next.columns, rows: next.rows });
     } else {
       repaint();
@@ -208,18 +195,20 @@ function observeDpr(
     query.addEventListener('change', onChange);
   };
   watch();
-  return () => query?.removeEventListener('change', onChange);
+  return () => {
+    query?.removeEventListener('change', onChange);
+    query = undefined;
+  };
 }
 
 function watchLayout(
   container: HTMLElement,
-  canvas: HTMLCanvasElement,
   grid: { columns: number; rows: number },
   dispatch: (msg: WorkspaceRuntimeMsg) => void,
   repaint: () => void,
 ): () => void {
-  const observer = observeGrid(container, canvas, grid, dispatch, repaint);
-  const stopDprWatch = observeDpr(container, canvas, grid, dispatch, repaint);
+  const observer = observeGrid(container, grid, dispatch, repaint);
+  const stopDprWatch = observeDpr(container, grid, dispatch, repaint);
   return () => {
     observer?.disconnect();
     stopDprWatch();
@@ -230,7 +219,7 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
   const echoAuthority = requireEchoSession(options.echoAuthority);
   const fsBundle = createWebFileSystem(options.files, { onSave: options.onSave });
   const canvas = createCanvasElement(container);
-  const grid = gridSize(container, canvas);
+  const grid = gridSize(container);
   const deps = createWebWorkspaceDependencies({
     fsBundle,
     initialColumns: grid.columns,
@@ -240,19 +229,14 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     linkOpener: options.linkOpener ?? browserLinkOpener,
   });
   const driver = createRuntimeDriver(createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile }), canvas);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.metaKey) return;
-    event.preventDefault();
-    driver.dispatch(mapDomKey(event));
-  };
-  canvas.addEventListener('keydown', onKeyDown);
-  const stopWatching = watchLayout(container, canvas, grid, driver.dispatch, driver.paint);
+  const stopInput = bindBrowserInput(container, canvas, driver.dispatch);
+  const stopWatching = watchLayout(container, grid, driver.dispatch, driver.paint);
   return {
     paint: driver.paint,
     stop() {
       driver.stop();
       stopWatching();
-      canvas.removeEventListener('keydown', onKeyDown);
+      stopInput();
     },
   };
 }

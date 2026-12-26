@@ -21,6 +21,74 @@ This document owns how Jedit CI decides what to run. The executable rules live i
 | `check` | The aggregate. It fails if plan, build or quality did not succeed, if shards or the release gate failed rather than being skipped, or if any of the three Ambyte chain jobs, the Echo no-text-intrinsic gate or the jedit-echo-host tests (the heavy jobs) did not succeed. A heavy job may be skipped only when the plan's `heavy` output is exactly `false`; skipped under any other value, or with no value, fails. |
 | `PR Changelog` | The [read-only integration check](#changelog-entries) validates the fragment in the proposed merge against the event's base, head and PR number. |
 
+## Verify authority evidence
+
+Open the workflow run and find the **check** summary. When the planner
+selects Node test shards, the job publishes `jim-authority-evidence-<attempt>`.
+The artifact contains `authority.json` and its JSON Schema
+`authority.schema.json`. The [manifest collector](../../scripts/ci/authority-manifest.ts)
+generates that schema from the same runtime definitions it uses to verify
+the file. The [design](../design/0283-authority-evidence.md) records the
+decision to use runner events.
+
+### What the manifest proves
+
+`jim.authority-evidence/v1` identifies the Git commit that CI checked out.
+On pull requests that is normally the proposed merge commit. The build
+also records the workflow run and attempt. Each planned gate records its
+command, outcome, counts and required witnesses. The summary uses
+`testTotals` from the saved manifest. These are Node test counts across
+the selected shards. The standalone native witness has a separate result.
+Rust, compiler and quality jobs still have their own checks.
+
+- The [Node reporter](../../scripts/ci/authority-reporter.ts) takes the
+  runner's final summary once. It checks the named Echo tests against the
+  witness spec. Ordinary test skips remain in the totals. An absent,
+  skipped or failed required witness blocks the evidence check.
+- The [native observation](../../scripts/ci/authority-observation.ts) binds
+  the installed package to the generated contract. It retains operation
+  names, opaque receipt and reading identifiers, a commit hash and digests
+  of tick identifiers. Raw tick strings, file contents, diagnostics,
+  timestamps and machine paths stay out of the manifest.
+- Missing gate output appears as skipped. Invalid or stale observations
+  appear as failed. Both keep the other results visible. The verifier
+  rejects unexpected gates, mismatched attempts and incorrect totals.
+  Rerun **all jobs** to collect one consistent attempt.
+
+### Check a downloaded report
+
+Use the exact tested checkout with `npm ci` and Node 22.23.1. Supply
+`GITHUB_SHA`, `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT` from the trusted
+workflow run. Set `JIM_TEST_SHARDS` to the plan's JSON array of shard names
+in order and `JIM_RELEASE_GATE` to its `true` or `false` output. Keep the
+expected plan independent of the report. With the downloaded manifest
+in the repository root, run the following commands.
+
+```sh
+node scripts/ci/authority-manifest.ts schema
+node scripts/ci/authority-manifest.ts verify authority.json
+```
+
+The verifier prints the summary and exits zero only for a matching build
+with all required observations passing. Trust the workflow artifact's
+origin separately. A schema and consistency check cannot authenticate
+a hand-edited report.
+
+### Gate consumers
+
+[Gate E](https://github.com/flyingrobots/jim/issues/143) checks the
+reported execution corridor and operation against the required native
+proof. The generated GraphQL/Wesley witness only establishes compatibility
+execution. The Echo and Edict revisions and the Edict package digest
+identify pinned inputs. Their presence cannot establish Edict admission,
+invocation or bypass rejection. Require that separate proof before
+claiming an authored operation.
+
+[The architecture regression suite](https://github.com/flyingrobots/jim/issues/254)
+can verify the full plan and consume its named witness outcomes and
+`testTotals`. A partial plan cannot stand in for a full release run.
+Use the run artifact for counts when review changes the tested commit.
+
 ## Shards
 
 `scripts/ci/test-shards.mjs` assigns every spec under `spec/` and `tests/` to exactly one shard by file-name pattern:

@@ -115,7 +115,7 @@ Use structured observations with an allowlist for retained fields.
 ## Implementation slices
 
 - [x] Capture shard and native observations with regression witnesses.
-- [ ] Verify the build and gate set, retain JSON and summarize results in CI.
+- [x] Verify the build and gate set, retain JSON and summarize results in CI.
 
 ## Tests to write first
 

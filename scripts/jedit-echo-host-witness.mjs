@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { recordNative } from './ci/authority-observation.ts';
+import { INSTALLED_CORRIDOR, recordNative } from './ci/authority-observation.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -101,7 +101,7 @@ function requireOutcome(outcome, expectedKind) {
 function successReport(opened, applied, checkpoint, observed) {
   return {
     ok: true,
-    corridor: 'graphql-wesley-installed-contract',
+    corridor: INSTALLED_CORRIDOR,
     operation: EchoTextHostOperationNames.ReplaceRangeAsTick,
     bufferId: opened.bufferId,
     initialHeadId: opened.headId,

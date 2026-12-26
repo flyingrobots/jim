@@ -28,8 +28,9 @@ const Witness = z.strictObject({ name: z.enum([NATIVE_WITNESS, ...HOST_TESTS]), 
 
 // The current release witness identifies the installed compatibility contract.
 // A future authored route must supply and verify its own invocation evidence.
+export const INSTALLED_CORRIDOR = 'graphql-wesley-installed-contract';
 const Native = z.strictObject({
-  corridor: z.literal('graphql-wesley-installed-contract'),
+  corridor: z.literal(INSTALLED_CORRIDOR),
   operation: z.literal('replaceRangeAsTick'),
   checkpointOperation: z.literal('declareCheckpoint'),
   packageArtifactHash: DIGEST,

@@ -193,7 +193,7 @@ test('Graft session projects dirty Edict buffers through live source text', asyn
     summaryLines: ['review: intents'],
   });
   assert.deepEqual(info.projectionLanes, [{
-    title: 'edict core',
+    title: 'Ambyte Core',
     state: 'available',
     digest: { label: 'core digest', value: CORE_DIGEST },
     metadata: [],

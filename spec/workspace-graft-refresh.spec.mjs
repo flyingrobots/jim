@@ -184,7 +184,7 @@ test('Graft refresh clears expanded review payload state for a different file', 
       projectionSource: 'live-buffer',
       projectionPosture: 'current',
       projectionLanes: [{
-        title: 'edict core',
+        title: 'Ambyte Core',
         state: 'available',
         metadata: [],
         summaryLines: [],
@@ -228,7 +228,7 @@ test('Graft refresh clears stale expanded review payload state when lanes change
     projectionSource: 'live-buffer',
     projectionPosture: 'current',
     projectionLanes: [{
-      title: 'edict core',
+      title: 'Ambyte Core',
       state: 'available',
       metadata: [],
       summaryLines: [],
@@ -271,7 +271,7 @@ test('Workspace buffer switches clear expanded review payload state', async () =
       projectionSource: 'live-buffer',
       projectionPosture: 'current',
       projectionLanes: [{
-        title: 'edict core',
+        title: 'Ambyte Core',
         state: 'available',
         metadata: [],
         summaryLines: [],

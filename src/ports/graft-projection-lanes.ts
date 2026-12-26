@@ -7,7 +7,7 @@ import type {
   GraftProjectionPanelMetadata,
 } from './graft-session.js';
 
-const EDICT_CORE_TITLE = 'edict core';
+const EDICT_CORE_TITLE = 'Ambyte Core';
 const EDICT_CORE_DIGEST_LABEL = 'core digest';
 const ECHO_TARGET_IR_TITLE = 'echo target ir';
 const ECHO_TARGET_IR_DOMAIN_LABEL = 'domain';

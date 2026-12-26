@@ -45,7 +45,7 @@ import {
 } from './production-text-import-anchor.js';
 
 const UNSUPPORTED_CORRIDOR_MESSAGE =
-  'The current generated Wesley compatibility corridor does not implement this operation. Edict migration will add it explicitly.';
+  'The current generated Wesley compatibility corridor does not implement this operation. Ambyte migration will add it explicitly.';
 
 const CHECKPOINT_REASONS = Object.freeze({
   [CheckpointKinds.ManualSave]: EchoTextHostCheckpointReasons.ManualSave,

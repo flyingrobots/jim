@@ -53,7 +53,7 @@ const PARENT_DIRECTORY_LABEL = "../";
 const WHY_REPORT_OBSTRUCTION_KIND = "obstruction";
 const CAUSAL_COMMAND_UNAVAILABLE_TITLE = "Echo operation unavailable";
 const CAUSAL_COMMAND_UNAVAILABLE_MESSAGE =
-  "This command requires an installed generated Edict operation and a basis-pinned Echo observation.";
+  "This command requires an installed generated Ambyte operation and a basis-pinned Echo observation.";
 
 export function dispatchWorkspaceCommandLine(
   model: WorkspaceModel,

@@ -118,6 +118,40 @@ test("a reading from a different basis cannot settle the cursor or replace the d
   assert.equal(recovered.editor.cursorCol, 2);
 });
 
+test("a matching partial reading cannot settle a cursor against old editor text", async () => {
+  const h = await harness(1);
+  const [pending, commands] = h.press(h.model);
+  const [waiting, recovery] = h.runtime.update(await commands[0](), pending);
+  const [retry] = await readMessages(recovery);
+  const cache = { ...retry.result.cache, coverage: "window", lines: ["aX"], truncated: true, hasMoreAfter: true };
+  const [partial] = h.runtime.update({ ...retry, result: { ...retry.result, cache } }, waiting);
+  assert.deepEqual(partial.editor.lines, ["abc"]);
+  assert.equal(partial.editor.cursorCol, 1);
+  assert.equal(partial.textAuthority.unobservedTextBasis.cursorAfter.column, 2);
+  const [retrying, next] = h.press(partial);
+  const [full] = await readMessages(next);
+  const [recovered] = h.runtime.update(full, retrying);
+  assert.deepEqual(recovered.editor.lines, ["aXbc"]);
+  assert.equal(recovered.editor.cursorCol, 2);
+  assert.equal(h.inserts.length, 1);
+});
+
+test("recovery requests the entire admission beyond the default aperture", async () => {
+  const h = await harness(1);
+  const [pending, commands] = h.press(h.model);
+  const message = await commands[0]();
+  const admission = message.result.admission;
+  const extent = h.observed[0].aperture.maxBytes + 1;
+  const textBasis = { ...admission.textBasis, byteRange: testTextBasis("a".repeat(extent)).byteRange };
+  const result = { ...message.result, admission: { ...admission, textBasis } };
+  const [waiting, recovery] = h.runtime.update({ ...message, result }, pending);
+  await readMessages(recovery);
+  assert.ok(h.observed.at(-1).aperture.maxBytes >= extent);
+  const [, manual] = h.press(waiting);
+  await readMessages(manual);
+  assert.ok(h.observed.at(-1).aperture.maxBytes >= extent);
+});
+
 test("a later admitted edit whose read-back fails is not dropped as a stale obstruction", async () => {
   const h = await harness(1);
   const [pending, editCommands] = h.press(h.model);

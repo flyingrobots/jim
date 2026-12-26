@@ -6,6 +6,7 @@ export interface ProductionTextBasisRequest extends TextWindowBasis {
 }
 
 export interface ProductionTextViewportAperture {
+  readonly wholeEditor?: true;
   readonly cursorLine: number;
   readonly viewportLineCount: number;
   readonly beforeLines: number;

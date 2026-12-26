@@ -128,6 +128,10 @@ const INVALID_EXPORT = 'Echo did not confirm a complete snapshot at the requeste
 const SNAPSHOT_BUDGET_FACTOR = 32;
 const MAX_GRAPHQL_INT = 2_147_483_647;
 
+function snapshotBudget(endByte: number) {
+  return Math.min(MAX_GRAPHQL_INT, endByte * SNAPSHOT_BUDGET_FACTOR);
+}
+
 async function exportSnapshot(
   host: EchoTextContractHostPort, request: ProductionTextExportRequest,
 ): Promise<ProductionTextExportOutcome> {
@@ -138,7 +142,7 @@ async function exportSnapshot(
   if (byteRange.startByte.value !== 0 || !Number.isSafeInteger(endByte) || endByte < 0) {
     return createProductionTextObstruction(code, atMs, INVALID_EXPORT);
   }
-  const maxBytes = Math.min(MAX_GRAPHQL_INT, endByte * SNAPSHOT_BUDGET_FACTOR);
+  const maxBytes = snapshotBudget(endByte);
   const outcome = await host.observeSnapshot({ bufferId, basisHeadId, startByte: 0, endByte, maxBytes });
   if (outcome.kind === EchoTextHostOutcomeKinds.Obstructed) {
     return createProductionTextObstruction(code, atMs, outcome.message);
@@ -166,7 +170,7 @@ async function observeWindow(host: EchoTextContractHostPort, request: Production
     basisHeadId: request.basisHeadId,
     startByte,
     endByte,
-    maxBytes: request.aperture.maxBytes,
+    maxBytes: request.aperture.wholeEditor ? snapshotBudget(endByte) : request.aperture.maxBytes,
   });
   if (outcome.kind === EchoTextHostOutcomeKinds.Obstructed) {
     return createProductionTextObstruction(

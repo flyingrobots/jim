@@ -196,6 +196,12 @@ export function createWorkspaceTextExportCmd(
   });
 }
 
+/** Recovery must project the whole admitted extent before installing its cursor. */
+export function createWorkspaceTextRecoveryCmd(request: WorkspaceTextReadCommandRequest): Cmd<WorkspaceMsg> {
+  const maxBytes = Math.max(request.aperture.maxBytes, request.byteRange.endByte.value);
+  return createWorkspaceTextReadCmd({ ...request, aperture: { ...request.aperture, maxBytes, wholeEditor: true } });
+}
+
 export function createWorkspaceTextReadCmd(
   request: WorkspaceTextReadCommandRequest,
 ): Cmd<WorkspaceMsg> {

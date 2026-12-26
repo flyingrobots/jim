@@ -27,6 +27,7 @@ import {
 import {
   createWorkspaceTextEditCmd,
   createWorkspaceTextReadCmd,
+  createWorkspaceTextRecoveryCmd,
   workspaceTextApertureFromEditor,
   WorkspaceTextEditCommandKinds,
 } from './workspace-text-commands.js';
@@ -83,10 +84,7 @@ export function updateViewerFromKey(
     })
     : updateNormalMode(model.editor, msg, viewport.width, viewport.height);
 
-  const next: WorkspaceModel = {
-    ...model,
-    editor,
-  };
+  const next: WorkspaceModel = { ...model, editor };
 
   return shouldRefreshSourceHighlight(model.editor, editor)
     ? beginWorkspaceSourceHighlightRefresh(next, viewport, sourceHighlighter)
@@ -289,6 +287,10 @@ function updateProductionTextView(
   editor: NonNullable<WorkspaceModel['editor']>,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   const nextModel = { ...model, editor };
+  if (editor.cursorRow !== model.editor?.cursorRow || editor.cursorCol !== model.editor?.cursorCol) {
+    const recovery = rereadAdmittedHead(model, productionTextSession);
+    if (recovery) return recovery;
+  }
   if (
     model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.textAuthority.cache == null
     || editor.scrollRow === model.editor?.scrollRow
@@ -296,10 +298,7 @@ function updateProductionTextView(
     return [nextModel, []];
   }
   const requestId = model.textRequestId + 1;
-  return [{
-    ...nextModel,
-    textRequestId: requestId,
-  }, [
+  return [{ ...nextModel, textRequestId: requestId }, [
     createWorkspaceTextReadCmd({
       requestId,
       filePath: model.textAuthority.filePath,
@@ -367,7 +366,7 @@ function rereadAdmittedHead(
   }
   const requestId = model.textRequestId + 1;
   return [{ ...model, textRequestId: requestId }, [
-    createWorkspaceTextReadCmd({
+    createWorkspaceTextRecoveryCmd({
       requestId,
       filePath: authority.filePath,
       bufferId: authority.bufferId,

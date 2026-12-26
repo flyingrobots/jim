@@ -37,10 +37,10 @@ import {
   textReadResultTargetsAuthority,
 } from './workspace-text-result-guards.js';
 import {
-  createWorkspaceTextReadCmd,
+  createWorkspaceTextRecoveryCmd,
   workspaceTextApertureFromEditor,
 } from './workspace-text-commands.js';
-import { editorFromWorkspaceTextLines, workspaceModelWithTextAuthorityEditor } from './workspace-text-reading-cache.js';
+import { canReadingReplaceWholeEditor, editorFromWorkspaceTextLines, workspaceModelWithTextAuthorityEditor } from './workspace-text-reading-cache.js';
 import {
   receivedJeditCommandEventForRequest,
   workspaceTextAuthorityWithAppliedJeditCommandReceipt,
@@ -267,7 +267,7 @@ function rereadCmd(
   model: WorkspaceModel,
   requestId: number,
 ): Cmd<WorkspaceMsg> {
-  return createWorkspaceTextReadCmd({
+  return createWorkspaceTextRecoveryCmd({
     requestId,
     filePath: authority.filePath,
     bufferId: authority.bufferId,
@@ -403,7 +403,9 @@ function applyTextReadResult(
     );
   }
   const owed = authority.unobservedTextBasis;
-  if (owed && owed.basisHeadId !== msg.result.cache.textBasis.basisHeadId) return [model, []];
+  if (owed && (owed.basisHeadId !== msg.result.cache.textBasis.basisHeadId || !canReadingReplaceWholeEditor(msg.result.cache))) {
+    return [model, []];
+  }
   const textAuthority = workspaceTextAuthorityWithCache(authority, msg.result.cache);
   const editor = editorAfterTextEdit(model, textAuthority, owed?.cursorAfter);
   return [{ ...model, textAuthority, editor }, []];

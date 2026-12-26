@@ -6,6 +6,7 @@ import test from 'node:test';
 import { REPO_ROOT } from './dist-helpers.mjs';
 import { createEchoTextContractHostProcess } from '../dist/adapters/echo-text-contract-host-process.js';
 import { createWorkspaceProductionTextSession } from '../dist/adapters/workspace-production-text-session.js';
+import { createWorkspaceTextRecoveryCmd, defaultWorkspaceTextAperture } from '../dist/app/workspace/workspace-text-commands.js';
 
 for (const [lineCount, line] of [[1000, '\n'], [4096, 'x\n'], [8192, '\n']]) {
   test(`native snapshot covers ${lineCount} short lines with their full metadata`, async t => {
@@ -27,5 +28,13 @@ for (const [lineCount, line] of [[1000, '\n'], [4096, 'x\n'], [8192, '\n']]) {
     assert.equal(snapshot.kind, 'exported', snapshot.obstruction?.issue.message);
     assert.equal(snapshot.basisHeadId, opened.textBasis.basisHeadId);
     assert.equal(snapshot.text, initialText);
+    const recovery = createWorkspaceTextRecoveryCmd({
+      productionTextSession: session, bufferId: opened.bufferId, ...opened.textBasis,
+      aperture: { ...defaultWorkspaceTextAperture(), maxBytes: 4 },
+      filePath: 'short-lines', requestId: 1, atMs: 3,
+    });
+    const { result } = await recovery();
+    assert.equal(result.cache?.coverage, 'full', result.issue?.message);
+    assert.equal(result.cache.lines.join('\n'), initialText);
   });
 }

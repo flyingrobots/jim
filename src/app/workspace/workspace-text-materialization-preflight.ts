@@ -70,7 +70,7 @@ function matchesPriorExport(
   request: WorkspaceTextMaterializationPreflightRequest,
   observed: LoadedEditorFile,
 ) {
-  return observed.normalizedLineEndings && request.priorExportReadingId && request.hostFingerprint
+  return observed.lossyUtf8Projection && request.priorExportReadingId && request.hostFingerprint
     && observed.fingerprint && editorFileFingerprintsEqual(request.hostFingerprint, observed.fingerprint);
 }
 

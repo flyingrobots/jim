@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import {
   directoryEditorFile,
@@ -30,6 +31,7 @@ export function loadEditorFile(filePath: string): EditorFileLoadResult {
     if (bytes.includes(NULL_BYTE)) {
       return {
         lines: [BINARY_FILE_MESSAGE],
+        ...(isUtf8(bytes) && { lossyUtf8Projection: true }),
         readOnly: true,
         fingerprint,
       };
@@ -48,12 +50,12 @@ function loadedText(bytes: Buffer, fingerprint: EditorFileFingerprint): EditorFi
   const decoded = bytes.toString(UTF8_ENCODING);
   const lines = normalizeLines(decoded);
   const normalized = joinLines(lines) !== decoded;
-  const validUtf8 = bytes.equals(Buffer.from(decoded, UTF8_ENCODING));
+  const validUtf8 = isUtf8(bytes);
   return {
     lines,
     // A normalized import must never replace a file it cannot round-trip.
     readOnly: !validUtf8 || normalized,
-    ...(validUtf8 && normalized && { normalizedLineEndings: true }),
+    ...(validUtf8 && normalized && { lossyUtf8Projection: true }),
     fingerprint,
   };
 }

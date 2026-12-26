@@ -371,7 +371,8 @@ async function exportWorkspaceText(
     if (preflightIssue != null) {
       return obstructedExport(request.filePath, preflightIssue);
     }
-    request.editorFile.saveEditorFile(request.filePath, snapshotLines(exported.text));
+    const savedLines = snapshotLines(exported.text);
+    request.editorFile.saveEditorFile(request.filePath, savedLines);
     return {
       kind: WorkspaceTextResultKinds.Exported,
       filePath: request.filePath,

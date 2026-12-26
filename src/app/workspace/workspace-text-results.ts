@@ -1,3 +1,4 @@
+import type { HistoryGrant } from '../../ports/echo-history.js';
 import type { RuntimeIssue } from '@flyingrobots/bijou-tui';
 import type { EditorFileFingerprint } from '../../ports/editor-file.js';
 import type { TextBufferCausalTransition } from '../../ports/text-authority-evidence.js';
@@ -25,6 +26,7 @@ export const WorkspaceTextResultKinds = Object.freeze({
 } as const);
 
 export interface WorkspaceTextOpenedResult {
+  readonly history?: HistoryGrant;
   readonly kind: typeof RESULT_OPENED;
   readonly filePath: string;
   readonly bufferId: string;

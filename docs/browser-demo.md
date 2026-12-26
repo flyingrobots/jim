@@ -54,7 +54,10 @@ a local edit.
 Pass `onChange(filePath, content)` to `mountJimBrowser` to compile a schema as
 it changes. Jim calls the handler synchronously once Echo admits a local edit
 and Jim reads the complete file at the admitted head. It does not wait for a
-save. A partial or failed reading cannot supply the callback. A successful
+save. With this option Jim requests the entire byte range from Echo, even
+when the file exceeds the usual 1 MiB reading window. The host must support
+the file size. Queued typing resumes after the callback receives the full
+text. A partial or failed reading cannot supply the callback. A successful
 retry at that head can.
 
 With this option, Jim queues up to 256 input events while an edit is pending.

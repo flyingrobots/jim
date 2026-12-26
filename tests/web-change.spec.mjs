@@ -37,14 +37,14 @@ function installDom(cleanup) {
   return { container, key };
 }
 
-async function open(t, { host = createWebEchoHost(), readOnly = false, callback } = {}) {
+async function open(t, { host = createWebEchoHost(), readOnly = false, callback, content = schema } = {}) {
   const cleanup = [];
   const { container, key } = installDom(cleanup);
   const changes = [];
   const saves = [];
   const echoAuthority = withEchoReceiptLog(host);
   const handle = mountJimBrowser(container, {
-    files: { [path]: { content: schema, readOnly } },
+    files: { [path]: { content, readOnly } },
     initialFile: path,
     echoAuthority,
     onChange(file, text) { changes.push([file, text]); callback?.(); },
@@ -97,6 +97,24 @@ test('rapid typing waits for admission and delivers each complete text in order'
   edit.release();
   await turn();
   assert.deepEqual(changes, ['a', 'ab', 'abc'].map(prefix => [path, prefix + schema]));
+});
+
+test('typing past the 1 MiB aperture delivers the whole admitted file before draining queued keys', async (t) => {
+  const kibibyte = 1024;
+  const row = '#'.repeat(kibibyte - 1) + '\n';
+  const content = schema + '\n' + row.repeat(kibibyte) + '# fin é';
+  const edit = holdEdit();
+  const { changes, key } = await open(t, { ...edit, content });
+  key('i');
+  key('a');
+  key('b');
+  await turn();
+  assert.equal(edit.requests.length, 1);
+  assert.equal(changes.length, 0);
+  edit.release();
+  await turn();
+  assert.equal(changes.length, 2, 'both admitted edits must reach the host');
+  assert.deepEqual(changes, [[path, 'a' + content], [path, 'ab' + content]]);
 });
 
 test('a refusal never reports optimistic text', async (t) => {

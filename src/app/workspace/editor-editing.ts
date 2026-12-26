@@ -93,18 +93,21 @@ const NORMAL_COMMANDS: readonly NormalCommandDefinition[] = [
   { key: EDITOR_KEY.P, run: (editor) => pasteRegister(editor, PASTE_PLACEMENT.After) },
   { key: EDITOR_KEY.P, shift: true, run: (editor) => pasteRegister(editor, PASTE_PLACEMENT.Before) },
   { key: EDITOR_KEY.X, run: (editor) => deleteCharUnderCursor(editor) },
-  { key: EDITOR_KEY.W, run: (editor) => moveCursorToNextWordStart(editor) },
-  { key: EDITOR_KEY.B, run: (editor) => moveCursorToPreviousWordStart(editor) },
-  { key: EDITOR_KEY.E, run: (editor) => moveCursorToWordEnd(editor) },
-  { key: EDITOR_KEY.FirstNonWhitespace, run: (editor) => moveCursorToFirstNonWhitespace(editor) },
   { key: EDITOR_KEY.D, run: (editor) => ({ ...editor, pendingNormal: PendingNormals.Delete }) },
   { key: EDITOR_KEY.C, run: (editor) => ({ ...editor, pendingNormal: PendingNormals.Change }) },
   { key: EDITOR_KEY.Y, run: (editor) => ({ ...editor, pendingNormal: PendingNormals.Yank }) },
   { key: EDITOR_KEY.G, run: (editor) => ({ ...editor, pendingNormal: PendingNormals.GoTo }) },
-  { key: EDITOR_KEY.G, shift: true, run: (editor) => moveCursorToBottom(editor) },
   { key: EDITOR_KEY.D, shift: true, run: (editor) => deleteToLineEnd(editor) },
   { key: EDITOR_KEY.C, shift: true, run: (editor) => changeToLineEnd(editor) },
   { key: EDITOR_KEY.Y, shift: true, run: (editor) => yankCurrentLine(editor) },
+];
+
+const NORMAL_MOTIONS: readonly NormalCommandDefinition[] = [
+  { key: EDITOR_KEY.W, run: (editor) => moveCursorToNextWordStart(editor) },
+  { key: EDITOR_KEY.B, run: (editor) => moveCursorToPreviousWordStart(editor) },
+  { key: EDITOR_KEY.E, run: (editor) => moveCursorToWordEnd(editor) },
+  { key: EDITOR_KEY.FirstNonWhitespace, run: (editor) => moveCursorToFirstNonWhitespace(editor) },
+  { key: EDITOR_KEY.G, shift: true, run: (editor) => moveCursorToBottom(editor) },
   { key: EDITOR_KEY.LineStart, run: (editor) => moveCursorToLineStart(editor) },
   { key: EDITOR_KEY.LineEnd, run: (editor) => moveCursorToLineEnd(editor) },
   { key: EDITOR_KEY.H, run: (editor) => moveCursorLeftNormal(editor) },
@@ -121,8 +124,12 @@ const NORMAL_COMMANDS: readonly NormalCommandDefinition[] = [
   { key: EDITOR_KEY.End, run: (editor) => moveCursorToLineEnd(editor) },
 ];
 
+const NORMAL_MOTION_MAP = new Map<string, NormalCommandDefinition['run']>(
+  NORMAL_MOTIONS.map((command) => [keyDescriptorId(command), command.run]),
+);
+
 const NORMAL_COMMAND_MAP = new Map<string, NormalCommandDefinition['run']>(
-  NORMAL_COMMANDS.map((command) => [keyDescriptorId(command), command.run]),
+  [...NORMAL_COMMANDS, ...NORMAL_MOTIONS].map((command) => [keyDescriptorId(command), command.run]),
 );
 
 export function ensureEditorVisible(editor: EditorState, width: number, height: number): EditorState {
@@ -281,7 +288,8 @@ export function updateNormalMode(
   }
 
   if (editor.readOnly) {
-    return ensureEditorVisible(editor, viewport.width, viewport.height);
+    const motion = NORMAL_MOTION_MAP.get(keyDescriptorId(msg));
+    return ensureEditorVisible(motion?.(editor, viewport) ?? editor, viewport.width, viewport.height);
   }
 
   const vimResult = updateVimNormalCommand(editor, msg, viewport);

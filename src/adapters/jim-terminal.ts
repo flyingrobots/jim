@@ -63,11 +63,15 @@ function display(reply: JimReply) {
   output.write(renderReply(reply, output.isTTY ? output.columns || DEFAULT_COLUMNS : undefined));
 }
 
-async function deliver(host: ReturnType<typeof jimHost>, initialText: string): Promise<number> {
+type Session = ReturnType<typeof jimHost>;
+
+async function deliver(host: Session, initialText: string, input: ReadableStreamDefaultReader<Buffer>): Promise<number> {
   let reply = await host.exchange(openRequest(initialText));
   display(reply);
   if (reply.kind === OBSTRUCTED) return FAILURE;
-  for await (const bytes of process.stdin.iterator({ destroyOnReturn: false })) {
+  for (;;) {
+    const { value: bytes, done } = await input.read();
+    if (done) break;
     const key = normalizeKey(bytes);
     if (key == null) break;
     reply = await host.exchange(keyRequest(reply, key), reply);
@@ -77,13 +81,36 @@ async function deliver(host: ReturnType<typeof jimHost>, initialText: string): P
   return SUCCESS;
 }
 
+// Keep listening while recovery or an edit is in flight. Buffer at most
+// one chunk so typeahead cannot turn into an unbounded command queue.
+async function listen(host: Session, initialText: string): Promise<number> {
+  const interrupt = Promise.withResolvers<number>();
+  const stream = new ReadableStream<Buffer>({
+    start(controller) {
+      process.stdin.on('data', (bytes: Buffer) => {
+        if (bytes.includes(CTRL_C)) interrupt.resolve(SUCCESS);
+        else if (controller.desiredSize) controller.enqueue(bytes);
+        else interrupt.reject(new TerminalInputError('Ambiguous input'));
+      });
+      process.stdin.once('end', () => controller.close());
+      process.stdin.once('error', interrupt.reject);
+    },
+  });
+  const input = stream.getReader();
+  try {
+    return await Promise.race([deliver(host, initialText, input), interrupt.promise]);
+  } finally {
+    await input.cancel();
+  }
+}
+
 async function runFile(file: string, initialText: string): Promise<number> {
   const host = jimHost(file);
   const raw = process.stdin.isRaw;
   try {
     if (process.stdin.isTTY) process.stdin.setRawMode(true);
     if (process.stdout.isTTY) process.stdout.write(ENABLE_PASTE_MARKERS);
-    return await deliver(host, initialText);
+    return await listen(host, initialText);
   } finally {
     host.close();
     process.stdin.pause();

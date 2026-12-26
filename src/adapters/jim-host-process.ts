@@ -24,8 +24,9 @@ export function jimHost(file: string) {
     child.kill();
   };
   const close = () => {
+    child.stdout.destroy();
     child.stdin.end();
-    const timer = setTimeout(stop, HOST_SHUTDOWN_MS).unref();
+    const timer = setTimeout(() => child.kill('SIGKILL'), HOST_SHUTDOWN_MS).unref();
     child.once('close', () => clearTimeout(timer));
   };
   child.on('error', () => child.stdout.destroy());

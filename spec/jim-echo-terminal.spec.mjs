@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -124,3 +124,43 @@ test('invalid frames cannot open a realm and the oversized tail is drained befor
   ]);
   assert.deepEqual(readdirSync(cwd), []);
 });
+
+for (const frame of [1, 2]) {
+  test(`Ctrl-C exits during a stalled host exchange on frame ${frame}`, async t => {
+    const cwd = workspace(t);
+    const binary = join(cwd, 'delayed');
+    writeFileSync(join(cwd, 'one'), 'abc');
+    const initial = {
+      requestId: 1, kind: 'projection', text: 'abc', cursor: 0, register: '', pending: '',
+      mode: 'normal', sequence: 0, basis: 'a'.repeat(64), evidence: null,
+    };
+    writeFileSync(binary, `#!${process.execPath}
+require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+  if (JSON.parse(line).requestId === ${frame}) require('node:fs').writeFileSync('waiting', 'ready');
+  else console.log(JSON.stringify(${JSON.stringify(initial)}));
+});
+`, { mode: 0o755 });
+    const marker = join(cwd, 'waiting');
+    writeFileSync(marker, '');
+    const watcher = watch(marker);
+    t.after(() => watcher.close());
+    const child = spawn(process.execPath, [cli, 'one'], {
+      cwd, env: { JEDIT_ECHO_HOST_BIN: binary }, timeout: 5000, killSignal: 'SIGKILL',
+    });
+    let interrupted = false;
+    watcher.on('change', () => {
+      if (interrupted) return;
+      interrupted = true;
+      child.stdin.write(ctrlC);
+    });
+    const replies = [];
+    createInterface({ input: child.stdout }).on('line', line => {
+      replies.push(JSON.parse(line));
+      child.stdin.write('x');
+    });
+    const result = await once(child, 'close');
+    assert.equal(interrupted, true);
+    assert.deepEqual(result, [0, null]);
+    assert.deepEqual(replies, frame === 1 ? [] : [initial]);
+  });
+}

@@ -112,6 +112,8 @@ const scalarText = {
   WorkspaceTextReadingCacheBase: ['bufferId', 'readingId', 'lines'],
 };
 
+const MUTABLE_STORAGE = /^(?:(?:(?:Big)?(?:Int|Uint)|Float)\d+(?:Clamped)?Array|(?:Shared)?ArrayBuffer|Array|Buffer|DataView|(?:Weak)?(?:Map|Set))$/;
+
 function checkProjection(file, name) {
   for (const field of declaration(file, ts.isInterfaceDeclaration, name).members) {
     assert.ok(ts.isPropertySignature(field), field.getText());
@@ -127,7 +129,9 @@ function checkProjection(file, name) {
         assert.equal(node.parent.operator, ts.SyntaxKind.ReadonlyKeyword, field.getText());
       }
       if (ts.isTypeReferenceNode(node)) {
-        assert.doesNotMatch(node.typeName.getText(), /^(Array|Map|Set|Uint8Array|Buffer)$/, field.getText());
+        const ref = node.typeName;
+        const type = ts.isIdentifier(ref) ? ref.text : ref.right.text;
+        assert.doesNotMatch(type, MUTABLE_STORAGE, field.getText());
       }
       ts.forEachChild(node, inspect);
     }

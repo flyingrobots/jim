@@ -113,3 +113,11 @@ test('T2 rejects a second copy inside an existing transport slot', () => {
   const redirected = (path) => terminal(path).replace("#stderr = '';", "#stderr = {log:'', shadow:''};");
   assert.throws(() => auditTerminal(redirected), /shadow/);
 });
+
+test('T2 rejects writable buffer storage even behind a readonly field', () => {
+  for (const type of ['Uint16Array', 'Int32Array', 'Uint8ClampedArray', 'BigUint64Array',
+    'globalThis.Float64Array', 'ArrayBuffer', 'SharedArrayBuffer', 'DataView', 'WeakMap<object, string>']) {
+    const extra = mutate(terminal, 'app/workspace/editor/model', 'interface EditorState {', ' readonly shadow?: ' + type + ';');
+    assert.throws(() => auditTerminal(extra), /shadow/, type);
+  }
+});

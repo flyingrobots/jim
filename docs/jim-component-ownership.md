@@ -654,6 +654,14 @@ view joins the editor projection only when it names the rendered buffer head.
 | After external file change | Two potentially divergent authorities are observed | Jim must apply an explicit import, rebase, conflict, or refusal policy |
 | Reopening a path that has a buffer | The buffer's import anchor: the path, the imported bytes' host basis, and the imported head | The buffer is reused only when the anchor names the path's current basis; otherwise the open is refused and neither side is changed |
 
+In a browser mount, `refreshFile` explicitly imports host bytes. Jim preserves
+dirty and pending buffers as conflicts. For an open clean buffer, the host
+proposes a whole-buffer replacement against the observed Echo head and advances
+the import anchor only on admission. A first import opens a buffer. The virtual
+file follows the accepted import and Jim reads the open editor through the
+session. If that read fails, the admitted head still stands and Jim withholds
+the old projection. Ordinary opens keep the anchor check above.
+
 This model also prevents a common false shortcut: reading a file immediately
 before every command does not make the filesystem an Echo reading, and writing
 the UI's current lines does not prove a lawful save. Both operations need an

@@ -205,7 +205,7 @@ export function createWorkspaceTextReadCmd(
   });
 }
 
-async function openWorkspaceText(
+export async function openWorkspaceText(
   request: WorkspaceTextOpenCommandRequest,
 ): Promise<WorkspaceTextOpenResult> {
   try {

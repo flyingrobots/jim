@@ -32,6 +32,7 @@ export interface WebWorkspaceDependenciesOptions {
   readonly initialRows: number;
   readonly initialWorkingDirectory: string;
   readonly echoAuthority: EchoReceiptLoggedHost;
+  readonly requireCompleteReadings?: boolean;
   readonly linkOpener?: PlatformLinkOpenerPort;
   /** Where the Rust parser's WebAssembly lives. Defaults to `./wasm/` beside the page. */
   readonly highlighterAssets?: WebRustHighlighterAssets;
@@ -153,10 +154,25 @@ export function requireEchoSession(session: EchoReceiptLoggedHost): EchoReceiptL
   return session;
 }
 
+type BrowserTextSession = WebWorkspaceRuntimeDependencies['productionTextSession'];
+
+function withCompleteReadings(session: BrowserTextSession): BrowserTextSession {
+  return {
+    ...session,
+    observeWindow(request) {
+      // Echo supplies the byte range at this exact head, including after a retry.
+      const { startByte, endByte } = request.byteRange;
+      const maxBytes = Math.max(request.aperture.maxBytes, endByte.value - startByte.value);
+      return session.observeWindow({ ...request, aperture: { ...request.aperture, maxBytes } });
+    },
+  };
+}
+
 export function createWebWorkspaceDependencies(
   options: WebWorkspaceDependenciesOptions,
 ): WebWorkspaceRuntimeDependencies {
   const { host, receiptLog } = requireEchoSession(options.echoAuthority);
+  const session = createWorkspaceProductionTextSession(host);
   const nowMs = () => Date.now();
   const footerPreferences = createWebFooterPreferences();
   const { graftDiagnostics, graftSession } = createWebGraftAdapters();
@@ -173,7 +189,7 @@ export function createWebWorkspaceDependencies(
     fileSystem: options.fsBundle.fileSystem,
     editorFile: options.fsBundle.editorFile,
     graftDiagnostics,
-    productionTextSession: createWorkspaceProductionTextSession(host),
+    productionTextSession: options.requireCompleteReadings ? withCompleteReadings(session) : session,
     receiptLog,
     ...(options.linkOpener === undefined ? {} : { linkOpener: options.linkOpener }),
     graftSession,

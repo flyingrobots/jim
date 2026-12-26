@@ -122,6 +122,11 @@ async function openBuffer(host: EchoTextContractHostPort, request: ProductionTex
 }
 
 const INVALID_EXPORT = 'Echo did not confirm a complete snapshot at the requested buffer and basis.';
+// The native observer allows 8 × maxBytes plus fixed overhead for serialized
+// text, line records and rope support. A newline-dense snapshot measured 128
+// payload bytes per source byte. Allow 256 while endByte pins the actual read.
+const SNAPSHOT_BUDGET_FACTOR = 32;
+const MAX_GRAPHQL_INT = 2_147_483_647;
 
 async function exportSnapshot(
   host: EchoTextContractHostPort, request: ProductionTextExportRequest,
@@ -133,7 +138,8 @@ async function exportSnapshot(
   if (byteRange.startByte.value !== 0 || !Number.isSafeInteger(endByte) || endByte < 0) {
     return createProductionTextObstruction(code, atMs, INVALID_EXPORT);
   }
-  const outcome = await host.observeSnapshot({ bufferId, basisHeadId, startByte: 0, endByte, maxBytes: endByte });
+  const maxBytes = Math.min(MAX_GRAPHQL_INT, endByte * SNAPSHOT_BUDGET_FACTOR);
+  const outcome = await host.observeSnapshot({ bufferId, basisHeadId, startByte: 0, endByte, maxBytes });
   if (outcome.kind === EchoTextHostOutcomeKinds.Obstructed) {
     return createProductionTextObstruction(code, atMs, outcome.message);
   }

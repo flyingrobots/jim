@@ -102,7 +102,7 @@ runtime missing the package. Require the same edit to work with admission.
 
 ## Implementation slices
 
-- [ ] Exercise native admission and refusal in isolated hosts.
+- [x] Exercise native admission and refusal in isolated hosts.
 - [ ] Compile the pinned operation and validate the trace and verdict.
 
 ## Tests to write first

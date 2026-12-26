@@ -258,7 +258,7 @@ count.
 
 The [native SDK tests](../native/jedit-echo-host/tests/history_qualification.rs)
 use `warp-core` 0.1.1 with `trusted_runtime` at
-[Echo 240b201744d09c4ef638315aeeefc52c01836d8f](https://github.com/flyingrobots/echo/blob/240b201744d09c4ef638315aeeefc52c01836d8f/crates/warp-core/src/scoped_history.rs).
+[Echo 60bc1f2e37bf5db40111622dd5666c53329574e5](https://github.com/flyingrobots/echo/blob/60bc1f2e37bf5db40111622dd5666c53329574e5/crates/warp-core/src/scoped_history.rs).
 The [native lockfile](../native/jedit-echo-host/Cargo.lock) records the Git
 revision. At the former pin `d1701c135ee8eec577303408483317de3867d9c0`,
 the same test failed to compile with E0432 because `warp_core::scoped_history`

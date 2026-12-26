@@ -33,7 +33,7 @@
     "cliVersion": "0.11.0-alpha.1"
   },
   "echo": {
-    "commit": "240b201744d09c4ef638315aeeefc52c01836d8f",
+    "commit": "60bc1f2e37bf5db40111622dd5666c53329574e5",
     "provider": {
       "coordinate": "echo.edict-provider@1",
       "digest": "sha256:94fe07b36ff338eba698e271a6201271d35f8df3b01a89029ca90ab1e060c670",

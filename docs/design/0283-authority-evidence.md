@@ -151,4 +151,19 @@ the wider architecture regression suite.
 
 ## Retrospective
 
-Active in [PR #812](https://github.com/flyingrobots/jim/pull/812).
+[PR #812](https://github.com/flyingrobots/jim/pull/812) implemented
+[the collector and verifier](https://github.com/flyingrobots/jim/blob/3ab0672c992aaf2dc3938465798a4e2dca69f435/scripts/ci/authority-manifest.ts).
+The implementation also checks the workflow run and attempt to prevent
+partial reruns from combining observations. The CLI generates the JSON
+Schema from its runtime definitions.
+
+The [regression tests](https://github.com/flyingrobots/jim/blob/3ab0672c992aaf2dc3938465798a4e2dca69f435/spec/echo-authority-evidence.spec.mjs)
+exercised the native witness and verified rejection of a stale build, a
+different plan and a skipped required test. The local Echo authority
+shard and the generated summary agreed on every count. Hosted workflows
+retain the evidence for reviewers.
+
+The installed compatibility route remains distinct from the authored
+execution proof in [#143](https://github.com/flyingrobots/jim/issues/143).
+The [CI guide](../method/ci.md#verify-authority-evidence) explains how
+[#254](https://github.com/flyingrobots/jim/issues/254) can check a run.

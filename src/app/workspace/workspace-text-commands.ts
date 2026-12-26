@@ -6,7 +6,7 @@ import {
 } from '../../ports/text-authority-evidence.js';
 import type { EditorFileFingerprint, EditorFilePort } from '../../ports/editor-file.js';
 import { editorFileFingerprintFromText } from '../../ports/editor-file-fingerprint.js';
-import { joinLines, normalizeLines } from '../editor-lines.js';
+import { snapshotLines } from '../editor-lines.js';
 import {
   ProductionTextSessionOutcomeKinds,
   type ProductionTextSession,
@@ -278,7 +278,7 @@ async function editWorkspaceText(
       return obstructedEdit(request.filePath, edited.obstruction.issue);
     }
     const { receiptId, causalTransition, textBasis } = edited.result;
-    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis };
+    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis, cursorAfter: request.cursorAfter };
     const observed = await request.productionTextSession.observeWindow({
       bufferId: request.bufferId, ...edited.result.textBasis,
       aperture: request.aperture,
@@ -371,7 +371,7 @@ async function exportWorkspaceText(
     if (preflightIssue != null) {
       return obstructedExport(request.filePath, preflightIssue);
     }
-    const savedLines = normalizeLines(exported.text);
+    const savedLines = snapshotLines(exported.text);
     request.editorFile.saveEditorFile(request.filePath, savedLines);
     return {
       kind: WorkspaceTextResultKinds.Exported,
@@ -379,7 +379,7 @@ async function exportWorkspaceText(
       bufferId: request.bufferId,
       readingId: exported.readingId,
       basisHeadId: exported.basisHeadId,
-      hostFingerprint: editorFileFingerprintFromText(joinLines(savedLines)),
+      hostFingerprint: editorFileFingerprintFromText(exported.text),
     };
   } catch (cause) {
     return obstructedExport(

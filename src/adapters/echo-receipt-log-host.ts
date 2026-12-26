@@ -49,7 +49,9 @@ export function withEchoReceiptLog(
     return settled;
   };
   const refresh = host.refreshBuffer?.bind(host);
+  const snapshot = host.observeSnapshot?.bind(host);
   const wrapped: EchoTextContractHostPort = {
+    ...(snapshot && { observeSnapshot: (request) => logged(snapshot(request)) }),
     ...(refresh && { refreshBuffer: (request) => logged(refresh(request)) }),
     openBuffer: (request) => logged(host.openBuffer(request)),
     replaceRange: (request) => logged(host.replaceRange(request)),

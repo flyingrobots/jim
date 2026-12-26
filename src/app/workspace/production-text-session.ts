@@ -193,11 +193,11 @@ export interface ProductionTextWindowObserved {
   readonly observed: Observed<TextWindowReading>;
 }
 
-export interface ProductionTextExported {
+export interface ProductionTextExported extends TextWindowBasis {
+  readonly bufferId: string;
   readonly kind: typeof OUTCOME_EXPORTED;
   readonly text: string;
   readonly readingId: string;
-  readonly basisHeadId: string;
 }
 
 export interface ProductionTextRangeExplained {

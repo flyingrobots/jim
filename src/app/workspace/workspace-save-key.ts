@@ -42,6 +42,7 @@ function saveProductionText(
 ): KeyBindingResult {
   if (
     model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened
+    || model.textAuthority.readOnly || model.editor?.readOnly
     || model.textAuthority.cache == null
     || hasUnresolvedTextIntent(model.textAuthority)
   ) {

@@ -207,6 +207,8 @@ export interface EchoTextHostRefreshRequest extends EchoTextHostOpenRequest {
 }
 
 export interface EchoTextContractHostPort {
+  /** Opt in to complete, Echo-issued observations for basis-pinned export. */
+  observeSnapshot?(request: EchoTextHostObserveRequest): Promise<EchoTextHostObserveOutcome>;
   /** Explicit host import. Ordinary opens must still refuse changed bytes. */
   refreshBuffer?(request: EchoTextHostRefreshRequest): Promise<EchoTextHostOpenOutcome | EchoTextHostApplied>;
   readonly history?: EchoHistoryPort;

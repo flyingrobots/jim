@@ -24,7 +24,9 @@ import {
   workspaceTextAuthorityWithObstruction,
 } from './workspace-text-authority.js';
 import { workspaceTextAuthorityWithUnobservedBasis } from './workspace-text-unobserved-basis.js';
-import { WorkspaceTextResultKinds, type WorkspaceTextAppliedResult, type WorkspaceTextOpenedResult } from './workspace-text-results.js';
+import {
+  WorkspaceTextResultKinds, type WorkspaceTextAppliedResult, type WorkspaceTextObstructedResult, type WorkspaceTextOpenedResult,
+} from './workspace-text-results.js';
 import {
   dependentEditBlockedIssue,
   shouldIgnoreTextEditObstruction,
@@ -157,7 +159,7 @@ function applyTextEditResult(
   }
   if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
     return shouldIgnoreTextEditObstruction(authority, msg.requestId, model.textRequestId)
-      ? applyStaleAdmittedBasis(deps, msg.result.admission?.textBasis, model, authority, msg.requestId)
+      ? applyStaleAdmittedBasis(deps, msg.result.admission, model, authority, msg.requestId)
       : applyTextEditObstruction(deps, msg, model, authority);
   }
   if (msg.requestId !== model.textRequestId) {
@@ -244,7 +246,7 @@ function applyAppliedTextEditResult(
 /** A stale obstruction is dropped, but the receipt's head of an admitted edit is never lost: re-read at it. */
 function applyStaleAdmittedBasis(
   deps: WorkspaceRuntimeDependencies,
-  admitted: TextWindowBasis | undefined,
+  admitted: WorkspaceTextObstructedResult['admission'],
   model: WorkspaceModel,
   authority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
   failedRequestId: number,
@@ -257,7 +259,7 @@ function applyStaleAdmittedBasis(
     ...model,
     textRequestId: requestId,
     textAuthority: workspaceTextAuthorityWithUnobservedBasis(authority, admitted),
-  }, [rereadCmd(deps, authority, admitted, model, requestId)]];
+  }, [rereadCmd(deps, authority, admitted.textBasis, model, requestId)]];
 }
 
 function rereadCmd(
@@ -296,7 +298,7 @@ function applyTextEditObstruction(
         authority, msg.requestId, admission.receiptId, undefined, { causalTransition: admission.causalTransition },
       ),
       lastObstruction: msg.result.issue,
-    }, admission.textBasis);
+    }, admission);
   const obstructed = { ...model, textAuthority };
   const [toasted, toastCommands] = pushRuntimeIssueToast(
     obstructed,
@@ -436,7 +438,11 @@ function applyTextReadResult(
       deps.createNotificationTickCmd,
     );
   }
-  return [withTextAuthority(model, workspaceTextAuthorityWithCache(authority, msg.result.cache)), []];
+  const owed = authority.unobservedTextBasis;
+  if (owed && owed.basisHeadId !== msg.result.cache.textBasis.basisHeadId) return [model, []];
+  const textAuthority = workspaceTextAuthorityWithCache(authority, msg.result.cache);
+  const editor = editorAfterTextEdit(model, textAuthority, owed?.cursorAfter);
+  return [{ ...model, textAuthority, editor }, []];
 }
 
 function refreshAfterOpen(

@@ -34,9 +34,11 @@ export function loadEditorFile(filePath: string): EditorFileLoadResult {
       };
     }
 
+    const lines = normalizeLines(bytes.toString(UTF8_ENCODING));
     return {
-      lines: normalizeLines(bytes.toString(UTF8_ENCODING)),
-      readOnly: false,
+      lines,
+      // A normalized import must never replace a file it cannot round-trip.
+      readOnly: !bytes.equals(Buffer.from(joinLines(lines), UTF8_ENCODING)),
       fingerprint,
     };
   } catch (cause) {

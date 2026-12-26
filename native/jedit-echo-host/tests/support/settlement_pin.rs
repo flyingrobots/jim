@@ -15,7 +15,12 @@ fn every_stage_must_match_its_pin() {
 
     for position in 0..4 {
         let mut changed = std::array::from_fn(|_| stage());
-        changed[position].1.push(0);
+        let (pin, _) = &mut changed[position];
+        pin[0] ^= 1;
+        assert!(
+            changed[position].1.as_slice() == PACKAGE,
+            "keep valid compiler output"
+        );
         assert!(exact_policy(&release)
             .with_effect_sequence(changed)
             .is_err());

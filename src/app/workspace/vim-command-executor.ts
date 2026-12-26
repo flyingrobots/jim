@@ -1,3 +1,4 @@
+import { enclosingScalarRange } from './workspace-text-position.js';
 import type { EditorState, RegisterKind, RegisterState, VimRepeatTargetState } from './editor/model.js';
 import { RegisterKinds } from './editor/model.js';
 import { EditorModes } from './editor/mode.js';
@@ -283,8 +284,10 @@ function applyYankRange(
   syntax: VimChordSyntax,
   target: VimOperatorTarget,
 ): EditorState {
-  const register = registerFromRange(editor, target, VimOperatorNames.Yank);
-  const next = yankTextRange(editor, target.range.start, target.range.end, register.kind);
+  const { start, end } = target.range;
+  const range = start === end ? target.range : enclosingScalarRange(editorText(editor), start, end);
+  const register = registerFromRange(editor, { ...target, range }, VimOperatorNames.Yank);
+  const next = yankTextRange(editor, range.start, range.end, register.kind);
   return withRegisters(next, syntax.register, register);
 }
 

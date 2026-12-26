@@ -199,7 +199,8 @@ function normalModeTransitionPlan(
   editor: NonNullable<WorkspaceModel['editor']>,
   moved: NonNullable<WorkspaceModel['editor']>,
 ): WorkspaceTextNormalPlan {
-  return moved.mode === EditorModes.Insert
+  const range = moved.lastOperatorRange;
+  return moved.mode === EditorModes.Insert || (range != null && range.startIndex === range.endIndex)
     ? planWorkspaceTextReplaceTransition(editor, moved)
     : planWorkspaceTextDeleteTransition(editor, moved);
 }

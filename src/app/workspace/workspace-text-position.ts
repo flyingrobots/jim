@@ -111,6 +111,15 @@ function clampRow(lines: readonly string[], row: number): number {
   return Math.max(FIRST_LINE, Math.min(row, Math.max(FIRST_LINE, lines.length - 1)));
 }
 
+/** Include the entire scalar when a Vim range meets the middle of a surrogate pair. */
+export function enclosingScalarRange(text: string, start: number, end: number) {
+  const splitsPair = (offset: number) => isHighSurrogate(text.charCodeAt(offset - 1)) && isLowSurrogate(text.charCodeAt(offset));
+  return {
+    start: splitsPair(start) ? start - 1 : start,
+    end: splitsPair(end) ? end + 1 : end,
+  };
+}
+
 function nextUtf16Boundary(line: string, column: number): number {
   const clamped = Math.max(FIRST_COLUMN, Math.min(column, line.length));
   if (clamped >= line.length) {

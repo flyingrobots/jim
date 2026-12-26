@@ -264,16 +264,18 @@ function operatorRangeTransition(
   after: string,
 ): WorkspaceTextTransition | undefined {
   const range = nextEditor.lastOperatorRange;
-  if (range == null || range.startIndex >= range.endIndex || range.endIndex > before.length) {
+  if (range == null || range.startIndex > range.endIndex || range.endIndex > before.length) {
     return undefined;
   }
-  if (`${before.slice(0, range.startIndex)}${before.slice(range.endIndex)}` !== after) {
+  const size = after.length - before.length;
+  const insertText = range.startIndex === range.endIndex ? after.slice(range.startIndex, range.startIndex + size) : '';
+  if (before === after || before.slice(0, range.startIndex) + insertText + before.slice(range.endIndex) !== after) {
     return undefined;
   }
   return {
     startByte: byteOffsetForTextPosition(editor.lines, textPositionAtIndex(editor.lines, range.startIndex)),
     endByte: byteOffsetForTextPosition(editor.lines, textPositionAtIndex(editor.lines, range.endIndex)),
-    insertText: '',
+    insertText,
     cursorAfter: editorTextPosition(nextEditor),
   };
 }

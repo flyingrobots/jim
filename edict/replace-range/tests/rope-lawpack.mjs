@@ -191,11 +191,10 @@ const coordinate = (name) => `${LAWPACK}.${name}`;
  * the warp. The closure read is never called, so it has none.
  *
  * In a Tick, Echo grants a range read only to an outgoingRange key that names
- * its edge type (ruling C023), so `outgoing` names the two types the intent
- * reads, canonicalHead and anchor (jedit#443). The edge type is a helper
- * constant in the source, which a template path cannot trace, so each is a
- * constant `sub`. Both templates apply to both `outgoing` calls, so the
- * declaration also holds the two unread pairings; they are reads only.
+ * its edge type (ruling C023), so each edge type is a constant
+ * `sub`. ReplaceRange reads canonicalHead and anchor. The observer
+ * programs also read root to authenticate the Head. Templates apply
+ * to every outgoing call, including unread pairings (read-only).
  */
 export function ropeKeyTemplates(profile, observer) {
   const warp = { input: ['warpId'] };
@@ -205,7 +204,7 @@ export function ropeKeyTemplates(profile, observer) {
   return {
     [coordinate('readAtom')]: [key('read', 'node', 'nodeId'), key('read', 'nodeAttachment', 'nodeId')],
     [coordinate('outgoing')]: [key('read', 'node', 'nodeId'), key('read', 'node'),
-      range('canonicalHead'), range(observer ? 'root' : 'anchor')],
+      range('canonicalHead'), range('anchor'), ...(observer ? [range('root')] : [])],
     [coordinate('createNode')]: [key('write', 'node', 'nodeId'), key('write', 'nodeAttachment', 'nodeId')],
     [coordinate('ensureNode')]: [key('write', 'node'), key('write', 'nodeAttachment')],
     [coordinate('ensureEdge')]: [key('read', 'node'), key('write', 'edge'), key('write', 'outgoingRange')],

@@ -1,6 +1,6 @@
 package jedit.text.declareCheckpoint@2;
 
-use lawpack jedit.text@2 digest "sha256:cd5b8e0bf75bcab3b0cfaa24f3e1392cd7dfcfcd7628f9ed4c9d0ae43d721141" as text;
+use lawpack jedit.text@2 digest "sha256:f8eb21ee14d710a9acd98a8dc9f1d50e60a71f4bca07574b168e506a837cc0fc" as text;
 use target echo.dpo@2 digest "sha256:4e60b1297d4d5e38bb9029d225a7074c9e0a7932792cb8644276cdf7ceeb173c" as echo;
 use module jedit.text.codec@1 digest "sha256:4978566fd030ba37cb484d2a1f313c5fffaaea47544463600504a74d3583d25e" as codec;
 use module jedit.text.identity@1 digest "sha256:2a961081b996598a5ae969aa6e683d5ad65827c477995180eef8fa0ec1bdffce" as ids;
@@ -45,6 +45,25 @@ intent declareCheckpoint(input: Input) returns Output
       tooLarge(query) => text.FactMalformed({ check: b"head-decode" }),
     };
   let head = codec.decodeHead(headAtom) else text.FactMalformed({ check: b"head" });
+  let roots: text.Edges = text.outgoing({ edgeType: ids.rootEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"root" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
+    };
+  let anchors: text.Edges = text.outgoing({ edgeType: ids.anchorEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"anchor" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+    };
+  let empty = head.byteLength == 0u64;
+  let anchor = if 0u64 < listLen(anchors) then listAt(anchors, 0u64).toId else ids.leafType();
+  let root = if 0u64 < listLen(roots) then listAt(roots, 0u64).toId else ids.leafType();
+  let expected = if empty then ids.emptyHeadId(input.warpId, headAtom, anchor)
+    else ids.rootedHeadId(input.warpId, headAtom, root, anchor);
+  require listLen(anchors) == 1u64 && listLen(roots) == (if empty then 0u64 else 1u64)
+    && expected == input.basisHeadId else text.ContentIdentityMismatch({ check: b"head-identity" });
   let basisHeadId = input.basisHeadId;
   let atom = b"\xa2\x68bufferId\x58\x20" + input.bufferId + b"\x6bbasisHeadId\x58\x20" + basisHeadId;
   let checkpointId = echo.contentAddress(input.warpId, checkpointType(), checkpointAtomType(), atom, []);

@@ -1,6 +1,6 @@
 package jedit.text.textWindow@2;
 
-use lawpack jedit.text@2 digest "sha256:faadeb716c71a003718451e466f175cfb815d457beca26493eb10c1d5618bdc4" as text;
+use lawpack jedit.text@2 digest "sha256:093b5a33d4b168572e6e31777799fed56f5455418a7af41598e3210b10ddfd0f" as text;
 use target echo.dpo@2 digest "sha256:4e60b1297d4d5e38bb9029d225a7074c9e0a7932792cb8644276cdf7ceeb173c" as echo;
 use module jedit.text.codec@1 digest "sha256:4978566fd030ba37cb484d2a1f313c5fffaaea47544463600504a74d3583d25e" as codec;
 use module jedit.text.identity@1 digest "sha256:2a961081b996598a5ae969aa6e683d5ad65827c477995180eef8fa0ec1bdffce" as ids;
@@ -46,19 +46,30 @@ intent textWindow(input: Input) returns Output
       tooLarge(query) => text.FactMalformed({ check: b"head-decode" }),
     };
   let head = codec.decodeHead(headAtom) else text.FactMalformed({ check: b"head" });
-  require input.endByte <= head.byteLength else text.RangeOutOfBounds({ check: b"window" });
-  require default(checkedSub(input.endByte, input.startByte), 0u64) <= input.maxBytes
-    else text.ResourceLimitExceeded({ check: b"window" });
   let roots: text.Edges = text.outgoing({ edgeType: ids.rootEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
     else {
       sourceMissing(query) => text.FactMissing({ check: b"root" }),
       edgeBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
       scanBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
     };
+  let anchors: text.Edges = text.outgoing({ edgeType: ids.anchorEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"anchor" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+    };
   let empty = head.byteLength == 0u64;
-  require if empty then listLen(roots) == 0u64 && input.supportId == input.basisHeadId
-    else listLen(roots) == 1u64 && 0u64 < listLen(roots) && listAt(roots, 0u64).toId == input.supportId
-    else text.ClosureInsufficient({ check: b"support" });
+  let anchor = if 0u64 < listLen(anchors) then listAt(anchors, 0u64).toId else ids.leafType();
+  let root = if 0u64 < listLen(roots) then listAt(roots, 0u64).toId else ids.leafType();
+  let expected = if empty then ids.emptyHeadId(input.warpId, headAtom, anchor)
+    else ids.rootedHeadId(input.warpId, headAtom, root, anchor);
+  require listLen(anchors) == 1u64 && listLen(roots) == (if empty then 0u64 else 1u64)
+    && expected == input.basisHeadId else text.ContentIdentityMismatch({ check: b"head-identity" });
+  require input.endByte <= head.byteLength else text.RangeOutOfBounds({ check: b"window" });
+  require default(checkedSub(input.endByte, input.startByte), 0u64) <= input.maxBytes
+    else text.ResourceLimitExceeded({ check: b"window" });
+  let support = if empty then input.basisHeadId else root;
+  require input.supportId == support else text.ClosureInsufficient({ check: b"support" });
   let supportType = if empty then ids.headAtomType() else ids.leafAtomType();
   let atom: text.Atom = text.readAtom({ nodeId: input.supportId, typeId: supportType, warpId: input.warpId })
     else {

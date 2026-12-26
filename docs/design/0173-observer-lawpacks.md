@@ -178,6 +178,11 @@ again. The state root, commit, Tick and three outcomes match. This proves
 recovery of decisions. It does not expose retained output bytes through
 the receipt or select a product route.
 
+Before returning a reading or declaring a checkpoint, the operation
+recomputes the canonical Head id from its retained atom, one anchor and
+the root for nonempty text. A changed sequence or missing edge yields
+`ContentIdentityMismatch` even when the Buffer pointer still matches.
+
 Checkpoint identity is the content address of the canonical Buffer id
 and basis Head id proposition. The package can write only a Checkpoint
 node. The window has no write authority. Missing import evidence refuses

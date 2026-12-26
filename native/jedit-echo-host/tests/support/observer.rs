@@ -431,3 +431,66 @@ fn window_and_checkpoint_lack_authority_to_write_text() {
         assert_eq!(field(&law, "portal_owner_types"), &V::Array(vec![]));
     }
 }
+
+fn tampered_head(name: &str) -> Case {
+    let mut fixture = case(name);
+    let nodes = fixture.case["basis"]["nodes"].as_array_mut().unwrap();
+    let head = nodes.iter_mut().find(|n| n["type"] == "Head").unwrap();
+    // Only the retained sequence changes. Canonical pointer, text and summaries agree.
+    let mut atom = decode(&hex::decode(head["atomHex"].as_str().unwrap()).unwrap()).unwrap();
+    let V::Map(fields) = &mut atom else { panic!() };
+    let sequence = fields
+        .iter_mut()
+        .find(|(key, _)| *key == t("sequence"))
+        .unwrap();
+    sequence.1 = V::Integer(1);
+    head["atomHex"] = Value::String(hex::encode(encode(&atom).unwrap()));
+    fixture
+}
+
+fn missing_edge(name: &str, kind: &str) -> Case {
+    let mut fixture = case(name);
+    fixture.case["basis"]["edges"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|edge| edge["type"] != kind);
+    fixture
+}
+
+fn invalid_heads() -> [Case; 5] {
+    [
+        tampered_head(UNICODE),
+        tampered_head(EMPTY),
+        missing_edge(UNICODE, "root"),
+        missing_edge(UNICODE, "anchor"),
+        missing_edge(EMPTY, "anchor"),
+    ]
+}
+
+#[test]
+fn window_rejects_tampered_head() {
+    for fixture in invalid_heads() {
+        let mut proof = open(&fixture, None, false);
+        install(&mut proof, &fixture, WINDOW);
+        assert_refused(
+            &mut proof,
+            WINDOW,
+            window(&fixture, 0, 0, 0),
+            "ContentIdentityMismatch",
+        );
+    }
+}
+
+#[test]
+fn checkpoint_rejects_tampered_head() {
+    for fixture in invalid_heads() {
+        let mut proof = open(&fixture, None, false);
+        install(&mut proof, &fixture, CHECKPOINT);
+        assert_refused(
+            &mut proof,
+            CHECKPOINT,
+            basis(&fixture),
+            "ContentIdentityMismatch",
+        );
+    }
+}

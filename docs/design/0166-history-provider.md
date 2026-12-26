@@ -133,7 +133,7 @@ Require public Optic execution with caller-controlled continuation. Keep receipt
 ## Implementation Slices
 
 - [x] Demonstrate retained edits, same-tick decisions and continuation in the private host.
-- [ ] Pass #758 with the same authorized result for equivalent native, WASM and agent requests.
+- [x] Pass #758 with the same authorized result for equivalent native, WASM and agent requests.
 - [ ] Exercise a real read-only host request and prove its scope and field sources.
 - [ ] Bound traversal and retain cumulative evidence across resumes.
 - [ ] Decode the port in TypeScript and verify unsupported and stale cases end to end.

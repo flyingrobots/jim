@@ -16,11 +16,11 @@
     "files": [
       {
         "path": "package.json",
-        "sha256": "faa033a5e181f19337bd0218288ba9277a13b9e9ec945b18e5df2e422e18affb"
+        "sha256": "e037040396868b2fc7c9db12bf8cb1ac04eba2f062d4dd607f16a61ef01e1f73"
       },
       {
         "path": "package-lock.json",
-        "sha256": "ed514330adb7033e777241340bdaba396e5e0c3059e81d92e999904b9ec75d14"
+        "sha256": "26914b3443452fb37a96b59ccd8cf0c65e3a027c794da3f1e0fe1253f0abde8d"
       },
       {
         "path": ".github/workflows/ci.yml",
@@ -29,26 +29,26 @@
     ]
   },
   "edict": {
-    "commit": "1f46a521459f57058fe0083c6b7e59d019e5035d",
+    "commit": "2bca3f16c885b120cf1798507e41ef4dc6997322",
     "cliVersion": "0.11.0-alpha.1"
   },
   "echo": {
-    "commit": "d1701c135ee8eec577303408483317de3867d9c0",
+    "commit": "240b201744d09c4ef638315aeeefc52c01836d8f",
     "provider": {
       "coordinate": "echo.edict-provider@1",
-      "digest": "sha256:ba3937dc44fcf561d5cb5aa1eff1ed006806708a7387e7b2816880ede48583fb",
-      "manifestSha256": "a3872fde001c575c9f118999cb636a8941e7e6e088cda175f1c3f2069ef940e6",
+      "digest": "sha256:94fe07b36ff338eba698e271a6201271d35f8df3b01a89029ca90ab1e060c670",
+      "manifestSha256": "bca2bbb5ceda2b4205d129cf50846b49eb15a5b4a5ab322bea8f3249f7d63fdb",
       "targetProfile": {
         "coordinate": "echo.dpo@1",
         "digest": "sha256:2e2494121aecf5e6a2d920f5fb85408825d394765fad41484c416397c920fb04"
       },
       "lowerer": {
         "coordinate": "echo.dpo.lowerer/component@1",
-        "sha256": "4559a84f5e003ef1b3eae1452869a7cd41f03e8115a30e7049dc325aa2103e2e"
+        "sha256": "bb7954aa1095c299faeeea7181ac382931c1f51b444b5696dc884595e966d52d"
       },
       "verifier": {
         "coordinate": "echo.dpo.verifier/component@1",
-        "sha256": "6be2887f08628e076491bf0b925dd0b51540844cc2d0b0700fcca6d9638855fc",
+        "sha256": "105a2ae6e00251588bb3de5e979ccdaa355204d8beb553ade9cf4022cb56925b",
         "contract": {
           "coordinate": "echo.dpo.verifier/v1",
           "digest": "sha256:ca96b190728de3d668072ec1bd37d24e5197e7bd9bd54f70966d8c566b9b67f2"

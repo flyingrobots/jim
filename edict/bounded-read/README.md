@@ -118,20 +118,18 @@ that is not a non-negative safe integer before sending. Five requests:
   or `unsettled`, with its commit and its Ambyte observation (value or failure,
   reads, charge, canonical bytes and their SHA-256).
 - `bounded-read-tick` runs one tick over the session's pending work and reports
-  it. On open, the pending work is initialized from Echo's recovered witnessed
-  submissions that have no decision, so a reopened session's tick advances them
-  and the 64-read bound counts them. Pending work is the reads that stayed `unsettled` and the reads refused at
-  admission (`admission-obstructed`, for example `SemanticBudgetExceeded`),
-  which Echo evaluates again on each tick. Both count against the 64-read
-  window until they settle or the session's WAL is abandoned, so a session
-  whose window fills with obstructed reads must be opened under a new key.
+  it. On open, Jim reconstructs the pending set from Echo’s witnessed
+  submissions. Unsettled reads and retryable admission obstructions count
+  against the 64-read window. A durable admission refusal releases its slot.
+  Jim checks Echo’s `echo_operation_action_admission_refusal_is_terminal_v1`
+  on submission, lookup, tick and recovery.
 - `bounded-read-outcome` answers a submission's outcome. An id Echo never
   witnessed is `unknown-submission` and is never tracked; a witnessed id that
   is not terminal is remembered as pending. After the host process is restarted over the
   same WAL directory and the session is opened again, a committed or failed
-  read returns the same commit and observation. An admission obstruction is
-  transient: Echo restores undecided work as pending on recovery, so the same
-  id is `unsettled` until `bounded-read-tick` publishes the obstruction again.
+  read returns the same commit and observation. A durable refusal
+  such as `SemanticBudgetExceeded` returns the same `admission-obstructed`
+  result immediately after reopening. A tick skips it.
 - `bounded-read-close` frees a session. Its WAL stays, so opening the key again
   recovers its settled outcomes.
 

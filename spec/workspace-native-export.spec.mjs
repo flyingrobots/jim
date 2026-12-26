@@ -45,9 +45,9 @@ async function workspace(t, text) {
 }
 
 test('production export writes the complete admitted UTF-8 bytes without advancing Echo', async t => {
-  const text = 'β漢🙂é\r\n'.repeat(180) + 'fin\r';
+  const text = 'β漢🙂é\n'.repeat(180) + 'fin';
   const { host, request, insert, deps } = await workspace(t, text);
-  const prefix = 'écho\n';
+  const prefix = 'écho\r\n漢\r';
   const basis = await insert(prefix);
   const read = () => host.observeWindow({
     bufferId: request.bufferId, basisHeadId: basis.basisHeadId,
@@ -147,3 +147,35 @@ test('the session refuses inconsistent export evidence before any filesystem wri
     assert.equal(existsSync(filePath), false);
   }
 });
+
+for (const [name, bytes] of [
+  ['invalid UTF-8', Buffer.from([0x63, 0x61, 0x66, 0xe9])],
+  ['CRLF', Buffer.from('line\r\nnext')],
+  ['lone CR', Buffer.from('line\rnext')],
+  ['binary', Buffer.from([65, 0, 66])],
+  ['UTF-8 with LF', Buffer.from('café\nnext')],
+]) {
+  test(`native loader and workspace save preserve ${name} bytes`, async t => {
+    const { openWorkspaceText } = await import('../dist/app/workspace/workspace-text-commands.js');
+    const { openedTextModel } = await import('../dist/app/workspace/workspace-text-runtime-state.js');
+    const { request } = await workspace(t, 'control');
+    const filePath = request.filePath + '.input';
+    writeFileSync(filePath, bytes);
+    const opened = await openWorkspaceText({ ...request, filePath });
+    assert.equal(opened.kind, 'opened', opened.issue?.message);
+    const model = openedTextModel({ textRequestId: 1 }, opened);
+    const [, commands] = saveWorkspace(model, { deps: request, nowMs: () => 4 });
+    for (const command of commands) assert.equal((await command()).result.kind, 'exported');
+    assert.deepEqual(readFileSync(filePath), bytes);
+    assert.equal(commands.length, name === 'UTF-8 with LF' ? 1 : 0);
+    if (opened.readOnly) {
+      const direct = await createWorkspaceTextExportCmd({
+        ...request, filePath, bufferId: opened.bufferId, ...opened.cache.textBasis,
+        hostFingerprint: opened.hostFingerprint,
+      })();
+      assert.equal(direct.result.kind, 'obstructed');
+      assert.match(direct.result.issue.message, /read-only/);
+      assert.deepEqual(readFileSync(filePath), bytes);
+    }
+  });
+}

@@ -322,6 +322,9 @@ total extent and UTF-8 byte count. A partial window, an unavailable head or
 a host without the capability returns a typed export obstruction before
 the workspace writes anything.
 
+The native loader opens a file read-only when its normalized text cannot
+reproduce the original bytes. This covers invalid UTF-8 and CRLF or lone
+carriage returns in the source file. Binary projections also stay read-only.
 The workspace checks the destination fingerprint and writes the admitted
 text, retaining carriage returns and trailing newlines. An export records
 the reading ID and basis. A subsequent checkpoint is a separate operation.

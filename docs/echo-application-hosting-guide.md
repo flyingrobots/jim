@@ -39,7 +39,7 @@ The production workspace now performs this narrow path:
    process restart.
 
 Create/open, single-range insert/replace/delete, checkpoint declaration, and
-bounded text-window reads are implemented. Save/export, multi-range editing,
+bounded text-window reads and native snapshot export are implemented. Multi-range editing,
 undo/redo, causal gutter readings, and range `:why` fail closed with typed
 obstructions.
 
@@ -312,13 +312,37 @@ The acceptance bar is not an Echo-shaped interface. Every user-visible text
 transition and authoritative reading must be supported by first-class
 witnessed Echo history.
 
+## Native snapshot export
+
+The native process supplies `observeSnapshot` through the logged host. The
+session asks Echo for the requested buffer and head from byte zero to the
+requested end. A historical head can still be read after a later edit.
+The session checks the Echo-issued reading ID, buffer, head, returned range,
+total extent and UTF-8 byte count. A partial window, an unavailable head or
+a host without the capability returns a typed export obstruction before
+the workspace writes anything.
+
+The native loader opens a file read-only when its normalized text cannot
+reproduce the original bytes. This covers invalid UTF-8 and CRLF or lone
+carriage returns in the source file. Binary projections also stay read-only.
+The workspace checks the destination fingerprint and writes the admitted
+text, retaining carriage returns and trailing newlines. An export records
+the reading ID and basis. A subsequent checkpoint is a separate operation.
+The [filesystem policy](jim-component-ownership.md) describes the remaining
+limitations on concurrent writers, recovery and reopening a changed path.
+
+After `npm run build`, run `node --test spec/workspace-production-export.spec.mjs`
+with the repository's locked native dependencies. The witness compares the
+file bytes, receipt log, head, tick and commit around export. It also requests
+an earlier head and checks refusal of an unheld head.
+
 ## Browser host authority
 
 Pass a logged Echo host as `echoAuthority` to both browser composition entry
 points. Missing sessions fail before mounting. The in-memory simulator lives
 only in test support. Browser storage cannot override seed bytes or receive
-exports. Supply an explicit `onSave` sink for external output. The file adapter
-retains the exported projection for fingerprint checks during the session.
+exports. The bundled WASM host provides host-local observations and does
+not offer snapshot export. Configuring `onSave` alone cannot enable it.
 
 The [demo](browser-demo.md) uses a limited WASM edit provider. Injection alone
 does not establish [Universal Kitten Symmetry](jim-component-ownership.md#universal-kitten-symmetry).

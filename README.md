@@ -109,7 +109,7 @@ What you get right now includes:
 - Vim-shaped editing with Normal and Insert behavior, plus a growing command surface.
 - A trusted native Rust host, `jedit-echo-host`, linked to Echo. Production startup launches it; there is no TypeScript text runtime or generic WASM facade in the product text path.
 - Buffer open/create, insert, replace, delete, checkpoint declaration, bounded text-window reads, scheduler receipts, and restart recovery.
-- Typed obstruction for multi-range editing, save/export, range `:why`, causal line-diff, and undo/redo until those paths are Echo-owned.
+- Native [basis-pinned snapshot export](docs/echo-application-hosting-guide.md#native-snapshot-export) through a complete Echo reading. Browser export, multi-range editing, range `:why`, causal line-diff, and undo/redo still return typed obstructions.
 - No local history drawer or undo stack; those surfaces remain unavailable until they can read retained, basis-pinned Echo evidence.
 - Graft-backed syntax highlighting, outlines, diagnostics, and structural projections where available.
 - Witness scripts and JSON-reporting evidence tools for CI, agents, and release-gate work.
@@ -199,7 +199,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/29
 7. Move production Jedit to canonical event submission and disposable rendering; make frontend operation orchestration and the Wesley/native planner route unreachable, then delete them.
 8. Migrate create/open and checkpoint lawpacks under the same ownership model.
 9. Add optional causal-anchor association as a proposition separate from checkpoint declaration only when a concrete consumer requires it.
-10. Add save/export through Jim-authored operations, then derive undo/redo candidates from retained Echo history and invoke generated inverse operations through basis-pinned Echo observations.
+10. Extend native snapshot export to a recoverable save protocol through Jim-authored operations, then derive undo/redo candidates from retained Echo history and invoke generated inverse operations through basis-pinned Echo observations.
 11. Delete the remaining compatibility host package and semantic JSONL glue; retain only raw event/artifact transport required by the final membrane.
 
 ### Hard gates

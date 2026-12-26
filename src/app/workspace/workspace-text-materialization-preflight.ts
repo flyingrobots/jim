@@ -54,6 +54,7 @@ function fileHostPreflightIssue(
   if (!isLoadedEditorFile(observed)) {
     return missingOrPathKindIssue(request, observed);
   }
+  if (observed.readOnly) return runtimeIssue(`${EXPORT_COLLISION_PREFIX}: ${request.filePath} is read-only`, request.atMs);
   const current = observed.fingerprint ?? editorFileFingerprintFromText(joinLines(observed.lines));
   return request.hostFingerprint == null
     || editorFileFingerprintsEqual(request.hostFingerprint, current)

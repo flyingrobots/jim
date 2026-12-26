@@ -18,6 +18,7 @@ use warp_core::{
 type Hash = [u8; 32];
 type Result<T> = std::result::Result<T, String>;
 const INVALID: &str = "invalid-evidence";
+const REALM_IMAGE: &str = "realm.wal";
 const STORAGE: &str = "realm-unavailable";
 const RESOLUTION: &str = "resolution-failed";
 const KEY_BYTES: usize = 32;
@@ -134,10 +135,13 @@ impl Session {
         };
         let (state, buffer) = state::genesis(id, initial_text)?;
         let (genesis, release) = release::admit(id, head, state)?;
-        let realm = if fs::read_dir(&path).map_err(|_| STORAGE)?.next().is_none() {
-            Realm::create(&path, genesis)
-        } else {
+        // An interrupted first write may leave a lease and scratch image.
+        // Echo checks the durable initialization mark under the lease, so a
+        // missing image after successful initialization still refuses create.
+        let realm = if path.join(REALM_IMAGE).try_exists().map_err(|_| STORAGE)? {
             Realm::recover(&path, genesis)
+        } else {
+            Realm::create(&path, genesis)
         }
         .map_err(|_| STORAGE)?;
         let mut session = Self {

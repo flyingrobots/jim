@@ -132,3 +132,30 @@ fn a_damaged_realm_cannot_be_reinitialized_as_a_fresh_file() {
     assert!(matches!(Session::open(dir.path(),"abc"),Err(e) if e=="realm-unavailable"));
     assert_eq!(std::fs::read(wal).unwrap(), bytes);
 }
+
+#[test]
+fn initialization_can_retry_before_the_first_image_was_published() {
+    for residue in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("realm.lock"), []).unwrap();
+        if residue {
+            std::fs::write(dir.path().join("realm.next"), b"interrupted").unwrap();
+        }
+        let session = Session::open(dir.path(), "abc").expect("retry unmarked genesis");
+        let initial = session.projection().unwrap();
+        assert_eq!((initial.text.as_str(), initial.sequence), ("abc", 0));
+        drop(session);
+        let recovered = Session::open(dir.path(), "abc").unwrap();
+        assert_eq!(recovered.projection().unwrap(), initial);
+    }
+}
+
+#[test]
+fn initialization_cannot_replace_a_lost_image_after_publication() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(Session::open(dir.path(), "abc").unwrap());
+    let wal = dir.path().join("realm.wal");
+    std::fs::remove_file(&wal).unwrap();
+    assert!(matches!(Session::open(dir.path(), "abc"), Err(code) if code == "realm-unavailable"));
+    assert!(!wal.try_exists().unwrap());
+}

@@ -1,4 +1,5 @@
 //! Adapter for the canonical schema-2 graph consumed by authored operations.
+mod one_leaf;
 use super::{buffer_node_id, BufferSnapshot, GraphFacts, MAX_LEAF_BYTES};
 use crate::{
     error::{HostError, HostResult},
@@ -7,6 +8,7 @@ use crate::{
 use echo_edict_canonical::{
     decode_canonical_cbor_v1 as decode, encode_canonical_cbor_v1 as encode, CanonicalValueV1 as V,
 };
+pub(crate) use one_leaf::one_leaf;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use warp_core::{

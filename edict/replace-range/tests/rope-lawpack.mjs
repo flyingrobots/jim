@@ -216,6 +216,7 @@ export function ropeKeyTemplates(profile, observer) {
 /**
  * The lawpack; `closure: false` drops the closure read for the basis-read
  * witness, and `keys: false` leaves out the key templates.
+ * @param {{closure?: boolean, keys?: boolean, observer?: string, outputDirectory?: string}} [options]
  */
 export function ropeLawpack({ closure = true, keys = true, observer = undefined, outputDirectory = 'vendor/jedit-text-2' } = {}) {
   const checkpoint = observer === 'declareCheckpoint';

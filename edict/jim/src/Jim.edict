@@ -1,0 +1,194 @@
+package jim.application@1;
+
+use lawpack jedit.text@2 digest "sha256:63736c687861c42b902380b7f8c17b292c8323824065a8b8275eb6f22c2a3377" as text;
+use target echo.dpo@2 digest "sha256:4e60b1297d4d5e38bb9029d225a7074c9e0a7932792cb8644276cdf7ceeb173c" as echo;
+use module jedit.text.codec@1 digest "sha256:4978566fd030ba37cb484d2a1f313c5fffaaea47544463600504a74d3583d25e" as codec;
+use module jedit.text.identity@1 digest "sha256:2a961081b996598a5ae969aa6e683d5ad65827c477995180eef8fa0ec1bdffce" as ids;
+use module jedit.text.closure@1 digest "sha256:edd1e6928523fff8d069eb8d7198ef5aa3354eb3dcb0a987ce213e93e9629ad4" as closure;
+use module jedit.text.proposal@1 digest "sha256:17663f792ea1716f6418df9f147e8df315f33ec3de324afcfac6e01d5911eb2c" as proposal;
+use module jedit.text.plan@1 digest "sha256:6b4fc53a8b0167cf3cc26843c02be39cafce21da2f499bd331308abfcf89e8de" as plan;
+use module jedit.text.octets@1 digest "sha256:b527845d58c702e621778cc7f570d45b8d199046f1e53a9b3e530d83a70d63b2" as octets;
+
+// Each intent compiles as a separate entry point. The sequence passes its
+// typed result directly to the next intent, inside the same private Tick.
+type Id = Bytes<exact=32>;
+type Event = {
+  anchor: Id, release: Id, attempt: Id, warpId: Id, bufferId: Id, basisHeadId: Id, supportId: Id, stateId: Id,
+  sequence: U64, key: Bytes<max=32>, modifiers: U64, composing: Bool, source: Bytes<max=16>, principal: Bytes<max=16>,
+};
+type Request = { event: Event, anchor: Id, warpId: Id, bufferId: Id, basisHeadId: Id, supportId: Id, startByte: U64, endByte: U64, maxBytes: U64 };
+type Reading = { event: Event, headAtom: text.Atom, leafAtom: text.Atom, bytes: text.Atom };
+type Pair = { nodes: List<closure.NodeRow, max=2>, edges: List<closure.EdgeRow, max=1>, occurrences: List<closure.Occurrence, max=1> };
+type Schedule = { version: U64, rows: Pair, witness: closure.Witness };
+type Order = {
+  event: Event, startByte: U64, endByte: U64, replacement: Bytes<max=1>, schedule: Schedule,
+};
+type Outcome = { event: Event, headId: Id, supportId: Id, sequence: U64, original: text.Atom, byteLength: U64 };
+type Projection = { state: text.Atom, text: text.Atom, headId: Id, supportId: Id, sequence: U64 };
+
+// Echo make_type_id("jim.StateFact").
+fn stateType() -> Id {
+  return b"\xed\xa1\xd9\xb4\x8d\x42\x0b\xc2\x60\x33\x9d\xd2\x87\xc7\x1e\xf9\xc0\x97\x0b\xc7\x2c\x28\x97\x26\x65\x62\xe4\x02\xc3\xdc\x49\xa0";
+}
+
+// Mode, cursor, pending action, active buffer and current reading basis.
+// Followed by the prior reading basis, attempt and optional one-byte register.
+fn normal(buffer: Id, head: Id, support: Id) -> Bytes<max=104> {
+  return b"normal\x00\x00" + buffer + head + support;
+}
+fn matches(event: Event, state: text.Atom) -> Bool {
+  return (len(state) == 200u64 || len(state) == 201u64) && 104u64 <= len(state)
+    && slice(state, 0u64, 104u64) == normal(event.bufferId, event.basisHeadId, event.supportId);
+}
+
+intent request(input: Event) returns Request
+  profile text.jim
+  basis input.anchor
+  budget <= text.jimBudget
+{
+  let canonical: text.Edges = text.outgoing({ edgeType: ids.canonicalHeadEdge(), nodeId: input.bufferId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"basis" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+    };
+  require listLen(canonical) == 1u64 && 0u64 < listLen(canonical) && listAt(canonical, 0u64).toId == input.basisHeadId
+    else text.BasisNotCanonical({ check: b"basis" });
+  let state: text.Atom = text.readAtom({ warpId: input.warpId, nodeId: input.stateId, typeId: stateType() })
+    else {
+      missing(query) => text.FactMissing({ check: b"state" }),
+      required(query) => text.FactMalformed({ check: b"state" }),
+      wrongType(query) => text.FactMalformed({ check: b"state" }),
+      tooLarge(query) => text.FactMalformed({ check: b"state" }),
+    };
+  require matches(input, state) else text.BasisNotCanonical({ check: b"state" });
+  require input.source == b"terminal" && input.principal == b"local" else text.FactMalformed({ check: b"source" });
+  let headAtom: text.Atom = text.readAtom({ warpId: input.warpId, nodeId: input.basisHeadId, typeId: ids.headAtomType() })
+    else {
+      missing(query) => text.FactMissing({ check: b"head" }),
+      required(query) => text.FactMalformed({ check: b"head" }),
+      wrongType(query) => text.FactMalformed({ check: b"head" }),
+      tooLarge(query) => text.FactMalformed({ check: b"head" }),
+    };
+  let head = codec.decodeHead(headAtom) else text.FactMalformed({ check: b"head" });
+  let next = checkedAdd(head.sequence, 1u64);
+  require isSome(next) && unwrap(next) == input.sequence else text.BasisNotCanonical({ check: b"sequence" });
+  let startByte = 0u64;
+  let endByte = head.byteLength;
+  let maxBytes = 4096u64;
+  return { event: input, anchor: input.anchor, warpId: input.warpId, bufferId: input.bufferId, basisHeadId: input.basisHeadId,
+    supportId: input.supportId, startByte, endByte, maxBytes };
+}
+
+intent observe(input: Request) returns Reading
+  profile text.jim
+  basis input.anchor
+  budget <= text.jimBudget
+{
+  // Include TextWindow
+  return { event: input.event, headAtom, leafAtom: atom, bytes };
+}
+
+intent decide(input: Reading) returns Order
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  let canonical: text.Edges = text.outgoing({ edgeType: ids.canonicalHeadEdge(), nodeId: input.event.bufferId, warpId: input.event.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"basis" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+    };
+  require listLen(canonical) == 1u64 && 0u64 < listLen(canonical) && listAt(canonical, 0u64).toId == input.event.basisHeadId
+    else text.BasisNotCanonical({ check: b"basis" });
+  let event = input.event;
+  let state: text.Atom = text.readAtom({ warpId: event.warpId, nodeId: event.stateId, typeId: stateType() })
+    else {
+      missing(query) => text.FactMissing({ check: b"state" }),
+      required(query) => text.FactMalformed({ check: b"state" }),
+      wrongType(query) => text.FactMalformed({ check: b"state" }),
+      tooLarge(query) => text.FactMalformed({ check: b"state" }),
+    };
+  require matches(event, state) else text.BasisNotCanonical({ check: b"state" });
+  require event.key == b"x" && event.modifiers == 0u64 && !event.composing else text.NoOp({ check: b"unsupported-key" });
+  require 0u64 < len(input.bytes) && at(input.bytes, 0u64) < 128u8 else text.NoOp({ check: b"no-ascii-byte" });
+  let head: closure.NodeRow = { atomBytes: input.headAtom, atomType: ids.headAtomType(), nodeId: event.basisHeadId,
+    nodeType: ids.headType(), left: event.supportId, right: event.supportId };
+  let leaf: closure.NodeRow = { atomBytes: input.leafAtom, atomType: ids.leafAtomType(), nodeId: event.supportId,
+    nodeType: ids.leafType(), left: event.supportId, right: event.supportId };
+  let rows: Pair = { nodes: [head, leaf], edges: [{ from: 0u64, node: 1u64, slot: 0u64 }],
+    occurrences: [{ edge: 0u64, node: 0u64 }] };
+  let schedule: Schedule = { version: closure.scheduleVersion(), rows, witness: { given: false, offset: 0u64 } };
+  let startByte = 0u64;
+  let endByte = 1u64;
+  let replacement: Bytes<max=1> = b"";
+  return { event, startByte, endByte, replacement, schedule };
+}
+
+intent apply(input: Order) returns Outcome
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  // Include ReplaceRange
+  let original = codec.leafFact(closure.rowOf(input.schedule.rows, 1u64).atomBytes).fact.bytes;
+  let supportId = if p.rooted then p.rootId else headId;
+  return { event: input.event, headId, supportId, sequence, original, byteLength };
+}
+
+intent settle(input: Outcome) returns Projection
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  let canonical: text.Edges = text.outgoing({ edgeType: ids.canonicalHeadEdge(), nodeId: input.event.bufferId, warpId: input.event.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"basis" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+    };
+  require listLen(canonical) == 1u64 && 0u64 < listLen(canonical) && listAt(canonical, 0u64).toId == input.event.basisHeadId
+    else text.BasisNotCanonical({ check: b"basis" });
+  let event = input.event;
+  let prior: text.Atom = text.readAtom({ warpId: event.warpId, nodeId: event.stateId, typeId: stateType() })
+    else {
+      missing(query) => text.FactMissing({ check: b"state" }),
+      required(query) => text.FactMalformed({ check: b"state" }),
+      wrongType(query) => text.FactMalformed({ check: b"state" }),
+      tooLarge(query) => text.FactMalformed({ check: b"state" }),
+    };
+  require matches(event, prior) && input.sequence == event.sequence else text.BasisNotCanonical({ check: b"outcome" });
+  let data = input.original;
+  let register = if 0u64 < len(data) then octets.octet(octets.widen(at(data, 0u64))) else b"";
+  let remaining = if 1u64 <= len(data) then slice(data, 1u64, len(data)) else b"";
+  require len(register) == 1u64 && len(remaining) == input.byteLength else text.FactMalformed({ check: b"outcome" });
+  let state = normal(event.bufferId, input.headId, input.supportId) + event.basisHeadId + event.supportId + event.attempt + register;
+  let expectedAtomDigest = echo.attachmentValueDigest(stateType(), prior);
+  let updated: text.Written = text.replaceAtom({ warpId: event.warpId, nodeId: event.stateId,
+    expectedAtomDigest, atomType: stateType(), atomBytes: state });
+  return { state, text: remaining, headId: input.headId, supportId: input.supportId, sequence: input.sequence };
+}
+
+intent resolve(input: Event) returns Id
+  profile text.jim
+  basis input.anchor
+  budget <= text.jimBudget
+{
+  let canonical: text.Edges = text.outgoing({ edgeType: ids.canonicalHeadEdge(), nodeId: input.bufferId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"basis" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+    };
+  require listLen(canonical) == 1u64
+    else text.BasisNotCanonical({ check: b"basis" });
+  let state: text.Atom = text.readAtom({ warpId: input.warpId, nodeId: input.stateId, typeId: stateType() })
+    else {
+      missing(query) => text.FactMissing({ check: b"state" }),
+      required(query) => text.FactMalformed({ check: b"state" }),
+      wrongType(query) => text.FactMalformed({ check: b"state" }),
+      tooLarge(query) => text.FactMalformed({ check: b"state" }),
+    };
+  return input.anchor;
+}

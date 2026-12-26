@@ -103,7 +103,7 @@ test('Graft drawer uses text labels for projection state rows', async () => {
   assert.ok(lines.some((line) => line.startsWith('posture: current')));
 });
 
-test('Graft drawer displays Edict Core and Echo Target IR projection lanes', async () => {
+test('Graft drawer displays Ambyte Core and Echo Target IR projection lanes', async () => {
   const { renderGraftDrawerLines } = await loadGraftDrawer();
   const lines = renderGraftDrawerLines(baseDrawerModel({
     path: '/repo/demo.edict',
@@ -128,7 +128,7 @@ test('Graft drawer displays Edict Core and Echo Target IR projection lanes', asy
   }), 120, 24);
   const text = linesToText(lines);
 
-  assert.match(text, /edict core/);
+  assert.match(text, /Ambyte Core/);
   assert.match(text, /state: available/);
   assert.match(text, /core digest: sha256:222222/);
   assert.match(text, /review: apiVersion/);

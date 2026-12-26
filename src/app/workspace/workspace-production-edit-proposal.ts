@@ -1,3 +1,4 @@
+import { CommittedText } from './committed-text.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { hasFocusablePeers } from '../../ui/panel-focus.js';
 import { focusCycleState } from './focus.js';
@@ -56,6 +57,7 @@ function insertTextFromKey(msg: KeyMsg, model: WorkspaceModel): string | undefin
   if (msg.ctrl || msg.alt || (msg.key === EditorKeys.Tab && !canEditorTabIndent(model))) {
     return undefined;
   }
+  if (msg instanceof CommittedText) return msg.text;
   const special = SPECIAL_INSERT_TEXT_BY_KEY.get(msg.key);
   return special ?? singleCharacterTextFromKey(msg);
 }

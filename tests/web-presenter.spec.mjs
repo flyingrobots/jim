@@ -1,3 +1,5 @@
+import { createSurface, isPackedSurface } from '@flyingrobots/bijou';
+import { createBrowserPresenter } from '../dist/web/bijou-presenter.js';
 import { withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
 import { createWebEchoHost } from './support/web-echo-host.ts';
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -56,8 +58,16 @@ describe('browser canvas presenter cells', () => {
 });
 
 function installFakeDom() {
-  const ctxCalls = { fills: 0 };
+  const ctxCalls = { fills: 0, columns: new Set(), rows: new Set() };
   const listeners = new Map();
+  const keys = new Map();
+  const textarea = {
+    style: {},
+    addEventListener: (t, f) => keys.set(t, f),
+    removeEventListener: (t) => keys.delete(t),
+    focus() { this.focused = true; },
+    remove() { this.removed = true; },
+  };
   const canvas = {
     style: {},
     width: 0,
@@ -66,10 +76,13 @@ function installFakeDom() {
     removeEventListener: (t) => listeners.delete(t),
     getContext: () => ({
       setTransform() {},
-      fillRect: () => {
+      fillRect: (x, y) => {
+        ctxCalls.columns.add(x);
+        ctxCalls.rows.add(y);
         ctxCalls.fills += 1;
       },
       fillText() {},
+      beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     }),
   };
   const observers = [];
@@ -79,7 +92,7 @@ function installFakeDom() {
     cancelAnimationFrame() {},
     setTimeout,
   };
-  globalThis.document = { createElement: () => canvas };
+  globalThis.document = { createElement: (tag) => tag === 'textarea' ? textarea : canvas };
   globalThis.ResizeObserver = class {
     constructor(cb) {
       this.cb = cb;
@@ -98,9 +111,11 @@ function installFakeDom() {
     clientHeight: 340,
     // A transformed container reports a different rectangle than its layout box.
     getBoundingClientRect: () => ({ width: 100, height: 100 }),
-    replaceChildren() {},
+    children: ['Loading'],
+    replaceChildren(el) { this.children = []; this.appendChild(el); },
+    appendChild(el) { this.children.push(el); el.parentElement = this; },
   };
-  return { ctxCalls, observers, container, listeners, canvas };
+  return { ctxCalls, observers, container, listeners, canvas, keys, textarea };
 }
 
 describe('whole-pixel cell metrics', () => {
@@ -210,6 +225,146 @@ describe('canvas sizing against the viewport', () => {
 });
 
 describe('browser mount layout and painting', () => {
+  const globals = ['window', 'document', 'ResizeObserver'];
+  const descriptors = new Map(globals.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  afterEach(() => {
+    for (const [key, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  });
+
+  it('keeps the insert cursor visible on a packed space without drawing a glyph', () => {
+    const { canvas } = installFakeDom();
+    const calls = [];
+    const context = canvas.getContext('2d');
+    context.fillText = (text) => calls.push(text);
+    context.moveTo = (x, y) => calls.push([x, y]);
+    context.lineTo = (x, y) => calls.push([x, y]);
+    context.stroke = () => calls.push(context.strokeStyle);
+    canvas.getContext = () => context;
+    const frame = createSurface(1, 1);
+    assert.ok(isPackedSurface(frame));
+    frame.set(0, 0, { char: ' ', modifiers: ['underline'], fgRGB: [50, 80, 120] });
+    const presenter = createBrowserPresenter(canvas);
+    try {
+      presenter.paint(frame);
+      assert.deepEqual(calls, [[0, 15], [8.4, 15], 'rgb(50,80,120)']);
+    } finally {
+      presenter.dispose();
+    }
+  });
+
+  for (const ratio of [1, 2]) {
+    it(`paints 100 × 20 cells synchronously at DPR ${ratio}`, () => {
+      const dom = installFakeDom();
+      globalThis.window.devicePixelRatio = ratio;
+      const handle = mountJimBrowser(dom.container, {
+        echoAuthority: withEchoReceiptLog(createWebEchoHost()),
+        files: {},
+      });
+      try {
+        // Each cell background starts at its own grid origin. The full-frame clear shares (0,0).
+        assert.deepEqual([dom.ctxCalls.columns.size, dom.ctxCalls.rows.size], [100, 20]);
+        assert.deepEqual([dom.canvas.width, dom.canvas.height], [840 * ratio, 340 * ratio]);
+      } finally {
+        handle.stop();
+      }
+    });
+  }
+
+  it('replaces the loading placeholder and focuses the input when the canvas gains focus', () => {
+    const dom = installFakeDom();
+    const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
+      files: {},
+    });
+    try {
+      assert.equal(dom.container.children.includes('Loading'), false);
+      assert.equal(dom.container.children[0], dom.canvas);
+      dom.listeners.get('focus')();
+      assert.equal(dom.textarea.focused, true);
+    } finally {
+      handle.stop();
+    }
+  });
+
+  it('can stop before the first nonzero layout and ignores queued work', () => {
+    const dom = installFakeDom();
+    dom.container.clientWidth = 0;
+    dom.container.clientHeight = 0;
+    const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost()),
+      files: {},
+    });
+    handle.stop();
+    const fills = dom.ctxCalls.fills;
+    dom.container.clientWidth = 840;
+    dom.container.clientHeight = 340;
+    dom.observers[0].cb();
+    handle.paint();
+    assert.equal(dom.ctxCalls.fills, fills);
+    assert.equal(dom.textarea.removed, true);
+    assert.equal(dom.keys.size + dom.listeners.size, 0);
+    assert.deepEqual(dom.observers[0].observing, []);
+  });
+
+  for (const [source, data] of [
+    ['paste', { clipboardData: { getData: () => 'x' } }],
+    ['compositionend', { data: 'x' }],
+    ['input', { data: 'x', inputType: 'insertText' }],
+  ]) {
+    it(`does not execute a one-character ${source} as a normal-mode delete`, async () => {
+      const dom = installFakeDom();
+      const changes = [];
+      const path = '/workspace/a.txt';
+      const host = createWebEchoHost((file, content) => changes.push([file, content]));
+      const handle = mountJimBrowser(dom.container, {
+        echoAuthority: withEchoReceiptLog(host),
+        files: { [path]: { content: 'hi' } },
+        initialFile: path,
+      });
+      try {
+        await new Promise(setImmediate);
+        const send = (name, event) => dom.keys.get(name)({ preventDefault() {}, ...event });
+        if (source === 'compositionend') send('compositionstart', {});
+        send(source, data);
+        await new Promise(setImmediate);
+        assert.deepEqual(changes, []);
+        send('keydown', { key: 'x' });
+        await new Promise(setImmediate);
+        assert.deepEqual(changes, [[path, 'i']]);
+      } finally {
+        handle.stop();
+      }
+    });
+  }
+
+  it('opens the initial file and submits a composition once to Echo in insert mode', async () => {
+    const dom = installFakeDom();
+    const changes = [];
+    const path = '/workspace/a.txt';
+    const host = createWebEchoHost((file, content) => changes.push([file, content]));
+    const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(host),
+      files: { [path]: { content: 'hi' } },
+      initialFile: path,
+    });
+    try {
+      await new Promise(setImmediate);
+      const send = (name, event) => dom.keys.get(name)({ preventDefault() {}, ...event });
+      send('keydown', { key: 'i' });
+      send('compositionstart', {});
+      send('keydown', { key: 'x', isComposing: true });
+      send('compositionend', { data: '東京' });
+      send('input', { data: '東京', inputType: 'insertCompositionText' });
+      await new Promise(setImmediate);
+      assert.deepEqual(changes, [[path, '東京hi']]);
+    } finally {
+      handle.stop();
+    }
+  });
+
   it('sizes from layout dimensions, follows resizes, and stop releases observation', async () => {
     const dom = installFakeDom();
     const handle = mountJimBrowser(dom.container, {
@@ -260,8 +415,11 @@ describe('browser mount layout and painting', () => {
     assert.ok(dom.ctxCalls.fills > before, 'a dpr change repaints even when the grid is unchanged');
     assert.equal(queries[0].listeners.size, 0, 'the spent query is released');
     assert.equal(queries.length, 2, 'a fresh query watches the current ratio');
+    const [queued] = queries[1].listeners;
     handle.stop();
     assert.equal(queries[1].listeners.size, 0, 'stop releases the watch');
+    queued();
+    assert.equal(queries.length, 2, 'a queued scale change cannot restart observation after stop');
   });
 
   it('keeps one grid record across the resize and dpr watchers', async () => {
@@ -286,7 +444,7 @@ describe('browser mount layout and painting', () => {
     const before = dom.ctxCalls.fills;
     observer.cb();
     assert.ok(dom.ctxCalls.fills > before, 'the observer compares against the grid the dpr watcher recorded');
-    assert.equal(dom.canvas.width, 93 * cellMetrics(1).cellWDev, 'the model followed the box back to the original grid');
+    assert.equal(dom.canvas.width, dom.container.clientWidth, 'the model followed the box back to the original grid');
     handle.stop();
   });
 
@@ -297,7 +455,7 @@ describe('browser mount layout and painting', () => {
       files: { '/workspace/a.txt': { content: 'hi' } },
     });
     await new Promise((r) => setTimeout(r, 20));
-    const keydown = dom.listeners.get('keydown');
+    const keydown = dom.keys.get('keydown');
     const press = (key) =>
       keydown({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, preventDefault() {} });
     const before = dom.ctxCalls.fills;

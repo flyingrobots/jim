@@ -40,3 +40,15 @@ test('an invalid matrix value fails before test selection', () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Invalid JIM_PROOF_PART/u);
 });
+
+test('the workflow and its toolchain agree before the expensive jobs start', async () => {
+  const { createHash } = await import('node:crypto');
+  const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+  const tool = 'edict/replace-range/edict.toolchain-lock.json';
+  const pins = JSON.parse(readFileSync(tool, 'utf8'));
+  for (const file of pins.validation.files) assert.equal(hash(file.path), file.sha256, file.path);
+  for (const pkg of ['replace-range', 'replace-range/rope']) {
+    const lock = JSON.parse(readFileSync('edict/' + pkg + '/edict.build-lock.json', 'utf8'));
+    assert.equal(lock.toolchainLockSha256, hash(tool), pkg);
+  }
+});

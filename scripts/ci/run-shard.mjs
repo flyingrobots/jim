@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
+import { repositoryShardProblems } from './shard-partition.mjs';
 import { assertKnownShard, specsForShard } from './test-shards.mjs';
 
 const LIST_FLAG = '--list';
@@ -22,6 +23,13 @@ if (shardName == null) {
 }
 
 assertKnownShard(shardName);
+
+// A shard runs only when the shards partition the discovered specs (#517).
+const shardProblems = repositoryShardProblems();
+if (shardProblems.length > 0) {
+  for (const problem of shardProblems) process.stderr.write(`${problem}\n`);
+  process.exit(1);
+}
 
 const specs = specsForShard(shardName);
 if (specs.length === 0) {

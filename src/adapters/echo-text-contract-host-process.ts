@@ -1,8 +1,10 @@
+import { EchoRefusalIssuers } from '../ports/echo-receipt-log.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
 import {
+  EchoTextHostAdapterObstructionCodes,
   EchoTextHostBasisKinds,
   EchoTextHostOutcomeKinds,
   EchoTextHostCheckpointReasons,
@@ -38,11 +40,13 @@ import {
   WireBoundedReadSettledSchema,
 } from './echo-bounded-read-wire.js';
 
+import { nativeRefusalIssuer } from './echo-native-refusal-issuer.js';
+
 const HOST_BINARY_ENV = 'JEDIT_ECHO_HOST_BIN';
 const HOST_WAL_DIRECTORY_ENV = 'JEDIT_ECHO_WAL_DIR';
 const DEFAULT_HOST_BINARY = 'native/jedit-echo-host/target/debug/jedit-echo-host';
-const HOST_UNAVAILABLE_CODE = 'echo-host-unavailable';
-const HOST_PROTOCOL_CODE = 'echo-host-protocol-obstructed';
+const HOST_UNAVAILABLE_CODE = EchoTextHostAdapterObstructionCodes.Unavailable;
+const HOST_PROTOCOL_CODE = EchoTextHostAdapterObstructionCodes.Protocol;
 const STDERR_LIMIT = 8192;
 /** The id of an answer the host could not correlate; the adapter's ids start at 1. */
 const UNCORRELATED_REQUEST_ID = 0;
@@ -251,7 +255,7 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
     const response = await this.#send({ kind: EchoTextHostRequestKinds.Observe, ...request });
     if (response.kind === EchoTextHostOutcomeKinds.Observed) {
       const { requestId: _requestId, ...outcome } = response;
-      return outcome;
+      return { ...outcome, provenance: { kind: 'echo-issued' } };
     }
     return response.kind === EchoTextHostOutcomeKinds.Obstructed
       ? withoutRequestId(response)
@@ -443,7 +447,7 @@ export function createEchoBoundedReadHostProcess(
 
 function withoutRequestId(response: z.infer<typeof WireObstructedSchema>) {
   const { requestId: _requestId, ...outcome } = response;
-  return outcome;
+  return { ...outcome, issuer: nativeRefusalIssuer(outcome.code) };
 }
 
 function protocolObstruction(message: string) {
@@ -451,6 +455,7 @@ function protocolObstruction(message: string) {
     kind: EchoTextHostOutcomeKinds.Obstructed,
     code: HOST_PROTOCOL_CODE,
     message,
+    issuer: EchoRefusalIssuers.Host,
   } as const;
 }
 

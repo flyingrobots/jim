@@ -2,7 +2,8 @@
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 // Reads and validates stored rope nodes through a recording view.
 // A leaf is validated when its atom is decoded; a branch when it is expanded:
-// edge structure, identity, then its children's decoded claims (checked sums,
+// identity over the edge set a version-1 schedule states, then edge structure,
+// then its children's decoded claims (checked sums,
 // equality, height, balance). A parent never trusts a child it has not decoded.
 import { contentNodeId, hex, OutgoingEdge } from './content-address-v1.mts';
 import { atomTypeId, bytesField, decodeFact, EDGE_KINDS, edgeTypeId, FactDecodeError, MAX_LEAF_BYTES, nodeTypeId, U64_MAX,
@@ -103,22 +104,51 @@ export class RopeReader {
   }
 
   /**
-   * Reads every schema edge type from a node and checks each count against `allowed` (a kind not listed
-   * allows none). Every type is read before any count is checked; with `readTargets`, every target's record is
-   * read too, so a fault found early never shortens the read set. Identity is then computed over this
-   * complete set, as ContentAddressV1 requires.
+   * Reads every schema edge type from a node; with `readTargets`, every target's record is read too, so a fault
+   * found early never shortens the read set. Nothing is checked here.
    */
-  edgeSet(id: Uint8Array, allowed: ReadonlyMap<EdgeKind, readonly [number, number]>,
-    readTargets = false): Map<EdgeKind, EdgeRecord[]> {
+  readEdges(id: Uint8Array, readTargets = false): Map<EdgeKind, EdgeRecord[]> {
     const edges = new Map<EdgeKind, EdgeRecord[]>(EDGE_KINDS.map((kind) => [kind, this.view.edges(id, edgeTypeId(kind))]));
     if (readTargets) for (const edge of [...edges.values()].flat()) this.view.node(edge.to);
+    return edges;
+  }
+
+  /** Checks each edge type's count against `allowed` (a kind not listed allows none). */
+  static checkCounts(id: Uint8Array, edges: ReadonlyMap<EdgeKind, readonly EdgeRecord[]>,
+    allowed: ReadonlyMap<EdgeKind, readonly [number, number]>): void {
     for (const [kind, found] of edges) {
       const [min, max] = allowed.get(kind) ?? [0, 0];
       if (found.length < min || found.length > max) {
         throw new Obstruction('MalformedRope', VALIDATION, `${hex(id)} has ${found.length} ${kind} edges`);
       }
     }
+  }
+
+  /**
+   * Reads every schema edge type from a node and checks each count against `allowed`. Every type is read before
+   * any count is checked. Used for the Head, whose identity is then computed over this complete set; rope rows
+   * use `readEdges`, `stated` and `checkCounts` (jedit#461).
+   */
+  edgeSet(id: Uint8Array, allowed: ReadonlyMap<EdgeKind, readonly [number, number]>,
+    readTargets = false): Map<EdgeKind, EdgeRecord[]> {
+    const edges = this.readEdges(id, readTargets);
+    RopeReader.checkCounts(id, edges, allowed);
     return edges;
+  }
+
+  /**
+   * The edge set a version-1 edit schedule states for a rope row (jedit#461): a branch states one left and one
+   * right child id, each the single target of that type or the zero id when there is not exactly one; a leaf states
+   * none. The program authenticates a row over this statement, so a row whose stored edge set differs from it
+   * fails identity before its edge counts are checked.
+   */
+  static stated(edges: ReadonlyMap<EdgeKind, readonly EdgeRecord[]>, branch: boolean): OutgoingEdge[] {
+    if (!branch) return [];
+    const only = (kind: EdgeKind): Uint8Array => {
+      const found = edges.get(kind) ?? [];
+      return found.length === 1 ? found[0]!.to : new Uint8Array(32);
+    };
+    return [new OutgoingEdge(edgeTypeId('left'), only('left')), new OutgoingEdge(edgeTypeId('right'), only('right'))];
   }
 
   static outgoing(edges: ReadonlyMap<EdgeKind, readonly EdgeRecord[]>): OutgoingEdge[] {
@@ -127,10 +157,11 @@ export class RopeReader {
 
   leaf(id: Uint8Array, atomType: Uint8Array, atom: Uint8Array, fields: FactFields): StoredNode {
     const bytes = bytesField(fields, 'bytes');
-    this.edgeSet(id, new Map());
-    if (!sameBytes(contentNodeId(WARP_ID, nodeTypeId('Leaf'), atomType, atom, []), id)) {
+    const edges = this.readEdges(id);
+    if (!sameBytes(contentNodeId(WARP_ID, nodeTypeId('Leaf'), atomType, atom, RopeReader.stated(edges, false)), id)) {
       this.reject('ContentIdentityMismatch', `leaf ${hex(id)} is not its content address`);
     }
+    RopeReader.checkCounts(id, edges, new Map());
     if (bytes.length === 0 || bytes.length > MAX_LEAF_BYTES) {
       this.reject('MalformedRope', `leaf ${hex(id)} holds ${bytes.length} bytes`);
     }
@@ -145,13 +176,14 @@ export class RopeReader {
   expand(branch: StoredNode): readonly [StoredNode, StoredNode] {
     const cached = this.expanded.get(hex(branch.id));
     if (cached !== undefined) return cached;
-    const edges = this.edgeSet(branch.id, BRANCH_EDGES, true);
-    const [left, right] = [edges.get('left')![0]!.to, edges.get('right')![0]!.to];
+    const edges = this.readEdges(branch.id, true);
     const record = this.view.node(branch.id)!;
-    const outgoing = RopeReader.outgoing(edges);
+    const outgoing = RopeReader.stated(edges, true);
     if (!sameBytes(contentNodeId(WARP_ID, nodeTypeId('Branch'), record.atomType, record.atom, outgoing), branch.id)) {
       this.reject('ContentIdentityMismatch', `branch ${hex(branch.id)} is not its address`);
     }
+    RopeReader.checkCounts(branch.id, edges, BRANCH_EDGES);
+    const [left, right] = [edges.get('left')![0]!.to, edges.get('right')![0]!.to];
     const children = [this.describe(left), this.describe(right)] as const;
     this.checkBranch(branch, children);
     this.expanded.set(hex(branch.id), children);

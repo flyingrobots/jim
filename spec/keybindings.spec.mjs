@@ -38,3 +38,19 @@ test('settings and markdown preview use different function keys', async () => {
   assert.equal(keybindings.JEDIT_MARKDOWN_PREVIEW_TOGGLE_KEY, 'f3');
   assert.notEqual(keybindings.JEDIT_SETTINGS_TOGGLE_KEY, keybindings.JEDIT_MARKDOWN_PREVIEW_TOGGLE_KEY);
 });
+
+test('jedit keybindings treat letter case as the same chord and keep modifiers distinct', async () => {
+  const { ensureUniqueJeditKeyBindings } = await loadKeybindingsModule();
+  const bind = (action, key, mods = {}) => ({ action, key, label: `${action}-${key}`, ...mods });
+
+  assert.throws(
+    () => ensureUniqueJeditKeyBindings([bind('a', 't', { ctrl: true }), bind('b', 'T', { ctrl: true })]),
+    /Duplicate jedit key binding/,
+  );
+  assert.doesNotThrow(() => ensureUniqueJeditKeyBindings([
+    bind('a', 't', { ctrl: true }),
+    bind('b', 't', { ctrl: true, shift: true }),
+    bind('c', 't', { ctrl: true, alt: true }),
+    bind('d', 't'),
+  ]));
+});

@@ -43,12 +43,39 @@ async function fixture() {
   return { root, application, dispose: () => rm(root, { recursive: true, force: true }) };
 }
 
+/**
+ * Git variables that change which objects or settings a chain run sees. A
+ * fixture must not inherit them from the ambient shell or CI.
+ */
+const AMBIENT_GIT = ["GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS"];
+
+function cleanEnvironment(extra = {}) {
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull, GIT_CONFIG_NOSYSTEM: "1", ...extra };
+  for (const name of AMBIENT_GIT) {
+    delete env[name];
+  }
+  return env;
+}
+
+/**
+ * Copy the provider package from the pinned commit's objects, never from the
+ * source worktree: the documented fixture dependency is the object set only.
+ */
+async function extractProviderPackage(subject, destination) {
+  const toolchain = JSON.parse(await readFile(path.join(subject.root, SHARED_FILES[0]), "utf8"));
+  const archive = spawnSync("git", ["-C", process.env.ECHO_REPO, "archive", "--format=tar", toolchain.echo.commit, "--", "schemas/edict-provider/package/v1"], { env: cleanEnvironment({ GIT_NO_REPLACE_OBJECTS: "1" }), maxBuffer: 1 << 26 });
+  assert.equal(archive.status, 0, `git archive failed: ${archive.stderr}`);
+  await mkdir(destination, { recursive: true });
+  const untar = spawnSync("tar", ["-x", "--strip-components=4", "-C", destination], { input: archive.stdout });
+  assert.equal(untar.status, 0, `tar failed: ${untar.stderr}`);
+}
+
 function runChain(application, env = {}) {
   assert.ok(process.env.EDICT_REPO, "EDICT_REPO must name the pinned compiler checkout");
   assert.ok(process.env.ECHO_REPO, "ECHO_REPO must name the pinned Echo checkout");
   const result = spawnSync(process.execPath, [path.join(application, "tests", "package-chain.mjs")], {
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: cleanEnvironment(env),
     timeout: CHAIN_TIMEOUT_MS,
   });
   assert.equal(result.error, undefined, result.error?.message);
@@ -153,11 +180,7 @@ test("the restored source is the historical file Jim authored", async () => {
 test("a manifest redirected to an identical copy of the provider fails the chain", { timeout: CHAIN_TIMEOUT_MS }, async () => {
   const subject = await fixture();
   try {
-    await cp(
-      path.join(process.env.ECHO_REPO, "schemas", "edict-provider", "package", "v1"),
-      path.join(subject.application, "provider-copy"),
-      { recursive: true },
-    );
+    await extractProviderPackage(subject, path.join(subject.application, "provider-copy"));
     await flipOneByte(path.join(subject.application, "edict.application.json"), ".build/echo-provider", "provider-copy");
     const result = runChain(subject.application);
     assert.notEqual(result.status, 0);
@@ -222,11 +245,7 @@ test("a build lock naming another manifest fails the chain", { timeout: CHAIN_TI
   try {
     await copyWithin(subject.application, "edict.application.json", "copy.application.json");
     await editJson(path.join(subject.application, "edict.build-lock.json"), (l) => { l.application.path = "copy.application.json"; });
-    await cp(
-      path.join(process.env.ECHO_REPO, "schemas", "edict-provider", "package", "v1"),
-      path.join(subject.application, "provider-copy"),
-      { recursive: true },
-    );
+    await extractProviderPackage(subject, path.join(subject.application, "provider-copy"));
     await flipOneByte(path.join(subject.application, "edict.application.json"), ".build/echo-provider", "provider-copy");
     const result = runChain(subject.application);
     assert.notEqual(result.status, 0);
@@ -351,7 +370,7 @@ test("a replacement ref for the pinned Echo commit cannot substitute its inputs"
     const git = (...args) => {
       const result = spawnSync("git", ["-C", clone, "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
         encoding: "buffer",
-        env: { ...process.env, GIT_NO_REPLACE_OBJECTS: "" },
+        env: cleanEnvironment(),
       });
       assert.equal(result.status, 0, `${args.join(" ")}: ${result.stderr}`);
       return result.stdout;
@@ -365,6 +384,8 @@ test("a replacement ref for the pinned Echo commit cannot substitute its inputs"
     const replacement = git("rev-parse", "HEAD").toString().trim();
     git("replace", pinned, replacement);
     git("checkout", "-q", "--detach", pinned);
+    // The replacement is live for plain git, so the chain's own guard is what keeps the original bytes.
+    assert.notEqual(git("show", `${pinned}:${manifestPath}`).toString(), original.toString(), "the replacement ref is active in the fixture");
     const result = runChain(subject.application, { ECHO_REPO: clone });
     assert.equal(result.status, 0, result.stderr);
     const staged = /^JEDIT_BOUNDED_READ_PROVIDER_MANIFEST ([0-9a-f]{64})$/m.exec(result.stdout);

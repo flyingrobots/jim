@@ -128,3 +128,26 @@ test('mirror English preserves interpolation placeholders while reversing surrou
   assert.equal(generated.me.footer.context.history_count, '{count} :ecnedive ohcE');
   assert.equal(i18n.t('footer.context.history_count', { count: 3 }), '3 :ecnedive ohcE');
 });
+
+test('placeholders expand every occurrence with literal value text', async () => {
+  const { adapter, generated } = await loadI18nModules();
+  const original = generated.catalogs[EXTRA_LOCALE];
+  const originalMetadata = generated.localeMetadata[EXTRA_LOCALE];
+  generated.catalogs[EXTRA_LOCALE] = {
+    ...generated.en,
+    footer: {
+      ...generated.en.footer,
+      context: { ...generated.en.footer.context, history_count: '{count}/{count}/{other}' },
+    },
+  };
+  generated.localeMetadata[EXTRA_LOCALE] = { label: 'Extra', direction: 'ltr' };
+  try {
+    const i18n = new adapter.BijouI18nAdapter(EXTRA_LOCALE);
+    assert.equal(i18n.t('footer.context.history_count', { count: 3, other: 'x' }), '3/3/x');
+    assert.equal(i18n.t('footer.context.history_count', { count: '$&', other: "$'" }), "$&/$&/$'");
+    assert.equal(i18n.t('footer.context.history_count', { count: '{other}', other: 'x' }), '{other}/{other}/x');
+  } finally {
+    if (original === undefined) delete generated.catalogs[EXTRA_LOCALE]; else generated.catalogs[EXTRA_LOCALE] = original;
+    if (originalMetadata === undefined) delete generated.localeMetadata[EXTRA_LOCALE]; else generated.localeMetadata[EXTRA_LOCALE] = originalMetadata;
+  }
+});

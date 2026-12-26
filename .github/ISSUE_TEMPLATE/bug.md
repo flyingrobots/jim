@@ -1,12 +1,12 @@
 ---
-name: Bug
+name: Bug report
 about: "Use when there is a symptom and no known cause. No Approach at filing; Diagnosis is required before fix work starts."
 labels: lane:inbox, type:bug
 ---
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jedit#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: bug
 .blocked_by: []

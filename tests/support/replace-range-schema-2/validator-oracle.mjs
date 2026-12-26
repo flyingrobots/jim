@@ -13,6 +13,10 @@ export const OUTCOMES = Object.freeze(['FactMissing', 'FactMalformed', 'BasisNot
 
 /** Every obstructed row's typed outcome and deciding check. No row may expect a resource refusal. */
 export const EXPECTED_OBSTRUCTIONS = new Map([
+  // #296 intermediate v1 envelope: more than 4,201 inserted bytes is refused at the envelope check.
+  ['equal-content-new-leaves', ['ResourceLimitExceeded', 'envelope']],
+  ['constructor-8193-bytes', ['ResourceLimitExceeded', 'envelope']],
+  ['constructor-8194-bytes', ['ResourceLimitExceeded', 'envelope']],
   ['reversed-range', ['RangeOrderInvalid', 'range-order']],
   ['out-of-bounds-range', ['RangeOutOfBounds', 'range-bounds']],
   ['start-inside-codepoint', ['Utf8BoundaryInvalid', 'character-boundary']],
@@ -46,19 +50,20 @@ export const EXPECTED_OBSTRUCTIONS = new Map([
   ['rope-utf16-length-overflow', ['FactMalformed', 'closure-validation']],
   ['rope-line-break-count-overflow', ['ArithmeticOverflow', 'closure-validation']],
   ['branch-height-u32-max-at-zero', ['MalformedRope', 'closure-validation']],
-  ['head-line-count-overflow', ['ArithmeticOverflow', 'closure-validation']],
+  ['head-line-count-overflow', ['MalformedRope', 'closure-validation']],
   ['invalid-utf8-replacement', ['ReplacementNotUtf8', 'replacement']],
-  ['branch-missing-right-edge', ['MalformedRope', 'closure-validation']],
-  ['branch-duplicate-left-edge', ['MalformedRope', 'closure-validation']],
-  ['branch-wrong-type-edge', ['MalformedRope', 'closure-validation']],
+  ['branch-missing-right-edge', ['ContentIdentityMismatch', 'closure-validation']],
+  ['branch-duplicate-left-edge', ['ContentIdentityMismatch', 'closure-validation']],
+  ['branch-wrong-type-edge', ['ContentIdentityMismatch', 'closure-validation']],
   ['branch-height-exceeds-u8', ['FactMalformed', 'closure-validation']],
   ['malformed-closure-masks-no-op', ['MalformedRope', 'closure-validation']],
   ['empty-root-masks-no-op', ['MalformedRope', 'closure-validation']],
   ['new-head-line-count-overflow', ['ArithmeticOverflow', 'counters']],
   ['new-head-extent-overflow', ['ArithmeticOverflow', 'counters']],
-  ['branch-extra-edge-type', ['MalformedRope', 'closure-validation']],
-  ['leaf-with-edge', ['MalformedRope', 'closure-validation']],
+  ['branch-extra-edge-type', ['ContentIdentityMismatch', 'closure-validation']],
+  ['leaf-with-edge', ['ContentIdentityMismatch', 'closure-validation']],
   ['head-sequence-at-limit-no-op', ['NoOp', 'no-op']],
+  ['equal-length-no-op-spans-interior-branches', ['NoOp', 'no-op']],
 ]);
 
 /** Schema-2 additions the register promises; dropping one must fail. */

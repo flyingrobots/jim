@@ -9,6 +9,7 @@ import type { JeditWhyRangeReport } from "../../ports/jedit-why-range.js";
 import type { JeditWhyReport } from "./command-provenance.js";
 import type { ProductionTextObstruction } from "./production-text-session.js";
 import type { WorkspaceInlinePanelAnchor } from "./workspace-inline-panel.js";
+import type { WorkspaceInlinePanelReport } from "./workspace-why-range.js";
 import type {
   WorkspaceCommandLineFilePreviewSelection,
   WorkspaceFilePreviewResult,
@@ -41,6 +42,7 @@ const WORKSPACE_MESSAGE_TEXT_READ_RESULT = "text-read-result";
 const WORKSPACE_MESSAGE_CAUSAL_LINE_CHANGES_RESULT =
   "causal-line-changes-result";
 const WORKSPACE_MESSAGE_WHY_RANGE_RESULT = "why-range-result";
+const WORKSPACE_MESSAGE_INLINE_REPORT_RESULT = "inline-report-result";
 const WORKSPACE_MESSAGE_COMMAND_LINE_FILE_PREVIEW_RESULT =
   "command-line-file-preview-result";
 const WORKSPACE_WHY_RANGE_OUTCOME_RANGE = "range";
@@ -68,6 +70,7 @@ export const WorkspaceMessageTypes = Object.freeze({
   TextReadResult: WORKSPACE_MESSAGE_TEXT_READ_RESULT,
   CausalLineChangesResult: WORKSPACE_MESSAGE_CAUSAL_LINE_CHANGES_RESULT,
   WhyRangeResult: WORKSPACE_MESSAGE_WHY_RANGE_RESULT,
+  InlineReportResult: WORKSPACE_MESSAGE_INLINE_REPORT_RESULT,
   CommandLineFilePreviewResult:
     WORKSPACE_MESSAGE_COMMAND_LINE_FILE_PREVIEW_RESULT,
 });
@@ -162,6 +165,13 @@ export type WorkspaceMsg =
       bufferId: string;
       outcome: WorkspaceWhyRangeOutcome;
       fallbackReport: JeditWhyReport;
+      anchor: WorkspaceInlinePanelAnchor;
+      atMs: number;
+    }
+  | {
+      type: typeof WorkspaceMessageTypes.InlineReportResult;
+      bufferId: string;
+      report: WorkspaceInlinePanelReport;
       anchor: WorkspaceInlinePanelAnchor;
       atMs: number;
     }

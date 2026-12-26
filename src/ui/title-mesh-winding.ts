@@ -1,6 +1,7 @@
 import {
   MeshInconsistentWindingError,
   MeshInvertedWindingError,
+  MeshVertexIndexOutOfRangeError,
 } from "../domain/errors.js";
 import type { TitleMeshTriangle, TitleMeshVector3 } from "../ports/title-mesh.js";
 
@@ -35,9 +36,23 @@ export function validateTitleMeshWinding(
   vertices: readonly TitleMeshVector3[],
   triangles: readonly TitleMeshTriangle[],
 ): void {
+  rejectMissingVertices(vertices, triangles);
   const edgeWindings = titleMeshEdgeWindings(triangles);
   rejectInconsistentSharedEdges(edgeWindings);
   rejectGloballyInvertedClosedMesh(vertices, triangles, edgeWindings);
+}
+
+function rejectMissingVertices(
+  vertices: readonly TitleMeshVector3[],
+  triangles: readonly TitleMeshTriangle[],
+): void {
+  for (const triangle of triangles) {
+    if (triangle.some((index) => vertices[index] == null)) {
+      throw new MeshVertexIndexOutOfRangeError(
+        "Title mesh vertex index is out of range.",
+      );
+    }
+  }
 }
 
 function rejectInconsistentSharedEdges(
@@ -168,7 +183,9 @@ function titleMeshTriangleSignedVolume(
   const b = vertices[triangle[1]];
   const c = vertices[triangle[2]];
   if (a == null || b == null || c == null) {
-    return EMPTY_SIGNED_VOLUME;
+    throw new MeshVertexIndexOutOfRangeError(
+      "Title mesh vertex index is out of range.",
+    );
   }
   return dot(a, cross(b, c)) / SIGNED_VOLUME_SIMPLEX_DIVISOR;
 }

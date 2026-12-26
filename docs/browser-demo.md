@@ -1,0 +1,106 @@
+# Browser demo
+
+The Pages site is Jim itself. `web-demo/index.html` is a bare full-viewport
+canvas host and `src/web/demo.ts` mounts Jim's browser host in it. The page has
+no top bar, status bar, links, badge or focus frame of its own: everything on
+screen is drawn by Jim, so the native terminal and the page show the same
+features. `npm run build:site` assembles `dist/site` (the bundled entry and its lazy
+chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` files and `.nojekyll`); it needs no `cargo`.
+
+## What Jim shows, native and web
+
+- **The status line.** Jim's footer carries `jim.`, the authority badge
+  (`Preview`, or `Echo` with an Echo host), `Ln x, Col y`, `UTF-8`, the language
+  and the authority state: `local` with no host, or `echo · tick N` with one,
+  where `N` is the worldline tick of the host's last reading.
+- **Commands.** `:about` lists the links, the stage and, only with Echo behind
+  the editor, the tagline. `:docs` and `:github` show their URL in the inline
+  panel and, where the platform can open a link, open it: the browser uses
+  `window.open`, the terminal only shows the URL. `:receipts` lists one row per
+  receipt, newest first: `tick 5  3862407…fd4502  applied` (the admitted tick,
+  a shortened receipt id; an edit, a checkpoint, or an open that returns one), and
+  `refused  stale-basis  host` for a refusal, with its code and whether Echo or
+  the host adapter issued it. `:receipts full` lists recent IDs. Use `:receipts full N` for one retained entry, counting from 1 (newest).
+  Edit the buffer first so the opening head becomes stale.
+  `:try-stale` and `:try-unknown` ask the host to read at an old head and at a
+  head never held; it refuses both, and the refusal and its issuer show in
+  `:receipts`. Every value comes from the host's own outcome. With no Echo host these
+  commands say so instead of inventing an answer.
+
+## The document is the tutorial
+
+The editor opens on `web-demo/welcome.rs`, a small editable file whose comments
+are the tour: `j`, `w`, `}`, `gg`, `dw`, `i` then Esc, and the commands above.
+`src/web/tutorial.ts` is pure logic that checks each step against the keys
+pressed and the text the host reports; the page no longer shows it, since the
+page draws nothing of its own. Undo, redo and history are not available in the
+browser, so the tour does not teach them.
+
+## What the page claims
+
+With the vendored Echo module loaded (stage 2), `src/web/demo.ts` passes
+`echoAuthority: withEchoReceiptLog(createEchoWasmHost(module))` to
+`mountJimBrowser`. Echo admits and commits every edit with a receipt; the page
+holds no text, and Jim's footer shows `Echo` and `echo · tick N` from the
+runtime. `:about` then shows the tagline "An editor with a memory." and
+`:receipts` lists the receipts Echo returned. Its refusal rows are not all Echo's: the host adapter makes its own refusals (`stale-basis` on a read, `missing-buffer`, `checkpoint-unsupported`, `invalid-request`) and the log lists them alongside Echo's. `:try-stale` and `:try-unknown` read
+at an old head and at a head never held; Echo's read takes no basis, so the host
+adapter compares the requested head with Echo's current head and refuses both as
+`stale-basis` (Echo's own `unknown_basis` comes only from a proposal).
+
+If the module cannot load, the page reports that editing is unavailable.
+[DX-0167](design/0167-browser-authority.md) requires an explicit logged
+session. The mount no longer accepts storage or change callbacks and no
+longer exposes direct file access. Supply initial files and an explicit
+synchronous export sink through `onSave`. Return `undefined` after exporting or throw on failure. A returned promise fails the save and preserves the prior fingerprint.
+
+The module is `web-demo/vendor/echo/`, pinned by `manifest.json` (Echo commit,
+build command, sha256 of the four files and the CI run id);
+`tests/web-demo-echo-vendor.spec.mjs` checks the digests. It is a trusted-host
+demo build, not an app-safe package, with an in-memory WAL: no durability or
+crash recovery. Basis values are objects (`{digest, worldlineTick}`); the adapter
+always takes the next basis from Echo's result and never reuses the one it sent.
+Echo's edit is the fixed anchored-atom compare-and-set, not the Ambyte provider
+path.
+
+The editor includes its observed `basisHeadId` with each replacement. The host refuses stale heads before submitting an edit to Echo. Echo checks the corresponding basis during settlement. A file over 256 KiB is refused by Echo before editing.
+
+## Syntax highlighting
+
+The browser host highlights Rust through the same `SourceHighlighter` port the
+native editor uses. `src/adapters/web/web-rust-highlighter.ts` loads
+`web-tree-sitter` and the Rust grammar only when a `.rs` file is first
+highlighted, so the page draws plain text first and colours it once the parser
+is ready. A failed load leaves plain text and a notice; it never stops the
+editor. The classifier's classes map to roles through the table shared with the
+native Graft adapter (`src/adapters/syntax-class-roles.ts`). The two `.wasm`
+files are copied to `wasm/` in the site and pinned by SHA-256 in
+`web-demo/highlight-wasm.json`; `npm run build:site` fails if an installed
+package no longer matches.
+
+## Theme
+
+The page sets one background colour, matching the canvas. The editor canvas is
+drawn by Jim's presenter in its own graphite palette in both modes, so a
+full-viewport canvas editor has no component surface to build from.
+
+## Deployment
+
+`.github/workflows/pages.yml` builds the site (`npm ci --ignore-scripts`,
+`npm run build:site`) and publishes `dist/site` to GitHub Pages on a push to
+`main` or a manual run. The Pages source is set to GitHub Actions in the
+repository settings; the workflow does not change settings. Its token reads
+repository contents, and only the `deploy` job also gets `pages: write` and
+`id-token: write`. `spec/pages-workflow-hardening.spec.mjs` holds that line and
+keeps every other workflow and job on the read-only rules of #533, except the changelog ledger's `record` job (`contents: write`, jim-editor#665).
+
+## Provenance Echo does not issue
+
+Echo's edit read returns the text and a `{digest, worldlineTick}` basis only. It
+issues no worldline, reading, observer or policy identity. The host therefore
+reports those four values prefixed `host-local:` (the worldline and reading carry
+the buffer id, so two buffers never share one), sets `provenance: host-local`
+on the observation (the commit coordinate carries the prefix too; every producer states `echo-issued` or `host-local`, and a missing value is treated as not Echo-issued), and the workspace session copies that into the
+materialization as `identitySource: host-local`. Receipts, ticks and text come
+from Echo unchanged. Echo-issued provenance needs a new `warp-wasm` export; the
+port-wide change is tracked separately from #578, which covers caller bases only (decision task #672).

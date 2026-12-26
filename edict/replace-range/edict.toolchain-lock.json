@@ -16,39 +16,39 @@
     "files": [
       {
         "path": "package.json",
-        "sha256": "ba99f095dcd73686a1b1350746ef3c9c0d35d5d2c0ccae711f1e094f8d1c45ea"
+        "sha256": "faa033a5e181f19337bd0218288ba9277a13b9e9ec945b18e5df2e422e18affb"
       },
       {
         "path": "package-lock.json",
-        "sha256": "b212658c96f2e5658e5dae43a64a41ac09a1c5d99df2dc9cbabed15969189918"
+        "sha256": "ed514330adb7033e777241340bdaba396e5e0c3059e81d92e999904b9ec75d14"
       },
       {
         "path": ".github/workflows/ci.yml",
-        "sha256": "cab4c2fd6b30a0038eee738dd295dd31c17c8bf6fefeb53e7ed3e864ddda1466"
+        "sha256": "9ea6f450f1222983bc0c3c8e979b751b97b2521d50594c27d1966607bcdb29be"
       }
     ]
   },
   "edict": {
-    "commit": "fe87531df8dfc21d6301cb364401cc6189ea8c31",
+    "commit": "1f46a521459f57058fe0083c6b7e59d019e5035d",
     "cliVersion": "0.11.0-alpha.1"
   },
   "echo": {
-    "commit": "1aac89b8f831047137cfc10c0c2dbba7ec8a0b18",
+    "commit": "d1701c135ee8eec577303408483317de3867d9c0",
     "provider": {
       "coordinate": "echo.edict-provider@1",
-      "digest": "sha256:47bcf3178b421aa07615f9eaccc475d98679d2691c06f25e842152487c402de2",
-      "manifestSha256": "f79676a3779bec4cd26ec43ae2edf95089f9e45dd513dbe58d59bab9cad5682e",
+      "digest": "sha256:ba3937dc44fcf561d5cb5aa1eff1ed006806708a7387e7b2816880ede48583fb",
+      "manifestSha256": "a3872fde001c575c9f118999cb636a8941e7e6e088cda175f1c3f2069ef940e6",
       "targetProfile": {
         "coordinate": "echo.dpo@1",
         "digest": "sha256:2e2494121aecf5e6a2d920f5fb85408825d394765fad41484c416397c920fb04"
       },
       "lowerer": {
         "coordinate": "echo.dpo.lowerer/component@1",
-        "sha256": "53994814def677ae3fb0616f57662c076f0035fe7c383208b1f9f2c637120b01"
+        "sha256": "4559a84f5e003ef1b3eae1452869a7cd41f03e8115a30e7049dc325aa2103e2e"
       },
       "verifier": {
         "coordinate": "echo.dpo.verifier/component@1",
-        "sha256": "876399a453afa423becb9379d7f3fd4cd8f9472ff797b8e3709b4d5d043447ec",
+        "sha256": "6be2887f08628e076491bf0b925dd0b51540844cc2d0b0700fcca6d9638855fc",
         "contract": {
           "coordinate": "echo.dpo.verifier/v1",
           "digest": "sha256:ca96b190728de3d668072ec1bd37d24e5197e7bd9bd54f70966d8c566b9b67f2"

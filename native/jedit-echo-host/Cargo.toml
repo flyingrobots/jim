@@ -10,15 +10,15 @@ publish = false
 anyhow = "1"
 blake3 = "1"
 bytes = "1"
-echo-edict-canonical = { git = "https://github.com/flyingrobots/echo", rev = "1aac89b8f831047137cfc10c0c2dbba7ec8a0b18" }
-echo-registry-api = { git = "https://github.com/flyingrobots/echo", rev = "1aac89b8f831047137cfc10c0c2dbba7ec8a0b18" }
-echo-wasm-abi = { git = "https://github.com/flyingrobots/echo", rev = "1aac89b8f831047137cfc10c0c2dbba7ec8a0b18" }
+echo-edict-canonical = { git = "https://github.com/flyingrobots/echo", rev = "d1701c135ee8eec577303408483317de3867d9c0" }
+echo-registry-api = { git = "https://github.com/flyingrobots/echo", rev = "d1701c135ee8eec577303408483317de3867d9c0" }
+echo-wasm-abi = { git = "https://github.com/flyingrobots/echo", rev = "d1701c135ee8eec577303408483317de3867d9c0" }
 hex = "0.4"
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-warp-core = { git = "https://github.com/flyingrobots/echo", rev = "1aac89b8f831047137cfc10c0c2dbba7ec8a0b18", features = ["native_rule_bootstrap", "trusted_runtime"] }
+warp-core = { git = "https://github.com/flyingrobots/echo", rev = "d1701c135ee8eec577303408483317de3867d9c0", features = ["native_rule_bootstrap", "trusted_runtime"] }
 
 [dev-dependencies]
 static_assertions = "1"

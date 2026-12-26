@@ -287,7 +287,16 @@ test("title environment fogs infinite floor hits into the background", async () 
   assert.ok(fadedHit != null);
   assert.equal(fadedHit.visibility, 0);
   assert.equal(fadedHit.receivesFloorEffects, false);
-  assert.deepEqual(fadedHit.color, environment.background);
+  const shading = await importDist("ui", "title-environment-shading.js");
+  assert.deepEqual(
+    shading.titleEnvironmentLitColor(
+      environment.background,
+      fadedHit,
+      { shadowMultiplier: 1, contactShadowMultiplier: 1, causticStrength: 0 },
+      [0, 0, 0],
+    ),
+    environment.background,
+  );
 });
 
 test("title environment still disables explicit none floors", async () => {

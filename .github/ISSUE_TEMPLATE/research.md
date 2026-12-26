@@ -1,12 +1,12 @@
 ---
 name: Research
 about: "Use when there is one answerable question and a decision waits on the answer."
-labels: lane:inbox, type:spike
+labels: lane:inbox, type:research
 ---
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jedit#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: research
 .blocked_by: []

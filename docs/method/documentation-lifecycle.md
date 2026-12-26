@@ -17,7 +17,7 @@ A reference to code that no longer exists is a reason to look, not a verdict. Be
 
 - removed, renamed, or moved (and to where);
 - generated at build time into an ignored path;
-- owned by another repository (Echo, Edict, Graft, Bijou);
+- owned by another repository (Echo, Ambyte, Graft, Bijou);
 - planned by an accepted design that is still active.
 
 Check current code, build and generation scripts, accepted decisions, and open work. Then:

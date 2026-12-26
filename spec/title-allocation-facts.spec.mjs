@@ -71,3 +71,64 @@ test("title allocation facts contract rejects impossible dimensions and frames",
     /only support Braille mode/,
   );
 });
+
+async function postureFacts(posture, measurements = {}) {
+  const factsModule = await importDist("ui", "title-allocation-facts.js");
+  return factsModule.createTitleRayAllocationFacts({
+    width: 16,
+    height: 6,
+    renderMode: "braille",
+    warmupFrames: 1,
+    measuredFrames: 2,
+    posture: factsModule.TITLE_RAY_ALLOCATION_POSTURE[posture],
+    ...measurements,
+  });
+}
+
+test("title allocation facts reject postures their measurements do not support", async () => {
+  const unsupported = [
+    ["Unmeasured", { allocatedBytes: 0 }],
+    ["Unmeasured", { allocationEvents: 0 }],
+    ["Unmeasured", { retainedHeapDeltaBytes: 64 }],
+    ["Allocating", {}],
+    ["Allocating", { retainedHeapDeltaBytes: 0 }],
+    ["BoundedAfterWarmup", {}],
+    ["BoundedAfterWarmup", { retainedHeapDeltaBytes: 0 }],
+    ["BoundedAfterWarmup", { retainedHeapDeltaBytes: 0, allocatedBytes: 512 }],
+    ["BoundedAfterWarmup", { retainedHeapDeltaBytes: 64, allocatedBytes: 512, allocationEvents: 4 }],
+    ["ZeroHotLoop", {}],
+    ["ZeroHotLoop", { retainedHeapDeltaBytes: 0 }],
+    ["ZeroHotLoop", { allocatedBytes: 0 }],
+    ["ZeroHotLoop", { allocatedBytes: 0, allocationEvents: 1 }],
+    ["ZeroHotLoop", { allocatedBytes: 8, allocationEvents: 0 }],
+  ];
+  for (const [posture, measurements] of unsupported) {
+    await assert.rejects(
+      postureFacts(posture, measurements),
+      /title allocation posture .* is not supported by its measurements/,
+      `${posture} ${JSON.stringify(measurements)}`,
+    );
+  }
+});
+
+test("title allocation facts transport each supported posture as its documented JSON value", async () => {
+  const supported = [
+    ["Unmeasured", {}, "unmeasured"],
+    ["Unmeasured", { retainedHeapDeltaBytes: 0 }, "unmeasured"],
+    ["Allocating", { retainedHeapDeltaBytes: 64 }, "allocating"],
+    ["Allocating", { allocatedBytes: 512, allocationEvents: 4 }, "allocating"],
+    [
+      "BoundedAfterWarmup",
+      { retainedHeapDeltaBytes: 0, allocatedBytes: 512, allocationEvents: 4 },
+      "bounded-after-warmup",
+    ],
+    ["ZeroHotLoop", { allocatedBytes: 0, allocationEvents: 0 }, "zero-hot-loop"],
+  ];
+  for (const [posture, measurements, wireValue] of supported) {
+    const facts = await postureFacts(posture, measurements);
+    const transported = JSON.parse(JSON.stringify(facts));
+
+    assert.equal(transported.posture, wireValue);
+    assert.deepEqual(transported, facts);
+  }
+});

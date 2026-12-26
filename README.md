@@ -35,9 +35,9 @@ Probably not yet, unless you enjoy living near the active edge of a weird — bu
 
 That said, I have started dogfooding it and pushing it toward daily-driver territory. Jim is especially useful for editing programs and other plain text where trust, auditability, and recoverability matter. All core commands use ordinary keyboard characters. The editing surface is meant to stay quiet, direct, and fast. The editor should not scream just because the runtime underneath it knows more than most editors dare to remember.
 
-Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. The production text path is now Echo-hosted: a trusted native process registers a Wesley-generated compatibility package, submits generated EINT envelopes through Echo's WAL-backed app capability, and consumes scheduler receipts plus bounded readings. Echo owns admission, runtime lifecycle, scheduling, graph state, receipts, and recovery. Jim currently supports only create/open, single-range editing, checkpoint declaration, and bounded text reads through that path; unsupported operations fail closed. Edict will replace the narrow compatibility package when its native invocation corridor is ready. That split is not decorative. Jim should know editor truths, not substrate coordinates.
+Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. The production text path is now Echo-hosted: a trusted native process registers a Wesley-generated compatibility package, submits generated EINT envelopes through Echo's WAL-backed app capability, and consumes scheduler receipts plus bounded readings. Echo owns admission, runtime lifecycle, scheduling, graph state, receipts, and recovery. Jim currently supports only create/open, single-range editing, checkpoint declaration, and bounded text reads through that path; unsupported operations fail closed. Ambyte will replace the narrow compatibility package when its native invocation corridor is ready. That split is not decorative. Jim should know editor truths, not substrate coordinates.
 
-Jim grows out of the `jedit` repository. The product arc is Jim. The repository, packages, contracts, release gates, and internal APIs remain `jedit` until the Echo-backed proof and compatibility plan make a public rename safe. The rename should be earned the same way the rest of the editor is earned: through real product pressure, not theater.
+Jim lives at [flyingrobots/jim](https://github.com/flyingrobots/jim). The packages, contracts, release gates, and internal APIs still use the name `jedit`.
 
 ## Distribution
 
@@ -59,10 +59,10 @@ node dist/main.js
 
 The build and witness tooling live in the repository and the `scripts/` directory. Read `GUIDE.md` for operational guidance, `ARCHITECTURE.md` for layer rules and dependency posture, and `ADVANCED_GUIDE.md` for the render and authority path. [Current posture](#current-posture) below is the statement of current truth.
 
-Running the editor builds and launches the trusted native Echo host:
+To run Jim directly from source after `npm ci`, use the command below. It builds the native Echo host and starts the terminal editor.
 
 ```bash
-npm run dev
+npm run jim
 ```
 
 If the host cannot start, text operations fail closed. There is no local
@@ -82,7 +82,10 @@ Start here:
 - `GUIDE.md` — how to run, build, validate, and inspect the Echo cutover posture.
 - `ADVANCED_GUIDE.md` — how the visible editor, projections, and Echo authority fit together.
 - `ARCHITECTURE.md` — the layer rules, dependency graph, and product vocabulary.
-- `docs/jim-component-ownership.md` — who owns what across Jim, Jedit, Edict, and Echo, now and in the target.
+- `docs/browser-demo.md` — the static browser demo page and what it does and does not claim.
+- `docs/browser-bundle.md` — how `npm run build:web` builds the browser bundle from source.
+- `docs/jim-component-ownership.md` — who owns what across Jim, Jedit, Ambyte, and Echo, now and in the target.
+- [ADR 0002](docs/adr/0002-portable-application-semantics.md) — the accepted application model and the [Echo and journal trial](docs/rfc/jim-rfc-0002.md#11-trial-contract).
 - `docs/design/` — active design documents and accepted doctrine.
 - `docs/design/echo-identity-doctrine.md` — canonical Echo identity, scope, and transport doctrine.
 - `docs/method/` — process, roadmap, documentation, CI, and proof policy.
@@ -94,7 +97,7 @@ Inside the editor, the command surface continues to grow. The roadmap is not “
 
 This section is the repository's statement of current truth and of the order of work. Keep it current when execution gravity changes; historical implementation claims belong in Git history.
 
-Current bearing: keep the real Wesley compatibility corridor honest, author Jim's first operation as real Edict source, and converge on `Jim.edict` as an Echo-realized active observer. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
+Current bearing: keep the real Wesley compatibility corridor honest, author Jim's first operation as real Ambyte source, and converge on `Jim.edict` as an Echo-realized active observer. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
 
 The [iterative rope capability inventory](docs/design/0162-iterative-rope-capability-inventory.md)
 measures remaining source/provider boundaries against exact public artifacts.
@@ -121,7 +124,7 @@ How the text path works today:
 - Restart reconstructs witnessed submissions, graph state, and receipts from Echo's filesystem runtime WAL. The recovered host can continue editing.
 - TypeScript currently owns the JSONL process adapter, request/result mapping, coordinate branding, and disposable UI projections. Its request mapping is explicit migration debt: in the target corridor TypeScript normalizes canonical events and transports artifacts, but has zero semantic authority to interpret commands, choose operations, derive ranges, advance Jim state, or optimistically mutate visible text.
 - Jim owns `RopeCheckpointDeclared` semantics. Echo admits and schedules the generated declaration, persists its Jim fact in the graph/WAL history, and returns the opaque receipt and tick identities. Declaration validates that its basis head belongs to the stated Jim buffer worldline and does not mint a text head, rewrite, diff, or causal anchor. A Jim checkpoint declaration and an Echo causal anchor remain separate propositions; no anchor association is created automatically.
-- The current package is explicitly `0.1.0-wesley-compat`. Its authored Rust operation law and process invocation seam are transitional until Edict can install and invoke the corresponding generated operations.
+- The current package is explicitly `0.1.0-wesley-compat`. Its authored Rust operation law and process invocation seam are transitional until Ambyte can install and invoke the corresponding generated operations.
 - Checkpoint reason remains a transitional GraphQL `String` because the pinned Wesley contract-host enum emitter produces Rust that does not compile for this enum shape. The installed native Jim contract still admits exactly `manual-save`, `autosave`, `retention-boundary`, `export`, and `import`; an arbitrary string is not an admitted checkpoint proposition.
 - The full-snapshot runtime, local graph-rope executor, local admission loop, locally manufactured receipts, fake production transports, and optimistic text mutation path remain deleted.
 - Test doubles are permitted only under test code and only through explicit injection. The production cutover guard scans TypeScript, executable scripts, and native host Rust for forbidden local authority.
@@ -149,7 +152,7 @@ Jim command
 -> disposable Jim UI projection
 ```
 
-In the target Edict corridor, Jedit normalizes physical input into one canonical event envelope with stable event, source, ordering, normalized-input, and admission coordinates. Echo admits and transports the envelope without inspecting Jim or Jedit fields. Only `jim.core`, authored from `Jim.edict`, interprets editor meaning. [Jim: Components, Responsibilities, and Ownership](docs/jim-component-ownership.md) holds the frozen ownership and causal-settlement contract.
+In the target Ambyte corridor, Jedit normalizes physical input into one canonical event envelope with stable event, source, ordering, normalized-input, and admission coordinates. Echo admits and transports the envelope without inspecting Jim or Jedit fields. Only `jim.core`, authored from `Jim.edict`, interprets editor meaning. [Jim: Components, Responsibilities, and Ownership](docs/jim-component-ownership.md) holds the frozen ownership and causal-settlement contract.
 
 ```text
 terminal bytes
@@ -185,12 +188,12 @@ Runtime identity follows [the Echo identity doctrine](docs/design/echo-identity-
 
 ### Roadmap
 
-The active goalpost is [Jim.edict](https://github.com/flyingrobots/jedit/issues/295). In order:
+The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295). In order:
 
 1. Keep the narrow create/replace/checkpoint/read corridor green against Echo-owned WAL, admission, scheduling, graph state, receipts, and restart recovery.
 2. Avoid restoring broad editor feature parity through transitional APIs.
-3. Author the persistent-rope `ReplaceRange.edict` in `jedit.text`, with typed outcomes. The flat-text reference is already authored, built through the pinned Edict package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
-4. Build it through Edict's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
+3. Author the persistent-rope `ReplaceRange.edict` in `jedit.text`, with typed outcomes. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
+4. Build it through Ambyte's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
 5. Extend Echo only for generic bounded-program capabilities proven necessary by the compiler-produced package; prove the result against the independent Jedit oracle.
 6. Author `TextWindow.edict`, then the smallest `Jim.edict` active observer.
 7. Move production Jedit to canonical event submission and disposable rendering; make frontend operation orchestration and the Wesley/native planner route unreachable, then delete them.
@@ -208,7 +211,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jedit/issues/
 - Do not make the UI claim causal evidence that Echo cannot return.
 - Do not treat a cache, WAL mirror, queue, map, or materialization as semantic authority beside Echo history.
 - Do not widen the handwritten compatibility protocol for feature parity.
-- Do not describe the Wesley compatibility package as the final Edict design.
+- Do not describe the Wesley compatibility package as the final Ambyte design.
 - Do not put `ReplaceRange`, rope operations, `Buffer`, or `TextWindow` semantics in Echo production code.
 - Do not let TypeScript map commands to operations in final production composition.
 
@@ -238,7 +241,7 @@ Jim is the consumer, not the substrate. App-facing code never knows worldline id
 
 Echo owns causal substrate truth. Jim submits intent and observes readings without reaching around Echo into runtime internals, and the Echo boundary should eventually feel boring: a versioned package, a documented byte ABI, explicit scheduler, materialization, and session-bootstrap behavior, and a named basis on every reading.
 
-Jim's application law is authored in Edict and compiled through Edict's public build into verified generic Echo packages, replacing the Wesley compatibility package operation by operation. Jim does not invent protocol shapes beside either, because doing so makes drift invisible.
+Jim's application law is authored in Ambyte and compiled through Ambyte's public build into verified generic Echo packages, replacing the Wesley compatibility package operation by operation. Jim does not invent protocol shapes beside either, because doing so makes drift invisible.
 
 Graft provides structural intelligence, not editing truth: syntax spans, outlines, fold regions, structural selection, diagnostics, rename previews, structural diffs, and semantic summaries. Jim owns the editing experience that composes those engines into a coherent product.
 
@@ -259,7 +262,7 @@ Product work is ordered by these goalposts:
 - No full editor feature set before the causal seam is real.
 - Echo does not learn Jim product nouns, and Jim does not learn Echo substrate coordinates.
 - No packages published just because the witness ritual works, and no public editor release until the product has a credible demo path for accountable editing.
-- No hand-authored protocol shapes beside the generated contract or the Edict packages.
+- No hand-authored protocol shapes beside the generated contract or the Ambyte packages.
 - No Continuum to bless an unproven boundary; it comes in only after the local Jim/Echo boundary is proven enough to publish without speculative ontology.
 - No collaboration before one local causal file history is honest.
 - Not a CRDT research toy, a blockchain editor, an IDE framework, a protocol-first product, or a distributed-systems demo pretending to be an editor.
@@ -298,6 +301,9 @@ Latest news, design notes, and witness surfaces live in the repository. For deep
 - `npm run echo:atom-write:prove` — one atom written through Echo's
   `tick_once`, its receipt checked against the commit, and recovery by a fresh
   process after the writer is killed at a WAL boundary.
+- `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1` — ReplaceRange edits (inside one leaf
+  and across a leaf boundary) through Echo's `tick_once`, checked against a
+  reference model and recovered from a WAL without a second apply.
 - `scripts/jedit-production-cutover-guard.mjs` — rejects local production
   authority and fake compatibility paths.
 

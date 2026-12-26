@@ -154,14 +154,35 @@ test('the new head\'s line count and extent are checked at the counters step', (
     .decidingCheck, 'counters');
 });
 
-test('identity is computed over every outgoing edge; an unexpected edge type is MalformedRope', () => {
-  // Oracle: Echo ContentAddressV1 hashes a content node's complete outgoing edge set.
+test('head-line-count-overflow counterpart: shape decides the fixture, the counter overflows at U64::MAX (#453)', () => {
+  // Oracle: DL-0159 counterpart ruling on jedit#453. A Branch claiming U64::MAX line breaks over children with
+  // none is inconsistent, so closure validation decides it before any counter is added.
+  const inconsistent = head(branch(leaf('a'), leaf('b'), { claims: claims({ lineBreaks: U64_MAX }) }),
+    { claims: claims({ lineCount: 1n }) });
+  const row = new RowSpec({ id: 'builder-probe', mapping: 'addition', obligation: 'probe' },
+    [buffer('builder-probe', inconsistent)], invoke(1n, 1n, 'x'), new ExpectObstructed('MalformedRope', 'closure-validation'));
+  assert.equal(render(row).decidingCheck, 'closure-validation');
+  // The checked lineBreaks + 1 itself: the new root holds exactly U64::MAX line breaks, so the head line count
+  // overflows, as ArithmeticOverflow at counters.
+  const atMax = branch(branch(leaf('a'), leaf('b'), { claims: claims({ lineBreaks: U64_MAX - 1n }) }), leaf('c'));
+  const overflow = probe(atMax, [3n, 3n], '\n', new ExpectObstructed('ArithmeticOverflow', 'counters'));
+  assert.deepEqual([overflow.typedOutcome, overflow.decidingCheck], ['ArithmeticOverflow', 'counters']);
+  assert.throws(() => probe(atMax, [3n, 3n], '\n', new ExpectObstructed('MalformedRope', 'closure-validation')),
+    FixtureInconsistency);
+});
+
+test('identity is computed over the edge set a version-1 schedule states; a non-rope edge set fails identity', () => {
+  // Ruling (jedit#461, DL-0159): the program authenticates a branch over one left and one right child id, and a
+  // leaf over none, so a lawfully addressed node with any other edge set is ContentIdentityMismatch, decided before
+  // its edge counts are checked.
   const extra = branch(leaf('ab'), leaf('cd'), { edges: [['left', leaf('ab')], ['right', leaf('cd')], ['anchor', leaf('zz')]] });
-  assert.equal(probe(extra, [0n, 1n], 'x', new ExpectObstructed('MalformedRope', 'closure-validation')).typedOutcome,
-    'MalformedRope');
+  assert.equal(probe(extra, [0n, 1n], 'x',
+    new ExpectObstructed('ContentIdentityMismatch', 'closure-validation')).typedOutcome, 'ContentIdentityMismatch');
+  assert.throws(() => probe(extra, [0n, 1n], 'x', new ExpectObstructed('MalformedRope', 'closure-validation')),
+    FixtureInconsistency);
   const leafWithEdge = leaf('ab', { edges: [['left', leaf('zz')]] });
   assert.equal(probe(branch(leafWithEdge, leaf('cd')), [3n, 4n], 'x',
-    new ExpectObstructed('MalformedRope', 'closure-validation')).typedOutcome, 'MalformedRope');
+    new ExpectObstructed('ContentIdentityMismatch', 'closure-validation')).typedOutcome, 'ContentIdentityMismatch');
 });
 
 test('the NoOp-masking additions declare no-op as a verified competing check', () => {

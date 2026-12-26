@@ -124,6 +124,7 @@ export function parseJob(workflow, name) {
       step[`${stepKey}.${key}`] = value;
     }
     if (keyIndent === JOB_KEY_INDENT) {
+      assert.equal(job.keys[key], undefined, `job ${name} sets the key ${key} twice`);
       job.keys[key] = value;
     }
     index = next;
@@ -134,15 +135,19 @@ export function parseJob(workflow, name) {
 /**
  * Fails unless job `name` runs `command` as the whole `run` of one step that
  * neither the job nor the step can disable, let fail silently, or hand to a
- * shell other than the runner's default.
+ * shell other than the runner's default. `allowedIf` is the one `if` the job may
+ * carry (the plan's `heavy` condition, E5); the aggregate decides what a skip
+ * means, and a job named here must also need the job that publishes the output.
  */
-export function assertRequiredStep(workflow, name, command) {
+export function assertRequiredStep(workflow, name, command, { allowedIf } = {}) {
   const job = parseJob(workflow, name);
   // The runner's default shell runs `run` as a script; any override could ignore it.
   assert.ok(!rootKeys(workflow).includes("defaults"), "the workflow must use the default shell: it sets defaults");
   assert.equal(job.keys.defaults, undefined, `job ${name} must use the default shell: it sets defaults`);
-  for (const key of ["if", "continue-on-error"]) {
-    assert.equal(job.keys[key], undefined, `job ${name} must not set ${key}`);
+  assert.equal(job.keys.if, allowedIf, `job ${name} must ${allowedIf === undefined ? "not set if" : `set if to exactly: ${allowedIf}`}`);
+  assert.equal(job.keys["continue-on-error"], undefined, `job ${name} must not set continue-on-error`);
+  if (allowedIf !== undefined) {
+    assert.ok(jobNeeds(workflow, name).includes("plan"), `job ${name} must need plan, which publishes the condition it reads`);
   }
   const steps = job.steps.filter((step) => step.run === command);
   assert.equal(steps.length, 1, `job ${name} must run \`${command}\` in exactly one step`);
@@ -169,9 +174,10 @@ function aggregateStep(workflow, name, stepName) {
 /**
  * Runs the aggregate step's script exactly as the runner's default shell would,
  * with each `${{ needs.JOB.result }}` in its environment set from `results`
- * (`success` for any job not named), and returns the exit status.
+ * (`success` for any job not named) and each `${{ needs.JOB.outputs.NAME }}` set
+ * from `outputs["JOB.NAME"]` (`true` when not named), and returns the exit status.
  */
-export function runAggregateStep(workflow, name, stepName, results) {
+export function runAggregateStep(workflow, name, stepName, results, outputs = {}) {
   const step = aggregateStep(workflow, name, stepName);
   assert.ok(!step.run.includes("${{"), `the ${stepName} script must read results only from its environment`);
   const directory = mkdtempSync(path.join(os.tmpdir(), "jedit-aggregate-"));
@@ -184,8 +190,9 @@ export function runAggregateStep(workflow, name, stepName, results) {
         continue;
       }
       const need = /^\$\{\{ needs\.([A-Za-z0-9_-]+)\.result \}\}$/.exec(value);
-      assert.ok(need, `the ${stepName} step environment may hold only needs results: ${key}`);
-      env[key.slice("env.".length)] = results[need[1]] ?? "success";
+      const output = /^\$\{\{ needs\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+) \}\}$/.exec(value);
+      assert.ok(need || output, `the ${stepName} step environment may hold only needs results and outputs: ${key}`);
+      env[key.slice("env.".length)] = need ? (results[need[1]] ?? "success") : (outputs[`${output[1]}.${output[2]}`] ?? "true");
     }
     // GitHub Actions runs a step with no `shell` on Linux as `bash -e {0}`
     // (workflow syntax reference, jobs.<job_id>.steps[*].shell, "unspecified
@@ -203,10 +210,44 @@ export function runAggregateStep(workflow, name, stepName, results) {
  * Fails unless the aggregate step exits zero when every job succeeds and
  * non-zero when any job in `required` fails: checked by running it.
  */
-export function assertAggregatePropagates(workflow, name, stepName, required) {
+export function assertAggregatePropagates(workflow, name, stepName, required, skippable = []) {
   assert.equal(runAggregateStep(workflow, name, stepName, {}), 0, `the ${stepName} step must pass when every job succeeds`);
   for (const need of required) {
     const status = runAggregateStep(workflow, name, stepName, { [need]: "failure" });
     assert.ok(Number.isInteger(status) && status !== 0, `the ${stepName} step must fail when ${need} fails`);
+  }
+  assertSkipRules(workflow, name, stepName, required, skippable);
+}
+
+const HEAVY_OUTPUT = "plan.heavy";
+
+function assertFails(status, message) {
+  assert.ok(Number.isInteger(status) && status !== 0, message);
+}
+
+/**
+ * Fails unless a job in `skippable` may be skipped only while the plan's `heavy`
+ * output is exactly `false`, and every other required job must succeed whatever
+ * the plan says: checked by running the step with each combination (E5: faster,
+ * not lighter).
+ */
+function assertSkipRules(workflow, name, stepName, required, skippable) {
+  const run = (results, heavy) => runAggregateStep(workflow, name, stepName, results, { [HEAVY_OUTPUT]: heavy });
+  const allSkipped = Object.fromEntries(skippable.map((need) => [need, "skipped"]));
+  if (skippable.length > 0) {
+    assert.equal(run(allSkipped, "false"), 0, `the ${stepName} step must pass when the plan skips ${skippable.join(", ")}`);
+  }
+  for (const need of skippable) {
+    for (const heavy of ["true", "", "TRUE", "1", "False", "false "]) {
+      assertFails(run({ [need]: "skipped" }, heavy), `the ${stepName} step must fail when ${need} is skipped while heavy is ${JSON.stringify(heavy)}`);
+    }
+    for (const result of ["failure", "cancelled"]) {
+      assertFails(run({ [need]: result }, "false"), `the ${stepName} step must fail when ${need} is ${result}, even when heavy is false`);
+      assertFails(run({ [need]: result }, "true"), `the ${stepName} step must fail when ${need} is ${result}`);
+    }
+  }
+  const mustSucceed = required.filter((need) => !skippable.includes(need));
+  for (const need of mustSucceed) {
+    assertFails(run({ ...allSkipped, [need]: "skipped" }, "false"), `the ${stepName} step must fail when ${need} is skipped, even when heavy is false`);
   }
 }

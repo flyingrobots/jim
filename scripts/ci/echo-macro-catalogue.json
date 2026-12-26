@@ -1,0 +1,244 @@
+{
+  "note": "External macros (bang, attribute and derive) the echo / no text intrinsic scan rules out (#480). An entry holds only for the exact versions listed; a crate version Echo's Cargo.lock pins that is not listed keeps every crate invoking the macro scanned. Verify each reason against the crate source at the new version before adding it. `expanders` names the proc-macro crates that do the expansion; every version of each that Echo's Cargo.lock holds must be listed, since a facade crate may not pin its expander exactly. `exports`, when present, lists every macro the crate exports, so a glob import from it can shadow only those names.",
+  "entries": [
+    {
+      "crate": "anyhow",
+      "versions": [
+        "1.0.103"
+      ],
+      "macros": [
+        "anyhow",
+        "bail",
+        "ensure"
+      ],
+      "reason": "macro_rules! in src/macros.rs expand to `return Err(...)` and `$crate::__private` calls in expression position; no `mod`, `path` attribute or `include!` appears in any body."
+    },
+    {
+      "crate": "serde_json",
+      "versions": [
+        "1.0.148"
+      ],
+      "macros": [
+        "json"
+      ],
+      "reason": "json! delegates to json_internal! (src/macros.rs), which builds a `Value` expression; no `mod`, `path` attribute or `include!` appears in either body."
+    },
+    {
+      "crate": "proptest",
+      "versions": [
+        "1.9.0"
+      ],
+      "macros": [
+        "proptest",
+        "prop_oneof",
+        "prop_assert",
+        "prop_assert_eq",
+        "prop_assert_ne",
+        "prop_assume",
+        "prop_compose",
+        "proptest_helper"
+      ],
+      "reason": "macro_rules! in src/sugar.rs (and prop_oneof! there) emit functions, closures and strategy expressions; the only `mod` token is the closure-modifier metavariable `$mod` (`move`) in expression position, and no body has a `path` attribute or `include!`. `exports` is every #[macro_export] macro_rules! in src/ at 1.9.0, so a glob import of the crate shadows no other macro name.",
+      "exports": [
+        "prop_assert",
+        "prop_assert_eq",
+        "prop_assert_ne",
+        "prop_assume",
+        "prop_compose",
+        "prop_oneof",
+        "proptest",
+        "proptest_helper"
+      ]
+    },
+    {
+      "crate": "wit-bindgen",
+      "versions": [
+        "0.58.0"
+      ],
+      "macros": [
+        "generate"
+      ],
+      "generated": [
+        "export"
+      ],
+      "reason": "generate! is wit-bindgen-rust-macro 0.58.0; the generator (wit-bindgen-rust 0.58.0, src/lib.rs) writes modules inline as `pub mod name {`. Its only `include!` (wit-bindgen-rust-macro src/lib.rs:275) loads the file it just wrote to DEBUG_OUTPUT_DIR under `debug`/WIT_BINDGEN_DEBUG, never a workspace file; `include_bytes!` names WIT inputs only. The export! it generates (__export_*_impl) emits impls and `const _` items.",
+      "expanders": [
+        {
+          "crate": "wit-bindgen-rust-macro",
+          "versions": [
+            "0.58.0"
+          ]
+        },
+        {
+          "crate": "wit-bindgen-rust",
+          "versions": [
+            "0.58.0"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "thiserror",
+      "versions": [
+        "1.0.69",
+        "2.0.17"
+      ],
+      "derives": [
+        "Error"
+      ],
+      "helpers": [
+        "error",
+        "from",
+        "source",
+        "backtrace"
+      ],
+      "reason": "derive(Error) is thiserror-impl at the same exact version (src/expand.rs); it emits `impl` blocks for Error, Display and From only. thiserror-impl's only `mod` (2.0.17 src/attr.rs `mod kw`) is its own syn keyword module, not emitted; no `path` attribute or `include!` in either version.",
+      "expanders": [
+        {
+          "crate": "thiserror-impl",
+          "versions": [
+            "1.0.69",
+            "2.0.17"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "serde",
+      "versions": [
+        "1.0.228"
+      ],
+      "derives": [
+        "Serialize",
+        "Deserialize"
+      ],
+      "helpers": [
+        "serde"
+      ],
+      "reason": "The derives re-export serde_derive 1.0.228, which wraps its impls in `const _: () = { ... };` and emits no `mod`, `path` attribute or `include!` (checked across src/).",
+      "expanders": [
+        {
+          "crate": "serde_derive",
+          "versions": [
+            "1.0.228"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "serde_derive",
+      "versions": [
+        "1.0.228"
+      ],
+      "derives": [
+        "Serialize",
+        "Deserialize"
+      ],
+      "helpers": [
+        "serde"
+      ],
+      "reason": "As for serde: impls inside `const _: () = { ... };`, no `mod`, `path` attribute or `include!` in src/.",
+      "expanders": [
+        {
+          "crate": "serde_derive",
+          "versions": [
+            "1.0.228"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "clap",
+      "versions": [
+        "4.5.53"
+      ],
+      "derives": [
+        "Parser",
+        "Args",
+        "Subcommand",
+        "ValueEnum"
+      ],
+      "helpers": [
+        "arg",
+        "command",
+        "clap",
+        "value",
+        "group"
+      ],
+      "reason": "The derives are clap_derive 4.5.49, which emits trait impls only; its one `mod` (src/utils/doc_comments.rs `mod markdown`) is its own, not emitted; no `path` attribute or `include!` in src/.",
+      "expanders": [
+        {
+          "crate": "clap_derive",
+          "versions": [
+            "4.5.49"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "bytemuck",
+      "versions": [
+        "1.24.0"
+      ],
+      "derives": [
+        "Pod",
+        "Zeroable",
+        "AnyBitPattern",
+        "NoUninit",
+        "CheckedBitPattern",
+        "TransparentWrapper",
+        "ByteEq",
+        "ByteHash"
+      ],
+      "helpers": [
+        "zeroable",
+        "transparent"
+      ],
+      "reason": "The derives are bytemuck_derive 1.10.2, which emits unsafe impls and `const _` assertions; its only `mod` (src/traits.rs `mod tests`) is its own test module; no `path` attribute or `include!` in src/.",
+      "expanders": [
+        {
+          "crate": "bytemuck_derive",
+          "versions": [
+            "1.10.2"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "wasm-bindgen",
+      "versions": [
+        "0.2.106"
+      ],
+      "attributes": [
+        "wasm_bindgen"
+      ],
+      "reason": "#[wasm_bindgen] is wasm-bindgen-macro 0.2.106 over wasm-bindgen-macro-support 0.2.106 (codegen.rs), which emits extern blocks, impls, statics and inline `const _` items; the only `mod` in src/ is parser.rs `mod tests`, its own; no `path` attribute or `include!`.",
+      "expanders": [
+        {
+          "crate": "wasm-bindgen-macro",
+          "versions": [
+            "0.2.106"
+          ]
+        },
+        {
+          "crate": "wasm-bindgen-macro-support",
+          "versions": [
+            "0.2.106"
+          ]
+        }
+      ]
+    },
+    {
+      "crate": "quote",
+      "versions": [
+        "1.0.42"
+      ],
+      "macros": [
+        "quote",
+        "quote_spanned",
+        "format_ident"
+      ],
+      "reason": "macro_rules! in src/lib.rs build a TokenStream expression; the crate's own `#[path = \"runtime.rs\"] pub mod __private;` is outside every macro body, and no body has `mod` or `include!`."
+    }
+  ]
+}

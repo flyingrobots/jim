@@ -1,0 +1,91 @@
+{
+  "schema": "edict.lawpack-output/v1",
+  "lawpackId": "jedit.text",
+  "lawpackVersion": "2",
+  "artifacts": [
+    {
+      "path": "manifest.cbor",
+      "kind": "manifest",
+      "coordinate": "edict.lawpack/v1",
+      "digest": "sha256:1a24d08ca0012adeb23b3a8dff784c408a185d6c4fc29158b3ed879341b587c9"
+    },
+    {
+      "path": "manifest.sha256",
+      "kind": "manifestDigest",
+      "coordinate": "edict.lawpack/v1",
+      "digest": "sha256:1a24d08ca0012adeb23b3a8dff784c408a185d6c4fc29158b3ed879341b587c9"
+    },
+    {
+      "path": "exports.cbor",
+      "kind": "exports",
+      "coordinate": "jedit.text.exports/v2",
+      "digest": "sha256:92561e62fc5189334733c768eeacc49be137a744af4516a863d155b2ee02b2a2"
+    },
+    {
+      "path": "exports.sha256",
+      "kind": "exportsDigest",
+      "coordinate": "jedit.text.exports/v2",
+      "digest": "sha256:92561e62fc5189334733c768eeacc49be137a744af4516a863d155b2ee02b2a2"
+    },
+    {
+      "path": "compatibility.cbor",
+      "kind": "localResource",
+      "coordinate": "jedit.text.compatibility/v2",
+      "digest": "sha256:f7cfa521608ceaea84ae5dde193ae689a6482539d02656172df6967de5f7aed3"
+    },
+    {
+      "path": "compatibility.sha256",
+      "kind": "localResourceDigest",
+      "coordinate": "jedit.text.compatibility/v2",
+      "digest": "sha256:f7cfa521608ceaea84ae5dde193ae689a6482539d02656172df6967de5f7aed3"
+    },
+    {
+      "path": "echo-operation-configuration.cbor",
+      "kind": "localResource",
+      "coordinate": "echo.operation-lowering-configuration/v1",
+      "digest": "sha256:6ecc627cb0f2160234fdd1b97f3e6efc4a3923771d320ee790db43b1de0e56f6"
+    },
+    {
+      "path": "echo-operation-configuration.sha256",
+      "kind": "localResourceDigest",
+      "coordinate": "echo.operation-lowering-configuration/v1",
+      "digest": "sha256:6ecc627cb0f2160234fdd1b97f3e6efc4a3923771d320ee790db43b1de0e56f6"
+    },
+    {
+      "path": "fixtures.cbor",
+      "kind": "localResource",
+      "coordinate": "jedit.text.ReplaceRange.schema-2-fixtures/v1",
+      "digest": "sha256:9e92be82fccd4f3e8f64e314b5f583997241500d61c692d3b7a8b2f5b1b06fce"
+    },
+    {
+      "path": "fixtures.sha256",
+      "kind": "localResourceDigest",
+      "coordinate": "jedit.text.ReplaceRange.schema-2-fixtures/v1",
+      "digest": "sha256:9e92be82fccd4f3e8f64e314b5f583997241500d61c692d3b7a8b2f5b1b06fce"
+    },
+    {
+      "path": "verifier-rules.cbor",
+      "kind": "localResource",
+      "coordinate": "jedit.text.verifier-rules/v2",
+      "digest": "sha256:f5d183fd57dabe8bf4579fa27dcb3adaee4ed1e1fdbc816569d73bfe9131f38e"
+    },
+    {
+      "path": "verifier-rules.sha256",
+      "kind": "localResourceDigest",
+      "coordinate": "jedit.text.verifier-rules/v2",
+      "digest": "sha256:f5d183fd57dabe8bf4579fa27dcb3adaee4ed1e1fdbc816569d73bfe9131f38e"
+    },
+    {
+      "path": "adapter.cbor",
+      "kind": "adapter",
+      "coordinate": "jedit.text.echo-adapter/v2",
+      "digest": "sha256:4a6183967683ad488c18d554598a79db63741c4ee20b8a14af428cbbc3322ec7"
+    },
+    {
+      "path": "adapter.sha256",
+      "kind": "adapterDigest",
+      "coordinate": "jedit.text.echo-adapter/v2",
+      "digest": "sha256:4a6183967683ad488c18d554598a79db63741c4ee20b8a14af428cbbc3322ec7"
+    }
+  ]
+}

@@ -107,7 +107,7 @@ Jim command
 ```
 
 This corridor currently covers create/open, single-range replacement, and
-bounded text-window reads. Jim's Rust operation law is transitional; Edict will
+bounded text-window reads. Jim's Rust operation law is transitional; Ambyte will
 replace it with generated installed operations. No TypeScript codec, local
 runtime, metadata-only descriptor, or fixture may stand in for Echo execution.
 
@@ -399,7 +399,7 @@ The future text-operation path is separate from the render loop:
 
 ```text
 Jim edit proposal
-  -> generated Edict ReplaceRange client
+  -> generated Ambyte ReplaceRange client
   -> Echo admission and scheduler-owned execution
   -> Echo receipt plus Jim rope facts
   -> bounded text observation at the returned basis

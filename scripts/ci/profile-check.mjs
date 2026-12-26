@@ -2,7 +2,15 @@
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
+import { repositoryShardProblems } from './shard-partition.mjs';
 import { TEST_SHARD_NAMES, specsForShard } from './test-shards.mjs';
+
+// No phase launches unless the shards partition the discovered specs (#517).
+const shardProblems = repositoryShardProblems();
+if (shardProblems.length > 0) {
+  for (const problem of shardProblems) process.stderr.write(`${problem}\n`);
+  process.exit(1);
+}
 
 const INCLUDE_RELEASE_GATE_FLAG = '--include-release-gate';
 const includeReleaseGate = process.argv.includes(INCLUDE_RELEASE_GATE_FLAG);

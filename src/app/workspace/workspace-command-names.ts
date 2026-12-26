@@ -14,4 +14,10 @@ export const WorkspaceCommandNames = Object.freeze({
   Braid: "braid",
   Why: "why",
   Help: "help",
+  About: "about",
+  Docs: "docs",
+  Github: "github",
+  Receipts: "receipts",
+  TryStale: "try-stale",
+  TryUnknown: "try-unknown",
 } as const);

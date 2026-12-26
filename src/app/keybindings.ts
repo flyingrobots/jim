@@ -65,7 +65,7 @@ export function ensureUniqueJeditKeyBindings<const Bindings extends readonly Jed
 ): Bindings {
   const seen = new Map<string, JeditKeyBinding>();
   for (const binding of bindings) {
-    const signature = keyBindingSignature(binding);
+    const signature = keyBindingSignature({ ...binding, key: binding.key.toLowerCase() });
     const previous = seen.get(signature);
     if (previous != null && previous.action !== binding.action) {
       throw new DuplicateKeyBindingError(`${DUPLICATE_BINDING_PREFIX}: ${signature} is used by "${previous.label}" and "${binding.label}"`);

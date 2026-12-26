@@ -96,11 +96,11 @@ function translationChild(current: Record<string, TranslationNode> | string, key
 }
 
 function interpolateTranslation(template: string, values: Record<string, string | number> | undefined): string {
-  let result = template;
-  for (const [key, value] of Object.entries(values ?? {})) {
-    result = result.replace(`{${key}}`, String(value));
+  if (values === undefined) {
+    return template;
   }
-  return result;
+  return template.replace(/\{([^{}]+)\}/g, (match, key: string) =>
+    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match);
 }
 
 function resolveLocale(value: string): Locale {

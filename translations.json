@@ -37,7 +37,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -104,7 +110,16 @@
             "modified_count": "{count} modified",
             "pending_count": "{count} pending",
             "buffer_count": "{count} buffers",
-            "loading": "loading"
+            "loading": "loading",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -224,6 +239,31 @@
           "preview_unavailable": "Preview unavailable",
           "preview_truncated": "Preview truncated",
           "preview_unsaved_buffer": "Unsaved changes; Enter opens them"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -264,7 +304,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -331,7 +377,16 @@
             "modified_count": "{count} modifiés",
             "pending_count": "{count} en attente",
             "buffer_count": "{count} tampons",
-            "loading": "chargement"
+            "loading": "chargement",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -451,6 +506,31 @@
           "preview_unavailable": "Aperçu indisponible",
           "preview_truncated": "Aperçu tronqué",
           "preview_unsaved_buffer": "Non enregistré ; Entrée ouvre"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -491,7 +571,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -558,7 +644,16 @@
             "modified_count": "{count} modificati",
             "pending_count": "{count} in attesa",
             "buffer_count": "{count} buffer",
-            "loading": "caricamento"
+            "loading": "caricamento",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -678,6 +773,31 @@
           "preview_unavailable": "Anteprima non disponibile",
           "preview_truncated": "Anteprima troncata",
           "preview_unsaved_buffer": "Modifiche non salvate; Invio apre"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -718,7 +838,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -785,7 +911,16 @@
             "modified_count": "{count} geändert",
             "pending_count": "{count} ausstehend",
             "buffer_count": "{count} Puffer",
-            "loading": "wird geladen"
+            "loading": "wird geladen",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -905,6 +1040,31 @@
           "preview_unavailable": "Vorschau nicht verfügbar",
           "preview_truncated": "Vorschau gekürzt",
           "preview_unsaved_buffer": "Ungespeichert; Enter öffnet"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -945,7 +1105,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1012,7 +1178,16 @@
             "modified_count": "{count} modificados",
             "pending_count": "{count} pendientes",
             "buffer_count": "{count} búferes",
-            "loading": "cargando"
+            "loading": "cargando",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -1132,6 +1307,31 @@
           "preview_unavailable": "Vista previa no disponible",
           "preview_truncated": "Vista previa truncada",
           "preview_unsaved_buffer": "Cambios sin guardar; Intro abre"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1172,7 +1372,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1239,7 +1445,16 @@
             "modified_count": "수정 {count}개",
             "pending_count": "대기 {count}개",
             "buffer_count": "버퍼 {count}개",
-            "loading": "로딩 중"
+            "loading": "로딩 중",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -1359,6 +1574,31 @@
           "preview_unavailable": "미리 보기 불가",
           "preview_truncated": "미리 보기 생략됨",
           "preview_unsaved_buffer": "저장 안 된 변경, Enter로 열기"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1399,7 +1639,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1466,7 +1712,16 @@
             "modified_count": "変更 {count} 件",
             "pending_count": "保留 {count} 件",
             "buffer_count": "バッファ {count} 件",
-            "loading": "読み込み中"
+            "loading": "読み込み中",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -1586,6 +1841,31 @@
           "preview_unavailable": "プレビュー不可",
           "preview_truncated": "プレビューを省略",
           "preview_unsaved_buffer": "未保存の変更。Enterで開く"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1626,7 +1906,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1693,7 +1979,16 @@
             "modified_count": "{count} 个已修改",
             "pending_count": "{count} 个待处理",
             "buffer_count": "{count} 个缓冲区",
-            "loading": "加载中"
+            "loading": "加载中",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -1813,6 +2108,31 @@
           "preview_unavailable": "无法预览",
           "preview_truncated": "预览已截断",
           "preview_unsaved_buffer": "有未保存更改，按 Enter 打开"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1853,7 +2173,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1920,7 +2246,16 @@
             "modified_count": "{count} modificados",
             "pending_count": "{count} pendentes",
             "buffer_count": "{count} buffers",
-            "loading": "carregando"
+            "loading": "carregando",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -2040,6 +2375,31 @@
           "preview_unavailable": "Prévia indisponível",
           "preview_truncated": "Prévia truncada",
           "preview_unsaved_buffer": "Alterações não salvas; Enter abre"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2080,7 +2440,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2147,7 +2513,16 @@
             "modified_count": "изменено: {count}",
             "pending_count": "ожидает: {count}",
             "buffer_count": "буферов: {count}",
-            "loading": "загрузка"
+            "loading": "загрузка",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -2267,6 +2642,31 @@
           "preview_unavailable": "Просмотр недоступен",
           "preview_truncated": "Просмотр сокращён",
           "preview_unsaved_buffer": "Не сохранено; Enter откроет"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2307,7 +2707,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2374,7 +2780,16 @@
             "modified_count": "{count} معدّل",
             "pending_count": "{count} معلّق",
             "buffer_count": "{count} مخازن",
-            "loading": "جار التحميل"
+            "loading": "جار التحميل",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -2494,6 +2909,31 @@
           "preview_unavailable": "المعاينة غير متاحة",
           "preview_truncated": "المعاينة مختصرة",
           "preview_unsaved_buffer": "تغييرات غير محفوظة؛ Enter يفتحها"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2534,7 +2974,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2601,7 +3047,16 @@
             "modified_count": "{count} diubah",
             "pending_count": "{count} tertunda",
             "buffer_count": "{count} buffer",
-            "loading": "memuat"
+            "loading": "memuat",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -2721,6 +3176,31 @@
           "preview_unavailable": "Pratinjau tidak tersedia",
           "preview_truncated": "Pratinjau dipotong",
           "preview_unsaved_buffer": "Belum disimpan; Enter membuka"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2761,7 +3241,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2828,7 +3314,16 @@
             "modified_count": "{count} değiştirildi",
             "pending_count": "{count} bekliyor",
             "buffer_count": "{count} arabellek",
-            "loading": "yükleniyor"
+            "loading": "yükleniyor",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -2948,6 +3443,31 @@
           "preview_unavailable": "Önizleme kullanılamıyor",
           "preview_truncated": "Önizleme kısaltıldı",
           "preview_unsaved_buffer": "Kaydedilmemiş; Enter açar"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2988,7 +3508,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3055,7 +3581,16 @@
             "modified_count": "{count} बदले गए",
             "pending_count": "{count} लंबित",
             "buffer_count": "{count} बफ़र",
-            "loading": "लोड हो रहा है"
+            "loading": "लोड हो रहा है",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -3175,6 +3710,31 @@
           "preview_unavailable": "पूर्वावलोकन उपलब्ध नहीं",
           "preview_truncated": "पूर्वावलोकन संक्षिप्त है",
           "preview_unsaved_buffer": "असहेजे बदलाव; Enter से खोलें"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3215,7 +3775,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3282,7 +3848,16 @@
             "modified_count": "{count} gewijzigd",
             "pending_count": "{count} in behandeling",
             "buffer_count": "{count} buffers",
-            "loading": "laden"
+            "loading": "laden",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -3402,6 +3977,31 @@
           "preview_unavailable": "Voorbeeld niet beschikbaar",
           "preview_truncated": "Voorbeeld ingekort",
           "preview_unsaved_buffer": "Niet opgeslagen; Enter opent"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3442,7 +4042,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3509,7 +4115,16 @@
             "modified_count": "zmienione: {count}",
             "pending_count": "oczekujące: {count}",
             "buffer_count": "bufory: {count}",
-            "loading": "ładowanie"
+            "loading": "ładowanie",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -3629,6 +4244,31 @@
           "preview_unavailable": "Podgląd niedostępny",
           "preview_truncated": "Podgląd skrócony",
           "preview_unsaved_buffer": "Niezapisane zmiany; Enter otwiera"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3669,7 +4309,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3736,7 +4382,16 @@
             "modified_count": "{count} đã sửa",
             "pending_count": "{count} đang chờ",
             "buffer_count": "{count} bộ đệm",
-            "loading": "đang tải"
+            "loading": "đang tải",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -3856,6 +4511,31 @@
           "preview_unavailable": "Không thể xem trước",
           "preview_truncated": "Bản xem trước bị cắt",
           "preview_unsaved_buffer": "Chưa lưu; Enter để mở"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3896,7 +4576,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3963,7 +4649,16 @@
             "modified_count": "แก้ไข {count}",
             "pending_count": "รอดำเนินการ {count}",
             "buffer_count": "บัฟเฟอร์ {count}",
-            "loading": "กำลังโหลด"
+            "loading": "กำลังโหลด",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -4083,6 +4778,31 @@
           "preview_unavailable": "ไม่สามารถแสดงตัวอย่าง",
           "preview_truncated": "ตัวอย่างถูกตัด",
           "preview_unsaved_buffer": "ยังไม่บันทึก กด Enter เพื่อเปิด"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4123,7 +4843,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -4190,7 +4916,16 @@
             "modified_count": "{count} ویرایش‌شده",
             "pending_count": "{count} در انتظار",
             "buffer_count": "{count} بافر",
-            "loading": "در حال بارگیری"
+            "loading": "در حال بارگیری",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -4310,6 +5045,31 @@
           "preview_unavailable": "پیش‌نمایش در دسترس نیست",
           "preview_truncated": "پیش‌نمایش کوتاه شده",
           "preview_unsaved_buffer": "ذخیره‌نشده؛ Enter باز می‌کند"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4350,7 +5110,13 @@
               "strand": "Create, switch, or list copy-on-write strands",
               "braid": "View, preview, or admit braid candidates",
               "why": "Explain the last meaningful command",
-              "help": "Show command help"
+              "help": "Show command help",
+              "about": "Show the links, the stage and what Jim is",
+              "docs": "Open the documentation",
+              "github": "Open the source on GitHub",
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -4417,7 +5183,16 @@
             "modified_count": "{count} שונו",
             "pending_count": "{count} בהמתנה",
             "buffer_count": "{count} מאגרים",
-            "loading": "בטעינה"
+            "loading": "בטעינה",
+            "wordmark": "jim.",
+            "badge_echo": "Echo",
+            "badge_preview": "Preview",
+            "position": "Ln {line}, Col {column}",
+            "encoding": "UTF-8",
+            "language_plain": "Plain text",
+            "authority_local": "local",
+            "authority_echo": "echo",
+            "authority_echo_tick": "echo · tick {tick}"
           }
         },
         "history": {
@@ -4537,6 +5312,31 @@
           "preview_unavailable": "תצוגה מקדימה אינה זמינה",
           "preview_truncated": "תצוגה מקדימה מקוצרת",
           "preview_unsaved_buffer": "שינויים לא שמורים; Enter פותח"
+        },
+        "hostCommand": {
+          "docs_title": "Jim docs",
+          "github_title": "Jim on GitHub",
+          "about_title": "About Jim",
+          "about_tagline": "An editor with a memory.",
+          "about_stage_echo": "Stage: edits are admitted by Echo",
+          "about_stage_preview": "Stage: local preview, edits stay in this buffer",
+          "about_docs": "Docs: {url}",
+          "about_github": "GitHub: {url}",
+          "receipts_title": "Receipts",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
+          "receipts_earlier": "{count} earlier entries are not shown.",
+          "no_authority": "No Echo authority is attached, so there is nothing to ask.",
+          "probe_stale_title": "Probe: an old head",
+          "probe_unknown_title": "Probe: a head never held",
+          "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
+          "probe_refused": "Refused at head {head}: {message}",
+          "probe_answered": "The host answered a read at head {head}.",
+          "probe_refused_unknown": "Refused: {message}",
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     }

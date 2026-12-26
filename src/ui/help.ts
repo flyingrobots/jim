@@ -21,7 +21,6 @@ const HELP_DIALOG_BODY = [
   '  h j k l      move',
   '  w b e        word motions',
   '  dd yy p      delete, yank, paste',
-  '  u ctrl+r     undo, redo',
   '  ctrl+s       save',
   `  ${JEDIT_MARKDOWN_PREVIEW_TOGGLE_LABEL}           markdown preview/source toggle`,
   '',

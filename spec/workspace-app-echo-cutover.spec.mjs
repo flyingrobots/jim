@@ -46,7 +46,7 @@ test('real workspace app path edits through production text session', async () =
   await harness.runFirst(commands);
 
   assert.deepEqual(harness.calls.insert, [{
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:opened',
     startByte: byteOffset(0),
     insertText: 'X',
     atMs: 0,
@@ -99,7 +99,7 @@ test('workspace refuses dependent inserts until Echo returns a new observed basi
   assert.equal(harness.model.editor.cursorCol, 1);
   assert.match(harness.renderText(), /h/);
   assert.deepEqual(harness.calls.insert, [{
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:opened',
     startByte: byteOffset(0),
     insertText: 'h',
     atMs: 0,
@@ -178,7 +178,7 @@ test('workspace advances multiline text only through returned Echo observations'
   assert.equal(harness.model.textAuthority.cache.truncated, false);
   assert.equal(calls.insert.length, 5);
   assert.deepEqual(calls.insert.at(-1), {
-    bufferId: 'buffer:notes',
+    bufferId: 'buffer:notes', basisHeadId: 'head:test:edit:4',
     startByte: byteOffset(4),
     insertText: 'Z',
     atMs: 0,

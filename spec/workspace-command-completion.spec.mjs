@@ -31,7 +31,7 @@ test("workspace command completion provider matches Vim command names and aliase
 
   assert.deepEqual(
     empty.map((item) => item.label),
-    ["edit", "write", "quit", "wq", "ttd", "strand", "braid", "why", "help"],
+    ["edit", "write", "quit", "wq", "ttd", "strand", "braid", "why", "help", "about", "docs", "github", "receipts", "try-stale", "try-unknown"],
   );
   assert.deepEqual(
     writeQuery.map((item) => item.label),
@@ -74,7 +74,7 @@ test("workspace command completion provider hides file commands with no open fil
 
   assert.deepEqual(
     titleScreenItems.map((item) => item.label),
-    ["edit", "quit", "ttd", "strand", "braid", "why", "help"],
+    ["edit", "quit", "ttd", "strand", "braid", "why", "help", "about", "docs", "github", "receipts"],
   );
   assert.deepEqual(
     writeQuery.map((item) => item.label),

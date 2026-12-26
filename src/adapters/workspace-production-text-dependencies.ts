@@ -1,10 +1,14 @@
 import type { EchoTextContractHostPort } from '../ports/echo-text-contract-host.js';
 import type { ProductionTextSession } from '../app/workspace/production-text-session.js';
 import { createEchoTextContractHostProcess } from './echo-text-contract-host-process.js';
+import type { EchoReceiptLogPort } from '../ports/echo-receipt-log.js';
+import { withEchoReceiptLog } from './echo-receipt-log-host.js';
 import { createWorkspaceProductionTextSession } from './workspace-production-text-session.js';
 
 export interface WorkspaceProductionTextDependencies {
   readonly productionTextSession: ProductionTextSession;
+  /** The receipts and refusals the Echo host has returned this session. */
+  readonly receiptLog: EchoReceiptLogPort;
   // The native Echo host is a spawned child process whose stdio pipes keep the
   // event loop alive. Nothing retained a handle to it, so `close` -- which the
   // host has always implemented -- was unreachable and jedit never returned the
@@ -16,8 +20,10 @@ export async function createWorkspaceProductionTextDependencies(
   createHost: () => EchoTextContractHostPort = createEchoTextContractHostProcess,
 ): Promise<WorkspaceProductionTextDependencies> {
   const echo = createHost();
+  const logged = withEchoReceiptLog(echo);
   return {
-    productionTextSession: createWorkspaceProductionTextSession(echo),
+    productionTextSession: createWorkspaceProductionTextSession(logged.host),
+    receiptLog: logged.receiptLog,
     closeProductionText: async () => {
       await echo.close?.();
     },

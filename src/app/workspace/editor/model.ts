@@ -47,6 +47,12 @@ export interface VimSearchState {
   readonly pattern: string;
   readonly searchId?: string;
 }
+/** UTF-16 text indexes, in the pre-edit text, of the range a Vim operator removed. */
+export interface OperatorTextRange {
+  readonly startIndex: number;
+  readonly endIndex: number;
+}
+
 export interface EditorState {
   readonly path: string;
   readonly lines: readonly string[];
@@ -62,6 +68,7 @@ export interface EditorState {
   readonly register?: RegisterState;
   readonly registers?: Readonly<Record<string, RegisterState>>;
   readonly lastVimEdit?: VimRepeatState;
+  readonly lastOperatorRange?: OperatorTextRange;
   readonly marks?: Readonly<Record<string, VimMarkState>>;
   readonly lastSearch?: VimSearchState;
 }

@@ -1,4 +1,4 @@
-# ReplaceRange in Edict source: complete drafts
+# ReplaceRange in Ambyte source: complete drafts
 
 These files are the whole `ReplaceRange` program written the way it should
 read, against the schema 2 representation in
@@ -35,7 +35,7 @@ The whole Text, Reference, Rope and ReplaceRange drafts remain uncompiled;
 
 ## Historical upstream result before module pinning
 
-Measured again on 2026-10-30 with Amblicit (formerly Edict)
+Measured again on 2026-10-30 with Ambyte
 `980c3ae3ff2ef96a0d026f9afdd77d61758cd57c` and the observed Echo checkout
 `9c32e0b5e633ca68383ef09b5da7a4bc2d6b8e9e`. The provider bytes are identified
 separately by their manifest hash; the checkout is not a provider-source attestation. The reproducible
@@ -64,7 +64,7 @@ rope execution, effects, admission, WAL, recovery or the final editor cutover.
 ## Unpublished byte-prerequisite candidate
 
 A separate [candidate inventory](../../replace-range-probes/compiler-inventory/candidate-composed-bytes.json)
-measures Amblicit `9b5ed1a` with Echo's composed byte-literal/U8/lookup candidate
+measures Ambyte `9b5ed1a` with Echo's composed byte-literal/U8/lookup candidate
 `162d14a1`. These are local branches, not upstream main or promoted checked
 components. The historical upstream measurements above remain pinned to their
 named commits.
@@ -120,7 +120,7 @@ rope/effect/admission/recovery/editor acceptance is inferred.
 
 ## Variant declaration foundation
 
-With local Amblicit `da86ed1`, the
+With local Ambyte `da86ed1`, the
 [new candidate inventory](../../replace-range-probes/compiler-inventory/candidate-variant-types.json)
 accepts ten of 28 public builds. The new accepted case declares an acyclic
 variant with exact case names and payload references. The compiler preserves
@@ -131,7 +131,7 @@ matching remain open at that compiler revision, so the full rope's first
 failures above are unchanged.
 
 The later [constructor inventory](../../replace-range-probes/compiler-inventory/candidate-variant-constructors.json)
-uses Amblicit `2e24840` and the unchanged Echo `158714ce` publication: ten of
+uses Ambyte `2e24840` and the unchanged Echo `158714ce` publication: ten of
 30 public builds accept. A helper returning `Probe::Data(value)` now reaches
 the provider's `core.source-functions` refusal; a Boolean payload for its U8
 case refuses earlier with source `TypeMismatch`. These are distinct boundaries.
@@ -141,7 +141,7 @@ syntax and the whole rope's first failures above remain open.
 
 ## Blockers by class
 
-### Language expressiveness (Edict source)
+### Language expressiveness (Ambyte source)
 
 The table below retains the upstream measurement at compiler `980c3ae3` and
 observed Echo checkout `9c32e0b5`. Named candidate results above supersede only
@@ -150,34 +150,34 @@ marked not re-probed retain older evidence or open obligations.
 
 | Construct | Used by | Measured boundary |
 | --- | --- | --- |
-| Integer `+` on `U64` | both | Proved literal sum passes public build; unproved overflow refuses in type checking. General checked arithmetic remains [edict#263](https://github.com/flyingrobots/amblicit/issues/263). |
-| Variant types and `match` | target 2 | Variant declaration parses, then refuses as `UnsupportedSourceShape`; `match` was not separately re-probed. [edict#261](https://github.com/flyingrobots/amblicit/issues/261) |
+| Integer `+` on `U64` | both | Proved literal sum passes public build; unproved overflow refuses in type checking. General checked arithmetic remains [ambyte-lang/ambyte#263](https://github.com/ambyte-lang/ambyte/issues/263). |
+| Variant types and `match` | target 2 | Variant declaration parses, then refuses as `UnsupportedSourceShape`; `match` was not separately re-probed. [ambyte-lang/ambyte#261](https://github.com/ambyte-lang/ambyte/issues/261) |
 | Recursive types with a depth bound | target 2 | A recursive record refuses as `InvalidCoreTypeIntegrity` (`source type dependency cycle`). |
-| Recursive functions with a termination measure | target 2 | Unbounded recursive helper refuses as `UnsupportedSourceShape` (message `ReferenceCycle: functions.probe`); bounded measures remain [edict#262](https://github.com/flyingrobots/amblicit/issues/262). |
+| Recursive functions with a termination measure | target 2 | Unbounded recursive helper refuses as `UnsupportedSourceShape` (message `ReferenceCycle: functions.probe`); bounded measures remain [ambyte-lang/ambyte#262](https://github.com/ambyte-lang/ambyte/issues/262). |
 | Expression `if … else if …` | both | Previously confirmed; not separately re-probed. |
 | Bytes slice and concatenation | both | The current flat-text public-build baseline passes. |
 | Source-module import (`use module`) | both | A module import carrying the correct digest passes with the explicit source-module publication; wrong-digest rejection is not tested here. |
 | Bytes literals and escapes | both | The helper returning `b"\n\r\x00"` as `Bytes<exact=3>` reaches the candidate provider and is refused. This does not isolate literal support: `count-bytes` also uses a byte literal and passes. |
-| `Option` and its constructors | target 2 | `Option<U64>` helper result refuses in type checking; constructors were not separately re-probed. [edict#261](https://github.com/flyingrobots/amblicit/issues/261) |
+| `Option` and its constructors | target 2 | `Option<U64>` helper result refuses in type checking; constructors were not separately re-probed. [ambyte-lang/ambyte#261](https://github.com/ambyte-lang/ambyte/issues/261) |
 | List literals | target 2 | The list-literal helper compiles to Core; the explicit candidate provider refuses it. |
 | `++` and `len(list)` | target 2 | `++` refuses in parsing; `len(list)` refuses with `TypeMismatch` because implemented `len` requires bounded bytes. |
-| `enum` declarations | target 2 | `UnsupportedSourceShape` at resolve. [edict#261](https://github.com/flyingrobots/amblicit/issues/261) |
+| `enum` declarations | target 2 | `UnsupportedSourceShape` at resolve. [ambyte-lang/ambyte#261](https://github.com/ambyte-lang/ambyte/issues/261) |
 | Generic source helpers | both | `fn probe<T>` refuses in parsing at `<`. |
 | `U8` | target 2 | `UnresolvedType`; the draft height and byte types need an explicit language decision. |
 | Record spread `{ ...x, f: v }` | none | Removed from the drafts; not re-probed. |
-| Function preconditions and flow-sensitive proofs | both | Function `where` refuses in parsing; branch-local proof inference was not separately re-probed. [edict#264](https://github.com/flyingrobots/amblicit/issues/264) |
-| Typed failure in pure functions (`fails`, `expect`) | target 2 | `fails` refuses in parsing; `expect` was not separately re-probed. [edict#265](https://github.com/flyingrobots/amblicit/issues/265) |
-| `U64` division and `min`/`max` | target 2 | Division refuses in type checking; `min` and `max` are unresolved helpers. [edict#263](https://github.com/flyingrobots/amblicit/issues/263) |
-| `ContentAddressV1` inputs | both | Not re-probed; the identity-input contract remains [edict#260](https://github.com/flyingrobots/amblicit/issues/260). |
+| Function preconditions and flow-sensitive proofs | both | Function `where` refuses in parsing; branch-local proof inference was not separately re-probed. [ambyte-lang/ambyte#264](https://github.com/ambyte-lang/ambyte/issues/264) |
+| Typed failure in pure functions (`fails`, `expect`) | target 2 | `fails` refuses in parsing; `expect` was not separately re-probed. [ambyte-lang/ambyte#265](https://github.com/ambyte-lang/ambyte/issues/265) |
+| `U64` division and `min`/`max` | target 2 | Division refuses in type checking; `min` and `max` are unresolved helpers. [ambyte-lang/ambyte#263](https://github.com/ambyte-lang/ambyte/issues/263) |
+| `ContentAddressV1` inputs | both | Not re-probed; the identity-input contract remains [ambyte-lang/ambyte#260](https://github.com/ambyte-lang/ambyte/issues/260). |
 
 ### Generic data-structure primitives
 
 | Primitive | Used by | Current evidence |
 | --- | --- | --- |
-| Byte lookup (`at`) | both | Minimal source helper refuses with `UnresolvedFunction`; [edict#266](https://github.com/flyingrobots/amblicit/issues/266). |
+| Byte lookup (`at`) | both | Minimal source helper refuses with `UnresolvedFunction`; [ambyte-lang/ambyte#266](https://github.com/ambyte-lang/ambyte/issues/266). |
 | `count(bytes, byte)` | both | Bounded byte-count helper passes public build with the explicit publication. This supersedes the earlier blanket refusal claim. |
 | `isUtf8(bytes)` | both | Bounded helper passes public build with the explicit publication. |
-| `echo.attachmentDigest`, `echo.contentAddress` | both | Not re-probed; [edict#260](https://github.com/flyingrobots/amblicit/issues/260) owns the source inputs. |
+| `echo.attachmentDigest`, `echo.contentAddress` | both | Not re-probed; [ambyte-lang/ambyte#260](https://github.com/ambyte-lang/ambyte/issues/260) owns the source inputs. |
 
 None of these knows about text editing. They are byte and codec utilities.
 
@@ -199,7 +199,7 @@ that every underlying primitive is absent from Echo.
 | Atom compare-and-replace from evaluation | both | Actual authored result determines the replacement; caller-supplied output is not sufficient evidence. |
 | Guided closure read with a pure selector | target 2 | Closure sufficiency, bounds and actual read evidence; [echo#926](https://github.com/flyingrobots/echo/issues/926). |
 | Buffers reachable from the worldline root | both | Real root-to-buffer reachability witness; [echo#927](https://github.com/flyingrobots/echo/issues/927). |
-| `for` with effects lowered to Target IR | target 2 | Actual authored loop lowering and bounded execution; [edict#267](https://github.com/flyingrobots/amblicit/issues/267). |
+| `for` with effects lowered to Target IR | target 2 | Actual authored loop lowering and bounded execution; [ambyte-lang/ambyte#267](https://github.com/ambyte-lang/ambyte/issues/267). |
 
 ### Performance and resources
 

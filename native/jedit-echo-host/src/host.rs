@@ -80,11 +80,19 @@ impl JeditEchoHost {
             ),
             HostRequest::Replace {
                 buffer_id,
+                basis_head_id,
                 start_byte,
                 end_byte,
                 insert_text,
                 ..
-            } => self.replace_range(request_id, buffer_id, start_byte, end_byte, insert_text),
+            } => self.replace_range(
+                request_id,
+                buffer_id,
+                basis_head_id,
+                start_byte,
+                end_byte,
+                insert_text,
+            ),
             HostRequest::DeclareCheckpoint {
                 buffer_id,
                 basis_head_id,
@@ -239,18 +247,35 @@ impl JeditEchoHost {
         &mut self,
         request_id: u64,
         buffer_id: String,
+        basis_head_id: String,
         start_byte: u64,
         end_byte: u64,
         insert_text: String,
     ) -> HostResult<HostResponse> {
         let buffer_node = parse_node_id(&buffer_id)?;
+        let observed_head = parse_node_id(&basis_head_id)?;
         let basis = buffer_snapshot(self.store()?, buffer_node)?;
+        // The offsets were chosen against the head the caller observed. Refuse
+        // before planning or submitting anything when that is not the head the
+        // buffer holds now; the intent below carries the caller's head, so
+        // Echo's admission makes the same comparison again.
+        if observed_head != basis.head_id {
+            return Ok(HostResponse::Obstructed {
+                request_id,
+                code: STALE_BASIS_CODE.to_owned(),
+                message: format!(
+                    "stale replace basis {}; canonical head is {}",
+                    node_id_hex(observed_head),
+                    node_id_hex(basis.head_id)
+                ),
+            });
+        }
         {
             let view = warp_core::GraphView::new(self.store()?);
             plan_replace(
                 &view,
                 buffer_node,
-                basis.head_id,
+                observed_head,
                 start_byte,
                 end_byte,
                 &insert_text,
@@ -259,7 +284,7 @@ impl JeditEchoHost {
         let intent = pack_replace_range_as_tick_intent(&ReplaceRangeAsTickVars {
             input: ReplaceRangeAsTickInput {
                 bufferId: buffer_id,
-                basisHeadId: node_id_hex(basis.head_id),
+                basisHeadId: node_id_hex(observed_head),
                 startByte: bounded_i32(start_byte, "startByte")?,
                 endByte: bounded_i32(end_byte, "endByte")?,
                 insertText: insert_text,
@@ -539,6 +564,9 @@ fn settled_response(request_id: u64, settled: Settled) -> HostResponse {
         halted: settled.halted,
     }
 }
+
+/// The obstruction code for an edit whose basis is not the head the buffer holds.
+const STALE_BASIS_CODE: &str = "stale-basis";
 
 fn obstruction_code(error: &HostError) -> &'static str {
     match error {

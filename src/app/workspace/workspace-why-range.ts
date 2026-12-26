@@ -169,7 +169,7 @@ export function modelWithWorkspaceInlinePanel(
   };
 }
 
-function modelWithWorkspaceInlinePanelAtAnchor(
+export function modelWithWorkspaceInlinePanelAtAnchor(
   model: WorkspaceModel,
   report: WorkspaceInlinePanelReport,
   anchor: WorkspaceInlinePanelAnchor,

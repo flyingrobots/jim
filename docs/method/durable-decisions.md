@@ -15,7 +15,7 @@ a decision, but they are not its canonical repository home.
 
 1. Identify one canonical owner before completing the change.
    `ARCHITECTURE.md` owns repository-wide doctrine;
-   `docs/jim-component-ownership.md` owns the Jim/Jedit/Edict/Echo target
+   `docs/jim-component-ownership.md` owns the Jim/Jedit/Ambyte/Echo target
    ownership and causal model; a focused `docs/design/` document owns a design
    cycle; `docs/method/` owns workflow policy; and `README.md` (*Current posture*)
    owns current execution gravity.
@@ -41,7 +41,7 @@ a decision, but they are not its canonical repository home.
 | Concept | Canonical owner |
 | --- | --- |
 | Repository-wide architecture doctrine | `ARCHITECTURE.md` |
-| Jim/Jedit/Edict/Echo target ownership and causal model | `docs/jim-component-ownership.md` |
+| Jim/Jedit/Ambyte/Echo target ownership and causal model | `docs/jim-component-ownership.md` |
 | A design cycle | the focused `docs/design/` document for that cycle |
 | Workflow policy, including this policy | `docs/method/` |
 | When documentation is kept, rewritten, or deleted (Git history is the archive) | `docs/method/documentation-lifecycle.md` |

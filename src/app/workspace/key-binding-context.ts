@@ -9,6 +9,8 @@ import type { CreateDrawerAnimationCmd } from './drawer.js';
 import type { WorkspaceMsg } from './msg.js';
 import type { ProductionTextSession } from './production-text-session.js';
 import type { JimSettingsPort } from '../../ports/jim-settings.js';
+import type { EchoReceiptLogPort } from '../../ports/echo-receipt-log.js';
+import type { PlatformLinkOpenerPort } from '../../ports/platform-link-opener.js';
 
 export type CreateStartupFileDrawerAnimationCmd = (
   from: number,
@@ -24,6 +26,8 @@ export interface UpdateFromKeyDeps {
   readonly graftDiagnostics: GraftDiagnosticsPort;
   readonly graftSession: GraftSessionPort;
   readonly productionTextSession: ProductionTextSession;
+  readonly receiptLog?: EchoReceiptLogPort;
+  readonly linkOpener?: PlatformLinkOpenerPort;
 }
 
 export interface WorkspaceKeyBindingContext {

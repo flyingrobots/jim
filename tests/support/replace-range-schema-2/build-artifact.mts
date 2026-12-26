@@ -51,10 +51,11 @@ function profile(): Json {
         + 'different shape is a reviewed fixture change',
       descent: 'a range descends left while end <= left length, right while start >= left length',
     },
-    validation: 'a leaf is validated when its atom is decoded: codec, edge set (none allowed), identity, then '
-      + 'size, UTF-8 and line breaks. A branch is validated when expanded: edge set (one left, one right, nothing '
-      + 'else), identity over that complete set, then its children\'s decoded claims: checked sums, equality, height '
-      + 'and balance. A head checks its edge set, identity, then extent and line count against its root. A '
+    validation: 'a leaf is validated when its atom is decoded: codec, identity over the edge set a version-1 '
+      + 'schedule states (none), edge set (none allowed), then size, UTF-8 and line breaks. A branch is validated '
+      + 'when expanded: identity over the stated edge set (the single left and the single right target, the zero id '
+      + 'where there is not exactly one), edge set (one left, one right, nothing else), then its children\'s '
+      + 'decoded claims: checked sums, equality, height and balance (jedit#461). A head checks its edge set, identity, then extent and line count against its root. A '
       + 'sibling the edit never descends into is trusted on its decoded claims',
     readSet: 'the program\'s witnessed reads: node records with their atoms, and (source, edge type) ranges, as the '
       + 'specification model resolved them. Every validated node has all six edge types read before any count is '
@@ -74,8 +75,8 @@ function profile(): Json {
     pending: {
       worldlineRoot: 'echo#927 owns the worldline-root-to-Buffer layout; reachability starts at the Buffer',
       closureSelector: 'echo#926 owns the bounded closure read; reads here are the model\'s, not a selector\'s',
-      envelope: 'v1 resource envelope unmeasured; the model does not evaluate the envelope check, rows record their '
-        + 'needs, and a refusal outside the envelope is a gap',
+      envelope: 'intermediate v1 envelope (#296): the model refuses more than 4,201 inserted bytes at the envelope '
+        + 'check; tree height at most 14 is enforced by the authored operation and exercised by no row here',
     },
   };
 }
@@ -120,7 +121,7 @@ export function buildArtifact(retainedIds: readonly string[], oracleSha256: stri
     status: 'fixtures only: no row has been executed; a row passes only with persistent-rope execution evidence',
     retainedOracle: { path: RETAINED_ORACLE_PATH, coordinate: 'jedit.text.ReplaceRange.oracle@1',
       sha256: oracleSha256, caseCount: retainedIds.length },
-    register: { owner: 'docs/design/0159-edict-rope-representation.md', carry: 28, counterpart: 12 },
+    register: { owner: 'docs/design/0159-edict-rope-representation.md', carry: 27, counterpart: 13 },
     profile: profile(),
     rows: retainedIds.map((id, index) => {
       const row = byId.get(id);

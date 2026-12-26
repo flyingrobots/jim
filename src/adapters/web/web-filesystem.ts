@@ -1,10 +1,11 @@
 import {
-  EditorFileFingerprintAlgorithms,
   EditorFileLoadKinds,
+  directoryEditorFile,
   missingEditorFile,
   type EditorFileLoadResult,
   type EditorFilePort,
 } from '../../ports/editor-file.js';
+import { editorFileFingerprintFromText } from '../../ports/editor-file-fingerprint.js';
 import {
   FilePreviewKinds,
   FILE_PREVIEW_MAX_LINES,
@@ -18,7 +19,7 @@ import {
   type FileEntry,
   type FileSystemPort,
 } from '../../ports/file-system.js';
-import { normalizePosix, posixBasename, posixDirname, posixJoin } from './posix-path.js';
+import { normalizePosix, posixBasename, posixDirname, posixJoin, posixResolve } from '../../ports/posix-path.js';
 
 export interface WebVirtualFile {
   content: string;
@@ -29,56 +30,20 @@ export interface WebFileSystemBundle {
   readonly fileSystem: FileSystemPort;
   readonly editorFile: EditorFilePort;
   readonly filePreviewSource: FilePreviewSource;
-  readonly setFile: (filePath: string, content: string, options?: { readonly readOnly?: boolean }) => void;
-  readonly getFile: (filePath: string) => WebVirtualFile | undefined;
-}
-
-const encoder = new TextEncoder();
-
-function simpleDigest(text: string): string {
-  let hash = 0x811c9dc5;
-  const bytes = encoder.encode(text);
-  for (let i = 0; i < bytes.length; i += 1) {
-    hash ^= bytes[i] ?? 0;
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
-}
-
-export interface WebStorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  readonly hasFile: (filePath: string) => boolean;
 }
 
 export interface WebFileSystemOptions {
-  readonly storage?: WebStorageLike;
-  readonly storagePrefix?: string;
-  readonly onSave?: (filePath: string, content: string) => void;
-}
-
-function resolveFsOptions(
-  optionsOrOnSave?: ((filePath: string, content: string) => void) | WebFileSystemOptions,
-): WebFileSystemOptions {
-  if (typeof optionsOrOnSave === 'function') {
-    return { onSave: optionsOrOnSave, storagePrefix: 'jim.web.' };
-  }
-  return {
-    storage: optionsOrOnSave?.storage,
-    storagePrefix: optionsOrOnSave?.storagePrefix ?? 'jim.web.',
-    onSave: optionsOrOnSave?.onSave,
-  };
+  readonly onSave?: (filePath: string, content: string) => undefined;
 }
 
 function seedVirtualFiles(
   initialFiles: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>,
-  opts: WebFileSystemOptions,
 ): Map<string, WebVirtualFile> {
   const files = new Map<string, WebVirtualFile>();
-  const prefix = opts.storagePrefix ?? 'jim.web.';
   for (const [rawPath, spec] of Object.entries(initialFiles)) {
     const norm = normalizePosix(rawPath);
-    const persisted = !spec.readOnly && opts.storage ? opts.storage.getItem(`${prefix}${norm}`) : null;
-    files.set(norm, { content: persisted ?? spec.content, readOnly: Boolean(spec.readOnly) });
+    files.set(norm, { content: spec.content, readOnly: Boolean(spec.readOnly) });
   }
   return files;
 }
@@ -114,35 +79,39 @@ function collectDirectoryEntries(files: ReadonlyMap<string, WebVirtualFile>, cwd
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function isVirtualDirectory(files: ReadonlyMap<string, WebVirtualFile>, normalized: string): boolean {
+  const prefix = normalized === '/' ? '/' : `${normalized}/`;
+  for (const fullPath of files.keys()) if (fullPath.startsWith(prefix)) return true;
+  return false;
+}
+
+const MISSING_EXPORT_SINK = 'Browser export sink unavailable.';
+
 function createEditorFileAdapter(files: Map<string, WebVirtualFile>, opts: WebFileSystemOptions): EditorFilePort {
-  const prefix = opts.storagePrefix ?? 'jim.web.';
   return {
     loadEditorFile(filePath: string): EditorFileLoadResult {
       const normalized = normalizePosix(filePath);
       const entry = files.get(normalized);
-      if (!entry) return missingEditorFile(normalized);
+      if (!entry) return isVirtualDirectory(files, normalized) ? directoryEditorFile(normalized) : missingEditorFile(normalized);
       return {
         kind: EditorFileLoadKinds.File,
         lines: entry.content.split('\n'),
         readOnly: entry.readOnly,
-        fingerprint: {
-          algorithm: EditorFileFingerprintAlgorithms.Sha256,
-          digest: simpleDigest(entry.content),
-          byteLength: encoder.encode(entry.content).byteLength,
-        },
+        fingerprint: editorFileFingerprintFromText(entry.content),
       };
     },
     saveEditorFile(filePath: string, lines: readonly string[]): void {
       const normalized = normalizePosix(filePath);
       if (files.get(normalized)?.readOnly) return;
       const content = lines.join('\n');
-      files.set(normalized, { content, readOnly: false });
-      try {
-        opts.storage?.setItem(`${prefix}${normalized}`, content);
-      } catch {
-        // Ignore storage quota/private-mode errors.
+      if (!opts.onSave) throw new TypeError(MISSING_EXPORT_SINK);
+      const result = opts.onSave(normalized, content);
+      if (result !== undefined) {
+        void Promise.resolve(result).catch(() => undefined);
+        throw new TypeError('Export requires a synchronous sink returning undefined');
       }
-      opts.onSave?.(normalized, content);
+      // Keep the exported file fingerprint available for the next save preflight.
+      files.set(normalized, { content, readOnly: false });
     },
   };
 }
@@ -165,10 +134,10 @@ function createPreviewAdapter(files: ReadonlyMap<string, WebVirtualFile>): FileP
 
 export function createWebFileSystem(
   initialFiles: Readonly<Record<string, { readonly content: string; readonly readOnly?: boolean }>>,
-  optionsOrOnSave?: ((filePath: string, content: string) => void) | WebFileSystemOptions,
+  optionsOrOnSave?: WebFileSystemOptions['onSave'] | WebFileSystemOptions,
 ): WebFileSystemBundle {
-  const opts = resolveFsOptions(optionsOrOnSave);
-  const files = seedVirtualFiles(initialFiles, opts);
+  const opts = typeof optionsOrOnSave === 'function' ? { onSave: optionsOrOnSave } : optionsOrOnSave ?? {};
+  const files = seedVirtualFiles(initialFiles);
   const fileSystem: FileSystemPort = {
     loadEntries: (cwd) => collectDirectoryEntries(files, cwd),
     describeDirectoryIssue: (_action: DirectoryAction, cwd: string, cause: Error | string): DirectoryIssue => ({
@@ -177,16 +146,12 @@ export function createWebFileSystem(
     }),
     dirname: posixDirname,
     join: posixJoin,
-    resolve: posixJoin,
+    resolve: posixResolve,
   };
   return {
     fileSystem,
     editorFile: createEditorFileAdapter(files, opts),
     filePreviewSource: createPreviewAdapter(files),
-    setFile(filePath: string, content: string, options?: { readonly readOnly?: boolean }): void {
-      const normalized = normalizePosix(filePath);
-      files.set(normalized, { content, readOnly: options?.readOnly ?? files.get(normalized)?.readOnly ?? false });
-    },
-    getFile: (filePath) => files.get(normalizePosix(filePath)),
+    hasFile: (filePath) => files.has(normalizePosix(filePath)),
   };
 }

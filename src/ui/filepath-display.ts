@@ -1,4 +1,4 @@
-import { posixIsAbsolute, posixRelative } from '../adapters/web/posix-path.js';
+import { posixIsAbsolute, posixRelative } from '../ports/posix-path.js';
 import { FILEPATH_STYLE, type FilepathStyle } from '../ports/filepath-style.js';
 const PARENT_SEGMENT = '..';
 const ROOT_DISPLAY = '.';

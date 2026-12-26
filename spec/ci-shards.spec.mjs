@@ -15,7 +15,7 @@ const TYPESCRIPT_BUILD_SNIPPET = 'node_modules/typescript/bin/' + 'tsc';
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const PACKAGE_JSON_PATH = 'package.json';
 const FULL_PREBUILT_TEST_SCRIPT =
-  'npm run build && npm run echo:test && JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs';
+  'npm run build && npm run echo:test && npm run test:edict-rope && JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs';
 
 test('test shard manifest assigns every spec to one non-empty shard', () => {
   const specs = discoverSpecFiles();
@@ -116,8 +116,8 @@ test('CI build artifact restores compiled output required by test shards', () =>
   const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
 
   assert.match(workflow, /path: \|\s+dist/);
-  assert.match(workflow, /name: Download build artifacts\s+uses: actions\/download-artifact@v4\s+with:\s+name: jedit-dist\s+path: dist/);
-  assert.match(workflow, /name: Upload native Echo host\s+uses: actions\/upload-artifact@v4\s+with:\s+name: jedit-echo-host/);
+  assert.match(workflow, /name: Download build artifacts\s+uses: actions\/download-artifact@[0-9a-f]{40} # v4\.3\.0\s+with:\s+name: jedit-dist\s+path: dist/);
+  assert.match(workflow, /name: Upload native Echo host\s+uses: actions\/upload-artifact@[0-9a-f]{40} # v4\.6\.2\s+with:\s+name: jedit-echo-host/);
   assert.match(workflow, /name: Download native Echo host\s+if: matrix\.shard == 'echo-authority'/);
   assert.match(workflow, /chmod \+x native\/jedit-echo-host\/target\/debug\/jedit-echo-host/);
 });

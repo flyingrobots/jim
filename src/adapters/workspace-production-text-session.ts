@@ -14,6 +14,7 @@ import {
   type ProductionTextObstructionCode,
   type ProductionTextReplaceRequest,
   type ProductionTextSession,
+  type ProductionTextUnheldHeadRequest,
   type ProductionTextWindowRequest,
   type ProductionTextWhyRangeRequest,
 } from '../app/workspace/production-text-session.js';
@@ -62,6 +63,7 @@ export function createWorkspaceProductionTextSession(
     multiRangeEdit: (request: ProductionTextMultiRangeRequest) => unsupportedOperation(ProductionTextObstructionCodes.Edit, request),
     checkpointBuffer: (request: ProductionTextCheckpointRequest) => declareCheckpoint(host, request),
     observeWindow: (request: ProductionTextWindowRequest) => observeWindow(host, request),
+    observeUnheldHead: (request: ProductionTextUnheldHeadRequest) => observeUnheldHead(host, request),
     observeCausalLineDiff: (request: ProductionTextCausalLineDiffRequest) => unsupportedOperation(ProductionTextObstructionCodes.Query, request),
     exportSnapshot: (request: ProductionTextExportRequest) => unsupportedOperation(ProductionTextObstructionCodes.Export, request),
     explainRange: (request: ProductionTextWhyRangeRequest) => unsupportedOperation(ProductionTextObstructionCodes.WhyRange, request),
@@ -75,6 +77,7 @@ interface TimedRequest {
 function insertText(host: EchoTextContractHostPort, request: ProductionTextInsertRequest) {
   return applyEdit(host, {
     bufferId: request.bufferId,
+    basisHeadId: request.basisHeadId,
     startByte: request.startByte,
     endByte: request.startByte,
     insertText: request.insertText,
@@ -138,6 +141,23 @@ async function observeWindow(host: EchoTextContractHostPort, request: Production
   return observedWindow(outcome, request);
 }
 
+/**
+ * A well-formed head (the native host decodes every head as 64 hex digits)
+ * that no buffer has held. It is minted here, below the app boundary.
+ */
+const UNHELD_HEAD = 'ab'.repeat(32);
+const PROBE_BYTES = 1;
+
+function observeUnheldHead(host: EchoTextContractHostPort, request: ProductionTextUnheldHeadRequest) {
+  return observeWindow(host, {
+    bufferId: request.bufferId,
+    basisHeadId: UNHELD_HEAD,
+    byteRange: textByteRange(0, PROBE_BYTES),
+    aperture: { cursorLine: 0, viewportLineCount: PROBE_BYTES, beforeLines: 0, afterLines: 0, maxBytes: PROBE_BYTES },
+    atMs: request.atMs,
+  });
+}
+
 async function declareCheckpoint(
   host: EchoTextContractHostPort,
   request: ProductionTextCheckpointRequest,
@@ -191,6 +211,7 @@ function unsupportedOperation(code: ProductionTextObstructionCode, request: Time
 
 interface EditBoundaryRequest {
   readonly bufferId: string;
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly insertText: string;
@@ -200,6 +221,7 @@ interface EditBoundaryRequest {
 async function applyEdit(host: EchoTextContractHostPort, request: EditBoundaryRequest) {
   const outcome = await host.replaceRange({
     bufferId: request.bufferId,
+    basisHeadId: request.basisHeadId,
     startByte: request.startByte.value,
     endByte: request.endByte.value,
     insertText: request.insertText,
@@ -296,6 +318,8 @@ function windowMaterialization(
     },
     completeness: JEDIT_TEXT_WINDOW_MATERIALIZATION_COMPLETENESS_COMPLETE,
     materializedProjectionBytes: new TextEncoder().encode(outcome.text).length,
+    ...(outcome.provenance?.kind === 'echo-issued' ? {} : { identitySource: 'host-local' as const }),
+    authorityClockLabel: String(outcome.resolvedWorldlineTick),
   };
 }
 

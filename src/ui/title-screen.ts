@@ -36,7 +36,6 @@ import {
 } from "./title-scene-material-colors.js";
 import {
   add,
-  addColor,
   cross,
   mixColor,
   normalize,
@@ -68,6 +67,7 @@ import {
   type TitleSceneRayContext,
   type TitleSceneSampleOptions,
   titleBackgroundRayStats,
+  titleEnvironmentLitColor,
   titleEnvironmentRayStats,
   titleObjectRayStats,
 } from "./title-screen-sample.js";
@@ -394,18 +394,11 @@ function environmentSceneForeground(
   environmentHit: TitleEnvironmentSurfaceHit,
   effects: TitleFloorLightEffects,
 ): RGB {
-  const causticColor = scaleColor(options.colors.info, effects.causticStrength);
-  const litColor = addColor(
-    scaleColor(
-      environmentHit.color,
-      effects.shadowMultiplier * effects.contactShadowMultiplier,
-    ),
-    causticColor,
-  );
-  return mixColor(
+  return titleEnvironmentLitColor(
     titleSceneBackgroundColor(options.environment, options.colors),
-    litColor,
-    environmentHit.visibility,
+    environmentHit,
+    effects,
+    scaleColor(options.colors.info, effects.causticStrength),
   );
 }
 

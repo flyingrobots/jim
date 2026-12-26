@@ -22,6 +22,18 @@ export function posixJoin(...parts: readonly string[]): string {
   return normalizePosix(joined || '.');
 }
 
+/** Like Node's `path.posix.resolve` without a process working directory: the right-most absolute part wins. */
+export function posixResolve(...parts: readonly string[]): string {
+  let start = 0;
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    if (posixIsAbsolute(parts[i] ?? '')) {
+      start = i;
+      break;
+    }
+  }
+  return posixJoin(...parts.slice(start));
+}
+
 function applySegment(stack: string[], seg: string, mode: 'absolute' | 'relative'): void {
   if (!seg || seg === '.') return;
   if (seg !== '..') {

@@ -70,6 +70,7 @@ function workspaceRuntimeDependencies(
     editorFile,
     graftDiagnostics,
     productionTextSession: productionText.productionTextSession,
+    receiptLog: productionText.receiptLog,
     graftSession,
     sourceHighlighter,
     previewHighlighter: sourceHighlighter,

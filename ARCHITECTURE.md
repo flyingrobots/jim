@@ -32,21 +32,23 @@ The broader project doctrine is written down in
   The current compatibility corridor is authored in GraphQL, compiled to Rust
   bindings and contract-host helpers by Echo's Wesley extension, and registered
   with Echo by Jim's trusted native host. This is migration evidence, not the
-  target application boundary. The target is Jim-authored Edict source compiled
-  through Edict's public application-build boundary into a verified generic
+  target application boundary. The target is Jim-authored Ambyte source compiled
+  through Ambyte's public application-build boundary into a verified generic
   Echo package. Generated clients are codecs and transport stubs; they may not
   contain Jim's command interpretation or operation-selection logic.
 
 ## Target Ownership
 
-`docs/jim-component-ownership.md` owns the Jim/Jedit/Edict/Echo target
+`docs/jim-component-ownership.md` owns the Jim/Jedit/Ambyte/Echo target
 ownership and causal model, including each component's territory, the five
 non-negotiable causal clauses, and the vocabulary Echo must never carry.
 
-In one line: the final application is Jim authored in Edict and realized by
+In one line: the final application is Jim authored in Ambyte and realized by
 Echo, with Jedit, Bijou, and the native adapters as Jim's body. Every
 normative rule about who owns what lives in the document above; this file does
 not restate them.
+
+[Portable application law](docs/jim-component-ownership.md#portable-application-law) defines the boundary between Jim's domain and a runtime realization. [ADR 0002](docs/adr/0002-portable-application-semantics.md) authorizes a synthetic portability trial. Echo remains the production authority.
 
 ## Non-Negotiables
 
@@ -69,7 +71,7 @@ Compile-time types are not a substitute for runtime truth.
 
 ## Contract Authority
 
-Jim-owned Edict source is the executable application law. A schema, oracle,
+Jim-owned Ambyte source is the executable application law. A schema, oracle,
 compiler target, and runtime receipt are distinct artifacts:
 
 - `jedit.text.schema@1` defines application fact shapes, codecs, and identity

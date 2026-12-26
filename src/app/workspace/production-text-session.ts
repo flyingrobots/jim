@@ -108,6 +108,8 @@ export interface ProductionTextOpenRequest {
 
 export interface ProductionTextReplaceRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly insertText: string;
@@ -116,6 +118,8 @@ export interface ProductionTextReplaceRequest {
 
 export interface ProductionTextInsertRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly insertText: string;
   readonly atMs: number;
@@ -123,6 +127,8 @@ export interface ProductionTextInsertRequest {
 
 export interface ProductionTextDeleteRequest {
   readonly bufferId: string;
+  /** The head the caller observed when it chose these offsets. */
+  readonly basisHeadId: string;
   readonly startByte: ByteOffset;
   readonly endByte: ByteOffset;
   readonly atMs: number;
@@ -150,6 +156,11 @@ export interface ProductionTextCheckpointRequest {
 export interface ProductionTextWhyRangeRequest {
   readonly bufferId: string;
   readonly range: TextByteRange;
+  readonly atMs: number;
+}
+
+export interface ProductionTextUnheldHeadRequest {
+  readonly bufferId: string;
   readonly atMs: number;
 }
 
@@ -229,6 +240,12 @@ export interface ProductionTextSession {
   multiRangeEdit(request: ProductionTextMultiRangeRequest): Promise<ProductionTextEditOutcome>;
   checkpointBuffer(request: ProductionTextCheckpointRequest): Promise<ProductionTextCheckpointOutcome>;
   observeWindow(request: ProductionTextWindowRequest): Promise<ProductionTextWindowOutcome>;
+  /**
+   * Asks the host to read at a head the buffer never held. Optional: a session
+   * that cannot (an obstructed one) leaves it out. The head is minted below
+   * this boundary, so app code never names one.
+   */
+  observeUnheldHead?(request: ProductionTextUnheldHeadRequest): Promise<ProductionTextWindowOutcome>;
   observeCausalLineDiff(
     request: ProductionTextCausalLineDiffRequest,
   ): Promise<ProductionTextCausalLineDiffOutcome>;

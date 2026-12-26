@@ -21,6 +21,7 @@ type ColumnHitCandidate = {
 };
 
 const COLUMN_RAY_EPSILON = 0.000001;
+const SPHERE_RAY_EPSILON = Number.EPSILON;
 const COLUMN_HALF_HEIGHT_DIVISOR = 2;
 const COLUMN_TOP_NORMAL: TitleSceneVector3 = [0, 1, 0];
 const COLUMN_BOTTOM_NORMAL: TitleSceneVector3 = [0, -1, 0];
@@ -150,16 +151,22 @@ function intersectSphere(
   position: TitleSceneVector3,
   radius: number,
 ): number {
+  // Solves |origin + t * ray - position|^2 = radius^2 for t without assuming a
+  // unit ray, so a scaled ray reaches the same world point at a scaled t.
+  const a = dot(ray, ray);
+  if (a <= SPHERE_RAY_EPSILON) {
+    return -1;
+  }
   const oc = sub(origin, position);
   const b = dot(oc, ray);
   const c = dot(oc, oc) - radius * radius;
-  const discriminant = b * b - c;
+  const discriminant = b * b - a * c;
   if (discriminant < 0) {
     return -1;
   }
   const root = Math.sqrt(discriminant);
-  const first = -b - root;
-  const second = -b + root;
+  const first = (-b - root) / a;
+  const second = (-b + root) / a;
   return first > 0 ? first : second;
 }
 

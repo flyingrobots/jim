@@ -96,4 +96,6 @@ export interface WorkspaceModel
   readonly profiler: ProfilerState;
   readonly commandLine: WorkspaceCommandLineState;
   readonly inlinePanel?: WorkspaceInlinePanel;
+  /** True when an Echo host backs the text session; absent or false means local. */
+  readonly echoBacked?: boolean;
 }

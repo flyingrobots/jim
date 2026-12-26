@@ -23,8 +23,8 @@ separate.
 - ports own typed capability contracts
 - adapters own boundary decode and encode
 - UI owns presentation and input mapping
-- Edict packages own authored operation law
-- generated Edict artifacts are consumed at boundaries, not hand-authored as
+- Ambyte packages own authored operation law
+- generated Ambyte artifacts are consumed at boundaries, not hand-authored as
   competing runtime truth
 
 The running app must move toward this shape over time rather than merely
@@ -32,8 +32,8 @@ documenting it aspirationally.
 
 ### Schema authority rule
 
-Executable mutation law moves through Edict, not a handwritten TypeScript
-runtime: Jim-owned operation semantics first, generated Edict package and
+Executable mutation law moves through Ambyte, not a handwritten TypeScript
+runtime: Jim-owned operation semantics first, generated Ambyte package and
 client second, Echo installation and execution third, and basis-pinned
 observation last. Metadata without installed execution is not authority. There
 is no accepted in-memory transitional executor.
@@ -155,7 +155,7 @@ Echo's tick should be treated as the canonical causal-history boundary.
 
 - `ReplaceRange` and related edit law describe what is lawful
 - `ReplaceRange` operation identity and invocation come from the generated
-  Edict package installed in Echo
+  Ambyte package installed in Echo
 - a tick admits lawful change into the worldline
 - `jedit` may derive undo/history groupings from retained Echo evidence
 
@@ -166,7 +166,7 @@ Edit groups are important, but they are not the canonical substrate boundary.
 Hot rewrites should be statically honest without pretending their concrete
 runtime focus is known ahead of time.
 
-- Edict rewrite contracts should declare slots, closure operators,
+- Ambyte rewrite contracts should declare slots, closure operators,
   create surfaces, update surfaces, and forbidden surfaces explicitly
 - runtime ids, current-head relations, rope-path closure, and anchor-closure
   membership remain dynamic bindings

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 OR LicenseRef-MIND-UCAL-1.0
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
-// The 12 counterpart rows. Each replaces a schema-1 representation detail
+// The 13 counterpart rows. Each replaces a schema-1 representation detail
 // (JSON atoms, Blob slices, stored UTF-16, U32 height) with an explicit
 // schema-2 fixture, typed outcome, deciding check and written decision.
 import { blake3 } from './blake3.mts';
@@ -138,5 +138,17 @@ export const COUNTERPART_ROWS: readonly RowSpec[] = [
   [buffer('branch-height-u32-max-at-zero', head(branch(leaf(repeat('a', 4096)), leaf('b'),
     { claims: claims({ height: 255n }) })))],
   invoke(0n, 0n, 'x'),
+  new ExpectObstructed('MalformedRope', 'closure-validation')),
+  new RowSpec(counterpart('head-line-count-overflow', 'arithmetic-overflow',
+    'Checked line-break count plus one, unreachable on a consistent rope; discharged by a direct counter test',
+    'A root with u64::MAX line breaks needs that many newline bytes, so no consistent schema-2 rope reaches '
+    + 'the head line-count addition. The retained fixture keeps its Branch, which claims u64::MAX line breaks '
+    + 'over children with none: the shape check (Plan.edict, closure-validation) rejects it as MalformedRope '
+    + 'and decides the row. The original expectation, "ArithmeticOverflow at counters", is discharged by a '
+    + 'direct test of the checked lineBreaks + 1 at u64::MAX in the authored source and the independent reader '
+    + '(jedit#453).'),
+  [buffer('head-line-count-overflow', head(branch(leaf('a'), leaf('b'), { claims: claims({ lineBreaks: U64_MAX }) }),
+    { claims: claims({ lineCount: 1n }) }))],
+  invoke(1n, 1n, 'x'),
   new ExpectObstructed('MalformedRope', 'closure-validation')),
 ];

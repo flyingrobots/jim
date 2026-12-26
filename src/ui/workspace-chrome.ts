@@ -2,7 +2,7 @@ import { renderFooterLayout, type FooterPresentation } from './workspace-footer-
 import { LEADER_SETTINGS_COPY } from '../app/leader-settings-row.js';
 import { createSurface, type Surface } from '@flyingrobots/bijou';
 import { clipToWidth } from '@flyingrobots/bijou-tui';
-import { posixBasename as basename } from '../adapters/web/posix-path.js';
+import { posixBasename as basename } from '../ports/posix-path.js';
 import { FileEntryKinds, type FileEntry } from '../ports/file-system.js';
 import type { I18nPort } from '../ports/i18n.js';
 import type { JeditStyleToken } from './jedit-theme.js';

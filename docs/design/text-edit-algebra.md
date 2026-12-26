@@ -17,7 +17,7 @@ Event-class boundaries live in [causal-event-model.md](causal-event-model.md).
 The substrate choice is explained in [why-echo.md](why-echo.md).
 The native `ReplaceRange` fact law and its differential corpus are fixed in
 [0158-replace-range-canonical-fact-law.md](0158-replace-range-canonical-fact-law.md);
-the Edict-authored rope representation is drafted in
+the Ambyte-authored rope representation is drafted in
 [0159-edict-rope-representation.md](0159-edict-rope-representation.md).
 The static/dynamic rewrite-footprint split is
 [project invariant 14](project-invariants.md#14-footprint-schema-is-static-binding-is-dynamic).
@@ -191,7 +191,7 @@ worldline boundary is the tick.
 That means:
 
 - `ReplaceRange` describes what text rewrite is lawful.
-- Edict compiles the application-owned `jedit.text` law to a generic verified
+- Ambyte compiles the application-owned `jedit.text` law to a generic verified
   package.
 - Echo admits and interprets that package as scheduler-owned causal work.
 - the scheduler-owned tick emits a tick receipt as the witness of the
@@ -370,7 +370,7 @@ bytes `[startByte, endByte)` with `insertedByteLength` bytes) by these laws:
 `spec/anchor-transform.contract.spec.mjs` and
 `tests/anchor-transform-cycle.spec.mjs` pin them. Interval anchors,
 persistence, and editor integration are not specified yet
-([#359](https://github.com/flyingrobots/jedit/issues/359)).
+([#359](https://github.com/flyingrobots/jim/issues/359)).
 
 ## Suggested Runtime Shapes
 

@@ -2,6 +2,616 @@
 
 ## Unreleased
 
+- A Vim operator edit (`dw`, `cw`, `d$` and the like) now sends the byte range
+  the operator selected in its Echo edit intent (#591). The planner used to
+  recover the range from a common-prefix/suffix diff of the before and after
+  text, which picked a different occurrence when the surrounding text repeats
+  (`ab ab ab` with the cursor on the second `ab`). The editor state now records
+  the operator's text range, and the planner converts it to UTF-8 byte offsets
+  and uses the diff only when no matching operator range is recorded.
+
+- An admitted edit whose read-back fails no longer wedges the editor (#679). The
+  obstructed edit result now carries the basis from Echo's commit receipt. The
+  workspace records it as the head still owed a reading and re-reads at exactly
+  that head (never a guessed one); a keystroke that arrives while the re-read is
+  still owed re-reads instead of editing at the old head, so the editor cannot be
+  left refusing every edit with `stale-basis`. Only a reading at the receipt's
+  head settles it.
+
+- An edit now carries the head the caller observed (#578). The edit-host port's
+  `replaceRange` request has a required `basisHeadId`, taken from the reading the
+  editor shows and passed through the workspace edit commands and the production
+  text session. The native, preview and warp-wasm hosts each compare it with the
+  head they hold and refuse a different one with the `stale-basis` obstruction
+  before producing any durable edit (no receipt, no tick, no text change); the
+  native host also puts the caller's head in the generated ReplaceRange intent,
+  so Echo's admission compares it again. An edit at the current head behaves as
+  before. A workspace edit with no observed reading is not queued.
+
+- Browser embeddings now require a logged Echo host (#756). Replace storage,
+  change callbacks and direct file access with explicit import seeds and an
+  export sink. Existing browser storage stays untouched.
+
+- Run the editor with `npm run jim` instead of `npm run dev`. The repository
+  moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
+
+- A Vim change (`cw`, `cc`) enters Insert mode only after Echo admits the edit (#592). A refused change leaves the editor in Normal mode with the admitted text; the target mode is held with the pending edit and applied on admission.
+- The Pages site edits through Echo's real `warp-wasm` host (#618): the demo
+  passes it to Jim as `echoAuthority`, so the footer shows `Echo` and
+  `echo · tick N`, `:about` shows the tagline, `:receipts` lists the receipts
+  Echo returned (its refusal rows also include refusals the host adapter makes itself), and `:try-stale` and `:try-unknown` show the host refusing a
+  read at a head other than Echo's current one. The page keeps no text. The
+  vendored module is pinned to Echo `dac5712e` (a reproducible CI build, run 47984868832) with its digests and a path-leak scan checked. If it
+  cannot load, editing is unavailable. The WAL is in memory.
+  Echo's edit read issues only text and a `{digest, tick}` basis, so the host
+  now labels the worldline, reading, observer and policy identities it reports
+  as `host-local:` (distinct per buffer), marks the observation
+  `provenance: host-local` (every producer now states `echo-issued` or
+  `host-local`; a missing value is treated as not Echo-issued), and the
+  workspace session records the materialization with `identitySource:
+  host-local`. The labels also ride in-band on the reading, observer, policy and
+  coordinate values, so no consumer sees them unlabelled. A committed edit
+  keeps its committed byte length if the read-back fails.
+
+- The Echo no-text-intrinsic scan reads Rust block comments as nesting and
+  treats a `mod` inside macro tokens (parentheses, brackets, or a `name!` or
+  `macro_rules!` brace body) as no declaration, so neither can exempt a file
+  the build still compiles (#614). Both Echo pins still scan with 0 hits.
+
+- The `echo / no text intrinsic` scan no longer counts Echo's test-only module
+  chains and example targets as production (#633). A `#[cfg(test)] #[path]`
+  module is proven test-only even when its crate holds a `macro_rules!` that
+  cannot declare a module or a string that mentions `mod` or `include!`, and a
+  `use` path that only traverses a crate (`use serde::{Deserialize, Serialize};`)
+  no longer counts as binding the crate's name beside its helper attributes
+  (`#[serde(..)]`). Names that are bound (`use serde;`, `use x as serde;`,
+  `use serde::{self, ..};`, `use x::serde;`), an unresolved glob, a glob from a
+  proc-macro crate (or a crate that depends on or re-exports one), a glob whose root a manifest renames or the file rebinds, and anything unparseable still keep the file scanned.
+  Regression fixtures and controls are in
+  `spec/echo-no-text-intrinsic-633.spec.mjs`.
+
+
+- Release notes now come from each pull request's `## Changelog` section, as
+  accepted at merge and recorded per merge commit on the `changelog-ledger`
+  branch; later edits to a description cannot change them. A `PR Changelog`
+  check refuses a missing section and any edit to this file (#645).
+
+- The browser highlights Rust (#636). A web `SourceHighlighter` parses with
+  `web-tree-sitter` and the Rust grammar from `tree-sitter-wasms`, loaded on
+  the first Rust highlight so the page paints plain text first; if the parser
+  cannot load, the file stays plain text with a notice. Native and web read one
+  class-to-role table (`src/adapters/syntax-class-roles.ts`). The two
+  WebAssembly files ship in the Pages site under `wasm/`, pinned by SHA-256 in
+  `web-demo/highlight-wasm.json`, and `npm run build:site` refuses a file that
+  does not match.
+
+- A Pages workflow builds the demo site and deploys it to
+  `flyingrobots.github.io/jim-editor` (#617). Only its deploy job gets
+  `pages: write` and `id-token: write`; a new spec holds every workflow to the
+  pin, credential and permission rules.
+
+- The Pages site is Jim itself (#616, #637): a bare full-viewport canvas on an
+  editable `welcome.rs` whose comments are the tutorial. Every bar, badge and
+  link is a Jim feature, the same in the terminal and the browser: a footer
+  status line (`jim.`, the authority badge, `Ln/Col`, `UTF-8`, the language,
+  `local` or `echo · tick N`) and the ex commands `:about`, `:docs`, `:github`,
+  `:receipts`, `:try-stale` and `:try-unknown`. A receipt log around the Echo
+  host records each applied receipt and refusal code. `npm run build:site`
+  assembles it. The help text no longer lists undo and redo, which the editor
+  does not provide.
+
+- `npm run build:web` builds the browser bundle from source with a pinned
+  esbuild and no `cargo` step (#615, refs #442). `docs/browser-bundle.md`
+  records the command.
+
+- The browser file system reports a real SHA-256 fingerprint (the shared
+  `editorFileFingerprintFromText`) with the content byte count instead of an
+  eight-character FNV hash labelled SHA-256 (#503); a path that names a
+  populated virtual directory loads as a directory, not a missing file (#509);
+  and `resolve` lets the right-most absolute path win while `join` keeps its
+  semantics (#522). The POSIX path helpers moved to `src/ports/posix-path.ts`
+  and the browser composition to `src/web/web-workspace-deps.ts`, so `app`,
+  `ui`, `domain` and `ports` no longer import the web adapter; a dependency
+  check in `tests/web-adapters.spec.mjs` rejects any such import (#502).
+
+- The browser Echo host follows the canonical window and basis contract
+  (#500, #519, #520, #501). Window lines are zero-based buffer-relative indices
+  with absolute byte offsets, not display-derived one-based rows, with native's
+  trailing empty line and carriage-return stripping; an edit that splits a
+  multibyte character, an over-long window and a nonempty window starting
+  inside a character are refused (`invalid-request`, as native), while an
+  empty window is valid at any offset; decoded text keeps a U+FEFF so it
+  always matches its byte range (#602); a size limit trims the
+  window end to a character boundary and reports matching coordinates; a checkpoint or observation against a head that is not current
+  is refused (`stale-basis`). `docs/echo-application-hosting-guide.md` now
+  names the authority and the temporary behavior of the browser stand-in.
+
+- The `echo / no text intrinsic` scan resolves a `#[path]` attribute the way
+  Rust does (#527). Outside inline modules the path is relative to the
+  declaring file's directory; inside them it adds the module names, under the
+  file stem for a file that is not `mod.rs` or a crate root. An attribute in a
+  function or macro body, or under an inline module with its own `path`,
+  proves nothing, and a `mod` with a `path` attribute no longer counts as
+  declaring the default file. Before, a gated `#[path = "t.rs"]` in `ops.rs`
+  also exempted an undeclared `ops/t.rs`. The same scan no longer trusts a
+  workspace package name a file rebinds with a same-name `mod`, an `as`
+  binding, or a `use` that imports that name from elsewhere (#498).
+  A rebound name also no longer matches a catalogue entry for another crate
+  of the same name. Path evidence ignores attributes inside comments, string
+  literals and macro token bodies, attributes on inline `mod x {}`, and module
+  heads it cannot read whole. `src/lib.rs` and `src/main.rs` count as crate
+  roots only at their package's root, and another attribute containing the
+  word `path` (`#[doc = "path"]`) no longer blocks a test-only declaration.
+  A commented-out `path` attribute no longer blocks one either. A
+  `cfg_attr(..., path = ...)` attribute, or a module whose body opens with
+  `#![path = ...]`, gives no path evidence, and a bare macro call under a
+  glob import of a rebound workspace name keeps the crate scanned.
+  Inner attributes are read with bracket nesting, so `#![doc = concat!["a"]]`
+  cannot hide a later `#![path]` (closes #613). A `mod name;` declaration's
+  attributes are read back from `mod` over its visibility with delimiters
+  balanced and comments and literals skipped, so a `path` attribute overrides
+  the default declaration in any spacing or order (`]pub(crate)mod t;`,
+  `#[path = ..]#[doc = concat!["x"]]mod t;`), and attributes the scan cannot
+  read keep the file scanned.
+
+- The title floor fade is applied once (#514). Floor hits now carry the
+  unfaded floor colour with their visibility, and `titleEnvironmentLitColor`
+  applies the fade after lighting for both the primary renderer and floor
+  reflections. The primary renderer used to fade twice (visibility squared),
+  so the floor now stays visible farther out; the title visual witness
+  fixture was regenerated for this. Floor reflections keep their single fade,
+  and caustics in them now fade with it.
+- Title allocation facts refuse postures their measurements do not support
+  (#511): `bounded-after-warmup` and `zero-hot-loop` need the allocation
+  measurements that establish them, `allocating` needs a positive
+  measurement, and `unmeasured` cannot carry allocation counts or a positive
+  retained delta. Posture values stay the documented JSON strings.
+
+- CI hardening (#533): the workflow token is `contents: read`, every action
+  is pinned to a commit SHA with its release in a comment, and every checkout
+  drops its credentials. `spec/ci-workflow-hardening.spec.mjs` enforces it.
+- The shard runner refuses to launch any phase unless the shards partition
+  the discovered specs: no empty or unknown shard, duplicated assignment or
+  orphaned spec (#517). Before, the verifier compared only the summed count.
+- `node scripts/gen-i18n.mjs --check` fails when
+  `src/generated/i18n.ts` differs from what `translations.json` generates, and
+  the `quality` job runs it (#541).
+- The issue templates carry `lane:inbox` and `type:<Taskalisk type>`, so a
+  decision, investigation, research or spike card is labelled as such instead
+  of a shared `type:spike`; the bug template is named "Bug report" (#528).
+
+- Title-scene sphere hits solve the full ray quadratic, so a scaled ray
+  direction reaches the same world point as the unit ray and a scaled ray
+  beside a sphere misses it (#540). Previously a doubled ray returned
+  `1.2822` instead of `2` and could report a false hit.
+- A title-scene file whose `camera` sets `position` together with `angle` or
+  `radius` is rejected with a `SceneDecodeError` naming the conflict, instead
+  of silently ignoring the orbit fields (#530). Each placement form still
+  loads on its own.
+- Integer scene seeds now select checker floor palettes: the integer part
+  steps through the palettes and the fractional part picks one as before
+  (#515). Seeds in [0, 1), including the default 0.5, keep their palette;
+  other seeds may change palette, and every integer seed used to get the
+  first palette.
+- Title-mesh winding validation throws `MeshVertexIndexOutOfRangeError` for a
+  triangle that names a missing vertex, open or closed mesh, as the mesh
+  ray-hit path does, instead of counting it as zero volume (#513).
+- The startup file drawer spring documents its normalised units and declares
+  `STARTUP_FILE_DRAWER_DAMPING_RATIO = 1` (critical damping); a spec steps the
+  spring at 60 frames per second and checks it opens without overshoot and
+  settles within 1.2 s (#512).
+- The Jim logo ink cache names its 24-bit key layout
+  (`JIM_LOGO_INK_KEY_LAYOUT`, `jimLogoInkCacheKey`) instead of raw shifts
+  (#510).
+- `spec/title-scene-profile-cli.spec.mjs` runs each profile child with a
+  120 s deadline through `spec/bounded-child.mjs`; a stalled child is killed
+  and the test fails naming the deadline (#531).
+
+- The rope runtime consumer runs again on Echo `d1701c13` (#497). Its link
+  fixture is Echo's current retained package, and the basis-read witness is
+  rebuilt with Ambyte `1f46a521` against Echo's provider, after
+  `rope/probe/BasisRead.edict` moved its `jedit.text@2` import to the current
+  lawpack digest. Echo now admits and runs both. The `edict / replace-range`
+  CI job runs `cargo test --locked --test consumer`, so a stale fixture fails
+  there; the toolchain and build locks carry the new `ci.yml` digest.
+
+- `scripts/deps/echo-edict-relock.mjs` refuses an Echo revision whose provider
+  components are not promoted (#472, echo#1336). Before it moves any pin, it
+  runs Echo's `scripts/component-promotion-status.sh` on that revision
+  (echo#1338). It refuses `pending`, a status error, and an Echo that has no
+  such script. Echo `8668820c` (pending) is refused; its promotion merge
+  `41112565` is accepted.
+
+- `scripts/deps/echo-edict-relock.mjs` now regenerates the schema-2 fixture
+  artifact and its sidecar, and moves the retained-oracle pin
+  `RETAINED_ORACLE_SHA256` to the regenerated oracle (#409). A relock no longer
+  leaves the two schema-2 fixture specs red until someone runs
+  `generate.mts --write` by hand. The 40 retained cases stay frozen: if their
+  digest moves, the relock stops and restores every managed file.
+
+- The ReplaceRange contract now states its supported-input envelope and the
+  64-chunk equality limit (#440). A genuine no-op whose range touches more
+  than 64 stored leaves is refused as `ClosureInsufficient`; one across 64
+  leaves is `NoOp`, and an edit that differs only past the 64th leaf still
+  commits through its witness. A `fragmented-16` deep-vector shape and
+  `tests/replace_range_envelope.rs` pin all three through Echo's Tick. The
+  deep vectors grow from 72 to 75 cases.
+
+- Browser mount fixes from the #429 review. `mountJimBrowser` opens
+  `options.initialFile` at startup through the workspace's normal file-open
+  path, and keeps the default view when the option is omitted or names no file
+  (#490, #504). When a buffer key is reopened, the browser Echo host keeps the
+  existing buffer's text, head and version if its import is unchanged. If the
+  file changed, it refuses the open the way the native host does (#505). If a
+  persisted-storage read throws, the mount starts from the seed content (#524).
+
+- The browser presenter (`src/web/canvas-presenter.ts`, split out of
+  `mountJimBrowser`) draws packed `fgRGB`/`bgRGB` cell colors ahead of the
+  `ColorRef`, which stays the fallback (#506). Underlined cells get an
+  underline bar, space cells included, while a space still draws no glyph
+  (#507). A runtime update that returns the same model no longer repaints;
+  `paint()` and changed models still draw (#508). The grid is sized from the
+  container's layout box, so a transformed container no longer shrinks it, and
+  a `ResizeObserver` sends a resize on layout change until `stop()` disconnects
+  it (#525).
+
+- The Graft drawer never returns more lines than its row budget, in loaded,
+  loading and empty views (#532).
+- The bounded-read package-chain spec builds its two provider-copy fixtures
+  from `git archive` of the pinned Echo commit, so an object-only source (a
+  bare clone) is enough, and every chain run gets a clean Git environment (no
+  ambient replace-object, directory or config variables). The replacement-ref
+  test now asserts the replacement is live for plain Git, so it exercises the
+  chain's own object admission with the production guard left on (#529).
+
+- Translation placeholders expand every occurrence with literal value text
+  (#542): a repeated `{name}` is replaced each time, and values such as `$&`
+  or `{other}` are never re-expanded. Key bindings that differ only by letter
+  case (`Ctrl+t`, `Ctrl+T`) now collide as the same chord (#538); Shift, Alt
+  and Ctrl still distinguish bindings. Closing one drawer keeps focus on an
+  already focused pane that stays visible (#534).
+- Maintained docs name the current repositories (`flyingrobots/jim-editor`,
+  `ambyte-lang/ambyte`, `flyingrobots/jim-warpspace`) and call the language and
+  compiler Ambyte (#481), including the compiler commits that maintained
+  READMEs cite for probes and measurements. Format identifiers, contracts,
+  dated design records, the probe records under `edict/replace-range-probes/`,
+  receipts, literal paths and earlier changelog entries keep their old names.
+
+- The edit-schedule builders refuse a plan past capacity instead of sending a
+  truncated schedule (#446). `rope::edit_schedule` and the reference TS
+  builder check capacity before admitting each expansion and return
+  `TooManyOccurrences` (more than 128) or `TooManyEdges` (more than 256), with
+  the total the plan would need. New capacity vectors hold both builders to an
+  exact-cap success and a one-over refusal over distinct and repeated
+  subtrees. The fixture case `cyclic-right-endpoint` is now refused by the
+  builder; its vector keeps the truncated input, so the operation's own
+  `ContentIdentityMismatch` refusal stays tested. No other vector byte
+  changes.
+
+- The schema-2 row harness (`edict/replace-range/rope/runtime/`) derives its
+  read grants from the installed package's `key_declaration`, as Echo's Tick
+  does, instead of granting every rope edge type from the case list (#445).
+  Each case checks its grants against the declaration, and a negative case
+  withholds one range edge type the package reads and expects
+  `Read(FootprintLawViolation)`. The harness now admits profiled packages:
+  it takes the coordinate, authority and ceiling the package declares, sends
+  the tariff and static bound as the semantic budget, and uses the Tick host
+  policy's frame limits and range-edge cap (256).
+
+- The schedule version-1 design record in DL-0159 now says first-reference
+  row order is a new acceptance constraint (#484): a row permutation version 1
+  accepted before #473 must be canonicalized before resubmission. The static
+  bound and U increase recorded for #473 is attributed to the combined
+  row-order and `bufferKey`-limit patch, not to either fix alone; the receipt
+  charges stay fixture-specific and the static byte bound is not peak RSS.
+
+- DL-0159 states the oversize-replacement refusal as two layers (#482): the
+  published fixtures keep the model outcome `ResourceLimitExceeded` at
+  `envelope`, while the pinned executable returns
+  `BoundedRead(Evaluation(InvalidInput))` with no authored payload, which is
+  what callers observe. It replaces the claim that the decode refusal is not
+  a separate failure class. Fixture bytes and the Tick assertion are
+  unchanged.
+
+- The repository moves to `flyingrobots/jim-editor` and the compiler to
+  `ambyte-lang/ambyte` (flyingrobots/jim#31). Issue templates, the pinned
+  compiler checkout in CI, the README and the roadmap planning guide name the
+  new locations; the toolchain and build locks are regenerated for the CI
+  change. Dated design records and drafts keep their original links, which
+  redirect. Format identifiers such as `jedit.text@2` and package names do not
+  change.
+
+- The `echo / no text intrinsic` scan no longer skips a gated test module
+  (`#[cfg(test)] mod x;` or a gated `#[path]`) in a crate whose production
+  text invokes a macro that could declare it, such as `y::decl!(x);` from
+  another crate (#480). A macro is ruled out only as a standard macro, by its
+  in-tree `macro_rules!` body, or by an entry in
+  `scripts/ci/echo-macro-catalogue.json` (anyhow, serde_json, proptest,
+  wit-bindgen, thiserror, serde, clap, bytemuck, wasm-bindgen, quote)
+  checked against the exact version the invoking package locks. Attribute
+  and derive macros count. A built-in derive name imported or glob-imported
+  from another crate, an external glob beside a same-name Echo macro, a call
+  whose arguments carry `mod`, macro-definition text inside a string, and
+  Unicode macro names all keep the crate scanned (#489 review), as does a
+  local path (named or glob) to a name some `pub use` takes from another crate. Echo
+  `d1701c13` still reports 0 text names (413 files scanned).
+
+- The `echo / no text intrinsic` scan now proves a Rust file test-only when
+  only a `#[path]` attribute declares it and no production text names it
+  (#477). Echo `d1701c13` loads `shared_bound_tests.rs` with
+  `#[cfg(test)] #[path = "shared_bound_tests.rs"] mod shared_bound_tests;` in
+  its lowerer and verifier, and the scan reported that test code as 14 text
+  names. An ungated `#[path]` still pins the file it names, and a file no
+  declaration names is still scanned.
+
+- Jedit is relocked to Echo main `d1701c13` (#475): the batched promotion
+  `d0a6e1cd` (echo#1327 arm-payload schema check, echo#1331/#1332 shared byte
+  bound), the echo#1325 runtime allocation check `0e86d844` and the echo#1355
+  cross-check refresh. Ambyte stays at `1f46a521`, the commit Echo pins.
+  `scripts/deps/echo-edict-relock.mjs` moves every pin: the promoted provider
+  package (`35bed8f5` to `ba3937dc`) moves the `jedit.text@1` lawpack digest
+  (`2dd5a0ab` to `90913770`), the v1 oracle (`393dfdf8` to `319f22f4`) and the
+  flat-cut package (executable subject `4633b590` to `fc696d1a`). The
+  effect-bound ReplaceRange package rebuilt from the committed application is
+  byte-identical (sha256 `5d1bacbd`, U 51,739,957,024). Its static bound falls
+  to 62,448,675 steps and 140,027,481 bytes (was 62,456,867 and 140,247,641)
+  because the lowerer and verifier promoted in `d0a6e1cd` (echo#1331/#1332,
+  after the echo#1326 ruling that a branch arm's statement result costs no
+  cell) price the same program lower; the figure equals the one Echo's
+  cross-check records for these sources (echo#1355).
+  The tick charges are unchanged: the runtime meters the same package.
+
+- ReplaceRange refuses two malformed inputs it accepted (#473). A schedule
+  row that no edge row names (an unreferenced Leaf row, for example) was never
+  validated; every row must now be named, row 0 by occurrence 0 (the Head's)
+  and each later row first by an edge row in arena order, or the schedule is
+  refused as `ClosureInsufficient` at `closure-validation`. Both schedule
+  builders already emit that order. `decodeBuffer` now refuses a schema-2
+  `bufferKey` over 4,096 bytes with `FactMalformed` at `buffer-decode`. The
+  package is rebuilt at Echo `6c02bc5e` (echo#1342) and Ambyte `1f46a521`
+  (amblicit#455), where the #460 sources rebuild byte-identical, and the
+  relock moves every pin there (`jedit.text@1` lawpack digest `b7ddcb85` to
+  `2dd5a0ab`, v1 oracle `951f478a` to `393dfdf8`, with no change to v1's
+  schema). Static bound 62,456,867 steps and 140,247,641 bytes (was
+  62,392,239 and 139,943,636 at these pins); U is 51,739,957,024 (was
+  50,529,665,367); committed edits cost 23,716 to 673,128 more units.
+
+- Every authored ReplaceRange refusal now names its deciding check (#460). Each
+  `jedit.text@2` obstruction carries `jedit.text@2.Decided =
+  Record<check: Bytes<max=24>>`, replacing the `Detail` string no refusal
+  ever carried; for example `text.ArithmeticOverflow({ check: b"counters" })`.
+  `Plan.edict` returns the check with its code, and every `else` target and
+  read arm in `ReplaceRange.edict` passes it. The package is rebuilt from the
+  committed rope application with its committed budget, at Ambyte `64ddf531`
+  (amblicit#449) and Echo `0c25cd73` (echo#1312, arm-payload lowering); the
+  relock moves the toolchain and Cargo pins there (Ambyte `4805882c`); the rope
+  profile pins stay at Echo `2801f9d9`'s, which `0c25cd73` publishes unchanged. The relock
+  also moves the `jedit.text@1` lawpack digest (`682dafac` to `b7ddcb85`), the
+  v1 oracle digest it carries and the schema-2 fixtures that record it, with
+  no change to v1's schema. U is now
+  50,529,665,367 and each committed edit costs 52 more units.
+  `every_obstructed_row_names_its_deciding_check` passes on all 47 obstructed
+  rows that reach the program; the other three of the 50 are refused at input
+  decode (#462) and carry no payload.
+
+- The three over-envelope additions (`equal-content-new-leaves`,
+  `constructor-8193-bytes`, `constructor-8194-bytes`) now discharge through
+  Echo's Tick and leave the gap register (#462). Ruling: the `Replacement`
+  input type's `Bytes<max=4201>` is the v1 envelope's replacement limit, so
+  Echo refusing the input at decode (`BoundedRead(Evaluation(InvalidInput))`,
+  nothing written) is that envelope's executable boundary. The fixtures keep
+  their specified `ResourceLimitExceeded` at `envelope`; the row runner
+  expects the decode refusal only for a `ResourceLimitExceeded`/`envelope`
+  row whose replacement exceeds the type's bound, and checks that bound
+  against `Build.edict`. No lawpack, package or pin changes. DL-0159 records
+  the ruling.
+
+- CI runs the `native/jedit-echo-host` Rust tests on every pull request in a
+  new `echo / jedit-echo-host tests` job, required through the `check`
+  aggregate (#469). The ReplaceRange charge pins, schema-2 rows and negative
+  cases no longer run only locally. The bounded-read wiring check and the
+  proof harness pin the new job; the toolchain lock, build lock and Edict
+  source-closure digest move with `ci.yml`.
+
+- The rope ReplaceRange lawpack (`jedit.text@2`) now declares Echo's
+  authored-effect ceilings as its budget, 2^29 steps and 256 MiB, where it
+  declared 16 MiB (below its own 139,937,694-byte static bound) and
+  2^53 - 1 steps (above Echo's step ceiling) (#465). The rope lawpack and
+  application are re-pinned to Echo `2801f9d9`'s `echo.dpo@2` profile and
+  `/v3` intrinsic catalog under `edict.core-cost/v2`, so the shipped lawpack
+  builds as committed, with no harness rewrite. `tests/rope-static-bound.mjs`
+  builds it with the pinned compiler and requires static bound ≤ declared
+  budget ≤ Echo ceilings; CI runs it with the vendor rebuild, and
+  `rope-static-bound.spec.mjs` covers the comparison. The vendor outputs and
+  pinned sources are regenerated; the toolchain lock, build lock and source
+  closure move with `ci.yml` and `package.json`.
+
+- ReplaceRange charges are asserted (#458): `replace_range_tick.rs` now fails
+  unless every cold, warm, reference and recovery receipt records its exact
+  pinned charge (one-leaf 4,258,795, boundary 54,844,303, warm small
+  4,264,102, warm large 24,583,429) and stays at most the package's declared
+  bound U = 50,516,401,070. The bounded-read README names the current Echo
+  pin `2801f9d9` for the low-U mutation lock.
+
+- The five structural-edge additions now expect `ContentIdentityMismatch` at
+  `closure-validation` (#461). Under schedule v1 the program authenticates
+  each row over the edge set the schedule states, so a lawfully addressed
+  node with a non-rope edge set fails identity before structure; the
+  specification model now does the same. The row runner also runs all 27
+  additions through Echo's Tick; three over-envelope rows are registered
+  gaps until #462.
+
+- The proof harness's `repeated_public_builds_preserve_core_and_package_bytes`
+  runs two full public builds, about 70 s each on the CI runner, so its
+  timeout is now 300 s instead of 120 s (#466). Its assertions are unchanged.
+  The build lock and Edict source-closure digest move with the spec.
+
+- The schema-2 row runner runs all 40 retained oracle rows through Echo's
+  Tick at Echo main `2801f9d9`, Ambyte `bdf320bb` and package `b8315f0c`
+  (#296, #450): `native/jedit-echo-host/tests/replace_range_rows.rs`. Each
+  row is judged on its physical consequence in Echo's store (Head, Buffer
+  version, created nodes and edges, exact write set, reachability and
+  sharing, WAL restart), not on text alone. All 40 match the current checks.
+  The host types an absent node as the Buffer, which fixes `missing-buffer`
+  (#451); `malformed-buffer` gives `FactMalformed` since echo#1286 (#452).
+  `head-line-count-overflow` is now a DL-0159 counterpart: the shape check
+  decides its fixture as `MalformedRope`, and direct tests of the checked
+  new head's line count at `u64::MAX` require `ArithmeticOverflow` at
+  `counters` in the authored source and the specification model
+  (`replace-range-model.mts`); the rope reader itself rejects the retained
+  fixture as `MalformedRope` (#453). Obstructed rows are
+  checked against their rejecting boundary's stage through a frame read set;
+  naming every check is #460 (#454). New negative gates
+  (`tests/replace_range_negative.rs`) refuse handwritten and re-encoded
+  packages, caller patches and effects, and a fallback without the package.
+
+- ReplaceRange through Echo's Tick (#436):
+  `native/jedit-echo-host/tests/replace_range_tick.rs` seeds a schema-2 rope
+  in Echo's graph store, builds the schedule with `rope::edit_schedule`,
+  admits the compiler-produced ReplaceRange package under the echo#1123
+  ceilings and submits a one-leaf and a boundary edit as effect Actions
+  through `tick_once`. Pinned to Echo main `2801f9d9` and Ambyte `bdf320bb`,
+  both commit. The receipt/history check and the result check are separate:
+  the result check reads the text back from the committed rope and compares
+  it with a byte-splice reference model. A warm second edit on the new basis
+  commits too. The `recovery_*` tests kill a child writer on a filesystem WAL
+  after acceptance and after the Tick; a fresh host recovers the receipt,
+  state root and text of an uninterrupted run, and its next Tick applies
+  nothing.
+
+- The `echo / no text intrinsic` gate now scans every Echo Rust file outside
+  a crate root's own `tests/`, `benches/` and `examples/` directories, so
+  `build.rs`, nested crates, `xtask/` and test-named files or folders under
+  `src` are covered (#455). A module is skipped only when every `mod` loading
+  it is `#[cfg(test)]` or sits in a test-only parent. Harness crates under
+  Echo's top-level `tests/` stay excluded as test tooling, unless production
+  code pulls a file in with `#[path]` or `include!` (an unresolvable argument
+  makes the whole crate scanned).
+  Its step is renamed to "Check the listed text names are absent from pinned
+  Echo production sources", and the toolchain lock, build lock and Edict
+  source-closure digest move with `ci.yml`. The pin `1aac89b8` stays clean
+  (379 files scanned).
+
+- CI now checks that the listed text names are absent from Echo's scanned
+  production sources (#296). The new required job
+  `echo / no text intrinsic` scans Echo's production sources at every Echo
+  commit jedit pins and fails on any ReplaceRange, rope, split/join/balance,
+  `Buffer`, TextWindow or `jedit.text` name, in code or in a string literal.
+  Today all three revisions checked (the pin `1aac89b8`, Echo main `baefb1c4`
+  and the candidate `301390f3`) are clean. The validation-environment lock
+  and build lock move with `ci.yml`. The check is lexical and path-filtered:
+  it shows the names are absent from the scanned files, nothing broader.
+
+- Relocked the compiler from Ambyte `fe87531d` to `bdf320bb` (design/ambyte-language with amblicit#440, #441 and the 4 MiB application-artifact limit); the host's Echo pin is unchanged. The `jedit.text@1` lawpack, the build and subject locks and the oracle source-set digest move with it. The relock now also moves the schema-2 row runner's Echo pin (`edict/replace-range/rope/runtime`, from `0d1f74a0`) and its lockfile.
+
+- ReplaceRange's lawpack now carries its C019 key templates (amblicit#439),
+  and its `outgoing` read names the edge types it reads, canonicalHead and
+  anchor (#443). Without them Echo refused both #438 edits in the Tick with
+  `Read(FootprintLawViolation)`: the footprint law allowed canonicalHead,
+  but a Tick grants a range read only from a key naming its edge type
+  (ruling C023). Writes are unchanged. With the rebuilt package both #438
+  edits commit through `tick_once` on the candidate stack.
+
+- ReplaceRange fits real-size documents in the 65,536-byte invocation input
+  (#440, comparison (a)). Both schedule builders now expand only the branch
+  occurrences the authored plan opens, instead of both outer spines of every
+  sibling. The schema, content addresses, intent and static bound
+  (62,392,118 steps) are unchanged. The largest complete invocation observed
+  across the envelope script `measure/replace-range/envelope.mts` is 57,496
+  bytes, down from over 200,000, with at most 176 nodes, 187 edges and 94
+  occurrences. New deep-rope vectors hold the Rust builder to the TS one, and
+  three fixture rows (`deep-avl-spanning-rebalance`,
+  `deep-avl-interior-witness`, `repeated-subtrees-spanning-delete`) commit
+  through the real intent.
+
+- ReplaceRange's edit schedule leaves out the edited range when the witness
+  lies in a boundary leaf (#432 item 2, first cut). Both builders now find
+  the witness locally, seeking to start and stopping at the first
+  difference, instead of rebuilding the document: a one-byte edit on a
+  4 MiB rope visits at most 22 nodes, down from 2,047. A witness in an
+  interior leaf keeps the range. New fixture rows
+  `equal-length-differs-in-interior-leaf` and
+  `equal-length-no-op-spans-interior-branches`, and three negative
+  schedules pin the sparse-schedule evidence. Runtime steps on
+  `equal-length-spans-interior-branches` fall 1,673,217 -> 1,537,309. The
+  static bound (62,392,118 steps) and the large-document input sizes are
+  unchanged. Measurement script: `measure/replace-range/large-documents.mts`.
+
+- Jim builds the ReplaceRange edit schedule itself (#432, R5):
+  `rope::edit_schedule` in the native host walks the schema-2 rope rows in
+  Echo's graph store and writes the canonical invocation input. On all 62
+  fixture cases it writes exactly the reference TS builder's bytes, checked
+  against the new committed vectors `edit-schedule-v1.vectors.json`. The
+  host's own edits still run on its schema-1 rope; nothing calls the builder
+  in production yet. The witness text walk in both builders is bounded to
+  65,536 node visits and 64 MiB; past either it names no witness.
+
+- ReplaceRange checks every schedule occurrence's row (#432 F-3): an
+  expanded occurrence naming a row other than its edge row's refuses with
+  ClosureInsufficient, and occurrence 0 must name the basis Head's own row
+  (ContentIdentityMismatch). New fixture row
+  `equal-length-spans-interior-branches` and four negative schedules,
+  including the range leaves dropped with and without the witness (F-2):
+  both commit with the full schedule's effects. Static bound 62,334,416 ->
+  62,392,118 steps; the 62 harness cases are otherwise unchanged.
+
+- ReplaceRange checks an edit schedule that Jim sends in the input instead
+  of reading a closure (#432, schedule version 1). Every named branch row is
+  authenticated over its stated child ids, every leaf over its whole atom,
+  and every expanded occurrence's children against those ids. A broken or
+  stale schedule refuses. An equal-length edit may carry a witness byte that
+  skips the no-op comparison; a missing or wrong witness falls back to the
+  comparison, which alone reports NoOp. Static bound 83,964,734 ->
+  62,334,416 steps (-25.8%) and 173,660,515 -> 139,888,542 bytes (-19.4%).
+  Over the 61 echo#1124 harness cases on Echo main `fe06a8ef`, runtime
+  steps total 21,010,967 -> 19,221,085, the largest case 1,395,558 ->
+  1,111,227, and read bytes 154,545 -> 30,223. Effects and derivations are
+  unchanged. `cyclic-right-endpoint` now refuses as ContentIdentityMismatch,
+  the outcome its fixture row expects. Before, the closure read's bound
+  refused it first as ResourceLimitExceeded.
+
+- Fix ReplaceRange refusing an equal-length replacement that differs before
+  the range's last leaf as ClosureInsufficient (#430). The no-op comparison
+  stops at the first difference; it is now a closure fault only when it stayed
+  equal and fell short of the end. New fixture row
+  `equal-length-differs-in-first-leaf`.
+- Build only the alternative an `if` selects in seven rope helpers
+  (Plan.construct, Proposal.leafBytes and atomOf, Flat joinDown/joinUp,
+  Build compareStepLive and fb2). Static bound 250,899,853 -> 249,823,396
+  steps and 174,230,163 -> 173,660,515 bytes; a one-leaf edit's runtime
+  charge 537,218 -> 453,583 steps.
+
+- Cut the authored ReplaceRange's static bound from 318,495,046 to
+  250,899,782 steps and from 192,599,123 to 174,230,099 allocated bytes.
+  The closure selector decoded both the Branch and the Leaf fact of every
+  candidate; it now decodes only the fact of the candidate's own kind. All
+  60 echo#1124 harness cases keep their outcome, effects and derivation.
+
+- CI now runs the rope specs and rebuilds the rope lawpacks' vendor outputs
+  with the pinned compiler, failing on any byte difference. The rope lawpacks
+  declare and read HostBasis, acceptedHostBasis and Import, so Echo derives a
+  patch for every committed edit (#427).
+
+- Cut the authored ReplaceRange's static bound from 422,569,326 to
+  316,539,102 steps and from 266,680,880 to 190,891,987 allocated bytes
+  (echo#1123, measured with the echo#1124 harness). Emission removes
+  repeated ids with a per-kind, segmented scan instead of the 144-by-144
+  one; a fresh branch's id and write use its own atom bound; the node writes
+  loop over leaves and branches separately; and the fresh-node walk runs
+  257 rounds instead of 512. Two schema-2 additions put equal content inside
+  the envelope, so a proposal that ensured a node twice would fail them.
+
+- Started the authored schema-2 persistent-rope `ReplaceRange` (#296).
+  `edict/replace-range/rope/src/` adds generated octet tables and a
+  canonical-CBOR atom codec with exact decoding, the schema-2 identity
+  module, and the arena join law (branch, rotations, joinRight/joinLeft
+  folds), prefix/suffix cut, reachable fresh nodes, fromBytes, the leaf
+  rewrite and the no-op comparison, all as digest-pinned source modules, plus
+  a generated `jedit.text@2` lawpack whose envelope constants a spec ties to
+  every fold and list bound. A spec
+  checks the generated source and the module pins. The modules compile to
+  Core and Target IR at Ambyte `bdf320bb`.
+
 - Jim changes one atom through Echo's `tick_once`. `native/jedit-echo-host`
   gains `atom_write` and the `jim-atom-write` binary: Echo's fixed
   compare-and-set operation is submitted as a WAL-acknowledged Action,

@@ -123,9 +123,4 @@ export const CARRY_OBSTRUCTED_ROWS: readonly RowSpec[] = [
       { claims: claims({ lineBreaks: 1n }) })))],
     invoke(0n, 0n, '\n'),
     new ExpectObstructed('ArithmeticOverflow', 'closure-validation')),
-  new RowSpec(obstructed('head-line-count-overflow', 'arithmetic-overflow', 'Checked line-break count plus one'),
-    [buffer('head-line-count-overflow', head(branch(leaf('a'), leaf('b'), { claims: claims({ lineBreaks: U64_MAX }) }),
-      { claims: claims({ lineCount: 1n }) }))],
-    invoke(1n, 1n, 'x'),
-    new ExpectObstructed('ArithmeticOverflow', 'closure-validation')),
 ];

@@ -268,3 +268,44 @@ test("scene loader rejects known mesh ids when the mesh asset is unavailable", a
       String(error.message).includes("not loaded"),
   );
 });
+
+async function loadCameraSceneFile(loader, camera) {
+  const directory = await fs.mkdtemp(
+    path.join(os.tmpdir(), "jedit-camera-scene-"),
+  );
+  const sceneFile = path.join(directory, "camera.jedit-scene");
+  await fs.writeFile(sceneFile, JSON.stringify({ camera, objects: [] }), "utf8");
+  try {
+    return await loader.loadTitleSceneFromFile(sceneFile, {});
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+}
+
+test("scene file loader rejects a camera mixing position with orbit fields", async () => {
+  const { loader } = await loadTitleSceneLoaderModules();
+  for (const orbit of [{ angle: 0.5 }, { radius: 3 }, { angle: 0.5, radius: 3 }]) {
+    await assert.rejects(
+      loadCameraSceneFile(loader, { position: CAMERA_POSITION, ...orbit }),
+      (error) =>
+        error?.name === "SceneDecodeError" &&
+        String(error.message).includes(
+          "scene.camera.position cannot be combined with scene.camera.angle or scene.camera.radius",
+        ),
+    );
+  }
+});
+
+test("scene file loader keeps each camera placement form on its own", async () => {
+  const { loader } = await loadTitleSceneLoaderModules();
+  const positioned = await loadCameraSceneFile(loader, {
+    position: CAMERA_POSITION,
+    direction: [0, 0, -1],
+  });
+  const orbiting = await loadCameraSceneFile(loader, { angle: 0.5, radius: 3 });
+
+  assert.deepEqual(positioned.camera.position, CAMERA_POSITION);
+  assert.deepEqual(positioned.camera.target, CAMERA_DIRECTION_TARGET);
+  assert.equal(orbiting.camera.angle, 0.5);
+  assert.equal(orbiting.camera.radius, 3);
+});

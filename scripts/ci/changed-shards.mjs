@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 import { evaluateFrozenPaths } from './frozen-paths.mjs';
+import { classifyHeaviness } from './heavy-paths.mjs';
 import {
   TEST_SHARDS,
   TEST_SHARD_NAMES,
@@ -77,6 +78,11 @@ const TITLE_PATH_PATTERNS = Object.freeze([
   /^src\/app\/title/,
   /^src\/ui\/.*(?:theme|title|bunny|teapot)/,
 ]);
+const WEB_SITE_PATH_PATTERNS = Object.freeze([
+  /^src\/web\//,
+  /^src\/adapters\/web\//,
+  /^site\//,
+]);
 const DOCS_PATH_PREFIXES = Object.freeze([
   'docs/',
 ]);
@@ -113,6 +119,7 @@ export function planChangedShards(paths, options = {}) {
 
   return {
     full: false,
+    heavy: classifyHeaviness(paths).heavy,
     releaseGate,
     testShards: sortedShards([...shardSet]),
     changedPaths: paths.map(normalizeRepoPath).sort(compareText),
@@ -146,6 +153,11 @@ export function impactForPath(pathName, packageChangeKind = PACKAGE_CHANGE_KINDS
   }
   if (matchesAny(pathName, WORKSPACE_PATH_PATTERNS)) {
     return shardImpact('workspace-ui-change', [TEST_SHARDS.WorkspaceUi, TEST_SHARDS.EchoAuthority], false);
+  }
+  if (matchesAny(pathName, WEB_SITE_PATH_PATTERNS)) {
+    // Every shard, because the browser code is imported across them; no release gate, because no
+    // Echo host input changed. The heavy jobs are skipped by heavy-paths.mjs, not here.
+    return shardImpact('web-or-site-change', TEST_SHARD_NAMES, false);
   }
   if (isDocsPath(pathName)) {
     return shardImpact('docs-change', [], false);
@@ -233,9 +245,11 @@ function requiredValue(args, index, flag) {
   return value;
 }
 
-function changedPaths(baseRef, headRef) {
-  const result = spawnSync('git', ['diff', '--name-only', baseRef, headRef], {
-    cwd: process.cwd(),
+export function changedPaths(baseRef, headRef, cwd = process.cwd()) {
+  // --no-renames: a rename lists its old path as a deletion too, so moving a heavy-job input into
+  // a light directory cannot hide the source path.
+  const result = spawnSync('git', ['diff', '--name-only', '--no-renames', baseRef, headRef], {
+    cwd,
     encoding: 'utf8',
   });
   if (result.status !== 0) {
@@ -345,6 +359,7 @@ function normalizeDependencyMaps(value) {
 function fullPlan(reasons, paths = []) {
   return {
     full: true,
+    heavy: true,
     releaseGate: true,
     testShards: [...TEST_SHARD_NAMES],
     changedPaths: paths.map(normalizeRepoPath).sort(compareText),
@@ -428,6 +443,7 @@ function writeGithubOutput(planValue) {
   appendFileSync(outputPath, `test_shards=${JSON.stringify(planValue.testShards)}\n`);
   appendFileSync(outputPath, `release_gate=${String(planValue.releaseGate)}\n`);
   appendFileSync(outputPath, `full=${String(planValue.full)}\n`);
+  appendFileSync(outputPath, `heavy=${String(planValue.heavy)}\n`);
 }
 
 function writeSummary(planValue) {
@@ -435,6 +451,7 @@ function writeSummary(planValue) {
     '### CI shard plan',
     '',
     `Full CI: ${String(planValue.full)}`,
+    `Rust, Edict and Echo jobs: ${planValue.heavy ? 'run' : 'skipped (web, docs and site paths only)'}`,
     `Release gate: ${String(planValue.releaseGate)}`,
     `Test shards: ${planValue.testShards.join(', ')}`,
     '',

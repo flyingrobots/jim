@@ -10,16 +10,16 @@ For the render path and runtime details, read
 Install dependencies once:
 
 ```sh
-npm install
+npm ci
 ```
 
 Start the TUI:
 
 ```sh
-npm run dev
+npm run jim
 ```
 
-`npm run dev` first compiles `native/jedit-echo-host`, then starts the TUI. The
+`npm run jim` first compiles `native/jedit-echo-host`, then starts the TUI. The
 workspace launches that trusted Rust host as a child process. Set
 `JEDIT_ECHO_HOST_BIN` only to select another compatible host binary and
 `JEDIT_ECHO_WAL_DIR` only to select its filesystem runtime-WAL directory. If the
@@ -107,7 +107,7 @@ Jim command
 
 The implemented surface is intentionally narrow: create/open a buffer,
 single-range replace/insert/delete, checkpoint declaration, and bounded
-text-window observation. Other operations return typed obstructions. Edict will replace the transitional Rust
+text-window observation. Other operations return typed obstructions. Ambyte will replace the transitional Rust
 operation law and invocation seam operation by operation; do not widen this
 compatibility path merely to regain feature parity.
 
@@ -152,4 +152,4 @@ state are projections over that visible/session projection.
 There is no transitional in-memory executor and no generated-metadata-only
 consumer. The current `ReplaceRange` operation is registered and executed by
 Echo through the Wesley compatibility package. Its eventual replacement must
-be a real installed Edict operation, not another local executor.
+be a real installed Ambyte operation, not another local executor.

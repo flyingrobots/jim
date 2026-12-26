@@ -1,0 +1,78 @@
+name: PR Changelog
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-changelog-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-changelog:
+    name: PR Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Sparse checkout filters out blobs. The offline validator needs complete objects.
+      - name: Fetch the proposed merge in its own directory
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load the validator at the event base
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+          sparse-checkout: /scripts/
+          sparse-checkout-cone-mode: false
+      - name: Load the reviewed validator for the format transition only
+        if: github.event.number == 771
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: '9237e2f1bcaaa67c798d68a002e56dbbffa6590a'
+          path: bootstrap
+          persist-credentials: false
+          sparse-checkout: /scripts/
+          sparse-checkout-cone-mode: false
+      - name: Check the exact integration tree
+        working-directory: candidate
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          PR_BODY: ${{ github.event.number == 771 && github.event.pull_request.body || '' }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GIT_NO_REPLACE_OBJECTS: '1'
+        run: |
+          set -euo pipefail
+          : "${HEAD_REF:?missing PR branch}" "${PR_NUMBER:?missing PR number}"
+          parents=$(git rev-list --parents -n 1 HEAD)
+          if [[ $parents != "$GITHUB_SHA $BASE_SHA $HEAD_SHA" ]]; then
+            echo 'The proposed merge does not match the event base and head.' >&2
+            exit 1
+          fi
+          args=(check --base "$BASE_SHA" --candidate "$GITHUB_SHA" --pr "$PR_NUMBER" --head-ref "$HEAD_REF")
+          checker=../base/scripts/changelog_sections.py
+          if [[ $PR_NUMBER == 771 ]]; then
+            CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            export CHANGED_FILES
+            python3 -Es "$checker" check
+            checker=../bootstrap/scripts/changelog_sections.py
+            args+=(--bootstrap)
+          fi
+          if [[ -n $HEAD_REPO && $HEAD_REPO == "$BASE_REPO" ]]; then
+            args+=(--same-repo)
+          fi
+          python3 -Es "$checker" "${args[@]}"

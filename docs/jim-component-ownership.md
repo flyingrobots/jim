@@ -22,13 +22,13 @@ the system that knows what a key means, which mode the editor is in, where the
 cursor is, what an operator is waiting for, which lawful text operation to
 compose, and how Jim should advance when that operation applies or refuses.
 The larger Jedit application domain also contains reusable capabilities such as
-`jedit.text`; Jedit's product shell supplies Jim's body. Edict is the language
+`jedit.text`; Jedit's product shell supplies Jim's body. Ambyte is the language
 and compiler used to author that application law. Echo is the generic runtime
 that admits, schedules, commits, records, and recovers its verified programs.
 
 That distinction matters because the word "owns" can otherwise hide several
 different responsibilities. Jim owns editor *meaning*. Echo owns authoritative
-runtime *commit and history*. Edict owns the *compiler trust boundary* between
+runtime *commit and history*. Ambyte owns the *compiler trust boundary* between
 source and executable package. Jedit, Bijou, and native adapters own *I/O and
 presentation*. Graft owns *structural intelligence over bounded readings*.
 None of those roles may silently absorb another.
@@ -36,7 +36,7 @@ None of those roles may silently absorb another.
 The target can be summarized in one sentence:
 
 > Jedit is Jim's body, `jim.core` is Jim's mind, `jedit.text` is the lawful text
-> capability Jim composes, Edict compiles and verifies the application release,
+> capability Jim composes, Ambyte compiles and verifies the application release,
 > and Echo realizes its worldlines without learning editor vocabulary.
 
 This document uses `jim.core` for the installed capability or module and
@@ -53,7 +53,7 @@ intent is never mistaken for executable proof.
 In summary, Jim is not synonymous with the TypeScript frontend, the Rust host,
 the Echo runtime, the text substrate, or the whole Jedit repository. Jim is the
 editor personality inside an application-owned release, and the migration is
-complete only when that composition is authored in Edict and realized
+complete only when that composition is authored in Ambyte and realized
 generically by Echo.
 
 ### A small vocabulary before the walkthrough
@@ -65,7 +65,7 @@ before following an edit through the system:
 | --- | --- |
 | Worldline | The retained causal history of one running entity, such as Jim or a buffer, as it advances through committed states |
 | Basis | The exact observed state or head against which a reading, decision, or requested change is valid |
-| Lawpack | A versioned, digest-bound Edict bundle containing application types, helper law, permitted effects, profiles, and typed obstructions |
+| Lawpack | A versioned, digest-bound Ambyte bundle containing application types, helper law, permitted effects, profiles, and typed obstructions |
 | Optic | A bounded program that observes a selected view of state without becoming another authority over that state |
 | Intent | A typed request to evaluate an application operation against a named basis; it is not a preapproved mutation |
 | Command attempt | The durable identity of one semantic command from consumed input through terminal settlement, potentially spanning observations, conflicts, and retries |
@@ -76,7 +76,7 @@ before following an edit through the system:
 | Reading | Evidence-carrying observed data bound to a particular basis and support footprint |
 | Receipt | Echo's evidence that a particular admitted program was evaluated with a particular outcome |
 | WAL | Echo's write-ahead log, which durably records enough ordered information for recovery |
-| Core IR | Edict's canonical, application-neutral intermediate representation after source checking |
+| Core IR | Ambyte's canonical, application-neutral intermediate representation after source checking |
 | Target IR | The lower-level generic program representation that Echo can interpret after verification |
 | Release closure | The immutable set of exact package, schema, profile, and verifier-policy identities governing one Jim worldline |
 | Authority realm | The Echo-controlled transaction domain that gives its hosted mutable worldlines one serialized history |
@@ -270,7 +270,7 @@ authority to perform its job and no more.
 | Ownership kind | Question it answers | Owner |
 | --- | --- | --- |
 | Semantic ownership | What does this event, state, operation, fact, or domain result mean to the editor? | `jim.core` plus Jedit application capabilities such as `jedit.text` |
-| Compilation ownership | Is the authored law well-typed, authority-closed, canonical, lowerable, and independently verified? | Edict |
+| Compilation ownership | Is the authored law well-typed, authority-closed, canonical, lowerable, and independently verified? | Ambyte |
 | Runtime authority | May this verified program run now, with this basis, release, realm, epoch, budget, and footprint, and may its consequence commit? | Echo authority realm |
 | Durable-history ownership | Which Tick, conflict outcome, reading, receipt, and recovery record actually exists? | Echo realm WAL or consensus history |
 | I/O ownership | How do terminal, process, filesystem, and package bytes cross the application boundary? | Jedit/Bijou/native adapters |
@@ -344,7 +344,7 @@ re-reads the document just before its atomic rename and refuses changes observed
 at that read. A write between that read and rename can still be lost. The
 leader-key adapter has no such re-read check, so concurrent saves from two
 processes can lose an update through either writer. Consolidating both is
-tracked in [#391](https://github.com/flyingrobots/jedit/issues/391).
+tracked in [#391](https://github.com/flyingrobots/jim/issues/391).
 
 The model changes after a successful save. A failed save reports an error and
 retains the previous layout. Other Appearance settings keep their current
@@ -368,7 +368,7 @@ projection ownership as if they were the same thing.
 
 `jim.core` is the planned persistent active observer at the center of the
 system. It has not yet been authored, so the names below describe stable
-responsibilities rather than claiming that these are already checked-in Edict
+responsibilities rather than claiming that these are already checked-in Ambyte
 modules. The important design constraint is that every editor-semantic decision
 has exactly one final home inside Jim or a named application capability.
 
@@ -378,7 +378,7 @@ has exactly one final home inside Jim or a named application capability.
 | Event interpretation | Meaning of canonical key, text-input, paste, command, agent, or automation events | Jedit normalizes raw input; Echo admits and delivers envelopes |
 | Modal state machine | Normal/insert behavior, operator-pending transitions, counts, registers, motions, and text objects | No semantic delegation |
 | Observation policy | Which bounded text or structural reading is needed and at which basis | Echo schedules readings; `TextWindow.edict` defines the optic; Graft may supply structural projections |
-| Operation selection | Whether the next application intent is `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, another Jim operation, or no operation | Edict compiles the selected law; Echo admits and executes it |
+| Operation selection | Whether the next application intent is `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, another Jim operation, or no operation | Ambyte compiles the selected law; Echo admits and executes it |
 | Command settlement | Which Jim-state consequences must settle atomically with a selected text consequence | `jedit.text` supplies the text consequence; one Echo realm and epoch commits the combined Tick |
 | Result handling | How normal domain results, typed obstructions, admission rejections, and external failures affect Jim | Echo supplies witnessed evidence without collapsing result categories |
 | Undo and repeat policy | Which forward compensating command or semantic recipe should be constructed from retained history | Echo supplies retained history and basis-bound evidence |
@@ -396,6 +396,16 @@ If changing TypeScript or Rust can silently change what `dw` means, the semantic
 boundary has not yet been completed. If a crash can preserve the text edit
 without the corresponding Jim consequences, the causal boundary has not been
 completed either.
+
+## Portable application law
+
+[ADR 0002](adr/0002-portable-application-semantics.md) assigns Jim ownership of application types, operations, bounds, disclosure and failure semantics. Preserve published `jedit.text` identities. A namespace migration requires a reviewed mapping and historical verification. A type name conveys no grant.
+
+Wesley compiles Jim's SDL into checked shapes at build time. Ambyte checks the imported law and carries its obligations through Core. Keep target imports out of the portable dependency closure, including transitive helpers. An adapter owns the mapping to its target, including its representation schema, access rules and cost ceilings. Fixture contents cannot grant permission. Pin every footprint law by digest and version independently selectable obligations separately.
+
+Identify portable semantics independently of each target's executable lock. Retain both closures with the evidence for each occurrence. Changes to permitted logical effects require semantic review. A different physical ceiling requires target review even when the observable law stays fixed.
+
+[RFC 0002 §11](rfc/jim-rfc-0002.md#11-trial-contract) controls the bounded Echo and journal trial. Keep text revisions distinct from evidence positions. Resolve retries against durable decisions under current disclosure before evaluating a fresh edit. Only a text commit advances an existing buffer's revision. The trial authorizes no production fallback. A git-warp target still needs proof of single-winner settlement.
 
 ## The application is a pinned release, not one giant Jim module
 
@@ -456,8 +466,7 @@ remains available in a content-addressed artifact store. A digest may prove
 which absent object once existed, but it cannot execute that object during
 recovery.
 
-The first release-upgrade protocol uses strict quiescence rather than
-accidentally creating a multiversion runtime:
+The first release-upgrade protocol fences new admissions in the affected scope before draining L1. Recheck quiescence, the predecessor and live authority inside the atomic publication of conversion and L2 activation. After interruption, recover the durable decision before reopening admission. Failure preserves L1. After success an L1 retry can look up a decision but cannot mutate state.
 
 ```text
 ActivateRelease L1 -> L2 is admissible only when:
@@ -501,14 +510,14 @@ positive responsibility and the forbidden expansion for each participant.
 | Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | Exists and remains part of the target body |
 | Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | Exists; the current Rust host still contains compatibility rope law |
 | `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | Target only; source not yet checked in |
-| `jedit.text` Edict capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | Schema and oracle are frozen; a pure flat-text `ReplaceRange.edict` reference is authored, compiled, and verified; the persistent-rope operation and the other sources are not yet authored |
+| `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | Schema and oracle are frozen; a pure flat-text `ReplaceRange.edict` reference is authored, compiled, and verified; the persistent-rope operation and the other sources are not yet authored |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
 | `JimRelease` | Immutable executable application composition | Complete transitive package, standard-library, schema, codec, entry-point, instruction-set, execution-profile, verifier, effect-protocol, migration, and command-relevant provider closure | Ambient “latest package” lookup or reinterpretation of historical events | Target contract defined here; exact manifest schema, artifact store, and activation protocol remain unimplemented |
-| Edict | Language, compiler, package builder, and verifier boundary | Parsing, typing, authority closure, Core IR, Target IR lowering, canonical package construction, independent verification | Running Jim, choosing events, or committing graph state | Generic prerequisites have landed; Jim is the next real consumer |
+| Ambyte | Language, compiler, package builder, and verifier boundary | Parsing, typing, authority closure, Core IR, Target IR lowering, canonical package construction, independent verification | Running Jim, choosing events, or committing graph state | Generic prerequisites have landed; Jim is the next real consumer |
 | Echo | Generic causal runtime | Package installation, admission, footprints, budgets, scheduling, private evaluation, atomic Ticks, WAL, receipts, readings, recovery | `Jim`, `Buffer`, `Rope`, `ReplaceRange`, `TextWindow`, Vim policy, native planner callbacks | Real production authority already exists through the compatibility host |
 | Echo authority realm | Serialized current-head authority for commit-time mutable read and write preconditions during one epoch | Realm identity, authority epoch, hosted-worldline membership, transaction order, and authoritative WAL or consensus history | Independent contradictory commits by multiple hosts or claims of atomic revalidation over another realm's mutable head | Target shared-worldline contract; not yet proven by the current per-process composition |
 | Graft | Structural intelligence over bounded text | Syntax spans, folds, outlines, parser diagnostics, cursor-node context, structural selections and diffs | Text mutation authority, Jim state, or a reason to specialize Echo | Adapter/projection role; not the editor kernel |
-| Wesley | Transitional contract compiler and generator | GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Active compatibility dependency; scheduled for retirement from semantic execution |
+| Wesley | Build-time compiler for Jim's SDL and current compatibility generator | Checked shapes, GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Retain shape compilation while retiring compatibility execution. Neither trial runtime needs Wesley at execution. |
 | Canonical-event adapter | Normalize physical input without deciding editor commands | Stable event identity, source principal, source order, normalized key/text/paste/resize/pointer payload, composition boundaries, capability context, and payload digest where applicable | Turning `d` plus `w` into delete-word | Target contract not yet frozen |
 | Generated clients | Typed syscall-style stubs | Canonical encoding/decoding, package addresses, event and artifact transport | Command interpretation, range derivation, rope patches, optimistic authority | Allowed in target only as non-semantic membrane code |
 | Filesystem | External file storage and ecosystem interchange | Bytes at paths under operating-system authority | Current in-editor buffer truth after import | Import source and export destination, not canonical editor state |
@@ -557,7 +566,7 @@ but it is not the final ownership boundary.
 | Meaning of buffer, head, rewrite, diff, checkpoint, range, and text-obstruction facts | `jedit.text` lawpacks | These are application-domain text concepts, reusable independently of Jim |
 | Algorithm expressed by `ReplaceRange.edict` | `jedit.text` source | The rope algorithm is application-owned law, not a `jim.core` or Echo intrinsic |
 | Command decision that composes `ReplaceRange` | `jim.core` | Modes, motions, registers, cursor, repeat, and undo policy belong to the editor personality |
-| Typechecking and lowering that algorithm | Edict | Compiler correctness and package identity belong at the language boundary |
+| Typechecking and lowering that algorithm | Ambyte | Compiler correctness and package identity belong at the language boundary |
 | Generic graph reads and staged writes | Echo target profile | These are application-neutral runtime primitives |
 | Admission, footprint enforcement, combined atomic Tick, receipt, WAL, and recovery | Echo | These are generic causal-runtime powers |
 | Materialized lines, line indexes, scroll windows, and screen cells | Jedit/Bijou | They are rebuildable projections |
@@ -575,7 +584,7 @@ competing text store.
 
 In summary, the Jedit application domain owns the text law, but `jedit.text`,
 not `jim.core`, owns rope representation and algorithms. Jim consumes its
-public buffer, head, range, slice, diff, and result contracts. Edict translates
+public buffer, head, range, slice, diff, and result contracts. Ambyte translates
 the composed law, Echo makes the combined Jim-and-buffer settlement real, and
 Jedit and Graft see projections of that authority.
 
@@ -753,7 +762,7 @@ external identities, immutable content references, intents, and observations;
 it does not acquire ambient host paths as application authority.
 
 The current compatibility corridor implements the refusal half of that policy
-([#350](https://github.com/flyingrobots/jedit/issues/350)). Every open sends
+([#350](https://github.com/flyingrobots/jim/issues/350)). Every open sends
 the path's host basis: the SHA-256 digest and length of the file's raw bytes,
 or the absence of a file. Creating a buffer records a
 `jedit.text.ImportAnchor.v1` fact in the same admitted Tick, binding the path,
@@ -767,7 +776,7 @@ no anchor, which includes every buffer recovered from a WAL written before
 anchors existed. The file layer of buffer durability is clean only against the
 anchored head. Explicit reconciliation (re-import, keep-buffer, discard) and
 re-anchoring on save are not implemented
-([#357](https://github.com/flyingrobots/jedit/issues/357)). Until they are, an open
+([#357](https://github.com/flyingrobots/jim/issues/357)). Until they are, an open
 is refused for as long as the path's basis differs from the anchor, or the buffer
 has no anchor; restoring the anchored bytes makes the buffer reusable again.
 The target moves this decision into `jim.external-policy`.
@@ -793,8 +802,8 @@ definitions or test oracles accidentally become fake runtime implementations.
 | `jedit.text.ReplaceRange.oracle@1` | Jim/Jedit test evidence | Expected results and obstructions for retained cases | An algorithm or package |
 | `ReplaceRange.edict` | `jedit.text` source | Authored operation semantics | Its dependency closure, successful compilation, installation, or execution |
 | Lawpack | Jedit application domain | Versioned application dependency bundle and permitted law | Canonical compiler output or an installed executable composition |
-| Core IR, Target IR, package, and verification report | Edict | Canonical compiler output and structurally separate acceptance | That Echo installed the package or admitted a particular run |
-| `JimRelease` manifest | Jedit application domain plus Edict-produced identities | Exact transitive identities and lifecycle coordinate intended to govern one Jim worldline | That every required byte remains retained, installed, verified, or active |
+| Core IR, Target IR, package, and verification report | Ambyte | Canonical compiler output and structurally separate acceptance | That Echo installed the package or admitted a particular run |
+| `JimRelease` manifest | Jedit application domain plus Ambyte-produced identities | Exact transitive identities and lifecycle coordinate intended to govern one Jim worldline | That every required byte remains retained, installed, verified, or active |
 | Content-addressed release closure | Artifact store | Exact package and manifest bytes remain available for installation and reenactment | That Echo activated the release or a command committed |
 | Installed release record | Echo | One complete closure was retained, installed, verified, and activated for a worldline under an explicit transition | That a particular command committed |
 | Tick, conflict outcome, reading, receipt, and recovery evidence | Echo realm | What happened under one release, realm, epoch, basis, and admitted or rejected execution | What Jim should decide next |
@@ -802,7 +811,7 @@ definitions or test oracles accidentally become fake runtime implementations.
 The schema and independent oracle are frozen under
 `contracts/jedit/lawpacks/replace-range-v1/`. Jedit now owns executable source
 and its complete published lawpack closure under `edict/replace-range/`.
-The public Edict build and independent verifier produce a pinned pure package
+The public Ambyte build and independent verifier produce a pinned pure package
 that Echo executes as a flat-text replacement reference, with range, UTF-8,
 offset-boundary, no-op and resource refusals. The package and verifier report
 are byte-identical across the verified macOS and Linux builds. The application
@@ -845,7 +854,7 @@ flowchart TD
         C1 --> C2 --> C3 --> C4
     end
 
-    subgraph TARGET["Target Jim-on-Edict corridor"]
+    subgraph TARGET["Target Jim-on-Ambyte corridor"]
         T1["jim.core<br/>event interpretation and state"]
         T2["jedit.text<br/>operations, optics and text law"]
         T3["JimRelease<br/>retained verified composition"]
@@ -865,7 +874,7 @@ flowchart TD
 The current route already reaches Echo, but application meaning enters through
 TypeScript command planning and native Rust rope handlers. The target keeps
 Echo's generic authority while replacing those semantic owners with checked-in
-`jim.core` and `jedit.text` Edict source, a retained pinned release closure, and
+`jim.core` and `jedit.text` Ambyte source, a retained pinned release closure, and
 one coherent command settlement inside an explicit authority realm and epoch.
 
 </details>
@@ -894,7 +903,7 @@ helpers from that schema. The actual operation law still appears in
 `vim-command-executor.ts`, `workspace-text-edit-planner.ts`, and
 `workspace-text-commands.ts` still perform active compatibility semantics.
 
-> **Intuition to carry forward:** “Echo-backed” and “Jim authored in Edict” are
+> **Intuition to carry forward:** “Echo-backed” and “Jim authored in Ambyte” are
 > separate milestones. The compatibility route genuinely proves Echo runtime
 > authority, but it does not prove the final application boundary.
 
@@ -980,6 +989,71 @@ In summary, Echo is not one global server, but each shared mutable history has
 one authoritative realm and epoch. Independent realms branch; one realm
 serializes; authority movement fences the past host; cross-realm reconciliation
 is explicit.
+
+## Universal Kitten Symmetry
+
+Witnessed causal history is the sole domain substrate. Native Jim, browser
+Jim, Desk, human operators and agents are Kittens. Each uses the same two
+ports. A host can transport a request. It cannot lend a grant, supply a fresher
+basis, enumerate private submissions or repair an incomplete answer.
+
+**Read.** Echo projects a Hologram from Basis, Aperture, Law and Posture.
+The aperture bounds the subject, window and work. The law governs disclosure
+under the observer's current evidence. Return the resolved basis, visible
+result and coverage. Only complete authorized coverage can establish absence.
+Distinguish denial, incomplete evidence and unsupported capability. An empty
+page alone says nothing about absence. Bind continuations to the same basis,
+scope, law and live observer incarnation. Reauthorize every resume.
+
+**Write.** A witnessed Intent names the operation and version, principal,
+invocation, target scope, expected basis and references, binding incarnation,
+frozen inputs and policy references. Echo alone admits, schedules and commits.
+It checks the basis, references, live binding and grants at admission and
+again at commit. If two Kittens race on one revision, the loser receives a
+refusal and retains its tentative input. A retry requires a new observation
+and decision. Never silently retarget the edit.
+
+**Replay.** Freeze external choices at admission, including exact imported
+bytes, human edits, model completions and sampled values. Witness an external
+outcome separately from the request that caused it. Retiring a seat cancels
+its authority to commit late effects. Replay preserves earlier commits under
+their witnessed law without spending current grants, contacting a model,
+reading a loose file or repeating an external effect. Current grants still
+govern what an observer can see. Delete every derived graph, index and cache
+and repeat the same authorized query to test this rule.
+
+### Jim SDK migration
+
+The following are proposed Ambyte lawpack boundaries. Only ReplaceRange has
+an existing authored package here. The browser session requirement closes
+one bypass. The native compatibility host and WASM edit demo still lack
+parts of this contract.
+
+| Jim SDK capability | Move into Ambyte | Keep behind ports |
+| --- | --- | --- |
+| CreateBuffer | Validate frozen import bytes, identity and import anchors | File selection and byte acquisition |
+| ReplaceRange | Reuse the authored rope rewrite, validate ranges and observed references, derive edit evidence | Key decoding, tentative composition and submission |
+| TextWindow | Project bounded text, coordinates and coverage at the requested basis | Paint disclosed cells and manage focus |
+| DeclareCheckpoint | Bind the expected revision to witnessed export intent and outcome | Perform the authorized file effect once |
+| History | Select disclosed events, causal references and coverage inside Echo | Present pages and discard stale responses |
+| Restore and reversal | Determine eligibility and propose a fresh basis-pinned forward action | Preview, confirmation and cancellation |
+
+_Table. Proposed ownership of editor semantics and external effects._
+
+Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
+Replace native snapshot preflight and browser whole-buffer slicing with
+TextWindow. Qualify [public History](https://github.com/flyingrobots/jim/issues/758)
+before enabling #744. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
+to the same session. Desk owns its project, conversation, tool and agent
+lawpacks. Its [project replay](https://github.com/flyingrobots/desk/issues/107)
+must support [chat](https://github.com/flyingrobots/desk/issues/114) and
+[tool releases](https://github.com/flyingrobots/desk/issues/112) without
+live JSON or JSONL sidecars.
+
+Keep focus, cursor blink, geometry and tentative typing local. Restrict codecs
+and IO to adapters. Test equivalent postures across clients, denial versus
+absence, stale races, retirement between admission and commit, and cold replay
+with all derived data removed.
 
 ## The active observer is a durable protocol
 
@@ -1138,8 +1212,8 @@ failures become one junk drawer and Jim cannot apply lawful policy:
 | Normal Jim domain result | Search miss, user cancel, empty motion, nothing to do | `jim.core` |
 | Typed text or observation obstruction | Stale basis, invalid range, invalid UTF-8 boundary, insufficient reading support | `jedit.text` or the relevant optic, interpreted by `jim.core` |
 | Echo transaction outcome | Candidate read-set change, footprint conflict, fenced authority epoch, or serialization rejection | Echo; a rejected candidate is not a Jim settlement |
-| Admission or verification rejection | Missing authority, invalid package, unsupported target profile, exhausted admission budget | Edict verification or Echo admission |
-| Compiler diagnostic | Ill-typed source, unclosed lawpack authority, lowering failure | Edict |
+| Admission or verification rejection | Missing authority, invalid package, unsupported target profile, exhausted admission budget | Ambyte verification or Echo admission |
+| Compiler diagnostic | Ill-typed source, unclosed lawpack authority, lowering failure | Ambyte |
 | External-effect result | Desired, divergent, not-applied, indeterminate, or unsupported materialization with declared guarantee, effect evidence, and authorship classification | Adapter observation plus `jim.external-policy` |
 | Runtime fault | Internal evaluator, WAL, or recovery invariant failure | Echo fault boundary, not an application obstruction |
 
@@ -1147,6 +1221,8 @@ In summary, undo, redo, and repeat advance history through new semantic
 commands, and result types retain their layer of origin. This keeps recovery
 explainable and prevents “obstruction” from hiding compiler, runtime, or
 external-effect failures.
+
+For History, Jedit owns the transient preview and preserves the live projection. Selecting an event grants no authority to edit or reverse it. A historical basis can cover several submissions. On explicit confirmation, Jim can propose a new whole-buffer edit against the live basis. Only admission advances the live document. [ADR 0001](adr/0001-history-instant-preview.md) records the rationale and [DX-0165](design/0165-history-inspection.md) defines the target interaction.
 
 ## Rendering consumes one coherent causal cut
 
@@ -1325,8 +1401,8 @@ The audit followed these evidence layers:
 5. The frozen schema, codec vectors, and oracle under
    `contracts/jedit/lawpacks/replace-range-v1/` established what exists without
    pretending those artifacts are executable semantics.
-6. Issue state established that Jedit #296 is the first operation slice and
-   that the relevant generic Edict prerequisites have landed.
+6. Issue state established that jim #296 is the first operation slice and
+   that the relevant generic Ambyte prerequisites have landed.
 
 One earlier line of thought treated a generic native rope capability as the
 likely answer. That was rejected because it would preserve application law
@@ -1368,12 +1444,12 @@ The planned proof sequence is:
 
 | Stage | Required proof | Ownership consequence |
 | --- | --- | --- |
-| Jedit #296 | Check in real `jedit.text` `ReplaceRange.edict` and its complete application-owned lawpack closure; build through Edict; execute the exact verified package through Echo; agree with the independent oracle under the [representation-specific acceptance contract](design/0159-edict-rope-representation.md#replacerange-acceptance-across-representations), including every retained case and separate schema-2 physical evidence | Removes native Rust as the owner of one text operation without calling the text substrate Jim |
-| Jedit #297 | Author the `jedit.text` `CreateBuffer`, `TextWindow`, and `DeclareCheckpoint` lawpacks | Moves the remaining text operation and optic vocabulary into reusable application-owned source |
+| jim #296 | Check in real `jedit.text` `ReplaceRange.edict` and its complete application-owned lawpack closure; build through Ambyte; execute the exact verified package through Echo; agree with the independent oracle under the [representation-specific acceptance contract](design/0159-edict-rope-representation.md#replacerange-acceptance-across-representations), including every retained case and separate schema-2 physical evidence | Removes native Rust as the owner of one text operation without calling the text substrate Jim |
+| jim #297 | Author the `jedit.text` `CreateBuffer`, `TextWindow`, and `DeclareCheckpoint` lawpacks | Moves the remaining text operation and optic vocabulary into reusable application-owned source |
 | Protocol design gate | Freeze canonical events, durable attempts/readings/outcomes, combined settlement, authority realms and epochs, candidate conflict identities, settlement safety and liveness, retained `JimRelease` lifecycle, coherent view bases, and external certainty, guarantee, evidence, authorship, and supersession classes | Prevents the observer implementation from encoding an RPC-shaped, fork-blind, ambient-version, or filesystem-overclaiming protocol |
 | Echo realm and conflict gate | Host all mutable commit-time preconditions in one explicit realm and epoch; reject a stale candidate without emitting a Jim outcome; recover, consume the identified conflict outcome at most once, and prove conditional resolution liveness | Supplies the serialization and evidence boundary required by combined command settlement |
-| Jedit #301 | Host the smallest persistent `jim.core` observer under a pinned release and prove one combined Jim-and-buffer command settlement plus the separate conflict-resolver path | Moves mode, event interpretation, observation requests, operation choice, and outcome handling into Jim without permitting torn or ghost commands |
-| Jedit #298 | Make frontend operation orchestration, native Jim callbacks, and Wesley compatibility execution unreachable, then delete them | Leaves one production semantic authority |
+| jim #301 | Host the smallest persistent `jim.core` observer under a pinned release and prove one combined Jim-and-buffer command settlement plus the separate conflict-resolver path | Moves mode, event interpretation, observation requests, operation choice, and outcome handling into Jim without permitting torn or ghost commands |
+| jim #298 | Make frontend operation orchestration, native Jim callbacks, and Wesley compatibility execution unreachable, then delete them | Leaves one production semantic authority |
 
 For the running `dw` example, “done” means all of the following are true:
 
@@ -1458,7 +1534,7 @@ The most important review questions for this document are therefore concrete:
 
 In summary, maturity is not “Jim can call Echo.” It is one continuous,
 recoverable active-observer protocol in which `jim.core` decides editor
-meaning, `jedit.text` defines reusable text law, Edict turns their pinned
+meaning, `jedit.text` defines reusable text law, Ambyte turns their pinned
 and retained composition into verified packages, one Echo realm and epoch
 serializes coherent generic settlements, transaction conflicts remain distinct
 from Jim outcomes, and Jedit provides the body through which the user interacts

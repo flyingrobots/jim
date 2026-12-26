@@ -9,6 +9,7 @@ import type {
 } from "./title-scene.js";
 import type { TitleSceneRayAcceleration } from "./title-scene-ray-acceleration.js";
 import type { TitleFloorLightEffects } from "./title-screen.js";
+export { titleEnvironmentLitColor } from "./title-environment-shading.js";
 
 type TitleSampleRayStats = Pick<
   BrailleShaderSample,

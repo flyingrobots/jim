@@ -1,10 +1,10 @@
 # jedit Data Model
 
-The target runs `Jim.edict` as an Echo-realized active observer: Jedit submits canonical events, Jim-owned Edict lawpacks define operations and optics, and generated clients carry bytes but make no application decisions. This page describes the data that crosses the boundary today and the rules that already hold.
+The target runs `Jim.edict` as an Echo-realized active observer: Jedit submits canonical events, Jim-owned Ambyte lawpacks define operations and optics, and generated clients carry bytes but make no application decisions. This page describes the data that crosses the boundary today and the rules that already hold.
 
 ## Doctrine
 
-Jim-owned Edict source owns the **editor contract** and product nouns. Echo owns **generic runtime execution**, admission, scheduler-owned ticks, receipts, readings, and retained evidence. Edict compiles Jim-owned application law into verified generic packages plus semantic-free codecs and transport stubs.
+Jim-owned Ambyte source owns the **editor contract** and product nouns. Echo owns **generic runtime execution**, admission, scheduler-owned ticks, receipts, readings, and retained evidence. Ambyte compiles Jim-owned application law into verified generic packages plus semantic-free codecs and transport stubs.
 
 The rope model is jedit contract law hosted through Echo's generic graph and contract-host surfaces. Echo must not implement a privileged jedit rope engine.
 
@@ -97,7 +97,7 @@ from the requested rope basis; it never silently serves the stale bytes.
 The cache reports `materializedProjectionBytes` separately from graph-rope
 retention metrics. Clearing or evicting every materialization may make reads
 slower, but it cannot change a rope head, graph fact, rewrite, receipt,
-checkpoint, `:why` result, or recovery outcome. A future native Echo/Edict read
+checkpoint, `:why` result, or recovery outcome. A future native Echo/Ambyte read
 corridor may replace the request namespace with opaque admitted basis evidence,
 but Jim must consume that evidence rather than derive or mint it.
 

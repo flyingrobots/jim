@@ -1,6 +1,7 @@
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceTextAuthorityKinds } from './workspace-text-authority.js';
 import { WorkspaceBufferIntentDurabilityKinds } from './workspace-buffer-durability.js';
+import { footerStatusSegments } from './footer-status-segments.js';
 
 const COPY = Object.freeze({
   ModifiedCount: 'footer.status.modified_count', PendingCount: 'footer.status.pending_count', BufferCount: 'footer.status.buffer_count',
@@ -24,6 +25,7 @@ export function footerGlobalObservation(model: WorkspaceModel) {
   const pendingText = pending > 0 ? model.i18n.t(COPY.PendingCount, { count: pending }) : '';
   return {
     workspace: model.workspaceRoot,
+    statusSegments: footerStatusSegments(model),
     globalEmphasis: [modified > 0 ? modifiedText : '', pendingText].filter(Boolean),
     globalSummary: [modifiedText, pendingText, model.i18n.t(COPY.BufferCount, { count: bufferCount })].filter(Boolean).join(SUMMARY_SEPARATOR),
     globalCompact: [modifiedText, pendingText].filter(Boolean).join(SUMMARY_SEPARATOR),

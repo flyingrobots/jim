@@ -35,6 +35,7 @@ import {
   applyStartupFileDrawerProgress,
   applyStartupIntroTime,
   applyWorkspaceCausalLineChangeResult,
+  applyWorkspaceInlineReportResult,
   applyWorkspaceTextMessage,
   applyWorkspaceWhyRangeResult,
   syncActiveWorkspaceBufferRecord,
@@ -68,6 +69,7 @@ export const createWorkspaceRuntime = (
           },
         ),
         profiler: createInitialProfilerState(),
+        echoBacked: deps.receiptLog !== undefined,
         ...initialLeaderSettings(deps),
       };
       return [model, initialRuntimeCommands(deps, model)];
@@ -277,6 +279,9 @@ function updateWorkspaceEffectMessage(
   if (msg.type === WorkspaceMessageTypes.WhyRangeResult) {
     return applyWorkspaceWhyRangeResult(msg, model);
   }
+  if (msg.type === WorkspaceMessageTypes.InlineReportResult) {
+    return applyWorkspaceInlineReportResult(msg, model);
+  }
   if (msg.type === WorkspaceMessageTypes.NotificationTick) {
     return tickNotificationState(
       model,
@@ -427,6 +432,8 @@ function workspaceKeyDeps(deps: WorkspaceRuntimeDependencies) {
       graftSession: deps.graftSession,
       graftDiagnostics: deps.graftDiagnostics,
       productionTextSession: deps.productionTextSession,
+      receiptLog: deps.receiptLog,
+      linkOpener: deps.linkOpener,
     },
   };
 }

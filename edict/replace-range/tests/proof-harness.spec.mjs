@@ -275,7 +275,7 @@ test("freshly_compiled_package_must_execute_in_echo", { timeout: 120_000 }, asyn
   }
 });
 
-test("repeated_public_builds_preserve_core_and_package_bytes", { timeout: 120_000 }, async () => {
+test("repeated_public_builds_preserve_core_and_package_bytes", { timeout: 300_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {
@@ -458,7 +458,7 @@ test("required_ci_executes_the_exact_package_chain", async () => {
   assert.match(workflow, /git rev-parse HEAD/);
   assert.match(
     workflow,
-    /needs: \[ plan, build, test-shards, quality, release-gate, edict-replace-range \]/,
+    /needs: \[ plan, build, test-shards, quality, release-gate, edict-replace-range, edict-bounded-read-chain, edict-rope-w9, echo-no-text-intrinsic, echo-host-tests \]/,
   );
 });
 

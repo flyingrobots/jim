@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { runBoundedNode } from "./bounded-child.mjs";
 import test from "node:test";
 import { ensureDistBuiltSync, REPO_ROOT } from "./dist-helpers.mjs";
 
@@ -10,6 +10,9 @@ const PROFILE_HEIGHT = "10";
 const PROFILE_FRAMES = "2";
 const PREBUILT_DIST_ENV = "JEDIT_DIST_PREBUILT";
 const PREBUILT_DIST_ENABLED = "1";
+// A profile run takes a few seconds; the deadline leaves room for slow CI
+// runners while still failing well before the surrounding job's timeout.
+const PROFILE_TIMEOUT_MS = 120_000;
 
 test("title-scene profile CLI emits JSON timing and sample facts", () => {
   ensureDistBuiltSync();
@@ -183,9 +186,9 @@ function runProfile(args, options = {}) {
   const nodeArgs = options.exposeGc
     ? ["--expose-gc", PROFILE_SCRIPT, ...args]
     : [PROFILE_SCRIPT, ...args];
-  return spawnSync(process.execPath, nodeArgs, {
+  return runBoundedNode(nodeArgs, {
+    timeoutMs: PROFILE_TIMEOUT_MS,
     cwd: REPO_ROOT,
-    encoding: "utf8",
     env: {
       ...process.env,
       [PREBUILT_DIST_ENV]: PREBUILT_DIST_ENABLED,

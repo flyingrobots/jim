@@ -1,0 +1,35 @@
+{
+  "schema": "jim.replace-range-package-provenance/v1",
+  "issue": "flyingrobots/jedit#475",
+  "package": {
+    "file": "executable-operation-package.cbor",
+    "bytes": 958380,
+    "sha256": "5d1bacbd3fa35b6db1ad4dbbd9820a0bad22b78bf8aa15013d40c6dc991f9d5b",
+    "effectBoundUnits": "51739957024"
+  },
+  "jedit": {
+    "commit": "35dcd63",
+    "source": "edict/replace-range/rope, the committed application, built as committed"
+  },
+  "echo": {
+    "commit": "d1701c135ee8eec577303408483317de3867d9c0",
+    "note": "Echo main after echo#1355 (the batched promotion d0a6e1cd with echo#1327/#1331/#1332, and echo#1325). The package builds byte-identical to the jedit#473 build at Echo 6c02bc5e; only Echo's static bound moved, because the lowerer and verifier promoted in d0a6e1cd (echo#1331/#1332) price it lower."
+  },
+  "ambyte": {
+    "commit": "1f46a521459f57058fe0083c6b7e59d019e5035d",
+    "buildNote": "design/ambyte-language after amblicit#455 (the #1326 branch-arm result charge)"
+  },
+  "lowering": {
+    "maxSteps": 62448675,
+    "staticAllocatedBytesBound": 140027481,
+    "maxAllocatedBytes": 268435456,
+    "maxAllocatedBytesNote": "the committed lawpack's budget (jedit#465): no harness budget rewrite and no CONFIG_ALLOC override",
+    "maxStepsNote": "at Echo 6c02bc5e (jedit#473): 62456867 steps, 140247641 bytes; #460 sources there: 62392239 steps, 139943636 bytes"
+  },
+  "commands": [
+    "cp -R rope <scratch>/rope; cp -R <echo>/schemas/edict-provider/package/v1 <scratch>/rope/.build/echo-provider",
+    "echo '{\"schema\":\"edict.compiler.settings/v1\",\"type\":\"compilerSettings\",\"operation\":\"build\",\"application\":\"edict.application.json\"}' | <ambyte binary>  # in <scratch>/rope; writes .build/application/executable-operation-package.cbor",
+    "ECHO_REPO=<echo> node edict/replace-range/tests/rope-static-bound.mjs <ambyte binary>  # reports lowering.maxSteps and staticAllocatedBytesBound"
+  ],
+  "buildLockNote": "This is the effect-bound package Echo's provider lowers from the rope application (edict/replace-range/rope). It is not the flat-cut package whose rawSha256 edict.build-lock.json pins; the two are different artifacts."
+}

@@ -7,7 +7,8 @@ use crate::identity::node_id_hex;
 use crate::records::{BufferFact, DiffFact, HeadFact, NodeIdBytes, RewriteFact};
 
 use super::fault::{RopeFault, RopeFaultKind, RopeResult};
-use super::tree::{build_text, join, root_digest, root_metrics, split};
+use super::join::join;
+use super::tree::{build_text, root_digest, root_metrics, split};
 use super::window::read_range_bytes;
 use super::{finish_plan, GraphFacts, MutationPlan, PlanContext};
 

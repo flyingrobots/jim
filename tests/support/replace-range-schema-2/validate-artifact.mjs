@@ -63,11 +63,11 @@ export function checkRegister(artifact, oracle, mappingTable) {
   }
   const counts = { carry: 0, counterpart: 0 };
   for (const row of artifact.rows) counts[row.mapping] += 1;
-  if (counts.carry !== 28 || counts.counterpart !== 12) fail('register', `counts ${JSON.stringify(counts)}`);
+  if (counts.carry !== 27 || counts.counterpart !== 13) fail('register', `counts ${JSON.stringify(counts)}`);
   const additionIds = artifact.additions.map((addition) => addition.id);
   if (new Set(additionIds).size !== additionIds.length) fail('register', 'an addition id appears twice');
-  if (artifact.retainedOracle.caseCount !== retained.length || artifact.register.carry !== 28
-    || artifact.register.counterpart !== 12) fail('register', 'the declared counts are not the register');
+  if (artifact.retainedOracle.caseCount !== retained.length || artifact.register.carry !== 27
+    || artifact.register.counterpart !== 13) fail('register', 'the declared counts are not the register');
   artifact.rows.forEach((row, index) => {
     if (row.retainedCaseIndex !== index) fail('register', `${row.id} names retained case ${row.retainedCaseIndex}`);
   });

@@ -1,12 +1,12 @@
 ---
 name: Investigation
 about: "Use when a system matters but we do not yet know what questions to ask about it."
-labels: lane:inbox, type:spike
+labels: lane:inbox, type:investigation
 ---
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jedit#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: investigation
 .blocked_by: []

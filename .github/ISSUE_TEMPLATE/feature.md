@@ -1,12 +1,12 @@
 ---
 name: Feature
 about: "Use when the end state is known and only the work remains."
-labels: lane:inbox, type:enhancement
+labels: lane:inbox, type:feature
 ---
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jedit#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: feature
 .blocked_by: []

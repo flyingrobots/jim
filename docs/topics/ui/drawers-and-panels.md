@@ -72,7 +72,7 @@ save action or persistent cache. The projection boundary is recorded in
 
 Search covers currently loaded directory entries. Workspace-wide discovery,
 semantic retrieval, and Graft symbols are deferred to
-[issue #341](https://github.com/flyingrobots/jedit/issues/341). No SQLite database
+[issue #341](https://github.com/flyingrobots/jim/issues/341). No SQLite database
 or persistent index is created.
 
 ## Graft Drawer
@@ -83,7 +83,7 @@ The Graft drawer is a projection surface. It can show symbols, structure, and
 projection posture, but it does not own source text. If the projection is stale
 or unavailable, the drawer should say so directly.
 
-When Graft supplies provider-neutral projection lanes (for example an Edict Core
+When Graft supplies provider-neutral projection lanes (for example an Ambyte Core
 projection, Echo Target IR, or an opaque obstruction receipt), the drawer shows
 each lane and any bounded review payload for display only. Jedit never executes
 Echo, computes digests, or admits artifacts on the strength of a lane; payloads
@@ -96,6 +96,8 @@ Jim does not currently expose a history drawer. The previous drawer projected
 process-local entries and was deleted. A replacement must consume a bounded,
 basis-pinned Echo observation and must not imply that browsing history moved a
 canonical head.
+
+The [instant preview RFC](../../rfc/0001-history-instant-preview.md) shows the accepted interaction. The [keyboard rules](../../design/0165-history-inspection.md#keyboard-and-focus) and [reader exercise](../../design/0165-history-reader.md) cover focus and confirmation. See the [prototype results](../../design/0165-history-inspection.md#playback--witness) and [pending reader study](https://github.com/flyingrobots/jim/issues/755). These controls are not active.
 
 ## Diagnostics Panel
 

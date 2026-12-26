@@ -56,6 +56,10 @@ export interface GraftDrawerState {
 }
 
 export function renderGraftDrawerLines(model: GraftDrawerState, width: number, height: number): readonly string[] {
+  return renderGraftDrawerSections(model, width, height).slice(0, Math.max(0, height));
+}
+
+function renderGraftDrawerSections(model: GraftDrawerState, width: number, height: number): readonly string[] {
   const info = model.graftInfo;
   if (model.editor == null) {
     return fitGraftDrawerLines(['graft', '', 'open a file to inspect it'], width);

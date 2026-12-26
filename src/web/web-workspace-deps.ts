@@ -1,26 +1,28 @@
-import { LeaderKey } from '../../domain/leader-key.js';
-import { FILEPATH_STYLE, type FilepathStyle } from '../../ports/filepath-style.js';
-import { FOOTER_LAYOUT, type FooterLayout, type FooterPreferencesPort } from '../../ports/footer-preferences.js';
-import { GRAFT_DIAGNOSTIC_STATUS, type GraftDiagnosticsPort } from '../../ports/graft-diagnostics.js';
+import { LeaderKey } from '../domain/leader-key.js';
+import { FILEPATH_STYLE, type FilepathStyle } from '../ports/filepath-style.js';
+import { FOOTER_LAYOUT, type FooterLayout, type FooterPreferencesPort } from '../ports/footer-preferences.js';
+import { GRAFT_DIAGNOSTIC_STATUS, type GraftDiagnosticsPort } from '../ports/graft-diagnostics.js';
 import {
   GraftProjectionPostures,
   GraftProjectionSlotStates,
   GraftProjectionSources,
   type GraftSessionPort,
-} from '../../ports/graft-session.js';
-import type { PreviewHighlighter, SourceHighlighter } from '../../ports/source-highlighter.js';
-import { createWorkspaceProductionTextSession } from '../workspace-production-text-session.js';
+} from '../ports/graft-session.js';
+import type { PreviewHighlighter, SourceHighlighter } from '../ports/source-highlighter.js';
+import { createWorkspaceProductionTextSession } from '../adapters/workspace-production-text-session.js';
 import {
   createStartupFileDrawerAnimationCmd,
   createWorkspaceDrawerAnimationCmd,
   createWorkspaceNotificationTickCmd,
   createWorkspaceTimeTickCmd,
-} from '../workspace-animation-commands.js';
-import { BijouI18nAdapter } from '../bijou-i18n-adapter.js';
-import { resolveInitialJeditTheme } from '../../ui/jedit-themes.js';
-import type { createWorkspaceRuntime } from '../../app/workspace/runtime.js';
-import { createWebEchoHost } from './web-echo-host.js';
-import type { WebFileSystemBundle } from './web-filesystem.js';
+} from '../adapters/workspace-animation-commands.js';
+import { BijouI18nAdapter } from '../adapters/bijou-i18n-adapter.js';
+import { resolveInitialJeditTheme } from '../ui/jedit-themes.js';
+import type { createWorkspaceRuntime } from '../app/workspace/runtime.js';
+import { createWebRustHighlighter, type WebRustHighlighterAssets } from '../adapters/web/web-rust-highlighter.js';
+import type { WebFileSystemBundle } from '../adapters/web/web-filesystem.js';
+import type { EchoReceiptLoggedHost } from '../adapters/echo-receipt-log-host.js';
+import type { PlatformLinkOpenerPort } from '../ports/platform-link-opener.js';
 
 export type WebWorkspaceRuntimeDependencies = Parameters<typeof createWorkspaceRuntime>[0];
 
@@ -29,7 +31,10 @@ export interface WebWorkspaceDependenciesOptions {
   readonly initialColumns: number;
   readonly initialRows: number;
   readonly initialWorkingDirectory: string;
-  readonly onBufferChanged?: (projectionPath: string | null, text: string) => void;
+  readonly echoAuthority: EchoReceiptLoggedHost;
+  readonly linkOpener?: PlatformLinkOpenerPort;
+  /** Where the Rust parser's WebAssembly lives. Defaults to `./wasm/` beside the page. */
+  readonly highlighterAssets?: WebRustHighlighterAssets;
 }
 
 function createWebFooterPreferences(): FooterPreferencesPort {
@@ -137,16 +142,27 @@ function createWebJimSettings() {
   };
 }
 
+const SESSION_REQUIRED = 'Echo session required for browser editing.';
+
+export function requireEchoSession(session: EchoReceiptLoggedHost): EchoReceiptLoggedHost {
+  const host = session?.host;
+  const operations = [
+    host?.openBuffer, host?.observeWindow, host?.replaceRange, host?.declareCheckpoint, session?.receiptLog?.entries,
+  ];
+  if (operations.some((operation) => typeof operation !== 'function')) throw new TypeError(SESSION_REQUIRED);
+  return session;
+}
+
 export function createWebWorkspaceDependencies(
   options: WebWorkspaceDependenciesOptions,
 ): WebWorkspaceRuntimeDependencies {
+  const { host, receiptLog } = requireEchoSession(options.echoAuthority);
   const nowMs = () => Date.now();
   const footerPreferences = createWebFooterPreferences();
   const { graftDiagnostics, graftSession } = createWebGraftAdapters();
-  const highlighter: SourceHighlighter & PreviewHighlighter = {
-    highlight: async (input) => ({ path: input.path, partial: false, spans: [] }),
-    highlightPreview: async (input) => ({ path: input.path, partial: false, spans: [] }),
-  };
+  const highlighter: SourceHighlighter & PreviewHighlighter = createWebRustHighlighter(
+    options.highlighterAssets === undefined ? {} : { assets: options.highlighterAssets },
+  );
   return {
     footerPreferences,
     jimSettings: createWebJimSettings(),
@@ -157,7 +173,9 @@ export function createWebWorkspaceDependencies(
     fileSystem: options.fsBundle.fileSystem,
     editorFile: options.fsBundle.editorFile,
     graftDiagnostics,
-    productionTextSession: createWorkspaceProductionTextSession(createWebEchoHost(options.onBufferChanged)),
+    productionTextSession: createWorkspaceProductionTextSession(host),
+    receiptLog,
+    ...(options.linkOpener === undefined ? {} : { linkOpener: options.linkOpener }),
     graftSession,
     sourceHighlighter: highlighter,
     previewHighlighter: highlighter,

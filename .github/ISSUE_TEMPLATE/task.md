@@ -1,12 +1,12 @@
 ---
 name: Task
 about: "Use for a card that does not fit a typed template."
-labels: lane:inbox
+labels: lane:inbox, type:task
 ---
 
 ```yaml
 .dag: issue-dag/2
-.id: flyingrobots/jedit#NEW
+.id: flyingrobots/jim#NEW
 .kind: task
 .type: task
 .blocked_by: []

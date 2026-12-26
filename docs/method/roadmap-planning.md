@@ -198,7 +198,7 @@ Versioned release planning has four jobs:
 
 No versioned release roadmap is active. The `v0.1.0` roadmap was retired after
 its authority claim was invalidated; current direction is the README's *Current posture*
-and the [Jim.edict goalpost](https://github.com/flyingrobots/jedit/issues/295).
+and the [Jim.edict goalpost](https://github.com/flyingrobots/jim/issues/295).
 A new roadmap starts from this policy when a release is planned.
 
 ### Versioned Release Contract

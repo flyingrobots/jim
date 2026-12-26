@@ -1,0 +1,380 @@
+{
+  "shortening": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"StaleRevision","decision":"a"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204a696d"},
+    {"tag":"Complete","revision":"r0","hex":"68656c6c6f20776f726c64"}
+  ],
+  "equal-length": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"StaleRevision","decision":"a"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204561727468"}
+  ],
+  "aba": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Applied","revision":"r2","decision":"later"},
+    {"tag":"StaleRevision","decision":"a"},
+    {"tag":"Complete","revision":"r2","hex":"68656c6c6f20776f726c64"}
+  ],
+  "denied-stale": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"}
+  ],
+  "split-start": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"SplitScalar","decision":"u"}
+  ],
+  "split-end-before-invalid": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"SplitScalar","decision":"u"}
+  ],
+  "unchanged": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Unchanged","decision":"u"},
+    {"tag":"Complete","revision":"r0","hex":"41c3a942"}
+  ],
+  "delete": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"u"},
+    {"tag":"Complete","revision":"r1","hex":"4142"}
+  ],
+  "decomposed": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"u"},
+    {"tag":"Complete","revision":"r1","hex":"4165cc8142"}
+  ],
+  "reversed": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"InvalidRange","decision":"u"}
+  ],
+  "past-end": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"InvalidRange","decision":"u"}
+  ],
+  "invalid-utf8": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"InvalidText","decision":"u"}
+  ],
+  "insert-empty": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"first"},
+    {"tag":"Complete","revision":"r1","hex":"61"}
+  ],
+  "empty-noop": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Unchanged","decision":"noop"},
+    {"tag":"Complete","revision":"r0","hex":""}
+  ],
+  "writer-first": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Pending"},
+    {"tag":"Pending"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"StaleRevision","decision":"a"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204a696d"}
+  ],
+  "agent-first": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Pending"},
+    {"tag":"Pending"},
+    {"tag":"Applied","revision":"r1","decision":"a"},
+    {"tag":"StaleRevision","decision":"w"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204465736b"}
+  ],
+  "revoked-winner": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Pending"},
+    {"tag":"Pending"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"},
+    {"tag":"Applied","revision":"r1","decision":"a"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204465736b"}
+  ],
+  "two-clocks": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Checkpoint","revision":"r0","decision":"save"},
+    {"tag":"InvalidRange","decision":"bad"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Ready"},
+    {"tag":"InvalidRange","decision":"bad"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204a696d"}
+  ],
+  "pending-retry": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Pending"},
+    {"tag":"Pending"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Complete","revision":"r1","hex":"68656c6c6f204a696d"}
+  ],
+  "lost-reply": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Ready"},
+    {"tag":"Applied","revision":"r2","decision":"later"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Conflict"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"}
+  ],
+  "principal-key": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"StaleRevision","decision":"agent-w"}
+  ],
+  "basis-conflict": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Conflict"}
+  ],
+  "bounded-page": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Incomplete","revision":"r0","hex":"30313233343536373839616263646566","cursor":"p0"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Complete","revision":"r0","hex":"78"}
+  ],
+  "page-retired": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Incomplete","revision":"r0","hex":"30313233343536373839616263646566","cursor":"p0"},
+    {"tag":"Retired"},
+    {"tag":"Denied"}
+  ],
+  "page-other-scope": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Incomplete","revision":"r0","hex":"30313233343536373839616263646566","cursor":"p0"},
+    {"tag":"Denied"}
+  ],
+  "page-revoked": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Incomplete","revision":"r0","hex":"30313233343536373839616263646566","cursor":"p0"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"}
+  ],
+  "hidden-empty": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"}
+  ],
+  "hidden-full": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Revoked"},
+    {"tag":"Denied"}
+  ],
+  "complete-empty": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Complete","revision":"r0","hex":""}
+  ],
+  "window-ceiling": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Complete","revision":"r0","hex":"30313233343536373839616263646566"}
+  ],
+  "text-ceiling": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Unavailable"}
+  ],
+  "text-overflow": [
+    {"tag":"Unavailable"}
+  ],
+  "replacement-ceiling": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"max"},
+    {"tag":"Unavailable"}
+  ],
+  "activate-lookup": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Checkpoint","revision":"r0","decision":"save"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Activated","decision":"upgrade"},
+    {"tag":"Ready"},
+    {"tag":"Named"},
+    {"tag":"Unestablished"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Unavailable"},
+    {"tag":"Applied","revision":"r2","decision":"later"}
+  ],
+  "fence-drain": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Pending"},
+    {"tag":"Fenced"},
+    {"tag":"Unavailable"},
+    {"tag":"Applied","revision":"r1","decision":"w"},
+    {"tag":"Activated","decision":"upgrade"}
+  ],
+  "busy-prepared": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Prepared"},
+    {"tag":"Busy"},
+    {"tag":"Cancelled"},
+    {"tag":"Activated","decision":"upgrade"}
+  ],
+  "cut-before": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Checkpoint","revision":"r0","decision":"save"},
+    {"tag":"Interrupted"},
+    {"tag":"Ready"},
+    {"tag":"Named"},
+    {"tag":"Unavailable"}
+  ],
+  "cut-after": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Checkpoint","revision":"r0","decision":"save"},
+    {"tag":"Interrupted"},
+    {"tag":"Ready"},
+    {"tag":"Named"},
+    {"tag":"Unestablished"}
+  ],
+  "no-combined-commit": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Unsupported"}
+  ],
+  "history-and-work": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"Applied","revision":"r1","decision":"id1"},
+    {"tag":"Applied","revision":"r2","decision":"id2"},
+    {"tag":"Applied","revision":"r3","decision":"id3"},
+    {"tag":"Applied","revision":"r4","decision":"id4"},
+    {"tag":"Applied","revision":"r5","decision":"id5"},
+    {"tag":"Applied","revision":"r6","decision":"id6"},
+    {"tag":"Applied","revision":"r7","decision":"id7"},
+    {"tag":"Applied","revision":"r8","decision":"id8"},
+    {"tag":"Applied","revision":"r9","decision":"id9"},
+    {"tag":"Applied","revision":"r10","decision":"id10"},
+    {"tag":"Applied","revision":"r11","decision":"id11"},
+    {"tag":"Applied","revision":"r12","decision":"id12"},
+    {"tag":"Applied","revision":"r13","decision":"id13"},
+    {"tag":"Applied","revision":"r14","decision":"id14"},
+    {"tag":"Applied","revision":"r15","decision":"id15"},
+    {"tag":"Applied","revision":"r16","decision":"id16"},
+    {"tag":"Applied","revision":"r17","decision":"id17"},
+    {"tag":"Applied","revision":"r18","decision":"id18"},
+    {"tag":"Applied","revision":"r19","decision":"id19"},
+    {"tag":"Applied","revision":"r20","decision":"id20"},
+    {"tag":"Applied","revision":"r21","decision":"id21"},
+    {"tag":"Applied","revision":"r22","decision":"id22"},
+    {"tag":"Applied","revision":"r23","decision":"id23"},
+    {"tag":"Applied","revision":"r24","decision":"id24"},
+    {"tag":"Applied","revision":"r25","decision":"id25"},
+    {"tag":"Applied","revision":"r26","decision":"id26"},
+    {"tag":"Applied","revision":"r27","decision":"id27"},
+    {"tag":"Applied","revision":"r28","decision":"id28"},
+    {"tag":"Applied","revision":"r29","decision":"id29"},
+    {"tag":"Applied","revision":"r30","decision":"id30"},
+    {"tag":"Applied","revision":"r31","decision":"id31"},
+    {"tag":"Applied","revision":"r32","decision":"id32"},
+    {"tag":"Applied","revision":"r33","decision":"id33"},
+    {"tag":"Applied","revision":"r34","decision":"id34"},
+    {"tag":"Applied","revision":"r35","decision":"id35"},
+    {"tag":"Applied","revision":"r36","decision":"id36"},
+    {"tag":"Applied","revision":"r37","decision":"id37"},
+    {"tag":"Applied","revision":"r38","decision":"id38"},
+    {"tag":"Applied","revision":"r39","decision":"id39"},
+    {"tag":"Applied","revision":"r40","decision":"id40"},
+    {"tag":"Applied","revision":"r41","decision":"id41"},
+    {"tag":"Applied","revision":"r42","decision":"id42"},
+    {"tag":"Applied","revision":"r43","decision":"id43"},
+    {"tag":"Applied","revision":"r44","decision":"id44"},
+    {"tag":"Applied","revision":"r45","decision":"id45"},
+    {"tag":"Applied","revision":"r46","decision":"id46"},
+    {"tag":"Applied","revision":"r47","decision":"id47"},
+    {"tag":"Applied","revision":"r48","decision":"id48"},
+    {"tag":"Applied","revision":"r49","decision":"id49"},
+    {"tag":"Applied","revision":"r50","decision":"id50"},
+    {"tag":"Applied","revision":"r51","decision":"id51"},
+    {"tag":"Applied","revision":"r52","decision":"id52"},
+    {"tag":"Applied","revision":"r53","decision":"id53"},
+    {"tag":"Applied","revision":"r54","decision":"id54"},
+    {"tag":"Applied","revision":"r55","decision":"id55"},
+    {"tag":"Applied","revision":"r56","decision":"id56"},
+    {"tag":"Applied","revision":"r57","decision":"id57"},
+    {"tag":"Applied","revision":"r58","decision":"id58"},
+    {"tag":"Applied","revision":"r59","decision":"id59"},
+    {"tag":"Applied","revision":"r60","decision":"id60"},
+    {"tag":"Applied","revision":"r61","decision":"id61"},
+    {"tag":"Applied","revision":"r62","decision":"id62"},
+    {"tag":"Applied","revision":"r63","decision":"id63"},
+    {"tag":"Unavailable"},
+    {"tag":"Ready"},
+    {"tag":"Applied","revision":"r63","decision":"id63"},
+    {"tag":"Complete","revision":"r63","hex":"78313233343536373839616263646566"}
+  ],
+  "refusal-capacity": [
+    {"tag":"Imported","revision":"r0","decision":"open"},
+    {"tag":"InvalidRange","decision":"bad1"},
+    {"tag":"InvalidRange","decision":"bad2"},
+    {"tag":"InvalidRange","decision":"bad3"},
+    {"tag":"InvalidRange","decision":"bad4"},
+    {"tag":"InvalidRange","decision":"bad5"},
+    {"tag":"InvalidRange","decision":"bad6"},
+    {"tag":"InvalidRange","decision":"bad7"},
+    {"tag":"InvalidRange","decision":"bad8"},
+    {"tag":"InvalidRange","decision":"bad9"},
+    {"tag":"InvalidRange","decision":"bad10"},
+    {"tag":"InvalidRange","decision":"bad11"},
+    {"tag":"InvalidRange","decision":"bad12"},
+    {"tag":"InvalidRange","decision":"bad13"},
+    {"tag":"InvalidRange","decision":"bad14"},
+    {"tag":"InvalidRange","decision":"bad15"},
+    {"tag":"InvalidRange","decision":"bad16"},
+    {"tag":"InvalidRange","decision":"bad17"},
+    {"tag":"InvalidRange","decision":"bad18"},
+    {"tag":"InvalidRange","decision":"bad19"},
+    {"tag":"InvalidRange","decision":"bad20"},
+    {"tag":"InvalidRange","decision":"bad21"},
+    {"tag":"InvalidRange","decision":"bad22"},
+    {"tag":"InvalidRange","decision":"bad23"},
+    {"tag":"InvalidRange","decision":"bad24"},
+    {"tag":"InvalidRange","decision":"bad25"},
+    {"tag":"InvalidRange","decision":"bad26"},
+    {"tag":"InvalidRange","decision":"bad27"},
+    {"tag":"InvalidRange","decision":"bad28"},
+    {"tag":"InvalidRange","decision":"bad29"},
+    {"tag":"InvalidRange","decision":"bad30"},
+    {"tag":"InvalidRange","decision":"bad31"},
+    {"tag":"InvalidRange","decision":"bad32"},
+    {"tag":"InvalidRange","decision":"bad33"},
+    {"tag":"InvalidRange","decision":"bad34"},
+    {"tag":"InvalidRange","decision":"bad35"},
+    {"tag":"InvalidRange","decision":"bad36"},
+    {"tag":"InvalidRange","decision":"bad37"},
+    {"tag":"InvalidRange","decision":"bad38"},
+    {"tag":"InvalidRange","decision":"bad39"},
+    {"tag":"InvalidRange","decision":"bad40"},
+    {"tag":"InvalidRange","decision":"bad41"},
+    {"tag":"InvalidRange","decision":"bad42"},
+    {"tag":"InvalidRange","decision":"bad43"},
+    {"tag":"InvalidRange","decision":"bad44"},
+    {"tag":"InvalidRange","decision":"bad45"},
+    {"tag":"InvalidRange","decision":"bad46"},
+    {"tag":"InvalidRange","decision":"bad47"},
+    {"tag":"InvalidRange","decision":"bad48"},
+    {"tag":"InvalidRange","decision":"bad49"},
+    {"tag":"InvalidRange","decision":"bad50"},
+    {"tag":"InvalidRange","decision":"bad51"},
+    {"tag":"InvalidRange","decision":"bad52"},
+    {"tag":"InvalidRange","decision":"bad53"},
+    {"tag":"InvalidRange","decision":"bad54"},
+    {"tag":"InvalidRange","decision":"bad55"},
+    {"tag":"InvalidRange","decision":"bad56"},
+    {"tag":"InvalidRange","decision":"bad57"},
+    {"tag":"InvalidRange","decision":"bad58"},
+    {"tag":"InvalidRange","decision":"bad59"},
+    {"tag":"InvalidRange","decision":"bad60"},
+    {"tag":"InvalidRange","decision":"bad61"},
+    {"tag":"InvalidRange","decision":"bad62"},
+    {"tag":"InvalidRange","decision":"bad63"},
+    {"tag":"Unavailable"},
+    {"tag":"Ready"},
+    {"tag":"InvalidRange","decision":"bad63"}
+  ],
+  "work-overflow": [
+    {"tag":"Unsupported"}
+  ],
+  "unrecognized-profile": [
+    {"tag":"Unsupported"}
+  ]
+}

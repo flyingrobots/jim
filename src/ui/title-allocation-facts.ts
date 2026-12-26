@@ -41,6 +41,41 @@ export interface TitleRayAllocationFactsInput {
   readonly notes?: readonly string[];
 }
 
+const ZERO_MEASUREMENT = 0;
+
+interface TitleRayAllocationMeasurements {
+  readonly retainedHeapDeltaBytes: number | undefined;
+  readonly allocatedBytes: number | undefined;
+  readonly allocationEvents: number | undefined;
+}
+
+// Each posture is a claim, and these rules say which measurements support it.
+// `unmeasured` carries no allocation counts and at most a zero retained-heap
+// delta (a positive delta proves allocation). `allocating` needs one positive
+// measurement. `bounded-after-warmup` needs a measured zero retained delta and
+// measured allocation bytes and events. `zero-hot-loop` needs zero measured
+// allocation bytes and events, with no positive retained delta.
+const POSTURE_EVIDENCE: Readonly<
+  Record<TitleRayAllocationPosture, (m: TitleRayAllocationMeasurements) => boolean>
+> = {
+  [TITLE_RAY_ALLOCATION_POSTURE.Unmeasured]: (m) =>
+    m.allocatedBytes == null &&
+    m.allocationEvents == null &&
+    !isPositive(m.retainedHeapDeltaBytes),
+  [TITLE_RAY_ALLOCATION_POSTURE.Allocating]: (m) =>
+    isPositive(m.retainedHeapDeltaBytes) ||
+    isPositive(m.allocatedBytes) ||
+    isPositive(m.allocationEvents),
+  [TITLE_RAY_ALLOCATION_POSTURE.BoundedAfterWarmup]: (m) =>
+    m.retainedHeapDeltaBytes === ZERO_MEASUREMENT &&
+    m.allocatedBytes != null &&
+    m.allocationEvents != null,
+  [TITLE_RAY_ALLOCATION_POSTURE.ZeroHotLoop]: (m) =>
+    m.allocatedBytes === ZERO_MEASUREMENT &&
+    m.allocationEvents === ZERO_MEASUREMENT &&
+    !isPositive(m.retainedHeapDeltaBytes),
+};
+
 const MINIMUM_POSITIVE_INTEGER = 1;
 const MINIMUM_NON_NEGATIVE_INTEGER = 0;
 
@@ -53,18 +88,13 @@ export function createTitleRayAllocationFacts(
   assertNonNegativeInteger(input.warmupFrames, "warmupFrames");
   assertPositiveInteger(input.measuredFrames, "measuredFrames");
   assertTitleRayAllocationPosture(input.posture);
-  const retainedHeapDeltaBytes = optionalNonNegativeInteger(
-    input.retainedHeapDeltaBytes,
-    "retainedHeapDeltaBytes",
-  );
-  const allocatedBytes = optionalNonNegativeInteger(
-    input.allocatedBytes,
-    "allocatedBytes",
-  );
-  const allocationEvents = optionalNonNegativeInteger(
-    input.allocationEvents,
-    "allocationEvents",
-  );
+  const { retainedHeapDeltaBytes, allocatedBytes, allocationEvents } =
+    titleRayAllocationMeasurements(input);
+  assertPostureSupported(input.posture, {
+    retainedHeapDeltaBytes,
+    allocatedBytes,
+    allocationEvents,
+  });
   return {
     renderer: TITLE_RAY_ALLOCATION_RENDERER,
     width: input.width,
@@ -115,4 +145,38 @@ function assertTitleRayAllocationPosture(
   if (!Object.values(TITLE_RAY_ALLOCATION_POSTURE).includes(posture)) {
     throw new RangeError("unknown title allocation posture.");
   }
+}
+
+function titleRayAllocationMeasurements(
+  input: TitleRayAllocationFactsInput,
+): TitleRayAllocationMeasurements {
+  return {
+    retainedHeapDeltaBytes: optionalNonNegativeInteger(
+      input.retainedHeapDeltaBytes,
+      "retainedHeapDeltaBytes",
+    ),
+    allocatedBytes: optionalNonNegativeInteger(
+      input.allocatedBytes,
+      "allocatedBytes",
+    ),
+    allocationEvents: optionalNonNegativeInteger(
+      input.allocationEvents,
+      "allocationEvents",
+    ),
+  };
+}
+
+function assertPostureSupported(
+  posture: TitleRayAllocationPosture,
+  measurements: TitleRayAllocationMeasurements,
+): void {
+  if (!POSTURE_EVIDENCE[posture](measurements)) {
+    throw new RangeError(
+      `title allocation posture ${posture} is not supported by its measurements.`,
+    );
+  }
+}
+
+function isPositive(value: number | undefined): boolean {
+  return value != null && value > ZERO_MEASUREMENT;
 }

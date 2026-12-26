@@ -57,6 +57,27 @@ interface LogoRamp {
   readonly span: number;
 }
 
+// The ink cache keys each artwork colour by packing its three 8-bit channels
+// into one 24-bit integer: red in bits 16-23, green in bits 8-15 and blue in
+// bits 0-7. Distinct 8-bit colours therefore get distinct keys.
+const RGB_CHANNEL_BITS = 8;
+const BLUE_KEY_SHIFT = 0;
+const GREEN_KEY_SHIFT = BLUE_KEY_SHIFT + RGB_CHANNEL_BITS;
+const RED_KEY_SHIFT = GREEN_KEY_SHIFT + RGB_CHANNEL_BITS;
+
+export const JIM_LOGO_INK_KEY_LAYOUT = {
+  channelBits: RGB_CHANNEL_BITS,
+  redShift: RED_KEY_SHIFT,
+  greenShift: GREEN_KEY_SHIFT,
+  blueShift: BLUE_KEY_SHIFT,
+} as const;
+
+export function jimLogoInkCacheKey(artwork: Rgb): number {
+  return (artwork[0] << RED_KEY_SHIFT) |
+    (artwork[1] << GREEN_KEY_SHIFT) |
+    (artwork[2] << BLUE_KEY_SHIFT);
+}
+
 // Returns the mapping rather than a fixed palette because rasterising averages
 // several artwork pixels into one cell, so cells carry blends that are not
 // palette entries. The transform is defined for any colour, so the blends are
@@ -65,7 +86,7 @@ export function themeLogoInk(theme: JeditTheme): (artwork: Rgb) => Rgb {
   const ramp = logoRamp(theme);
   const cache = new Map<number, Rgb>();
   return (artwork: Rgb) => {
-    const key = (artwork[0] << 16) | (artwork[1] << 8) | artwork[2];
+    const key = jimLogoInkCacheKey(artwork);
     const hit = cache.get(key);
     if (hit != null) {
       return hit;

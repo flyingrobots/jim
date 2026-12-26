@@ -30,6 +30,7 @@ import {
   type TitleSceneColor3,
 } from "./title-scene-math.js";
 import type { TitleSceneMaterialColors } from "./title-scene-material-colors.js";
+import { titleEnvironmentLitColor } from "./title-environment-shading.js";
 import type { TitleFloorLightEffects } from "./title-screen.js";
 import type {
   ReflectedEnvironmentColorOptions,
@@ -281,14 +282,12 @@ function reflectedSurfaceColor(
         options.rayAcceleration,
       )
     : { shadowMultiplier: 1, contactShadowMultiplier: 1, causticStrength: 0 };
-  const causticColor = scaleColor(options.colors.info, effects.causticStrength);
   return scaleColor(
-    addColor(
-      scaleColor(
-        environmentHit.color,
-        effects.shadowMultiplier * effects.contactShadowMultiplier,
-      ),
-      causticColor,
+    titleEnvironmentLitColor(
+      titleSceneBackgroundColor(options.environment, options.colors),
+      environmentHit,
+      effects,
+      scaleColor(options.colors.info, effects.causticStrength),
     ),
     SURFACE_REFLECTION_TINT,
   );

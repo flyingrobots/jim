@@ -38,7 +38,7 @@ production editor.
 
 Jim has one production text-authority posture:
 
-1. `npm run dev` builds and launches `jedit-echo-host` as a trusted native
+1. `npm run jim` builds and launches `jedit-echo-host` as a trusted native
    process.
 2. The host initializes a real `WorldlineRuntime`, filesystem runtime WAL, and
    deterministic Echo engine.
@@ -94,8 +94,8 @@ features through a second authority.
 | Authoritative graph and restart reconstruction | Echo |
 | Bounded query execution and reading evidence | Echo |
 | JSONL process transport and UI mapping | Jim adapters |
-| Future `Jim.edict` and application lawpacks | Jim-authored Edict source |
-| Checking, lowering, packages, verification, generated codecs | Edict |
+| Future `Jim.edict` and application lawpacks | Jim-authored Ambyte source |
+| Checking, lowering, packages, verification, generated codecs | Ambyte |
 | Syntax and structural projections | Graft |
 | Terminal loop and surfaces | Bijou |
 
@@ -108,7 +108,7 @@ commit, receipt, and reading identities as opaque.
 ## Build And Startup
 
 ```sh
-npm run dev
+npm run jim
 ```
 
 The script first runs:
@@ -156,7 +156,7 @@ The checked generated Rust binds:
 
 `native/jedit-echo-host/src/contract.rs` supplies transitional Rust operation
 handlers for those generated rules. This is not the final authoring model.
-Edict will replace those handlers and the current invocation glue.
+Ambyte will replace those handlers and the current invocation glue.
 
 ## Startup Sequence
 
@@ -203,6 +203,7 @@ sequenceDiagram
     UI->>UI: derive UTF-8 range and current basis head
     UI->>TS: replaceRange(request)
     TS->>Host: JSONL replace request
+    Host->>Host: refuse stale-basis unless the request's head is the buffer's head
     Host->>Host: validate buffer, basis, range, UTF-8 boundary
     Host->>Host: pack generated ReplaceRange EINT
     Host->>App: submit_intent_with_runtime_wal_ack(envelope)
@@ -230,7 +231,11 @@ sequenceDiagram
 ```
 
 The UI must not render the changed text as settled before the final observation
-returns. The local Vim planner shown here is transitional semantic authority;
+returns. If the edit is admitted but that observation fails, the editor keeps the
+old reading on screen, records the basis from the commit receipt as the head it
+still owes a reading, and re-reads at exactly that head before it edits again; it
+never guesses a head, so a failed read-back cannot leave every later edit refused
+with `stale-basis`. The local Vim planner shown here is transitional semantic authority;
 final production must deliver the canonical event to `Jim.edict`, which alone
 interprets the command, derives the operation intent, and advances Jim state.
 
@@ -288,13 +293,13 @@ JEDIT_DIST_PREBUILT=1 node --test spec/workspace-production-echo-wiring.spec.mjs
 node scripts/jedit-production-cutover-guard.mjs
 ```
 
-## Edict Migration
+## Ambyte Migration
 
 The compatibility corridor exists to apply product pressure now, not to become
 permanent protocol law. The convergence order is:
 
 1. Keep create, replace, and bounded read green through real Echo.
-2. Author `ReplaceRange.edict` and build it through Edict's public application
+2. Author `ReplaceRange.edict` and build it through Ambyte's public application
    boundary.
 3. Execute the exact compiler-produced package with only generic Echo runtime
    capabilities and compare it with the independent Jedit oracle.
@@ -304,7 +309,7 @@ permanent protocol law. The convergence order is:
 6. Make the Wesley/Rust replacement path and frontend operation orchestration
    unreachable, then delete them.
 7. Migrate buffer create/open, checkpoint, save/export, and inverse operations
-   as `jedit.text` Edict lawpacks and bounded readings.
+   as `jedit.text` Ambyte lawpacks and bounded readings.
 8. Delete the compatibility package and semantic process protocol.
 
 No migration step may restore local text authority to make the editor appear
@@ -349,7 +354,41 @@ and leaves the atom and state root unchanged.
 
 This is Echo's fixed operation, not an Ambyte-compiled authored effect. Its
 package's semantic closure names the write's labels, not compiled Jim source.
-Authored-effect Actions cannot commit yet: flyingrobots/echo#1226 (commit and
-receipt) and flyingrobots/echo#1227 (WAL and recovery).
+At that Echo pin authored-effect Actions could not commit yet
+(flyingrobots/echo#1226, flyingrobots/echo#1227). From Echo `2801f9d9` they
+commit and recover; see the ReplaceRange section below.
 
-Reproduce: `npm run echo:atom-write:prove` (Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`).
+Reproduce: `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`; it passes at the current pin, Echo `d1701c135ee8eec577303408483317de3867d9c0`).
+
+## ReplaceRange through Echo's tick, with recovery
+
+`native/jedit-echo-host/tests/replace_range_tick.rs` runs Jim's compiled
+ReplaceRange as an authored-effect Action through `tick_once`, pinned to Echo
+`d1701c135ee8eec577303408483317de3867d9c0` and Ambyte `1f46a521` (#436, repinned by #460, #473 and #475). The
+package fixture (`tests/fixtures/replace-range-candidate`) is built through
+Echo's provider path from Jim's source. Its program carries an
+`effect_profile` (`ambyte-tariff/3`, constant bound 51,739,957,024 units) and a
+`key_declaration`, and declares a 256 MiB allocation ceiling.
+Its build is recorded in the fixture's `provenance.json`, with a sha256
+sidecar. Since #460 it is built from the committed rope application with its
+committed budget (no harness rewrite), and its refusals carry the deciding
+check. `tests/replace-range-package-fixture.spec.mjs`
+checks the digest, the pins and the program fields.
+
+- A one-leaf edit (`middle-ascii-insert`) and an edit that crosses a leaf
+  boundary and rebalances (`cross-leaf-rebalance`) both commit. Each receipt's
+  commit id is the tip of Echo's history.
+- Separately, the text read back from the committed rope equals a byte-splice
+  reference model of the fixture's before text.
+- The `recovery_*` tests abort a child writer on a filesystem WAL after
+  durable acceptance and after the tick. A fresh host with no package
+  installed recovers the same outcome, charge, state root, commit and text as
+  an uninterrupted run, and its next tick applies nothing.
+
+Charges are Echo's receipt charges in `ambyte-tariff/3` units: one-leaf
+4,282,563; boundary 55,517,483; a warm one-byte insert 4,287,904 on a 6-byte
+document and 24,730,671 on an 8,192-byte one (#473: every schedule row is
+named in order).
+
+Reproduce: `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1`. The warpspace `prove`
+workflow runs it at the selected pins; Jim's own CI does not.

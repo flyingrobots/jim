@@ -15,6 +15,8 @@ import type { ProductionTextSession } from './production-text-session.js';
 import type { ProfilerTracePort } from '../raytracer-profiler.js';
 import type { renderWorkspace } from './viewer.js';
 import type { JimSettingsPort } from '../../ports/jim-settings.js';
+import type { EchoReceiptLogPort } from '../../ports/echo-receipt-log.js';
+import type { PlatformLinkOpenerPort } from '../../ports/platform-link-opener.js';
 
 export type WorkspaceRuntimeMsg = WorkspaceMsg | ResizeMsg | KeyMsg | MouseMsg;
 export type WorkspaceRuntimeResult = [WorkspaceModel, Cmd<WorkspaceMsg>[]];
@@ -34,6 +36,10 @@ export interface WorkspaceRuntimeDependencies {
   readonly graftSession: GraftSessionPort;
   readonly sourceHighlighter: SourceHighlighter;
   readonly productionTextSession: ProductionTextSession;
+  /** Present exactly when an Echo host backs the text session. */
+  readonly receiptLog?: EchoReceiptLogPort;
+  /** Present when the platform can open a URL. */
+  readonly linkOpener?: PlatformLinkOpenerPort;
   readonly profiler: ProfilerTracePort;
   readonly profileOnStartup: boolean;
   readonly createTimeTickCmd: () => Cmd<WorkspaceMsg>;

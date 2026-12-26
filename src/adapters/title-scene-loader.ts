@@ -151,6 +151,7 @@ function decodeCamera(
   const position = optionalVector(camera["position"], "scene.camera.position");
   const target = decodeCameraTarget(camera, position, objects).target;
   if (position != null) {
+    rejectOrbitFieldsWithPosition(camera);
     return titleSceneCameraPlacementFromPosition(
       position,
       target ?? TITLE_SCENE_DEFAULT_CAMERA_TARGET,
@@ -165,6 +166,14 @@ function decodeCamera(
       TITLE_SCENE_DEFAULT_CAMERA_RADIUS,
     ...(target == null ? {} : { target }),
   };
+}
+
+function rejectOrbitFieldsWithPosition(camera: JsonObject): void {
+  if (camera["angle"] != null || camera["radius"] != null) {
+    throw new SceneDecodeError(
+      "scene.camera.position cannot be combined with scene.camera.angle or scene.camera.radius.",
+    );
+  }
 }
 
 function decodeCameraTarget(

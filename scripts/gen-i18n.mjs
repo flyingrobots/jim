@@ -1,9 +1,17 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(__dirname, '..');
+// Usage: node scripts/gen-i18n.mjs [--check] [--root <dir>]. `--check`
+// writes nothing and fails when the catalog differs from what the authored
+// translations generate (#541).
+const CHECK_FLAG = '--check';
+const ROOT_FLAG = '--root';
+const args = process.argv.slice(2);
+const rootIndex = args.indexOf(ROOT_FLAG);
+const ROOT = rootIndex === -1 ? join(__dirname, '..') : resolve(args[rootIndex + 1] ?? '');
+const CHECK = args.includes(CHECK_FLAG);
 const SOURCE = join(ROOT, 'translations.json');
 const OUT_DIR = join(ROOT, 'src', 'generated');
 const OUT_FILE = join(OUT_DIR, 'i18n.ts');
@@ -60,9 +68,17 @@ ${catalogEntries}
 };
 `;
 
-mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(OUT_FILE, tsContent);
-console.log('Generated src/generated/i18n.ts');
+if (CHECK) {
+  if (!existsSync(OUT_FILE) || readFileSync(OUT_FILE, 'utf8') !== tsContent) {
+    console.error('src/generated/i18n.ts is out of date with translations.json; run node scripts/gen-i18n.mjs');
+    process.exit(1);
+  }
+  console.log('src/generated/i18n.ts matches translations.json');
+} else {
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(OUT_FILE, tsContent);
+  console.log('Generated src/generated/i18n.ts');
+}
 
 function readAuthoredLocale(id, value) {
   const locale = readRecord(value, `translations.locales.${id}`);

@@ -21,6 +21,8 @@ export interface FooterPresentation {
   readonly focused: FooterSurfaceObservation;
   readonly workspace: string;
   readonly globalSummary: string;
+  /** Jim's status segments, painted before the workspace path on the global row when they all fit beside it. */
+  readonly statusSegments?: readonly string[];
   readonly globalCompact: string;
   readonly activeToken: JeditStyleToken;
   readonly normalToken: JeditStyleToken;
@@ -52,11 +54,22 @@ export function renderFooterLayout(options: FooterLayoutViewOptions): Surface {
   else if (presentation.layout === FOOTER_LAYOUT.PerPane) paintPaneStatuses(surface, options);
   else paintLocal(surface, options);
   if (!compact) {
-    const globalLine = joinFooterSides(presentation.workspace, presentation.globalSummary, width, presentation.direction);
+    const globalLine = joinFooterSides(globalLeftSide(presentation, width), presentation.globalSummary, width, presentation.direction);
     paintLine(surface, globalLine, { row: GLOBAL_ROW, x: 0, width }, background);
   }
   paintGlobalEmphasis(surface, options);
   return surface;
+}
+
+/**
+ * The status segments lead the global row, but the workspace path stays whole:
+ * trailing segments are dropped until the row fits.
+ */
+function globalLeftSide(presentation: FooterPresentation, width: number): string {
+  const room = width - Math.min(visibleLineLength(presentation.globalSummary), halfFooterWidth(width)) - GAP.length;
+  const segments = [...(presentation.statusSegments ?? [])];
+  while (segments.length > 0 && visibleLineLength([...segments, presentation.workspace].join(GAP)) > room) segments.pop();
+  return [...segments, presentation.workspace].filter(Boolean).join(GAP);
 }
 
 function paintLocal(surface: Surface, options: FooterLayoutViewOptions): void {

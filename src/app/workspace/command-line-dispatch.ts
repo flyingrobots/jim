@@ -11,10 +11,6 @@ import {
   JEDIT_WHY_NO_EVENT_OBSTRUCTION_CODE,
 } from "./command-provenance.js";
 import {
-  workspaceCommandHelpLines,
-  workspaceCommandHelpTitle,
-} from "./workspace-command-catalog.js";
-import {
   closeWorkspaceCommandLine,
   invalidateWorkspaceCommandLine,
 } from "./command-line.js";
@@ -33,10 +29,15 @@ import {
   jeditWhyReportTone,
   jeditWhyRangeAtCursor,
   modelWithWorkspaceInlinePanel,
-  WORKSPACE_INLINE_PANEL_TONE,
   workspaceInlinePanelAnchorFromEditor,
 } from "./workspace-why-range.js";
 import { cwdEntries } from './file-tree-expansion.js';
+import {
+  dispatchHelpCommand,
+  dispatchWorkspaceHostCommand,
+  hostCommandAcceptsArgument,
+  isWorkspaceHostCommand,
+} from './workspace-host-commands.js';
 
 type KeyBindingResult = [WorkspaceModel, Cmd<WorkspaceMsg>[]];
 
@@ -71,6 +72,11 @@ export function dispatchWorkspaceCommandLine(
   if (isHelpCommand(command.name)) {
     return dispatchHelpCommand(model, command.argument, context);
   }
+  if (isWorkspaceHostCommand(command.name)) {
+    return hostCommandAcceptsArgument(command.name, command.argument)
+      ? dispatchWorkspaceHostCommand(model, command.name, context, command.argument)
+      : [invalidateWorkspaceCommandLine(model), []];
+  }
   if (!hasNoArgument(command)) {
     return [invalidateWorkspaceCommandLine(model), []];
   }
@@ -99,23 +105,6 @@ function isCausalCommand(name: string): boolean {
   return name === WorkspaceCommandNames.TimeTravelDebugger
     || name === WorkspaceCommandNames.Strand
     || name === WorkspaceCommandNames.Braid;
-}
-
-function dispatchHelpCommand(
-  model: WorkspaceModel,
-  argument: string,
-  context: WorkspaceKeyBindingContext,
-): KeyBindingResult {
-  const commandName = argument.length === 0 ? undefined : argument;
-  const closed = closeWorkspaceCommandLine(model);
-  const report = {
-    title: workspaceCommandHelpTitle(commandName),
-    message: workspaceCommandHelpLines(commandName).join("\n"),
-    tone: WORKSPACE_INLINE_PANEL_TONE.Info,
-  };
-  return closed.editor == null
-    ? pushHelpReportToast(closed, report, context)
-    : [modelWithWorkspaceInlinePanel(closed, report), []];
 }
 
 function dispatchNoArgumentCommand(
@@ -259,28 +248,6 @@ function pushWhyReportToast(
       message: report.message,
       variant: NotificationVariants.Toast,
       tone,
-      placement: NotificationPlacements.LowerRight,
-    },
-    context.nowMs(),
-    context.createNotificationTickCmd,
-  );
-}
-
-function pushHelpReportToast(
-  model: WorkspaceModel,
-  report: {
-    readonly title: string;
-    readonly message: string;
-  },
-  context: WorkspaceKeyBindingContext,
-): KeyBindingResult {
-  return pushNotificationToast(
-    closeWorkspaceCommandLine(model),
-    {
-      title: report.title,
-      message: report.message,
-      variant: NotificationVariants.Toast,
-      tone: NotificationTones.Info,
       placement: NotificationPlacements.LowerRight,
     },
     context.nowMs(),

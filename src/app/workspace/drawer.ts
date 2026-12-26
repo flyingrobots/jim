@@ -1,5 +1,5 @@
 import type { Cmd } from '@flyingrobots/bijou-tui';
-import { defaultFocusPane, FocusPanes } from '../../ui/panel-focus.js';
+import { defaultFocusPane, FocusPanes, visibleFocusPanes } from '../../ui/panel-focus.js';
 import { DrawerKinds, type DrawerKind } from '../../ui/drawer-layout.js';
 import type { FocusCycleState } from '../../ui/panel-focus.js';
 import { withFocusPane } from './focus.js';
@@ -87,8 +87,13 @@ export function closeDrawer(
     hasEditor: next.editor != null,
   };
 
+  const closedPane = kind === DrawerKinds.Files ? FocusPanes.Files : FocusPanes.Graft;
+  const focusPane = model.focusPane !== closedPane && visibleFocusPanes({ ...focusState, focusPane: model.focusPane }).includes(model.focusPane)
+    ? model.focusPane
+    : defaultFocusPane(focusState);
+
   return [
-    withFocusPane(next, defaultFocusPane(focusState)),
+    withFocusPane(next, focusPane),
     drawerAnimation(
       kind,
       drawerProgress(model, kind),

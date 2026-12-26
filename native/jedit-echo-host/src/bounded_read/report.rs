@@ -37,6 +37,8 @@ pub fn settled(host: &TrustedRuntimeHost, submission: &[u8; 32]) -> ReadResult {
             result.commit_id = Some(hex::encode(receipt.commit_id()));
             result.observation = observation(host, submission);
         }
+        // An effect Action's outcome (echo#1258) is not a bounded read's.
+        EchoOperationActionOutcomeV1::Effect(_) => {}
         EchoOperationActionOutcomeV1::BoundedRead(settled) => {
             if let Some(EchoOperationActionCoordinateV1::Commit(decided)) = settled.coordinate() {
                 result.decided_by_commit_id = Some(hex::encode(decided.commit_id()));

@@ -8,6 +8,7 @@ import {
   type ProductionTextCheckpointRequest,
   type ProductionTextCausalLineDiffRequest,
   type ProductionTextExportRequest,
+  type ProductionTextExportOutcome,
   type ProductionTextInsertRequest,
   type ProductionTextMultiRangeRequest,
   type ProductionTextOpenRequest,
@@ -65,7 +66,7 @@ export function createWorkspaceProductionTextSession(
     observeWindow: (request: ProductionTextWindowRequest) => observeWindow(host, request),
     observeUnheldHead: (request: ProductionTextUnheldHeadRequest) => observeUnheldHead(host, request),
     observeCausalLineDiff: (request: ProductionTextCausalLineDiffRequest) => unsupportedOperation(ProductionTextObstructionCodes.Query, request),
-    exportSnapshot: (request: ProductionTextExportRequest) => unsupportedOperation(ProductionTextObstructionCodes.Export, request),
+    exportSnapshot: (request: ProductionTextExportRequest) => exportSnapshot(host, request),
     explainRange: (request: ProductionTextWhyRangeRequest) => unsupportedOperation(ProductionTextObstructionCodes.WhyRange, request),
   });
 }
@@ -118,6 +119,34 @@ async function openBuffer(host: EchoTextContractHostPort, request: ProductionTex
     textBasis: fullTextBasis(outcome.headId, outcome.byteLength),
     importAnchor: productionTextImportAnchor(outcome.importAnchor),
   };
+}
+
+const INVALID_EXPORT = 'Echo did not confirm a complete snapshot at the requested buffer and basis.';
+
+async function exportSnapshot(
+  host: EchoTextContractHostPort, request: ProductionTextExportRequest,
+): Promise<ProductionTextExportOutcome> {
+  const code = ProductionTextObstructionCodes.Export;
+  if (!host.observeSnapshot) return unsupportedOperation(code, request);
+  const { bufferId, basisHeadId, byteRange, atMs } = request;
+  const endByte = byteRange.endByte.value;
+  if (byteRange.startByte.value !== 0 || !Number.isSafeInteger(endByte) || endByte < 0) {
+    return createProductionTextObstruction(code, atMs, INVALID_EXPORT);
+  }
+  const outcome = await host.observeSnapshot({ bufferId, basisHeadId, startByte: 0, endByte, maxBytes: endByte });
+  if (outcome.kind === EchoTextHostOutcomeKinds.Obstructed) {
+    return createProductionTextObstruction(code, atMs, outcome.message);
+  }
+  if (!completeSnapshot(outcome, request)) return createProductionTextObstruction(code, atMs, INVALID_EXPORT);
+  return { kind: ProductionTextSessionOutcomeKinds.Exported, bufferId, basisHeadId, byteRange,
+    readingId: outcome.readingId, text: outcome.text };
+}
+
+function completeSnapshot(result: EchoTextHostObserved, request: ProductionTextExportRequest) {
+  return result.provenance?.kind === 'echo-issued' && Boolean(result.readingId)
+    && result.bufferId === request.bufferId && result.basisHeadId === request.basisHeadId
+    && result.startByte === 0 && result.endByte === request.byteRange.endByte.value
+    && result.byteLength === result.endByte && new TextEncoder().encode(result.text).length === result.byteLength;
 }
 
 async function observeWindow(host: EchoTextContractHostPort, request: ProductionTextWindowRequest) {

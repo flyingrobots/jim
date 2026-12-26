@@ -1,3 +1,4 @@
+import { applyTextExportResult } from './workspace-text-export-settlement.js';
 import type { EditorMode } from './editor/mode.js';
 import type { Cmd, RuntimeIssue } from '@flyingrobots/bijou-tui';
 import type { TextWindowBasis } from '../../ports/text-authority-evidence.js';
@@ -16,13 +17,10 @@ import {
   openedWorkspaceTextAuthority,
   obstructedWorkspaceTextAuthority,
   WorkspaceTextAuthorityKinds,
-  type WorkspaceTextAuthorityOpened,
   WorkspaceTextHostBasisKinds,
-  WorkspaceTextIntentStatuses,
   workspaceTextAuthorityWithCache,
   workspaceTextAuthorityWithBlockedIntent,
   workspaceTextAuthorityWithCheckpoint,
-  workspaceTextAuthorityWithExport,
   workspaceTextAuthorityWithObstruction,
 } from './workspace-text-authority.js';
 import { workspaceTextAuthorityWithUnobservedBasis } from './workspace-text-unobserved-basis.js';
@@ -36,11 +34,9 @@ import {
   textCheckpointResultTargetsAuthority,
   textEditResultBlockedByEarlierObstruction,
   textEditResultTargetsAuthority,
-  textExportResultTargetsAuthority,
   textReadResultTargetsAuthority,
 } from './workspace-text-result-guards.js';
 import {
-  createWorkspaceTextCheckpointCmd,
   createWorkspaceTextReadCmd,
   workspaceTextApertureFromEditor,
 } from './workspace-text-commands.js';
@@ -386,61 +382,6 @@ function applyTextCheckpointResult(
   return [withTextAuthority(model, textAuthority), []];
 }
 
-function applyTextExportResult(
-  deps: WorkspaceRuntimeDependencies,
-  msg: Extract<WorkspaceMsg, { type: typeof WorkspaceMessageTypes.TextExportResult }>,
-  model: WorkspaceModel,
-): WorkspaceRuntimeResult {
-  const authority = model.textAuthority;
-  if (
-    !textExportResultTargetsAuthority(authority, msg.result) ||
-    msg.requestId > model.textRequestId ||
-    (authority.lastHostRequestId != null && msg.requestId <= authority.lastHostRequestId)
-  ) {
-    return [model, []];
-  }
-  if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
-    if (msg.requestId !== model.textRequestId) return [model, []];
-    const obstructed = { ...model, quitAfterSaveRequestId: undefined };
-    return pushRuntimeIssueToast(obstructed, msg.result.issue, deps.createNotificationTickCmd);
-  }
-  const textAuthority = workspaceTextAuthorityWithExport(
-    { ...authority, lastHostRequestId: msg.requestId }, msg.result.readingId, msg.result.basisHeadId, msg.result.hostFingerprint,
-  );
-  if (msg.requestId < model.textRequestId) return settleLateExport(model, authority, textAuthority);
-  const exported = withTextAuthority({
-    ...model, quitAfterSaveRequestId: undefined, quitConfirmOpen: shouldOpenQuitAfterExport(model, msg.requestId),
-  }, textAuthority);
-  const checkpoint = createWorkspaceTextCheckpointCmd({
-    requestId: msg.requestId,
-    filePath: msg.result.filePath,
-    bufferId: msg.result.bufferId,
-    basisHeadId: msg.result.basisHeadId,
-    productionTextSession: deps.productionTextSession,
-    atMs: deps.nowMs(),
-  });
-  return [exported, [checkpoint]];
-}
-
-/** Only the file basis advanced. Keep later editor state and pending intent intact. */
-function settleLateExport(
-  model: WorkspaceModel,
-  current: WorkspaceTextAuthorityOpened,
-  saved: WorkspaceTextAuthorityOpened,
-): WorkspaceRuntimeResult {
-  const { dirty, durability, hostBasis, hostFingerprint, lastExportReadingId, lastHostRequestId } = saved;
-  const pending = current.pendingIntentStatus != null && current.pendingIntentStatus !== WorkspaceTextIntentStatuses.Admitted;
-  const materialization = dirty || pending ? current.materialization : saved.materialization;
-  return [{
-    ...model,
-    textAuthority: {
-      ...current, dirty, durability, hostBasis, hostFingerprint, lastExportReadingId, lastHostRequestId, materialization,
-    },
-    editor: model.editor && { ...model.editor, dirty },
-    quitAfterSaveRequestId: model.quitAfterSaveRequestId === lastHostRequestId ? undefined : model.quitAfterSaveRequestId,
-  }, []];
-}
-
 function applyTextReadResult(
   deps: WorkspaceRuntimeDependencies,
   msg: Extract<WorkspaceMsg, { type: typeof WorkspaceMessageTypes.TextReadResult }>,
@@ -487,8 +428,4 @@ function withTextAuthority(
   textAuthority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
 ): WorkspaceModel {
   return workspaceModelWithTextAuthorityEditor(model, textAuthority);
-}
-
-function shouldOpenQuitAfterExport(model: WorkspaceModel, requestId: number): boolean {
-  return model.quitConfirmOpen || model.quitAfterSaveRequestId === requestId;
 }

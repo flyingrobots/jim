@@ -81,7 +81,7 @@ flowchart TD
 
 ### Accessibility Considerations
 
-Monochrome labels describe selection and targets independently. Keep full details
+Monochrome labels describe selection and targets independently. Scroll within the fixed detail line by grapheme. Keep full details
 available to a reader when the fixed region clips a line.
 
 ## Runtime / API Contract
@@ -97,7 +97,7 @@ events and unavailable previews explicitly. Reserve confirmed empty for complete
 ## Data / State Model
 
 A local label abbreviates a receipt or basis only within this frame. Match on receipt
-and scope. Use the supplied basis for state. Only explicit inverse evidence links events.
+within a buffer and worldline. Use the supplied basis for state. Only explicit inverse evidence links events.
 Retain the weakest coverage across supplied pages.
 
 ## Accessibility Posture
@@ -135,17 +135,17 @@ Use option B at every fixture size.
 
 ## Implementation Slices
 
-- [ ] Project fixture evidence and render the fixed History drawer.
+- [x] Project fixture evidence and render the fixed History drawer.
 
 ## Tests To Write First
 
-- [ ] Exercise reordered, missing, stale and mixed submissions with independent targets.
-- [ ] Compare preview states, coverage combinations and responsive geometry.
+- [x] Exercise reordered, missing, stale and mixed submissions with independent targets.
+- [x] Compare preview states, coverage combinations and responsive geometry.
 
 ## Acceptance Criteria
 
-- [ ] Prove every fixture case from #747 through the view and frame.
-- [ ] Keep production entry points disabled.
+- [x] Prove every fixture case from #747 through the view and frame.
+- [x] Keep production entry points disabled.
 
 ## Validation Plan
 

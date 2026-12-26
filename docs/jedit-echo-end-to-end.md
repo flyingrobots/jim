@@ -363,7 +363,7 @@ At that Echo pin authored-effect Actions could not commit yet
 (flyingrobots/echo#1226, flyingrobots/echo#1227). From Echo `2801f9d9` they
 commit and recover; see the ReplaceRange section below.
 
-Reproduce: `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`).
+Run the release proof with `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`).
 
 ## ReplaceRange through Echo's tick, with recovery
 
@@ -395,5 +395,5 @@ Charges are Echo's receipt charges in `ambyte-tariff/3` units: one-leaf
 document and 24,730,671 on an 8,192-byte one (#473: every schedule row is
 named in order).
 
-Reproduce: `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1`. The warpspace `prove`
-workflow runs it at the selected pins; Jim's own CI does not.
+Run the release proof with `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1`. The warpspace `prove`
+workflow runs this release command at the selected pins. Jim CI exercises the same test target in its full debug host suite.

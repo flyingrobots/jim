@@ -226,7 +226,8 @@ async function openWorkspaceText(
     if (observed.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
       return obstructedOpen(request.filePath, observed.obstruction.issue);
     }
-    return openedWorkspaceTextResult(request, basis, opened.bufferId, observed.observed.value, opened.importAnchor.headId);
+    const result = openedWorkspaceTextResult(request, basis, opened.bufferId, observed.observed.value, opened.importAnchor.headId);
+    return opened.history ? { ...result, history: opened.history } : result;
   } catch (cause) {
     return obstructedOpen(
       request.filePath,

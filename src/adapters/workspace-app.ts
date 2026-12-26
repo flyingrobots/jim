@@ -44,7 +44,7 @@ export function createWorkspaceApp(
     nowMs,
     productionText,
   ));
-  return createPerfApp(workspaceRuntimeApp(runtime), {
+  return createPerfApp(workspaceRuntimeApp(runtime, productionText.history), {
     initialPerfVisible: options.perfEnabled,
   });
 }
@@ -89,10 +89,17 @@ function workspaceRuntimeDependencies(
   };
 }
 
-function workspaceRuntimeApp(runtime: ReturnType<typeof createWorkspaceRuntime>) {
+function workspaceRuntimeApp(
+  runtime: ReturnType<typeof createWorkspaceRuntime>,
+  history: WorkspaceProductionTextDependencies['history'],
+) {
   return {
     init: runtime.init,
-    update: runtime.update,
+    update: (...[message, model]: Parameters<typeof runtime.update>) => {
+      const result = runtime.update(message, model);
+      history?.synchronize(model, message, result[0]);
+      return result;
+    },
     view: runtime.view,
     routeRuntimeIssue: runtime.routeRuntimeIssue,
   };

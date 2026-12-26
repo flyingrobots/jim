@@ -1,7 +1,7 @@
 import type { WorkspaceTextOpenBasis } from './workspace-text-open-basis.js';
 import type { WorkspaceTextObservedReading } from './workspace-text-observed-reading.js';
 import { readingCache } from './workspace-text-observed-reading.js';
-import { WorkspaceTextResultKinds, type WorkspaceTextOpenResult } from './workspace-text-results.js';
+import { WorkspaceTextResultKinds, type WorkspaceTextOpenedResult } from './workspace-text-results.js';
 
 export interface WorkspaceTextOpenResultRequest {
   readonly filePath: string;
@@ -13,7 +13,7 @@ export function openedWorkspaceTextResult(
   bufferId: string,
   reading: WorkspaceTextObservedReading,
   importHeadId: string,
-): WorkspaceTextOpenResult {
+): WorkspaceTextOpenedResult {
   const cache = readingCache(bufferId, reading);
   return {
     kind: WorkspaceTextResultKinds.Opened,

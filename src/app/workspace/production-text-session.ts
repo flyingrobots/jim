@@ -1,3 +1,4 @@
+import type { HistoryGrant } from '../../ports/echo-history.js';
 import type { RuntimeIssue } from '@flyingrobots/bijou-tui';
 import type { ByteOffset, TextByteRange } from '../../domain/graph-rope-types.js';
 import type {
@@ -170,6 +171,7 @@ export interface ProductionTextObstruction {
 }
 
 export interface ProductionTextOpenApplied {
+  readonly history?: HistoryGrant;
   readonly kind: typeof OUTCOME_OPENED;
   readonly bufferId: string;
   readonly textBasis: TextWindowBasis;

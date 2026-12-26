@@ -40,6 +40,7 @@ import {
   WireBoundedReadSettledSchema,
 } from './echo-bounded-read-wire.js';
 
+import { HistoryId, HistoryPageWire, HistoryClosedWire, historyAdapter } from './echo-history-wire.js';
 import { nativeRefusalIssuer } from './echo-native-refusal-issuer.js';
 
 const HOST_BINARY_ENV = 'JEDIT_ECHO_HOST_BIN';
@@ -74,13 +75,15 @@ const HostBasisSchema = z.discriminatedUnion('kind', [
 const WireOpenedSchema = BufferEvidenceSchema.extend({
   kind: z.literal(EchoTextHostOutcomeKinds.Opened),
   requestId: z.number().int().nonnegative(),
+  historyBinding: HistoryId.optional(),
+  worldlineId: HistoryId.optional(),
   importAnchor: z.object({
     headId: z.string().min(1),
     hostBasis: HostBasisSchema,
   }),
   receiptId: z.string().min(1).optional(),
   admittedTickId: z.string().min(1).optional(),
-});
+}).refine((opened) => (opened.historyBinding === undefined) === (opened.worldlineId === undefined));
 
 const WireAppliedSchema = BufferEvidenceSchema.extend({
   kind: z.literal(EchoTextHostOutcomeKinds.Applied),
@@ -159,6 +162,8 @@ const WireResponseSchema = z.discriminatedUnion('kind', [
   WireBoundedReadOpenedSchema,
   WireBoundedReadSettledSchema,
   WireBoundedReadClosedSchema,
+  HistoryPageWire,
+  HistoryClosedWire,
   WireObstructedSchema,
 ]);
 
@@ -177,6 +182,7 @@ export interface EchoTextContractHostProcessOptions {
 }
 
 class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBoundedReadHostPort {
+  readonly history = historyAdapter((request) => this.#send(request));
   readonly #child: ChildProcessWithoutNullStreams;
   readonly #pending = new Map<number, PendingRequest>();
   #nextRequestId = 1;

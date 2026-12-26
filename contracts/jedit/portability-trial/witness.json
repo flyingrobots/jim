@@ -1,0 +1,373 @@
+{
+  "status": "open",
+  "corpusRevision": 2,
+  "freeze": "sha256:41ac3111c1ff5ccdd5650e05fa96c52df63f6cbe98e72f573b532a340fc1e05a",
+  "runtime": "sha256:fa207536a890e9a5d0e47888ad3c60ebe040ac03d59036d786688a9941333339",
+  "portable": "sha256:4b79fc725aa8ccb555e4ef2690f81a29d2957083e4a871a94fa69b818e61a188",
+  "echo": "sha256:78944547b14114ec01e0e07f05316378c66a59bfc1ac0d67de00eb777930322c",
+  "journal": "sha256:116c0fefc7e86e55df9ef956daccc6f1decc80cda391056a2da76c01db2b2c03",
+  "pin": "sha256:77b84ca8de2c7ddea468c85b8df2ea676491dc04962468ba56b7d9f0495daa53",
+  "archive": "sha256:fefd1a01b80afffec3b31f908dd4ab3fede4bda21f094505d9e9108dd94ac434",
+  "shortest": {
+    "name": "shortening",
+    "count": 1
+  },
+  "divergences": {
+    "echo": [
+      {
+        "name": "shortening",
+        "step": 0
+      },
+      {
+        "name": "equal-length",
+        "step": 0
+      },
+      {
+        "name": "aba",
+        "step": 0
+      },
+      {
+        "name": "denied-stale",
+        "step": 0
+      },
+      {
+        "name": "split-start",
+        "step": 0
+      },
+      {
+        "name": "split-end-before-invalid",
+        "step": 0
+      },
+      {
+        "name": "unchanged",
+        "step": 0
+      },
+      {
+        "name": "delete",
+        "step": 0
+      },
+      {
+        "name": "decomposed",
+        "step": 0
+      },
+      {
+        "name": "reversed",
+        "step": 0
+      },
+      {
+        "name": "past-end",
+        "step": 0
+      },
+      {
+        "name": "invalid-utf8",
+        "step": 0
+      },
+      {
+        "name": "insert-empty",
+        "step": 0
+      },
+      {
+        "name": "empty-noop",
+        "step": 0
+      },
+      {
+        "name": "writer-first",
+        "step": 0
+      },
+      {
+        "name": "agent-first",
+        "step": 0
+      },
+      {
+        "name": "revoked-winner",
+        "step": 0
+      },
+      {
+        "name": "two-clocks",
+        "step": 0
+      },
+      {
+        "name": "pending-retry",
+        "step": 0
+      },
+      {
+        "name": "lost-reply",
+        "step": 0
+      },
+      {
+        "name": "principal-key",
+        "step": 0
+      },
+      {
+        "name": "basis-conflict",
+        "step": 0
+      },
+      {
+        "name": "bounded-page",
+        "step": 0
+      },
+      {
+        "name": "page-retired",
+        "step": 0
+      },
+      {
+        "name": "page-other-scope",
+        "step": 0
+      },
+      {
+        "name": "page-revoked",
+        "step": 0
+      },
+      {
+        "name": "hidden-empty",
+        "step": 0
+      },
+      {
+        "name": "hidden-full",
+        "step": 0
+      },
+      {
+        "name": "complete-empty",
+        "step": 0
+      },
+      {
+        "name": "window-ceiling",
+        "step": 0
+      },
+      {
+        "name": "text-ceiling",
+        "step": 0
+      },
+      {
+        "name": "text-overflow",
+        "step": 0
+      },
+      {
+        "name": "replacement-ceiling",
+        "step": 0
+      },
+      {
+        "name": "activate-lookup",
+        "step": 0
+      },
+      {
+        "name": "fence-drain",
+        "step": 0
+      },
+      {
+        "name": "busy-prepared",
+        "step": 0
+      },
+      {
+        "name": "cut-before",
+        "step": 0
+      },
+      {
+        "name": "cut-after",
+        "step": 0
+      },
+      {
+        "name": "no-combined-commit",
+        "step": 0
+      },
+      {
+        "name": "history-and-work",
+        "step": 0
+      },
+      {
+        "name": "refusal-capacity",
+        "step": 0
+      }
+    ],
+    "journal": [],
+    "peer": [
+      {
+        "name": "shortening",
+        "step": 0
+      },
+      {
+        "name": "equal-length",
+        "step": 0
+      },
+      {
+        "name": "aba",
+        "step": 0
+      },
+      {
+        "name": "denied-stale",
+        "step": 0
+      },
+      {
+        "name": "split-start",
+        "step": 0
+      },
+      {
+        "name": "split-end-before-invalid",
+        "step": 0
+      },
+      {
+        "name": "unchanged",
+        "step": 0
+      },
+      {
+        "name": "delete",
+        "step": 0
+      },
+      {
+        "name": "decomposed",
+        "step": 0
+      },
+      {
+        "name": "reversed",
+        "step": 0
+      },
+      {
+        "name": "past-end",
+        "step": 0
+      },
+      {
+        "name": "invalid-utf8",
+        "step": 0
+      },
+      {
+        "name": "insert-empty",
+        "step": 0
+      },
+      {
+        "name": "empty-noop",
+        "step": 0
+      },
+      {
+        "name": "writer-first",
+        "step": 0
+      },
+      {
+        "name": "agent-first",
+        "step": 0
+      },
+      {
+        "name": "revoked-winner",
+        "step": 0
+      },
+      {
+        "name": "two-clocks",
+        "step": 0
+      },
+      {
+        "name": "pending-retry",
+        "step": 0
+      },
+      {
+        "name": "lost-reply",
+        "step": 0
+      },
+      {
+        "name": "principal-key",
+        "step": 0
+      },
+      {
+        "name": "basis-conflict",
+        "step": 0
+      },
+      {
+        "name": "bounded-page",
+        "step": 0
+      },
+      {
+        "name": "page-retired",
+        "step": 0
+      },
+      {
+        "name": "page-other-scope",
+        "step": 0
+      },
+      {
+        "name": "page-revoked",
+        "step": 0
+      },
+      {
+        "name": "hidden-empty",
+        "step": 0
+      },
+      {
+        "name": "hidden-full",
+        "step": 0
+      },
+      {
+        "name": "complete-empty",
+        "step": 0
+      },
+      {
+        "name": "window-ceiling",
+        "step": 0
+      },
+      {
+        "name": "text-ceiling",
+        "step": 0
+      },
+      {
+        "name": "text-overflow",
+        "step": 0
+      },
+      {
+        "name": "replacement-ceiling",
+        "step": 0
+      },
+      {
+        "name": "activate-lookup",
+        "step": 0
+      },
+      {
+        "name": "fence-drain",
+        "step": 0
+      },
+      {
+        "name": "busy-prepared",
+        "step": 0
+      },
+      {
+        "name": "cut-before",
+        "step": 0
+      },
+      {
+        "name": "cut-after",
+        "step": 0
+      },
+      {
+        "name": "no-combined-commit",
+        "step": 0
+      },
+      {
+        "name": "history-and-work",
+        "step": 0
+      },
+      {
+        "name": "refusal-capacity",
+        "step": 0
+      }
+    ]
+  },
+  "firstPublic": {
+    "echo": {
+      "public": {
+        "tag": "Unsupported"
+      },
+      "evidence": "echo-08946057dc487495420d8789657e8410e741d8a7ca1d9b8de68a91ad4fff9957.json",
+      "cost": 0
+    },
+    "journal": {
+      "public": {
+        "tag": "Imported",
+        "revision": "r1",
+        "decision": "d1"
+      },
+      "cost": 11,
+      "evidence": "0.json"
+    }
+  },
+  "reason": {
+    "profile": "jedit.text.trial/1",
+    "reason": "portable-lowering-unavailable",
+    "requests": 0
+  }
+}

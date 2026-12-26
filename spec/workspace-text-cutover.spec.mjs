@@ -533,7 +533,7 @@ test("insert and delete keys render only admitted production observations", asyn
   assert.deepEqual(edits[0], [
     "insert",
     {
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", basisHeadId: "head:test",
       startByte: byteOffset(1),
       insertText: "X",
       atMs: 12,
@@ -570,7 +570,7 @@ test("insert and delete keys render only admitted production observations", asyn
   assert.deepEqual(edits[1], [
     "delete",
     {
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", basisHeadId: "fixture:head:receipt:insert",
       startByte: byteOffset(1),
       endByte: byteOffset(2),
       atMs: 12,
@@ -602,7 +602,7 @@ test("insert and delete keys render only admitted production observations", asyn
   assert.deepEqual(edits[2], [
     "delete",
     {
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", basisHeadId: "fixture:head:receipt:delete",
       startByte: byteOffset(0),
       endByte: byteOffset(1),
       atMs: 12,
@@ -664,7 +664,7 @@ test("normal mode dd submits a production line delete edit", async () => {
   assert.equal(pendingCommands.length, 0);
   assert.deepEqual(deletes, [
     {
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", basisHeadId: "head:test",
       startByte: byteOffset(4),
       endByte: byteOffset(8),
       atMs: 12,
@@ -729,7 +729,7 @@ test("normal mode cw submits a production change edit and enters insert mode", a
 
   assert.deepEqual(replacements, [
     {
-      bufferId: "buffer:notes",
+      bufferId: "buffer:notes", basisHeadId: "head:test",
       startByte: byteOffset(0),
       endByte: byteOffset(6),
       insertText: "",

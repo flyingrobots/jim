@@ -9,6 +9,14 @@ export const EchoReceiptLogEntryKinds = Object.freeze({
   Refused: 'refused',
 } as const);
 
+/** Who issued a refusal: Echo itself, or the host adapter's own check. */
+export const EchoRefusalIssuers = Object.freeze({
+  Echo: 'echo',
+  Host: 'host',
+} as const);
+
+export type EchoRefusalIssuer = typeof EchoRefusalIssuers[keyof typeof EchoRefusalIssuers];
+
 export interface EchoReceiptLogApplied {
   readonly kind: typeof EchoReceiptLogEntryKinds.Applied;
   readonly receiptId: string;
@@ -18,6 +26,7 @@ export interface EchoReceiptLogApplied {
 export interface EchoReceiptLogRefused {
   readonly kind: typeof EchoReceiptLogEntryKinds.Refused;
   readonly code: string;
+  readonly issuer: EchoRefusalIssuer;
 }
 
 export type EchoReceiptLogEntry = EchoReceiptLogApplied | EchoReceiptLogRefused;

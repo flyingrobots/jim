@@ -35,7 +35,7 @@ function openInitialFile(
 ): WorkspaceRuntimeResult {
   if (options.initialFile === undefined) return started;
   const path = normalizePosix(options.initialFile);
-  if (options.fsBundle.getFile(path) === undefined) return started;
+  if (!options.fsBundle.hasFile(path)) return started;
   const [model, commands] = started;
   const [opened, openCommands] = openWorkspaceFileEntry(
     model,

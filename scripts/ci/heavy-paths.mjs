@@ -1,7 +1,7 @@
 import { normalizeRepoPath } from './test-shards.mjs';
 
 // E5 (owner rulings 2026-12-07): faster, not lighter. The heavy jobs are the Rust, Edict and Echo
-// jobs: `edict / replace-range package and pure runtime chain`, `echo / no text intrinsic` and
+// jobs: the three `edict /` chains, `echo / no text intrinsic` and
 // `echo / jedit-echo-host tests`. A change skips them only when every changed path is on this
 // allowlist. Nothing else is light: an unrecognised path, an empty or unreadable diff, a package
 // change, and every file of the filter and the gate that reads it (`.github/`, `scripts/ci/`, the

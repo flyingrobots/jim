@@ -46,12 +46,59 @@ test('every checkout in every workflow drops its credentials', () => {
   }
 });
 
+const ALLOWLIST = Object.freeze([PAGES_FILE]);
+
+// Returns what a workflow file may not contain: job-level permissions or write grants, unless the
+// file is on the allowlist (those get their own per-job tests below).
+function refusedGrants(file, text) {
+  if (ALLOWLIST.includes(file)) return [];
+  // Any spelling of a write grant: a trailing comment, quotes, `write-all` or a one-line map count.
+  return [/^[ \t]+permissions:/m, /\bwrite(?:-all)?\b/i].filter((pattern) => pattern.test(text)).map(String);
+}
+
 test('every workflow except Pages has no job-level permissions and no write grants', () => {
   for (const file of readdirSync(WORKFLOW_DIR)) {
-    if (file === PAGES_FILE) continue;
+    assert.deepEqual(refusedGrants(file, read(file)), [], file);
+  }
+});
+
+test('the allowlist is exactly Pages', () => {
+  assert.deepEqual([...ALLOWLIST], ['pages.yml']);
+});
+
+test('a write grant or job-level permissions in any other workflow, job or grant is refused', () => {
+  for (const file of readdirSync(WORKFLOW_DIR)) {
+    if (ALLOWLIST.includes(file)) continue;
     const text = read(file);
-    assert.doesNotMatch(text, /^\s+permissions:/m, file);
-    assert.doesNotMatch(text, /:\s*write\s*$/m, file);
+    const withJobGrant = text.replace(/^jobs:\n/m, 'jobs:\n  extra:\n    permissions:\n      contents: write\n');
+    assert.notEqual(withJobGrant, text, file);
+    assert.ok(refusedGrants(file, withJobGrant).length > 0, `${file}: a job-level write grant`);
+  }
+  const widenedPages = read(PAGES_FILE).replace(/^jobs:\n/m, 'jobs:\n  extra:\n    permissions:\n      contents: write\n');
+  assert.notEqual(jobs(widenedPages).length, 2);
+});
+
+const wordCount = (text, word) => (text.match(new RegExp(`\\b${word}\\b`, 'gi')) ?? []).length;
+const jobKeys = (text) => [...(text.split(/^jobs:\n/m)[1] ?? '').matchAll(/^ {2}([\w-]+):/gm)].map((m) => m[1]);
+
+// An allowlisted file is compared by its text, not by one spelling of a grant: it has exactly the
+// permissions blocks and exactly the write tokens its allowance names, however they are written.
+test('an allowlisted workflow holds exactly its named permissions and write tokens, in any spelling', () => {
+  const pages = read(PAGES_FILE);
+  assert.equal(wordCount(pages, 'permissions'), 2);
+  assert.equal(wordCount(pages, 'write'), 2);
+  assert.equal(wordCount(pages, 'write-all'), 0);
+  assert.deepEqual(jobKeys(pages).sort(), ['build', 'deploy']);
+  const widenings = [
+    pages.replace('pages: write\n', 'pages: write\n      actions: write # x\n'),
+    pages.replace('pages: write\n', 'pages: write\n      actions: "write"\n'),
+    `${pages}  other: { permissions: write-all, runs-on: ubuntu-latest }\n`,
+  ];
+  for (const widened of widenings) {
+    assert.notEqual(widened, pages);
+    const sameShape = wordCount(widened, 'permissions') === 2 && wordCount(widened, 'write') === 2
+      && wordCount(widened, 'write-all') === 0 && jobKeys(widened).sort().join() === 'build,deploy';
+    assert.equal(sameShape, false);
   }
 });
 

@@ -1,3 +1,4 @@
+import type { EchoRefusalIssuer } from './echo-receipt-log.js';
 export const EchoTextHostOutcomeKinds = Object.freeze({
   Opened: 'opened',
   Applied: 'applied',
@@ -76,6 +77,11 @@ export interface EchoTextHostOpenRequest {
 
 export interface EchoTextHostReplaceRequest {
   readonly bufferId: string;
+  /**
+   * The head the caller observed when it chose the offsets. A host refuses
+   * with the `stale-basis` obstruction when this is not the head it holds.
+   */
+  readonly basisHeadId: string;
   readonly startByte: number;
   readonly endByte: number;
   readonly insertText: string;
@@ -184,6 +190,8 @@ export interface EchoTextHostObstructed {
   readonly kind: typeof EchoTextHostOutcomeKinds.Obstructed;
   readonly code: string;
   readonly message: string;
+  /** Who refused. A host sets it on every refusal it builds; absent means Echo, for an outcome passed through unchanged. */
+  readonly issuer?: EchoRefusalIssuer;
 }
 
 export type EchoTextHostOpenOutcome = EchoTextHostOpened | EchoTextHostObstructed;

@@ -25,7 +25,7 @@ const textOf = async (port, bufferId, headId) => {
 describe('the adapter against the real vendored warp-wasm module', () => {
   it('commits an edit through Echo with a receipt and a new tick', async () => {
     const { port, opened } = await open();
-    const out = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const out = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     assert.equal(out.kind, 'applied');
     assert.equal(out.admittedTickId, 'echo-tick-1');
     assert.ok(out.receiptId.length > 0);
@@ -41,15 +41,15 @@ describe('the adapter against the real vendored warp-wasm module', () => {
       edit_propose: (handle, basis, start, end, text) => echo.edit_propose(handle, stale ?? basis, start, end, text),
     };
     const { port, opened } = await open(proposing);
-    const first = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const first = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     assert.equal(first.kind, 'applied');
     stale = { digest: opened.headId.split('@')[0], worldlineTick: 0 };
-    const refused = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'X' });
+    const refused = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'X' });
     assert.equal(refused.kind, 'obstructed');
     assert.equal(refused.code, 'stale-basis');
     assert.equal(await textOf(port, opened.bufferId, first.headId), 'Jello\nworld');
     stale = undefined;
-    const next = await port.replaceRange({ bufferId: opened.bufferId, startByte: 1, endByte: 2, insertText: 'E' });
+    const next = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: first.headId, startByte: 1, endByte: 2, insertText: 'E' });
     assert.equal(next.kind, 'applied');
     assert.ok(Number(next.admittedTickId.split('-').at(-1)) > 1, 'the tick advanced past the first edit');
     assert.equal(await textOf(port, opened.bufferId, next.headId), 'JEllo\nworld');
@@ -60,18 +60,18 @@ describe('the adapter against the real vendored warp-wasm module', () => {
     const proposing = { ...echo, edit_propose: (h, b, s, e, t) => echo.edit_propose(h, basis ?? b, s, e, t) };
     const { port, opened } = await open(proposing);
     basis = { digest: 'ab'.repeat(32), worldlineTick: 5 };
-    const unknown = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'x' });
+    const unknown = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'x' });
     assert.equal(unknown.code, 'unknown-basis');
     basis = undefined;
-    const bad = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 999, insertText: 'x' });
+    const bad = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 999, insertText: 'x' });
     assert.equal(bad.kind, 'obstructed');
-    const ok = await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    const ok = await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     assert.equal(ok.kind, 'applied');
   });
 
   it('refuses a read at an old head as stale-basis', async () => {
     const { port, opened } = await open();
-    await port.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 1, insertText: 'J' });
+    await port.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, insertText: 'J' });
     const out = await port.observeWindow({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 1, maxBytes: 1 });
     assert.equal(out.kind, 'obstructed');
     assert.equal(out.code, 'stale-basis');

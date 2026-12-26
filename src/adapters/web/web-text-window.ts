@@ -1,3 +1,4 @@
+import { EchoRefusalIssuers } from '../../ports/echo-receipt-log.js';
 import {
   EchoTextHostOutcomeKinds,
   type EchoTextHostWindowLine,
@@ -62,6 +63,7 @@ export function windowRefusal(bytes: Uint8Array, startByte: number, endByte: num
   if (!outOfRange && (boundedEnd <= startByte || isCharBoundary(bytes, startByte))) return undefined;
   return {
     kind: EchoTextHostOutcomeKinds.Obstructed,
+    issuer: EchoRefusalIssuers.Host,
     code: 'invalid-request',
     message: outOfRange
       ? `window ${startByte}..${endByte} exceeds ${bytes.length} bytes`

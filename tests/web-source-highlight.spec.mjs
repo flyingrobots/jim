@@ -1,3 +1,5 @@
+import { withEchoReceiptLog } from '../dist/adapters/echo-receipt-log-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,6 +22,7 @@ const REAL_ASSETS = {
 
 function browserHost(highlighterAssets) {
   return createWebWorkspaceDependencies({
+    echoAuthority: withEchoReceiptLog(createWebEchoHost()),
     fsBundle: createWebFileSystem({ [WELCOME_PATH]: { content: welcomeText } }),
     initialColumns: 80,
     initialRows: 24,

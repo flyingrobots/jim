@@ -16,12 +16,15 @@ chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` fil
 - **Commands.** `:about` lists the links, the stage and, only with Echo behind
   the editor, the tagline. `:docs` and `:github` show their URL in the inline
   panel and, where the platform can open a link, open it: the browser uses
-  `window.open`, the terminal only shows the URL. `:receipts` lists each applied
-  receipt (receipt id and admitted tick id; an edit, a checkpoint, or an open that
-  returns one) and each refusal code the Echo host returned, including refused
-  reads and the two probes, newest first. `:try-stale` and `:try-unknown` ask Echo to read at an
-  old head and at a head never held, and show the refusal as the host returns
-  it. Every value comes from the host's own outcome. With no Echo host these
+  `window.open`, the terminal only shows the URL. `:receipts` lists one row per
+  receipt, newest first: `tick 5  3862407…fd4502  applied` (the admitted tick,
+  a shortened receipt id; an edit, a checkpoint, or an open that returns one), and
+  `refused  stale-basis  host` for a refusal, with its code and whether Echo or
+  the host adapter issued it. `:receipts full` lists recent IDs. Use `:receipts full N` for one retained entry, counting from 1 (newest).
+  Edit the buffer first so the opening head becomes stale.
+  `:try-stale` and `:try-unknown` ask the host to read at an old head and at a
+  head never held; it refuses both, and the refusal and its issuer show in
+  `:receipts`. Every value comes from the host's own outcome. With no Echo host these
   commands say so instead of inventing an answer.
 
 ## The document is the tutorial
@@ -43,13 +46,13 @@ runtime. `:about` then shows the tagline "An editor with a memory." and
 `:receipts` lists the receipts Echo returned. Its refusal rows are not all Echo's: the host adapter makes its own refusals (`stale-basis` on a read, `missing-buffer`, `checkpoint-unsupported`, `invalid-request`) and the log lists them alongside Echo's. `:try-stale` and `:try-unknown` read
 at an old head and at a head never held; Echo's read takes no basis, so the host
 adapter compares the requested head with Echo's current head and refuses both as
-`stale-basis` (Echo's own `unknown_basis` comes only from a proposal). The host
-reports its own changes, so `onBufferChanged` is not wired to it.
+`stale-basis` (Echo's own `unknown_basis` comes only from a proposal).
 
-If the module cannot load, the page stays the stage 1 labelled preview: edits
-apply to a local preview buffer from [ADR 0163](design/0163-browser-echo-host.md),
-Jim's footer says `local` and the badge says `Preview`, and `:about` makes no
-claim about Echo, receipts, causal history or memory.
+If the module cannot load, the page reports that editing is unavailable.
+[DX-0167](design/0167-browser-authority.md) requires an explicit logged
+session. The mount no longer accepts storage or change callbacks and no
+longer exposes direct file access. Supply initial files and an explicit
+synchronous export sink through `onSave`. Return `undefined` after exporting or throw on failure. A returned promise fails the save and preserves the prior fingerprint.
 
 The module is `web-demo/vendor/echo/`, pinned by `manifest.json` (Echo commit,
 build command, sha256 of the four files and the CI run id);
@@ -60,13 +63,7 @@ always takes the next basis from Echo's result and never reuses the one it sent.
 Echo's edit is the fixed anchored-atom compare-and-set, not the Ambyte provider
 path.
 
-The port's replace request carries no basis from the caller (the preview and
-native hosts are the same), so the host proposes each edit against the head it
-last took from Echo; Echo's compare-and-set judges that basis, and a stale head
-cannot be named by the editor. Binding edits to the head the caller observed is a
-port change, tracked in jim#578; this stage-2 scope is recorded in
-jim#664. A file over 256 KiB is refused by Echo and does not fall back to
-the preview.
+The editor includes its observed `basisHeadId` with each replacement. The host refuses stale heads before submitting an edit to Echo. Echo checks the corresponding basis during settlement. A file over 256 KiB is refused by Echo before editing.
 
 ## Syntax highlighting
 
@@ -95,7 +92,7 @@ full-viewport canvas editor has no component surface to build from.
 repository settings; the workflow does not change settings. Its token reads
 repository contents, and only the `deploy` job also gets `pages: write` and
 `id-token: write`. `spec/pages-workflow-hardening.spec.mjs` holds that line and
-keeps every other workflow and job on the read-only rules of #533.
+keeps every other workflow and job on the read-only rules of #533, except the changelog ledger's `record` job (`contents: write`, jim-editor#665).
 
 ## Provenance Echo does not issue
 

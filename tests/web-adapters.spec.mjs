@@ -5,30 +5,25 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWebFileSystem } from '../dist/adapters/web/web-filesystem.js';
-import { createWebEchoHost } from '../dist/adapters/web/web-echo-host.js';
+import { createWebEchoHost } from './support/web-echo-host.ts';
 
 describe('web adapters', () => {
-  it('persists writable files to storage and protects read-only files', () => {
-    const store = new Map();
-    const storage = {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => {
-        store.set(k, v);
-      },
-    };
+  it('exports writable files only through the supplied sink', () => {
+    const saved = [];
     const fs = createWebFileSystem(
       {
         '/workspace/schema.graphql': { content: 'type User { id: ID! }', readOnly: false },
         '/workspace/build/wesley.ir.json': { content: '{}', readOnly: true },
       },
-      { storage },
+      { onSave: (path, text) => { saved.push([path, text]); } },
     );
 
     fs.editorFile.saveEditorFile('/workspace/schema.graphql', ['type Post { id: ID! }']);
-    assert.equal(store.get('jim.web./workspace/schema.graphql'), 'type Post { id: ID! }');
+    assert.deepEqual(saved, [['/workspace/schema.graphql', 'type Post { id: ID! }']]);
 
     fs.editorFile.saveEditorFile('/workspace/build/wesley.ir.json', ['tampered']);
-    assert.equal(fs.getFile('/workspace/build/wesley.ir.json')?.content, '{}');
+    assert.equal(saved.length, 1);
+    assert.deepEqual(fs.editorFile.loadEditorFile('/workspace/build/wesley.ir.json').lines, ['{}']);
   });
 
   it('applies replaceRange and observeWindow in pure-TS Echo host', async () => {
@@ -43,6 +38,7 @@ describe('web adapters', () => {
     assert.equal(opened.kind, 'opened');
     const replaced = await host.replaceRange({
       bufferId: opened.bufferId,
+      basisHeadId: opened.headId,
       startByte: 5,
       endByte: 9,
       insertText: 'Post',
@@ -152,12 +148,12 @@ describe('web adapters', () => {
     it('refuses an edit that splits a multibyte character and keeps the text (#519)', async () => {
       const { host, opened } = await openText('a\u00e9b');
       const split = await host.replaceRange({
-        bufferId: opened.bufferId, startByte: 2, endByte: 3, insertText: 'X',
+        bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 2, endByte: 3, insertText: 'X',
       });
       assert.equal(split.kind, 'obstructed');
       assert.equal(split.code, 'invalid-request');
       const ok = await host.replaceRange({
-        bufferId: opened.bufferId, startByte: 1, endByte: 3, insertText: '\u00e8',
+        bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 1, endByte: 3, insertText: '\u00e8',
       });
       assert.equal(ok.kind, 'applied');
       const seen = await host.observeWindow({
@@ -206,7 +202,7 @@ describe('web adapters', () => {
       assert.equal(seen.text, 'a\n\ufeffb');
       assert.deepEqual(shape(seen), [[0, 0, 1, 'a'], [1, 2, 6, '\ufeffb']]);
       const { host, opened } = await openText('\ufeffab');
-      const applied = await host.replaceRange({ bufferId: opened.bufferId, startByte: 4, endByte: 5, insertText: 'X' });
+      const applied = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 4, endByte: 5, insertText: 'X' });
       assert.equal(applied.byteLength, 5);
       const after = await host.observeWindow({ bufferId: opened.bufferId, basisHeadId: applied.headId, startByte: 0, endByte: 5, maxBytes: 64 });
       assert.equal(after.text, '\ufeffaX');
@@ -227,17 +223,39 @@ describe('web adapters', () => {
 
     it('does not consume a sequence number when it refuses an edit (#519)', async () => {
       const { host, opened } = await openText('a\u00e9b');
-      const refused = await host.replaceRange({ bufferId: opened.bufferId, startByte: 2, endByte: 3, insertText: 'X' });
+      const refused = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 2, endByte: 3, insertText: 'X' });
       assert.equal(refused.kind, 'obstructed');
       assert.equal(refused.code, 'invalid-request');
-      const ok = await host.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 0, insertText: 'x' });
+      const ok = await host.replaceRange({ bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 0, insertText: 'x' });
       assert.equal(ok.headId, 'head-2');
+    });
+
+    it('refuses an edit against a head that is not current and leaves the text and sequence alone (#578)', async () => {
+      const { host, opened } = await openText('abc');
+      const applied = await host.replaceRange({
+        bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 0, insertText: 'x',
+      });
+      const stale = await host.replaceRange({
+        bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 0, insertText: 'y',
+      });
+      assert.equal(stale.kind, 'obstructed');
+      assert.equal(stale.code, 'stale-basis');
+      const missing = await host.replaceRange({ bufferId: opened.bufferId, startByte: 0, endByte: 0, insertText: 'y' });
+      assert.equal(missing.code, 'stale-basis');
+      const read = await host.observeWindow({
+        bufferId: opened.bufferId, basisHeadId: applied.headId, startByte: 0, endByte: 4, maxBytes: 8,
+      });
+      assert.equal(read.text, 'xabc');
+      const current = await host.replaceRange({
+        bufferId: opened.bufferId, basisHeadId: applied.headId, startByte: 0, endByte: 0, insertText: 'z',
+      });
+      assert.equal(current.headId, 'head-3');
     });
 
     it('refuses a checkpoint or observation against a head that is not current (#520)', async () => {
       const { host, opened } = await openText('abc');
       const applied = await host.replaceRange({
-        bufferId: opened.bufferId, startByte: 0, endByte: 0, insertText: 'x',
+        bufferId: opened.bufferId, basisHeadId: opened.headId, startByte: 0, endByte: 0, insertText: 'x',
       });
       const stale = await host.declareCheckpoint({
         bufferId: opened.bufferId, basisHeadId: opened.headId, reason: 'manual-save',

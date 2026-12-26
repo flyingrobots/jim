@@ -1,3 +1,4 @@
+import { EchoRefusalIssuers } from '../../dist/ports/echo-receipt-log.js';
 import {
   EchoTextHostOutcomeKinds,
   EchoTextHostBasisKinds,
@@ -13,8 +14,8 @@ import {
   type EchoTextHostOpenRequest,
   type EchoTextHostReplaceOutcome,
   type EchoTextHostReplaceRequest,
-} from '../../ports/echo-text-contract-host.js';
-import { computeLines, decoder, encoder, isCharBoundary, windowRefusal } from './web-text-window.js';
+} from '../../dist/ports/echo-text-contract-host.js';
+import { computeLines, decoder, encoder, isCharBoundary, windowRefusal } from '../../dist/adapters/web/web-text-window.js';
 
 interface WebBufferState {
   readonly bufferId: string;
@@ -33,6 +34,7 @@ const INVALID_REQUEST_CODE = 'invalid-request';
 function staleBasisOutcome(requested: string, current: string) {
   return {
     kind: EchoTextHostOutcomeKinds.Obstructed,
+    issuer: EchoRefusalIssuers.Host,
     code: 'stale-basis',
     message: `Requested head ${requested} is not the current head ${current}; the web host keeps no history`,
   } as const;
@@ -41,6 +43,7 @@ function staleBasisOutcome(requested: string, current: string) {
 function missingBufferOutcome(bufferId: string) {
   return {
     kind: EchoTextHostOutcomeKinds.Obstructed,
+    issuer: EchoRefusalIssuers.Host,
     code: 'missing-buffer',
     message: `Unknown buffer ${bufferId}`,
   } as const;
@@ -82,6 +85,7 @@ function reopenOutcome(state: WebBufferState, request: EchoTextHostOpenRequest):
   if (state.projectionPath !== request.projectionPath) {
     return {
       kind: EchoTextHostOutcomeKinds.Obstructed,
+      issuer: EchoRefusalIssuers.Host,
       code: INVALID_REQUEST_CODE,
       message: `${request.bufferKey} was imported from another projection path`,
     };
@@ -94,7 +98,7 @@ function reopenOutcome(state: WebBufferState, request: EchoTextHostOpenRequest):
   const message = edited
     ? `${request.bufferKey} changed and its buffer has unsaved edits since import; both were kept`
     : `${request.bufferKey} changed since it was imported; the buffer was kept`;
-  return { kind: EchoTextHostOutcomeKinds.Obstructed, code, message };
+  return { kind: EchoTextHostOutcomeKinds.Obstructed, issuer: EchoRefusalIssuers.Host, code, message };
 }
 
 async function handleOpenBuffer(
@@ -128,12 +132,14 @@ async function handleReplaceRange(
 ): Promise<EchoTextHostReplaceOutcome> {
   const state = store.byId.get(request.bufferId);
   if (!state) return missingBufferOutcome(request.bufferId);
+  if (request.basisHeadId !== state.headId) return staleBasisOutcome(request.basisHeadId, state.headId);
   const bytes = encoder.encode(state.text);
   const start = Math.max(0, Math.min(bytes.length, request.startByte));
   const end = Math.max(start, Math.min(bytes.length, request.endByte));
   if (!isCharBoundary(bytes, start) || !isCharBoundary(bytes, end)) {
     return {
       kind: EchoTextHostOutcomeKinds.Obstructed,
+      issuer: EchoRefusalIssuers.Host,
       code: 'invalid-request',
       message: `Edit range ${start}..${end} splits a UTF-8 character`,
     } as const;

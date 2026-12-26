@@ -397,6 +397,16 @@ boundary has not yet been completed. If a crash can preserve the text edit
 without the corresponding Jim consequences, the causal boundary has not been
 completed either.
 
+## Portable application law
+
+[ADR 0002](adr/0002-portable-application-semantics.md) assigns Jim ownership of application types, operations, bounds, disclosure and failure semantics. Preserve published `jedit.text` identities. A namespace migration requires a reviewed mapping and historical verification. A type name conveys no grant.
+
+Wesley compiles Jim's SDL into checked shapes at build time. Ambyte checks the imported law and carries its obligations through Core. Keep target imports out of the portable dependency closure, including transitive helpers. An adapter owns the mapping to its target, including its representation schema, access rules and cost ceilings. Fixture contents cannot grant permission. Pin every footprint law by digest and version independently selectable obligations separately.
+
+Identify portable semantics independently of each target's executable lock. Retain both closures with the evidence for each occurrence. Changes to permitted logical effects require semantic review. A different physical ceiling requires target review even when the observable law stays fixed.
+
+[RFC 0002 §11](rfc/jim-rfc-0002.md#11-trial-contract) controls the bounded Echo and journal trial. Keep text revisions distinct from evidence positions. Resolve retries against durable decisions under current disclosure before evaluating a fresh edit. Only a text commit advances an existing buffer's revision. The trial authorizes no production fallback. A git-warp target still needs proof of single-winner settlement.
+
 ## The application is a pinned release, not one giant Jim module
 
 Jim should compose independently specified application capabilities rather
@@ -456,8 +466,7 @@ remains available in a content-addressed artifact store. A digest may prove
 which absent object once existed, but it cannot execute that object during
 recovery.
 
-The first release-upgrade protocol uses strict quiescence rather than
-accidentally creating a multiversion runtime:
+The first release-upgrade protocol fences new admissions in the affected scope before draining L1. Recheck quiescence, the predecessor and live authority inside the atomic publication of conversion and L2 activation. After interruption, recover the durable decision before reopening admission. Failure preserves L1. After success an L1 retry can look up a decision but cannot mutate state.
 
 ```text
 ActivateRelease L1 -> L2 is admissible only when:
@@ -508,7 +517,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Echo | Generic causal runtime | Package installation, admission, footprints, budgets, scheduling, private evaluation, atomic Ticks, WAL, receipts, readings, recovery | `Jim`, `Buffer`, `Rope`, `ReplaceRange`, `TextWindow`, Vim policy, native planner callbacks | Real production authority already exists through the compatibility host |
 | Echo authority realm | Serialized current-head authority for commit-time mutable read and write preconditions during one epoch | Realm identity, authority epoch, hosted-worldline membership, transaction order, and authoritative WAL or consensus history | Independent contradictory commits by multiple hosts or claims of atomic revalidation over another realm's mutable head | Target shared-worldline contract; not yet proven by the current per-process composition |
 | Graft | Structural intelligence over bounded text | Syntax spans, folds, outlines, parser diagnostics, cursor-node context, structural selections and diffs | Text mutation authority, Jim state, or a reason to specialize Echo | Adapter/projection role; not the editor kernel |
-| Wesley | Transitional contract compiler and generator | GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Active compatibility dependency; scheduled for retirement from semantic execution |
+| Wesley | Build-time compiler for Jim's SDL and current compatibility generator | Checked shapes, GraphQL-derived codecs, EINT operation identities, registry evidence, host rule helpers, query observer scaffolding | Final Jim semantics, runtime policy, or application state | Retain shape compilation while retiring compatibility execution. Neither trial runtime needs Wesley at execution. |
 | Canonical-event adapter | Normalize physical input without deciding editor commands | Stable event identity, source principal, source order, normalized key/text/paste/resize/pointer payload, composition boundaries, capability context, and payload digest where applicable | Turning `d` plus `w` into delete-word | Target contract not yet frozen |
 | Generated clients | Typed syscall-style stubs | Canonical encoding/decoding, package addresses, event and artifact transport | Command interpretation, range derivation, rope patches, optimistic authority | Allowed in target only as non-semantic membrane code |
 | Filesystem | External file storage and ecosystem interchange | Bytes at paths under operating-system authority | Current in-editor buffer truth after import | Import source and export destination, not canonical editor state |
@@ -981,6 +990,71 @@ one authoritative realm and epoch. Independent realms branch; one realm
 serializes; authority movement fences the past host; cross-realm reconciliation
 is explicit.
 
+## Universal Kitten Symmetry
+
+Witnessed causal history is the sole domain substrate. Native Jim, browser
+Jim, Desk, human operators and agents are Kittens. Each uses the same two
+ports. A host can transport a request. It cannot lend a grant, supply a fresher
+basis, enumerate private submissions or repair an incomplete answer.
+
+**Read.** Echo projects a Hologram from Basis, Aperture, Law and Posture.
+The aperture bounds the subject, window and work. The law governs disclosure
+under the observer's current evidence. Return the resolved basis, visible
+result and coverage. Only complete authorized coverage can establish absence.
+Distinguish denial, incomplete evidence and unsupported capability. An empty
+page alone says nothing about absence. Bind continuations to the same basis,
+scope, law and live observer incarnation. Reauthorize every resume.
+
+**Write.** A witnessed Intent names the operation and version, principal,
+invocation, target scope, expected basis and references, binding incarnation,
+frozen inputs and policy references. Echo alone admits, schedules and commits.
+It checks the basis, references, live binding and grants at admission and
+again at commit. If two Kittens race on one revision, the loser receives a
+refusal and retains its tentative input. A retry requires a new observation
+and decision. Never silently retarget the edit.
+
+**Replay.** Freeze external choices at admission, including exact imported
+bytes, human edits, model completions and sampled values. Witness an external
+outcome separately from the request that caused it. Retiring a seat cancels
+its authority to commit late effects. Replay preserves earlier commits under
+their witnessed law without spending current grants, contacting a model,
+reading a loose file or repeating an external effect. Current grants still
+govern what an observer can see. Delete every derived graph, index and cache
+and repeat the same authorized query to test this rule.
+
+### Jim SDK migration
+
+The following are proposed Ambyte lawpack boundaries. Only ReplaceRange has
+an existing authored package here. The browser session requirement closes
+one bypass. The native compatibility host and WASM edit demo still lack
+parts of this contract.
+
+| Jim SDK capability | Move into Ambyte | Keep behind ports |
+| --- | --- | --- |
+| CreateBuffer | Validate frozen import bytes, identity and import anchors | File selection and byte acquisition |
+| ReplaceRange | Reuse the authored rope rewrite, validate ranges and observed references, derive edit evidence | Key decoding, tentative composition and submission |
+| TextWindow | Project bounded text, coordinates and coverage at the requested basis | Paint disclosed cells and manage focus |
+| DeclareCheckpoint | Bind the expected revision to witnessed export intent and outcome | Perform the authorized file effect once |
+| History | Select disclosed events, causal references and coverage inside Echo | Present pages and discard stale responses |
+| Restore and reversal | Determine eligibility and propose a fresh basis-pinned forward action | Preview, confirmation and cancellation |
+
+_Table. Proposed ownership of editor semantics and external effects._
+
+Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
+Replace native snapshot preflight and browser whole-buffer slicing with
+TextWindow. Qualify [public History](https://github.com/flyingrobots/jim/issues/758)
+before enabling #744. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
+to the same session. Desk owns its project, conversation, tool and agent
+lawpacks. Its [project replay](https://github.com/flyingrobots/desk/issues/107)
+must support [chat](https://github.com/flyingrobots/desk/issues/114) and
+[tool releases](https://github.com/flyingrobots/desk/issues/112) without
+live JSON or JSONL sidecars.
+
+Keep focus, cursor blink, geometry and tentative typing local. Restrict codecs
+and IO to adapters. Test equivalent postures across clients, denial versus
+absence, stale races, retirement between admission and commit, and cold replay
+with all derived data removed.
+
 ## The active observer is a durable protocol
 
 [DX-0166](design/0166-history-provider.md) proposes a bounded, read-only History observation. Echo supplies retained evidence. Jim correlates it with the active buffer and preserves uncertainty across continuations. Reading a submission grants no reversal authority.
@@ -1149,6 +1223,8 @@ In summary, undo, redo, and repeat advance history through new semantic
 commands, and result types retain their layer of origin. This keeps recovery
 explainable and prevents “obstruction” from hiding compiler, runtime, or
 external-effect failures.
+
+For History, Jedit owns the transient preview and preserves the live projection. Selecting an event grants no authority to edit or reverse it. A historical basis can cover several submissions. On explicit confirmation, Jim can propose a new whole-buffer edit against the live basis. Only admission advances the live document. [ADR 0001](adr/0001-history-instant-preview.md) records the rationale and [DX-0165](design/0165-history-inspection.md) defines the target interaction.
 
 ## Rendering consumes one coherent causal cut
 

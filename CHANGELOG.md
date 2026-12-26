@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- A Vim operator edit (`dw`, `cw`, `d$` and the like) now sends the byte range
+  the operator selected in its Echo edit intent (#591). The planner used to
+  recover the range from a common-prefix/suffix diff of the before and after
+  text, which picked a different occurrence when the surrounding text repeats
+  (`ab ab ab` with the cursor on the second `ab`). The editor state now records
+  the operator's text range, and the planner converts it to UTF-8 byte offsets
+  and uses the diff only when no matching operator range is recorded.
+
+- An admitted edit whose read-back fails no longer wedges the editor (#679). The
+  obstructed edit result now carries the basis from Echo's commit receipt. The
+  workspace records it as the head still owed a reading and re-reads at exactly
+  that head (never a guessed one); a keystroke that arrives while the re-read is
+  still owed re-reads instead of editing at the old head, so the editor cannot be
+  left refusing every edit with `stale-basis`. Only a reading at the receipt's
+  head settles it.
+
+- An edit now carries the head the caller observed (#578). The edit-host port's
+  `replaceRange` request has a required `basisHeadId`, taken from the reading the
+  editor shows and passed through the workspace edit commands and the production
+  text session. The native, preview and warp-wasm hosts each compare it with the
+  head they hold and refuse a different one with the `stale-basis` obstruction
+  before producing any durable edit (no receipt, no tick, no text change); the
+  native host also puts the caller's head in the generated ReplaceRange intent,
+  so Echo's admission compares it again. An edit at the current head behaves as
+  before. A workspace edit with no observed reading is not queued.
+
+- Browser embeddings now require a logged Echo host (#756). Replace storage,
+  change callbacks and direct file access with explicit import seeds and an
+  export sink. Existing browser storage stays untouched.
+
 - Run the editor with `npm run jim` instead of `npm run dev`. The repository
   moved from `flyingrobots/jim-editor` to `flyingrobots/jim`.
 
@@ -12,7 +42,7 @@
   Echo returned (its refusal rows also include refusals the host adapter makes itself), and `:try-stale` and `:try-unknown` show the host refusing a
   read at a head other than Echo's current one. The page keeps no text. The
   vendored module is pinned to Echo `dac5712e` (a reproducible CI build, run 47984868832) with its digests and a path-leak scan checked. If it
-  cannot load, the page stays the labelled local preview. The WAL is in memory.
+  cannot load, editing is unavailable. The WAL is in memory.
   Echo's edit read issues only text and a `{digest, tick}` basis, so the host
   now labels the worldline, reading, observer and policy identities it reports
   as `host-local:` (distinct per buffer), marks the observation
@@ -22,6 +52,11 @@
   host-local`. The labels also ride in-band on the reading, observer, policy and
   coordinate values, so no consumer sees them unlabelled. A committed edit
   keeps its committed byte length if the read-back fails.
+
+- The Echo no-text-intrinsic scan reads Rust block comments as nesting and
+  treats a `mod` inside macro tokens (parentheses, brackets, or a `name!` or
+  `macro_rules!` brace body) as no declaration, so neither can exempt a file
+  the build still compiles (#614). Both Echo pins still scan with 0 hits.
 
 - The `echo / no text intrinsic` scan no longer counts Echo's test-only module
   chains and example targets as production (#633). A `#[cfg(test)] #[path]`
@@ -35,6 +70,11 @@
   Regression fixtures and controls are in
   `spec/echo-no-text-intrinsic-633.spec.mjs`.
 
+
+- Release notes now come from each pull request's `## Changelog` section, as
+  accepted at merge and recorded per merge commit on the `changelog-ledger`
+  branch; later edits to a description cannot change them. A `PR Changelog`
+  check refuses a missing section and any edit to this file (#645).
 
 - The browser highlights Rust (#636). A web `SourceHighlighter` parses with
   `web-tree-sitter` and the Rust grammar from `tree-sitter-wasms`, loaded on

@@ -123,7 +123,7 @@ describe(':receipts (#637)', () => {
     assert.match((await runCommand(runtime, model, 'receipts')).inlinePanel.message, /no receipts yet/i);
     model = await pressAll(runtime, model, ['i', 'x', 'escape']);
     model = await runCommand(runtime, model, 'try-stale');
-    model = await runCommand(runtime, model, 'receipts');
+    model = await runCommand(runtime, model, 'receipts full');
     const entries = logged.receiptLog.entries();
     const applied = entries.filter((entry) => entry.kind === EchoReceiptLogEntryKinds.Applied);
     const refused = entries.filter((entry) => entry.kind === EchoReceiptLogEntryKinds.Refused);
@@ -178,7 +178,7 @@ describe(':try-stale and :try-unknown (#637)', () => {
 
   it('asks the host to read at a head it never held, minted below the app boundary', async () => {
     const { createWorkspaceProductionTextSession } = await import('../dist/adapters/workspace-production-text-session.js');
-    const { createWebEchoHost } = await import('../dist/adapters/web/web-echo-host.js');
+    const { createWebEchoHost } = await import('./support/web-echo-host.ts');
     const seen = [];
     const inner = createWebEchoHost();
     const session = createWorkspaceProductionTextSession({

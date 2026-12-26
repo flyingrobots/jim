@@ -41,9 +41,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -250,18 +250,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -306,9 +308,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -515,18 +517,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -571,9 +575,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -780,18 +784,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -836,9 +842,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1045,18 +1051,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1101,9 +1109,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1310,18 +1318,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1366,9 +1376,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1575,18 +1585,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1631,9 +1643,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -1840,18 +1852,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -1896,9 +1910,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2105,18 +2119,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2161,9 +2177,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2370,18 +2386,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2426,9 +2444,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2635,18 +2653,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2691,9 +2711,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -2900,18 +2920,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -2956,9 +2978,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3165,18 +3187,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3221,9 +3245,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3430,18 +3454,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3486,9 +3512,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3695,18 +3721,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -3751,9 +3779,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -3960,18 +3988,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4016,9 +4046,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -4225,18 +4255,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4281,9 +4313,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -4490,18 +4522,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4546,9 +4580,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -4755,18 +4789,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -4811,9 +4847,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -5020,18 +5056,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     },
@@ -5076,9 +5114,9 @@
               "about": "Show the links, the stage and what Jim is",
               "docs": "Open the documentation",
               "github": "Open the source on GitHub",
-              "receipts": "List the receipts and refusals Echo has returned",
-              "try_stale": "Probe Echo with an old head and show the refusal",
-              "try_unknown": "Probe Echo with a head it never held and show the refusal"
+              "receipts": "List the receipts and refusals, and who issued each",
+              "try_stale": "Read at an old head and show who refused it",
+              "try_unknown": "Read at a head never held and show who refused it"
             }
           },
           "hints": {
@@ -5285,18 +5323,20 @@
           "about_docs": "Docs: {url}",
           "about_github": "GitHub: {url}",
           "receipts_title": "Receipts",
-          "receipts_empty": "No receipts yet: Echo has applied and refused nothing.",
-          "receipts_applied": "applied  receipt {receiptId}  tick {tickId}",
-          "receipts_refused": "refused  {code}",
+          "receipts_empty": "No receipts yet: nothing has been applied or refused.",
+          "receipts_applied": "tick {tick}  {receiptId}  applied",
+          "receipts_refused": "refused  {code}  {issuer}",
+          "issuer_echo": "Echo",
+          "issuer_host": "host",
           "receipts_earlier": "{count} earlier entries are not shown.",
           "no_authority": "No Echo authority is attached, so there is nothing to ask.",
           "probe_stale_title": "Probe: an old head",
-          "probe_unknown_title": "Probe: a head Echo never held",
+          "probe_unknown_title": "Probe: a head never held",
           "probe_no_old_head": "No earlier head yet: edit the buffer, then try again.",
           "probe_refused": "Refused at head {head}: {message}",
-          "probe_answered": "Echo answered a read at head {head}.",
+          "probe_answered": "The host answered a read at head {head}.",
           "probe_refused_unknown": "Refused: {message}",
-          "probe_answered_unknown": "Echo answered a read at a head the buffer never held."
+          "probe_answered_unknown": "The host answered a read at a head the buffer never held."
         }
       }
     }

@@ -442,3 +442,39 @@ test('a const-generic brace in a test-only signature does not end the item', () 
   assert.deepEqual(forbiddenNames('#[cfg(test)]\nfn t(a: u8, b: u8) -> bool { a<b }\npub fn replace_range() {}\n').map((hit) => hit.line), [3]);
 });
 
+// #806. Keep the same number of literal payloads in both
+// samples. Grouping them into one file exposed quadratic work in cfg(test)
+// removal on large Echo crates. Use process CPU, never runner wall time.
+test('scanning a large cfg(test) module costs at most eight times its partitioned equivalent', (t) => {
+  const count = 2048;
+  const partitions = 32;
+  const moduleWith = (size) => [
+    '#[cfg(test)] mod tests {',
+    'const _: &str = r#"} 🦀 " ReplaceRange { "#;\n'.repeat(size) + '}',
+    'pub struct Buffer;',
+  ].join('\n');
+  const whole = moduleWith(count);
+  const piece = moduleWith(count / partitions);
+  const pieces = Array(partitions).fill(piece);
+  // Only the Buffer after the module is production code.
+  const expected = (size) => [{ line: size + 3, name: 'Buffer', text: 'pub struct Buffer;' }];
+  assert.deepEqual(forbiddenNames(whole), expected(count));
+  assert.deepEqual(forbiddenNames(piece), expected(count / partitions));
+
+  function measure(sources) {
+    const start = process.cpuUsage();
+    sources.forEach(source => forbiddenNames(source));
+    const { user, system } = process.cpuUsage(start);
+    return user + system;
+  }
+  // Interleave samples so neither layout always runs first. Allow generous
+  // variation from JIT and garbage collection. Old cost grew with partitions.
+  const ratios = Array.from({ length: 5 }, (_, index) => {
+    const order = index % 2 === 0 ? [[whole], pieces] : [pieces, [whole]];
+    const costs = new Map(order.map(group => [group.length, measure(group)]));
+    return costs.get(1) / costs.get(partitions);
+  });
+  const median = ratios.toSorted((a, b) => a - b)[Math.floor(ratios.length / 2)];
+  t.diagnostic(`CPU ratios, whole to partitioned: ${ratios.join(', ')}`);
+  assert.ok(median <= 8, `expected median CPU ratio <= 8, got ${median}`);
+});

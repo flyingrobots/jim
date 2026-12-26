@@ -1,0 +1,99 @@
+package jedit.text.textWindow@2;
+
+use lawpack jedit.text@2 digest "sha256:093b5a33d4b168572e6e31777799fed56f5455418a7af41598e3210b10ddfd0f" as text;
+use target echo.dpo@2 digest "sha256:4e60b1297d4d5e38bb9029d225a7074c9e0a7932792cb8644276cdf7ceeb173c" as echo;
+use module jedit.text.codec@1 digest "sha256:4978566fd030ba37cb484d2a1f313c5fffaaea47544463600504a74d3583d25e" as codec;
+use module jedit.text.identity@1 digest "sha256:2a961081b996598a5ae969aa6e683d5ad65827c477995180eef8fa0ec1bdffce" as ids;
+
+// A complete half-open byte window over one leaf. The caller proposes the
+// support id. Only the canonical Head and its root edge can establish it.
+type Input = {
+  warpId: text.NodeId, bufferId: text.NodeId, basisHeadId: text.NodeId, supportId: text.NodeId,
+  startByte: U64, endByte: U64, maxBytes: U64,
+};
+type Output = {
+  basisHeadId: text.NodeId, supportId: text.NodeId,
+  startByte: U64, endByte: U64, maxBytes: U64, complete: Bool, bytes: text.Atom,
+};
+
+intent textWindow(input: Input) returns Output
+  profile text.textWindow
+  basis input.basisHeadId
+  budget <= text.textWindowBudget
+{
+  let bufferAtom: text.Atom = text.readAtom({ nodeId: input.bufferId, typeId: ids.bufferAtomType(), warpId: input.warpId })
+    else {
+      missing(query) => text.FactMissing({ check: b"buffer-presence" }),
+      required(query) => text.FactMalformed({ check: b"buffer-decode" }),
+      wrongType(query) => text.FactMalformed({ check: b"buffer-decode" }),
+      tooLarge(query) => text.FactMalformed({ check: b"buffer-decode" }),
+    };
+  let buffer = codec.decodeBuffer(bufferAtom) else text.FactMalformed({ check: b"buffer-decode" });
+  let canonical: text.Edges = text.outgoing({ edgeType: ids.canonicalHeadEdge(), nodeId: input.bufferId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"basis" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"basis" }),
+    };
+  let current = if listLen(canonical) == 1u64 && 0u64 < listLen(canonical) then listAt(canonical, 0u64).toId else ids.leafType();
+  require listLen(canonical) == 1u64 && current == input.basisHeadId else text.BasisNotCanonical({ check: b"basis" });
+  require input.startByte <= input.endByte else text.RangeOrderInvalid({ check: b"range-order" });
+  let headAtom: text.Atom = text.readAtom({ nodeId: input.basisHeadId, typeId: ids.headAtomType(), warpId: input.warpId })
+    else {
+      missing(query) => text.FactMissing({ check: b"head-presence" }),
+      required(query) => text.FactMalformed({ check: b"head-decode" }),
+      wrongType(query) => text.FactMalformed({ check: b"head-decode" }),
+      tooLarge(query) => text.FactMalformed({ check: b"head-decode" }),
+    };
+  let head = codec.decodeHead(headAtom) else text.FactMalformed({ check: b"head" });
+  let roots: text.Edges = text.outgoing({ edgeType: ids.rootEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"root" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"root" }),
+    };
+  let anchors: text.Edges = text.outgoing({ edgeType: ids.anchorEdge(), nodeId: input.basisHeadId, warpId: input.warpId })
+    else {
+      sourceMissing(query) => text.FactMissing({ check: b"anchor" }),
+      edgeBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+      scanBound(query) => text.ResourceLimitExceeded({ check: b"anchor" }),
+    };
+  let empty = head.byteLength == 0u64;
+  let anchor = if 0u64 < listLen(anchors) then listAt(anchors, 0u64).toId else ids.leafType();
+  let root = if 0u64 < listLen(roots) then listAt(roots, 0u64).toId else ids.leafType();
+  let expected = if empty then ids.emptyHeadId(input.warpId, headAtom, anchor)
+    else ids.rootedHeadId(input.warpId, headAtom, root, anchor);
+  require listLen(anchors) == 1u64 && listLen(roots) == (if empty then 0u64 else 1u64)
+    && expected == input.basisHeadId else text.ContentIdentityMismatch({ check: b"head-identity" });
+  require input.endByte <= head.byteLength else text.RangeOutOfBounds({ check: b"window" });
+  require default(checkedSub(input.endByte, input.startByte), 0u64) <= input.maxBytes
+    else text.ResourceLimitExceeded({ check: b"window" });
+  let support = if empty then input.basisHeadId else root;
+  require input.supportId == support else text.ClosureInsufficient({ check: b"support" });
+  let supportType = if empty then ids.headAtomType() else ids.leafAtomType();
+  let atom: text.Atom = text.readAtom({ nodeId: input.supportId, typeId: supportType, warpId: input.warpId })
+    else {
+      missing(query) => text.FactMissing({ check: b"support" }),
+      required(query) => text.FactMalformed({ check: b"support" }),
+      wrongType(query) => text.FactMalformed({ check: b"single-leaf" }),
+      tooLarge(query) => text.FactMalformed({ check: b"support" }),
+    };
+  let leaf = codec.leafFact(atom);
+  require empty || (leaf.ok && ids.leafId(input.warpId, atom) == input.supportId)
+    else text.FactMalformed({ check: b"leaf" });
+  let data = if empty then b"" else leaf.fact.bytes;
+  let breaks = count(data, b"\n");
+  require len(data) == head.byteLength && default(checkedAdd(breaks, 1u64), 0u64) == head.lineCount
+    && (empty || leaf.fact.lineBreaks == breaks) && isUtf8(data) else text.MalformedRope({ check: b"summary" });
+  let bytes = if input.startByte <= input.endByte && input.endByte <= len(data)
+    then slice(data, input.startByte, input.endByte) else b"";
+  require isUtf8(bytes) && input.startByte <= len(data) && isUtf8(slice(data, 0u64, input.startByte))
+    else text.Utf8BoundaryInvalid({ check: b"window" });
+  let basisHeadId = input.basisHeadId;
+  let supportId = input.supportId;
+  let startByte = input.startByte;
+  let endByte = input.endByte;
+  let maxBytes = input.maxBytes;
+  let complete = true;
+  return { basisHeadId, supportId, startByte, endByte, maxBytes, complete, bytes };
+}

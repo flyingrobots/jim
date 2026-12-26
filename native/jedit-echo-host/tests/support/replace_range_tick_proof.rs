@@ -154,7 +154,7 @@ impl Proof {
                 "semantic_budget",
                 map(vec![
                     ("tariff", t(TARIFF)),
-                    ("units", V::Integer(SEMANTIC_UNITS.into())),
+                    ("units", V::Integer(self.declared.semantic_units.into())),
                 ]),
             ));
         }

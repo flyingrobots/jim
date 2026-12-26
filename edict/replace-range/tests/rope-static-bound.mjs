@@ -117,6 +117,15 @@ export async function measureStaticBound(compiler, echo) {
   }
 }
 
+/** Rebuild each observer package in isolation and verify the Rust fixture. */
+export async function checkObservers(compiler, echo) {
+  const { verifyObservers } = await import('../../observer/build.mts');
+  verifyObservers(echo, (cwd, field) => {
+    const result = run(compiler, cwd, field);
+    if (!compiledOk(result)) throw new Error(`observer ${field} build failed:\n${result.output}`);
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const compiler = process.argv[2];
   const echo = process.env.ECHO_REPO;
@@ -132,4 +141,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(findings.join('\n'));
     process.exit(1);
   }
+  await checkObservers(path.resolve(compiler), echo);
 }

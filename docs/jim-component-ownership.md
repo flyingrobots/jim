@@ -510,7 +510,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | Exists and remains part of the target body |
 | Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | Exists; the current Rust host still contains compatibility rope law |
 | `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | Target only; source not yet checked in |
-| `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | Schema and oracle are frozen; a pure flat-text `ReplaceRange.edict` reference is authored, compiled, and verified; the persistent-rope operation and the other sources are not yet authored |
+| `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers initial empty and single-leaf ropes, basis-bound windows and checkpoint propositions. |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
 | `JimRelease` | Immutable executable application composition | Complete transitive package, standard-library, schema, codec, entry-point, instruction-set, execution-profile, verifier, effect-protocol, migration, and command-relevant provider closure | Ambient “latest package” lookup or reinterpretation of historical events | Target contract defined here; exact manifest schema, artifact store, and activation protocol remain unimplemented |
 | Ambyte | Language, compiler, package builder, and verifier boundary | Parsing, typing, authority closure, Core IR, Target IR lowering, canonical package construction, independent verification | Running Jim, choosing events, or committing graph state | Generic prerequisites have landed; Jim is the next real consumer |
@@ -1052,10 +1052,11 @@ and repeat the same authorized query to test this rule.
 
 ### Jim SDK migration
 
-The following are proposed Ambyte lawpack boundaries. Only ReplaceRange has
-an existing authored package here. The browser session requirement closes
-one bypass. The native compatibility host and WASM edit demo still lack
-parts of this contract.
+The table describes the target Ambyte lawpack boundaries. Echo tests
+exercise the authored rope rewrite and the [three observer packages](design/0173-observer-lawpacks.md).
+Those packages cover creation and reading on empty and single-leaf ropes
+and a checkpoint proposition about a canonical head. The native compatibility
+host and WASM edit demo still lack parts of the target contract.
 
 | Jim SDK capability | Move into Ambyte | Keep behind ports |
 | --- | --- | --- |
@@ -1068,7 +1069,7 @@ parts of this contract.
 
 _Table. Proposed ownership of editor semantics and external effects._
 
-Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
+Carry caller bases (#578) into the authored operations.
 Replace native snapshot preflight and browser whole-buffer slicing with
 TextWindow. The [public History qualification](../prototypes/history-qualification/README.md) covers three callers under one disclosure law. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
 to the same session. Desk owns its project, conversation, tool and agent
@@ -1408,7 +1409,7 @@ but contradictory prose.
 | What exactly is a canonical event envelope? | The target sequences require one, but the final wire schema is not yet frozen | Define one opaque transport contract: Jedit decodes raw input, Echo carries the envelope without interpreting Jim fields, and only `jim.core` assigns editor meaning |
 | Which TypeScript paths still own semantics? | Vim parsing, motion resolution, coordinate conversion, operation selection, and transition planning are executable today | Classify them explicitly as compatibility authority, not merely import or migration plumbing |
 | Who owns text and rope contracts in target prose? | Some older documents say “Jedit” broadly, while the first draft grouped them under Jim | Name `jedit.text` as the application-owned text capability, `jim.core` as its semantic consumer, and Jedit as the product/body composition |
-| Does the target exist in code? | A compiler-produced pure flat-text `ReplaceRange.edict` reference exists; the authored persistent-rope operation, `Jim.edict`, `TextWindow.edict`, `JimRelease`, authority realms, durable conflict resolution, and materialization guarantee providers remain absent or unproven | Keep every target statement labeled as target until compiler, runtime, recovery, and external-effect evidence exists |
+| Does the target exist in code? | Echo exercises the persistent-rope operation and the bounded observer packages in tests. `Jim.edict`, `JimRelease`, authority realms, durable conflict resolution, and materialization guarantee providers remain absent or unproven | Keep every target statement labeled as target until compiler, runtime, recovery, and external-effect evidence exists |
 
 In summary, the remaining disagreements are not about whether Echo should
 learn Jim vocabulary. They are about making every document and executable

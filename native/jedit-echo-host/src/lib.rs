@@ -1,5 +1,5 @@
-mod authored;
 pub mod atom_write;
+mod authored;
 pub mod bounded_read;
 pub mod contract;
 pub mod error;

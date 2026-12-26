@@ -12,7 +12,7 @@ echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_
 
 const path = '/workspace/report.txt';
 
-async function embed(t, { readOnly = false, directory = false, api = echo, allowImports = true } = {}) {
+async function embed(t, { readOnly = false, directory = false, api = echo, allowImports = true, onChange } = {}) {
   const input = Object.assign(new EventTarget(), { style: {}, focus() {}, remove() {} });
   const rows = new Map();
   const ctx = {
@@ -38,6 +38,7 @@ async function embed(t, { readOnly = false, directory = false, api = echo, allow
     files: { [path]: { content: 'original', readOnly } },
     initialFile: directory ? undefined : path,
     echoAuthority: authority,
+    onChange,
   });
   t.after(() => { handle.stop(); delete globalThis.window; delete globalThis.document; });
   await setImmediate();
@@ -200,4 +201,48 @@ it('keeps a pending normal-mode command bound to the original buffer', async t =
   await setImmediate();
   assert.equal(status, 'busy');
   assert.deepEqual(edits, ['']);
+});
+
+it('notifies only the local edit between an admitted and a conflicting refresh', async t => {
+  const changes = [];
+  const { handle, key, screen } = await embed(t, { onChange: (...args) => changes.push(args) });
+  assert.equal(await handle.refreshFile(path, 'updated'), 'applied');
+  assert.match(screen(), /updated/);
+  assert.deepEqual(changes, []);
+  key('i');
+  key('x');
+  await setImmediate();
+  assert.deepEqual(changes, [[path, 'xupdated']]);
+  assert.equal(await handle.refreshFile(path, 'replacement'), 'conflict');
+  await setImmediate();
+  assert.match(screen(), /xupdated/);
+  assert.deepEqual(changes, [[path, 'xupdated']]);
+});
+
+it('serializes held typing through change notifications after refresh', async t => {
+  const changes = [];
+  const { handle, key, edits } = await embed(t, { onChange: (...args) => changes.push(args) });
+  const pending = handle.refreshFile(path, 'abc');
+  key('i');
+  key('x');
+  key('y');
+  assert.equal(await pending, 'applied');
+  await setImmediate();
+  assert.deepEqual(changes, [[path, 'xabc'], [path, 'xyabc']]);
+  assert.deepEqual(edits, ['xabc', 'xyabc']);
+});
+
+it('preserves a typing burst when each change refreshes a generated artifact', async t => {
+  const changes = [];
+  const imports = [];
+  const { handle, key } = await embed(t, {
+    onChange(_, text) {
+      changes.push(text);
+      imports.push(handle.refreshFile('/workspace/build/output.txt', text, { readOnly: true }));
+    },
+  });
+  for (const char of 'iabc') key(char);
+  await setImmediate();
+  assert.deepEqual(changes, ['aoriginal', 'aboriginal', 'abcoriginal']);
+  assert.deepEqual(await Promise.all(imports), ['applied', 'applied', 'applied']);
 });

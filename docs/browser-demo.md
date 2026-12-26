@@ -49,6 +49,22 @@ The handle processes concurrent refreshes in order and holds input until they
 settle. Importing a generated artifact does not call the export sink or report
 a local edit.
 
+## Live changes for embedding hosts
+
+Pass `onChange(filePath, content)` to `mountJimBrowser` to compile a schema as
+it changes. Jim calls the handler synchronously once Echo admits a local edit
+and Jim reads the complete file at the admitted head. It does not wait for a
+save. A partial or failed reading cannot supply the callback. A successful
+retry at that head can.
+
+With this option, Jim queues up to 256 input events while an edit is pending.
+On overflow Jim drops the queued batch, ignores further input until settlement
+and calls `reportError` where available. A refusal, a
+read-back failure or a thrown handler discards queued keys. Opening a file,
+refreshing from the host, reading a read-only file and repainting stay silent.
+Calling `stop()` discards pending notifications and queued input. Without the
+option, Jim uses its existing input path.
+
 ## What Jim shows, native and web
 
 - **The status line.** Jim's footer carries `jim.`, the authority badge

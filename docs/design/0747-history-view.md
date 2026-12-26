@@ -187,6 +187,12 @@ replacement span, including a separating space when one precedes the changed wor
 A proven inverse retains the receipt even when its source is outside the loaded rows.
 A stale page leaves selection unverified. Only an applicable refresh can establish loss.
 
-The 49 fixture checks cover simulated observations, including a 24 × 12 frame in
+The 57 fixture checks cover simulated observations, including a 24 × 12 frame in
 which only one event fits. This fixture has no workspace route, host or confirmation.
 [PR #817](https://github.com/flyingrobots/jim/pull/817) leaves the integration boundary intact.
+
+Short off-page receipts fit beside the outside marker. Longer ones use frame-local
+references such as `@1` and `@2`, assigned in receipt order across known targets. The
+full summary preserves the receipt. Compare these references only within one frame.
+Control characters and backslashes use visible escapes so a tab, newline and literal
+backslash remain distinguishable in the comparison.

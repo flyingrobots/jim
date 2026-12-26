@@ -14,6 +14,15 @@ const SUMMARY_HEIGHT = 3;
 const FOOTER_HEIGHT = 3;
 const MINIMUM = 12;
 const EXIT_HINT = 'Esc close';
+const CONTROL_ESCAPES = new Map([
+  ['\\', '\\\\'], ['\n', '\\n'], ['\r', '\\r'], ['\t', '\\t'],
+]);
+const HEX = 16;
+const ESCAPE_DIGITS = 4;
+
+function visibleLiteral(char: string) {
+  return CONTROL_ESCAPES.get(char) ?? '\\u' + char.charCodeAt(START).toString(HEX).padStart(ESCAPE_DIGITS, '0');
+}
 
 interface Column {
   screen: Surface;
@@ -24,7 +33,7 @@ interface Column {
 
 function paint(column: Column, line: number, label: string) {
   const { screen, x, width, token } = column;
-  const plain = label.replace(/[\u0000-\u001f\u007f-\u009f]/gu, '·');
+  const plain = label.replace(/[\\\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, visibleLiteral);
   const strip = stringToSurface(plain, width, LINE);
   for (let i = START; i < width; i++) {
     screen.set(x + i, line, { ...strip.get(i, START), fg: token.fg, bg: token.bg });

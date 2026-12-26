@@ -274,3 +274,48 @@ for (const field of ['bufferId', 'worldlineId', 'liveHeadId']) {
     assert.match(frame(input, 24, 12), /Selection lost/);
   });
 }
+
+for (const [shape, undo, redo] of [
+  ['short', 'receipt-4', 'receipt-3'],
+  ['shared prefix', 'a'.repeat(351) + '4', 'a'.repeat(351) + '3'],
+]) {
+  test('unlabelled off-page targets follow receipt identity when swapped, ' + shape, () => {
+    const input = fixture();
+    input.page.rows = input.page.rows.slice(2);
+    input.page.exhausted = false;
+    input.page.undo = { kind: 'target', receipt: undo };
+    input.page.redo = { kind: 'target', receipt: redo };
+    const original = frame(input, 24, 12).split('\n');
+    const summary = historyView(input).summary;
+    assert.ok(summary[1].includes(undo), summary[1]);
+    assert.ok(summary[2].includes(redo), summary[2]);
+    const first = original[5].slice(5).trimEnd();
+    const second = original[6].slice(5).trimEnd();
+    assert.notEqual(first, second);
+    assert.match(first, /outside/);
+    assert.match(second, /outside/);
+    [input.page.undo, input.page.redo] = [input.page.redo, input.page.undo];
+    const swapped = frame(input, 24, 12).split('\n');
+    assert.equal(swapped[5].trimEnd(), 'Undo ' + second);
+    assert.equal(swapped[6].trimEnd(), 'Redo ' + first);
+  });
+}
+
+for (const [before, after, removed, added] of [
+  ['\n', '\t', '\\n', '\\t'],
+  ['\r', '\n', '\\r', '\\n'],
+  ['\x1b', '\\', '\\u001b', '\\\\'],
+  ['\t', '\\t', '\\t', '\\\\t'],
+  ['\u0085', '\0', '\\u0085', '\\u0000'],
+  ['\u2028', '\u2029', '\\u2028', '\\u2029'],
+]) {
+  test('compact comparison distinguishes ' + removed + ' from ' + added, () => {
+    const input = fixture();
+    input.live.text = 'a' + before + 'b';
+    input.preview.text = 'a' + after + 'b';
+    const lines = frame(input, 24, 12).split('\n');
+    assert.equal(lines[1].trimEnd(), 'a' + added + 'b');
+    assert.equal(lines[2].trimEnd(), '- ' + removed);
+    assert.equal(lines[3].trimEnd(), '+ ' + added);
+  });
+}

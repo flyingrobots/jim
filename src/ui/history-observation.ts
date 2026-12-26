@@ -59,11 +59,21 @@ function current(a: Scope, b: Scope) {
   return a.liveHeadId === b.liveHeadId && a.bufferId === b.bufferId && a.worldlineId === b.worldlineId;
 }
 
-function eligibility(answer: Target, rows: readonly HistoryRow[]): string {
+// A real receipt spans 352 hex digits. Number long references by receipt order
+// within the frame so swapping the two directions also swaps visible references.
+const SHORT_RECEIPT = 11;
+function outsideReference(receipt: string, page: ObservedPage) {
+  if (receipt.length <= SHORT_RECEIPT) return receipt + ' outside';
+  const targets = [page.undo, page.redo].flatMap(target => target.kind === ANSWER.Known ? [target.receipt] : []);
+  const rank = targets.sort().indexOf(receipt) + ONE;
+  return '@' + rank + ' outside ' + receipt;
+}
+
+function eligibility(answer: Target, page: ObservedPage): string {
   switch (answer.kind) {
     case ANSWER.Known: {
-      const target = rows.find(row => row.receipt === answer.receipt);
-      return target?.label ?? (answer.label ? answer.label + ' outside' : 'outside');
+      const target = page.rows.find(row => row.receipt === answer.receipt);
+      return target?.label ?? (answer.label ? answer.label + ' outside' : outsideReference(answer.receipt, page));
     }
     case ANSWER.Absent: return 'absent';
     case ANSWER.Blocked: return 'blocked ' + answer.reason;
@@ -77,8 +87,8 @@ function summary(input: HistoryObservation) {
   const outside = fresh && !page.rows.some(row => row.state?.id === live.liveHeadId);
   return [
     'Live ' + live.label + (outside ? ' outside' : ''),
-    'Undo ' + (fresh ? eligibility(page.undo, page.rows) : ANSWER.Unknown),
-    'Redo ' + (fresh ? eligibility(page.redo, page.rows) : ANSWER.Unknown),
+    'Undo ' + (fresh ? eligibility(page.undo, page) : ANSWER.Unknown),
+    'Redo ' + (fresh ? eligibility(page.redo, page) : ANSWER.Unknown),
   ];
 }
 

@@ -99,10 +99,15 @@ struct Declared {
     authority: Hash,
     budget: EchoOperationBudgetV1,
     identity: Hash,
+    semantic_units: u64,
 }
 
 fn declared() -> Declared {
-    let package = decode(PACKAGE).expect("canonical package");
+    declared_for(PACKAGE, SEMANTIC_UNITS)
+}
+
+fn declared_for(bytes: &[u8], semantic_units: u64) -> Declared {
+    let package = decode(bytes).expect("canonical package");
     let V::Text(coordinate) = field(&package, "operation_coordinate") else {
         panic!()
     };
@@ -118,7 +123,8 @@ fn declared() -> Declared {
             int(field(ceiling, "read_bytes")),
             int(field(ceiling, "write_bytes")),
         ),
-        identity: warp_core::echo_operation_package_id_v1(PACKAGE).as_hash(),
+        identity: warp_core::echo_operation_package_id_v1(bytes).as_hash(),
+        semantic_units,
     }
 }
 

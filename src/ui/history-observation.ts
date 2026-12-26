@@ -92,17 +92,24 @@ function summary(input: HistoryObservation) {
   ];
 }
 
-function coverage(page: ObservedPage) {
+export const MORE_PAGES = 'More pages';
+
+function uncertainty(evidence: readonly CoverageEvidence[]) {
   const facts: string[] = [];
-  const { evidence } = page;
   if (evidence.some(proof => proof.gap)) facts.push('Earlier history missing');
   if (!evidence.length || evidence.some(proof => !proof.verified)) facts.push('Binding unverified');
   if (evidence.some(proof => !proof.complete)) facts.push('Partial coverage');
+  return facts;
+}
+
+function coverage(page: ObservedPage) {
+  const facts = uncertainty(page.evidence);
   if (!page.rows.length) {
     const confirmed = page.exhausted && !facts.length;
     facts.push(confirmed ? 'No retained edits' : 'No edits on this page');
   }
   facts.push('Retained edits only');
+  if (!page.exhausted) facts.push(MORE_PAGES);
   return facts;
 }
 

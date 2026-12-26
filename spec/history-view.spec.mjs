@@ -319,3 +319,51 @@ for (const [before, after, removed, added] of [
     assert.equal(lines[3].trimEnd(), '+ ' + added);
   });
 }
+
+for (const [live, preview, minus, plus, result] of [
+  ['a', 'a ', '-', '+ \\s', 'a\\s'],
+  ['a  ', 'a ', '- \\s\\s', '+ \\s', 'a\\s'],
+  [' ', '', '- \\s', '+', ''],
+  ['a ', 'a\\s', '- \\s', '+ \\\\s', 'a\\\\s'],
+  ['a\u00a0', 'a ', '- \\u00a0', '+ \\s', 'a\\s'],
+]) {
+  test('visible trailing space comparison ' + JSON.stringify([live, preview]), () => {
+    const input = fixture();
+    input.live.text = live;
+    input.preview.text = preview;
+    const lines = frame(input, 24, 12).split('\n');
+    assert.equal(lines[1].trimEnd(), result);
+    assert.equal(lines[2].trimEnd(), minus);
+    assert.equal(lines[3].trimEnd(), plus);
+  });
+}
+
+for (const [width, height] of [[100, 24], [48, 18], [24, 12]]) {
+  test('continuation stays visible independently of coverage at width ' + width, () => {
+    const input = fixture();
+    const exhausted = frame(input, width, height);
+    assert.doesNotMatch(exhausted, /More pages/);
+    input.page.exhausted = false;
+    assert.ok(historyView(input).coverage.includes('More pages'));
+    const continuing = frame(input, width, height);
+    assert.match(continuing, /More pages/);
+    assert.match(continuing, /Retained edits only/);
+    assert.match(continuing, /> E2 S02 Append/);
+    input.page.evidence[0].gap = true;
+    const gap = frame(input, width, height);
+    assert.match(gap, /Earlier history missing/);
+    assert.match(gap, /More pages/);
+    input.page.liveHeadId = 'stale';
+    assert.doesNotMatch(frame(input, width, height), /More pages/);
+  });
+}
+
+test('long space runs remain distinguishable when the frame would clip repeated escapes', () => {
+  const input = fixture();
+  input.live.text = ' '.repeat(50);
+  input.preview.text = ' '.repeat(51);
+  const lines = frame(input, 24, 12).split('\n');
+  assert.equal(lines[1].trimEnd(), '\\s{51}');
+  assert.equal(lines[2].trimEnd(), '- \\s');
+  assert.equal(lines[3].trimEnd(), '+ \\s\\s');
+});

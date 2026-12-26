@@ -187,7 +187,7 @@ replacement span, including a separating space when one precedes the changed wor
 A proven inverse retains the receipt even when its source is outside the loaded rows.
 A stale page leaves selection unverified. Only an applicable refresh can establish loss.
 
-The 57 fixture checks cover simulated observations, including a 24 × 12 frame in
+The 66 fixture checks cover simulated observations, including a 24 × 12 frame in
 which only one event fits. This fixture has no workspace route, host or confirmation.
 [PR #817](https://github.com/flyingrobots/jim/pull/817) leaves the integration boundary intact.
 
@@ -196,3 +196,8 @@ references such as `@1` and `@2`, assigned in receipt order across known targets
 full summary preserves the receipt. Compare these references only within one frame.
 Control characters and backslashes use visible escapes so a tab, newline and literal
 backslash remain distinguishable in the comparison.
+
+A trailing space appears as `\s` in the preview and comparison. Runs longer than
+four spaces show a count such as `\s{51}`. A literal backslash is doubled first.
+When traversal can continue, **More pages** stays beside the exit hint. This leaves
+space for a retention gap above the list even at 24 × 12.

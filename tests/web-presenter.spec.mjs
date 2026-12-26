@@ -60,14 +60,15 @@ describe('browser canvas presenter cells', () => {
 function installFakeDom() {
   const ctxCalls = { fills: 0, columns: new Set(), rows: new Set() };
   const listeners = new Map();
-  const keys = new Map();
-  const textarea = {
-    style: {},
-    addEventListener: (t, f) => keys.set(t, f),
-    removeEventListener: (t) => keys.delete(t),
-    focus() { this.focused = true; },
-    remove() { this.removed = true; },
-  };
+  const keys = new Set();
+  const textarea = new class extends EventTarget {
+    style = {};
+    addEventListener(t, f, options) { keys.add(f); super.addEventListener(t, f, options); }
+    removeEventListener(t, f, options) { keys.delete(f); super.removeEventListener(t, f, options); }
+    focus() { this.focused = true; }
+    remove() { this.removed = true; }
+  }();
+  const send = (name, event) => textarea.dispatchEvent(Object.assign(new Event(name, { cancelable: true }), event));
   const canvas = {
     style: {},
     width: 0,
@@ -115,7 +116,7 @@ function installFakeDom() {
     replaceChildren(el) { this.children = []; this.appendChild(el); },
     appendChild(el) { this.children.push(el); el.parentElement = this; },
   };
-  return { ctxCalls, observers, container, listeners, canvas, keys, textarea };
+  return { ctxCalls, observers, container, listeners, canvas, keys, textarea, send };
 }
 
 describe('whole-pixel cell metrics', () => {
@@ -326,7 +327,7 @@ describe('browser mount layout and painting', () => {
       });
       try {
         await new Promise(setImmediate);
-        const send = (name, event) => dom.keys.get(name)({ preventDefault() {}, ...event });
+        const { send } = dom;
         if (source === 'compositionend') send('compositionstart', {});
         send(source, data);
         await new Promise(setImmediate);
@@ -340,30 +341,38 @@ describe('browser mount layout and painting', () => {
     });
   }
 
-  it('opens the initial file and submits a composition once to Echo in insert mode', async () => {
-    const dom = installFakeDom();
-    const changes = [];
-    const path = '/workspace/a.txt';
-    const host = createWebEchoHost((file, content) => changes.push([file, content]));
-    const handle = mountJimBrowser(dom.container, {
-      echoAuthority: withEchoReceiptLog(host),
-      files: { [path]: { content: 'hi' } },
-      initialFile: path,
+  for (const text of ['東京', 'a\nb', 'a\tb', 'line\n']) {
+    it(`opens the initial file and submits ${JSON.stringify(text)} once to Echo in insert mode`, async () => {
+      const dom = installFakeDom();
+      const changes = [];
+      const path = '/workspace/a.txt';
+      const host = createWebEchoHost((file, content) => changes.push([file, content]));
+      const handle = mountJimBrowser(dom.container, {
+        echoAuthority: withEchoReceiptLog(host),
+        files: { [path]: { content: 'hi' } },
+        initialFile: path,
+      });
+      try {
+        await new Promise(setImmediate);
+        const { send } = dom;
+        send('keydown', { key: 'i' });
+        if (text === '東京') {
+          send('compositionstart', {});
+          send('keydown', { key: 'x', isComposing: true });
+          send('compositionend', { data: text });
+          send('input', { data: text, inputType: 'insertCompositionText' });
+        } else {
+          const clipboardData = { getData: (type) => type === 'text/plain' ? text : '' };
+          assert.equal(send('paste', { clipboardData }), false);
+          send('input', { data: text, inputType: 'insertFromPaste' });
+        }
+        await new Promise(setImmediate);
+        assert.deepEqual(changes, [[path, text + 'hi']]);
+      } finally {
+        handle.stop();
+      }
     });
-    try {
-      await new Promise(setImmediate);
-      const send = (name, event) => dom.keys.get(name)({ preventDefault() {}, ...event });
-      send('keydown', { key: 'i' });
-      send('compositionstart', {});
-      send('keydown', { key: 'x', isComposing: true });
-      send('compositionend', { data: '東京' });
-      send('input', { data: '東京', inputType: 'insertCompositionText' });
-      await new Promise(setImmediate);
-      assert.deepEqual(changes, [[path, '東京hi']]);
-    } finally {
-      handle.stop();
-    }
-  });
+  }
 
   it('sizes from layout dimensions, follows resizes, and stop releases observation', async () => {
     const dom = installFakeDom();
@@ -455,9 +464,7 @@ describe('browser mount layout and painting', () => {
       files: { '/workspace/a.txt': { content: 'hi' } },
     });
     await new Promise((r) => setTimeout(r, 20));
-    const keydown = dom.keys.get('keydown');
-    const press = (key) =>
-      keydown({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, preventDefault() {} });
+    const press = (key) => dom.send('keydown', { key });
     const before = dom.ctxCalls.fills;
     press('F13');
     assert.equal(dom.ctxCalls.fills, before, 'an ignored key repaints nothing');

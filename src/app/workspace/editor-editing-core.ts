@@ -1,16 +1,11 @@
-import type { KeyMsg } from '@flyingrobots/bijou-tui';
+export { keyToText } from './workspace-key.js';
 import { joinLines, normalizeLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind } from './editor/model.js';
-import { EditorKeys, PastePlacements, type PastePlacement } from './editor/key.js';
+import { PastePlacements, type PastePlacement } from './editor/key.js';
 
 const NORMAL_MODE = EditorModes.Normal;
 const INSERT_MODE = EditorModes.Insert;
-const SPACE_KEY = EditorKeys.Space;
-const SPACE_TEXT = ' ';
-const LOWERCASE_A = 'a';
-const LOWERCASE_Z = 'z';
-const SINGLE_CHARACTER_KEY_LENGTH = 1;
 export const WordClasses = Object.freeze({
   Punct: 'punct',
   Space: 'space',
@@ -345,26 +340,6 @@ export function classifyWordChar(char: string | undefined): WordClass {
     return WordClasses.Word;
   }
   return WordClasses.Punct;
-}
-
-export function keyToText(msg: KeyMsg): string | undefined {
-  if (msg.ctrl || msg.alt) {
-    return undefined;
-  }
-
-  if (msg.key === SPACE_KEY) {
-    return SPACE_TEXT;
-  }
-
-  if (msg.key.length !== SINGLE_CHARACTER_KEY_LENGTH) {
-    return undefined;
-  }
-
-  if (msg.shift && msg.key >= LOWERCASE_A && msg.key <= LOWERCASE_Z) {
-    return msg.key.toUpperCase();
-  }
-
-  return msg.key;
 }
 
 export function commitMutation(editor: EditorState, patch: Partial<EditorState>): EditorState {

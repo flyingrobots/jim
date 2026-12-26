@@ -17,7 +17,8 @@ The grid uses CSS pixels. An 840 × 340 box holds 100 × 20 cells at both 1×
 and 2× display scale.
 
 Focusing the canvas sends keyboard input to a hidden textarea. Bijou delivers
-committed IME text to Jim as a single input. In insert mode it goes through the
+committed IME text to Jim as a single input. Jim handles plain text paste before
+the terminal input filter so tabs and line breaks survive. In insert mode both use the
 same Echo proposal path as typing. Calling `stop()` releases the input and
 layout listeners and removes the textarea.
 

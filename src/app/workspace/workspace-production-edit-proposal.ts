@@ -1,3 +1,4 @@
+import { keyToText } from './workspace-key.js';
 import { CommittedText } from './committed-text.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { hasFocusablePeers } from '../../ui/panel-focus.js';
@@ -15,14 +16,9 @@ import {
 
 const INSERT_TAB_TEXT = '  ';
 const INSERT_NEWLINE_TEXT = '\n';
-const INSERT_SPACE_TEXT = ' ';
-const LOWERCASE_A = 'a';
-const LOWERCASE_Z = 'z';
-const SINGLE_CHARACTER_KEY_LENGTH = 1;
 const SPECIAL_INSERT_TEXT_BY_KEY = new Map<string, string>([
   [EditorKeys.Enter, INSERT_NEWLINE_TEXT],
   [EditorKeys.Tab, INSERT_TAB_TEXT],
-  [EditorKeys.Space, INSERT_SPACE_TEXT],
 ]);
 
 export interface ProductionTextEditProposal {
@@ -59,18 +55,5 @@ function insertTextFromKey(msg: KeyMsg, model: WorkspaceModel): string | undefin
   }
   if (msg instanceof CommittedText) return msg.text;
   const special = SPECIAL_INSERT_TEXT_BY_KEY.get(msg.key);
-  return special ?? singleCharacterTextFromKey(msg);
-}
-
-function singleCharacterTextFromKey(msg: KeyMsg): string | undefined {
-  if (msg.key.length !== SINGLE_CHARACTER_KEY_LENGTH) {
-    return undefined;
-  }
-  return shouldUppercaseKey(msg)
-    ? msg.key.toUpperCase()
-    : msg.key;
-}
-
-function shouldUppercaseKey(msg: KeyMsg): boolean {
-  return msg.shift && msg.key >= LOWERCASE_A && msg.key <= LOWERCASE_Z;
+  return special ?? keyToText(msg);
 }

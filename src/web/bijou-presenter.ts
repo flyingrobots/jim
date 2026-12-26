@@ -1,6 +1,6 @@
 import { isPackedSurface, type Surface } from '@flyingrobots/bijou';
 import { createCanvas2dPresenter, type Canvas2dContextLike, type Canvas2dElementLike } from '@flyingrobots/bijou-web';
-import { CELL_W, CELL_H, FONT_STACK, FONT_SIZE_PX, renderSurfaceToCanvas } from './canvas-presenter.js';
+import { CELL_W, CELL_H, FONT_STACK, FONT_SIZE_PX, PAGE_BG, renderSurfaceToCanvas } from './canvas-presenter.js';
 
 function wrapContext2d(ctx: CanvasRenderingContext2D): Canvas2dContextLike {
   return {
@@ -41,9 +41,17 @@ function wrapCanvasElement(canvas: HTMLCanvasElement): Canvas2dElementLike {
   };
 }
 
+// Bijou applies the DPR transform on resize. Cover the CSS box beyond the last whole cell.
+function paintBackground(canvas: HTMLCanvasElement, cssWidth: number, cssHeight: number) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = PAGE_BG;
+  ctx.fillRect(0, 0, cssWidth, cssHeight);
+}
+
 export function createBrowserPresenter(canvas: HTMLCanvasElement) {
   const create = createCanvas2dPresenter({
-    cellWidth: CELL_W, cellHeight: CELL_H, fontFamily: FONT_STACK, fontSize: FONT_SIZE_PX,
+    cellWidth: CELL_W, cellHeight: CELL_H, fontFamily: FONT_STACK, fontSize: FONT_SIZE_PX, defaultBg: PAGE_BG,
   });
   const presenter = create(wrapCanvasElement(canvas), { backend: 'canvas2d', signal: { aborted: false } });
   if (presenter instanceof Promise) throw new TypeError('Jim requires a synchronous Canvas2D presenter');
@@ -63,6 +71,7 @@ export function createBrowserPresenter(canvas: HTMLCanvasElement) {
         canvas.style.height = `${cssHeight}px`;
         presenter.resize(size);
       }
+      paintBackground(canvas, cssWidth, cssHeight);
       // Jim exposes only the current surface. A full refresh needs no retained previous frame.
       presenter.present(surface, surface, { forceFullRefresh: true });
     },

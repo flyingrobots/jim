@@ -16,7 +16,9 @@ import {
   openedWorkspaceTextAuthority,
   obstructedWorkspaceTextAuthority,
   WorkspaceTextAuthorityKinds,
+  type WorkspaceTextAuthorityOpened,
   WorkspaceTextHostBasisKinds,
+  WorkspaceTextIntentStatuses,
   workspaceTextAuthorityWithCache,
   workspaceTextAuthorityWithBlockedIntent,
   workspaceTextAuthorityWithCheckpoint,
@@ -126,7 +128,7 @@ export function openedTextModel(
   });
   return {
     ...model,
-    textAuthority,
+    textAuthority: { ...textAuthority, lastHostRequestId: model.textRequestId },
     editor: editorFromWorkspaceTextLines({
       filePath: result.filePath,
       readOnly: result.readOnly,
@@ -389,19 +391,21 @@ function applyTextExportResult(
 ): WorkspaceRuntimeResult {
   const authority = model.textAuthority;
   if (
-    authority.kind !== WorkspaceTextAuthorityKinds.Opened ||
-    msg.requestId !== model.textRequestId ||
-    !textExportResultTargetsAuthority(authority, msg.result)
+    !textExportResultTargetsAuthority(authority, msg.result) ||
+    msg.requestId > model.textRequestId ||
+    (authority.lastHostRequestId != null && msg.requestId <= authority.lastHostRequestId)
   ) {
     return [model, []];
   }
   if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
+    if (msg.requestId !== model.textRequestId) return [model, []];
     const obstructed = { ...model, quitAfterSaveRequestId: undefined };
     return pushRuntimeIssueToast(obstructed, msg.result.issue, deps.createNotificationTickCmd);
   }
   const textAuthority = workspaceTextAuthorityWithExport(
-    authority, msg.result.readingId, msg.result.basisHeadId, msg.result.hostFingerprint,
+    { ...authority, lastHostRequestId: msg.requestId }, msg.result.readingId, msg.result.basisHeadId, msg.result.hostFingerprint,
   );
+  if (msg.requestId < model.textRequestId) return settleLateExport(model, authority, textAuthority);
   const exported = withTextAuthority({
     ...model, quitAfterSaveRequestId: undefined, quitConfirmOpen: shouldOpenQuitAfterExport(model, msg.requestId),
   }, textAuthority);
@@ -414,6 +418,25 @@ function applyTextExportResult(
     atMs: deps.nowMs(),
   });
   return [exported, [checkpoint]];
+}
+
+/** Only the file basis advanced. Keep later editor state and pending intent intact. */
+function settleLateExport(
+  model: WorkspaceModel,
+  current: WorkspaceTextAuthorityOpened,
+  saved: WorkspaceTextAuthorityOpened,
+): WorkspaceRuntimeResult {
+  const { dirty, durability, hostBasis, hostFingerprint, lastExportReadingId, lastHostRequestId } = saved;
+  const pending = current.pendingIntentStatus != null && current.pendingIntentStatus !== WorkspaceTextIntentStatuses.Admitted;
+  const materialization = dirty || pending ? current.materialization : saved.materialization;
+  return [{
+    ...model,
+    textAuthority: {
+      ...current, dirty, durability, hostBasis, hostFingerprint, lastExportReadingId, lastHostRequestId, materialization,
+    },
+    editor: model.editor && { ...model.editor, dirty },
+    quitAfterSaveRequestId: model.quitAfterSaveRequestId === lastHostRequestId ? undefined : model.quitAfterSaveRequestId,
+  }, []];
 }
 
 function applyTextReadResult(

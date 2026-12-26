@@ -96,6 +96,8 @@ export interface WorkspaceTextAuthorityOpened {
   readonly durability: WorkspaceBufferDurability;
   readonly materialization: WorkspaceMaterializationKind;
   readonly hostBasis: WorkspaceTextHostBasisKind;
+  /** Latest open or successful export that established this destination. */
+  readonly lastHostRequestId?: number;
   readonly hostFingerprint?: EditorFileFingerprint;
   readonly cache?: WorkspaceTextReadingCache;
   /** Basis of an admitted edit the editor has not yet read back; the next edit must re-read here first. */

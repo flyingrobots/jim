@@ -323,11 +323,7 @@ function productionDeleteUnderCursor(
   const plan = planWorkspaceTextDeleteUnderCursor(editor);
   return plan.kind === WorkspaceTextEditPlanKinds.Unsupported
     ? [model, []]
-    : queueProductionTextPlan(
-      model,
-      productionTextSession,
-      plan,
-    );
+    : queueProductionTextPlan(model, productionTextSession, plan);
 }
 
 function queueProductionTextPlan(
@@ -389,6 +385,10 @@ function queueProductionTextEdit(
   edit: ProductionTextEditRequest,
   provenance?: QueuedTextProvenance,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  const authority = model.textAuthority;
+  if (model.editor?.readOnly || (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.readOnly)) {
+    return [model, []];
+  }
   return rereadAdmittedHead(model, productionTextSession)
     ?? queueEditAtObservedHead(model, productionTextSession, edit, provenance);
 }

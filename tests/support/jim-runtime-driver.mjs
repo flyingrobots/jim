@@ -10,8 +10,8 @@ export const SOURCE_TEXT = 'fn main() {}\n';
 const TICK_MESSAGE_TYPES = new Set([WorkspaceMessageTypes.TimeTick, WorkspaceMessageTypes.NotificationTick]);
 
 /** A runtime on the browser dependencies; `echo: true` puts a receipt-logged host behind it. */
-export function jimRuntime({ echo = false, linkOpener, text = SOURCE_TEXT } = {}) {
-  const fsBundle = createWebFileSystem({ [SOURCE_PATH]: { content: text } });
+export function jimRuntime({ echo = false, linkOpener, text = SOURCE_TEXT, readOnly = false } = {}) {
+  const fsBundle = createWebFileSystem({ [SOURCE_PATH]: { content: text, readOnly } });
   const logged = echo ? withEchoReceiptLog(createWebEchoHost()) : undefined;
   const deps = createWebWorkspaceDependencies({
     fsBundle,

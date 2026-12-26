@@ -139,7 +139,7 @@ export function parseJob(workflow, name) {
  * carry (the plan's `heavy` condition, E5); the aggregate decides what a skip
  * means, and a job named here must also need the job that publishes the output.
  */
-export function assertRequiredStep(workflow, name, command, { allowedIf } = {}) {
+export function assertRequiredStep(workflow, name, command, { allowedIf, part } = {}) {
   const job = parseJob(workflow, name);
   // The runner's default shell runs `run` as a script; any override could ignore it.
   assert.ok(!rootKeys(workflow).includes("defaults"), "the workflow must use the default shell: it sets defaults");
@@ -151,7 +151,10 @@ export function assertRequiredStep(workflow, name, command, { allowedIf } = {}) 
   }
   const steps = job.steps.filter((step) => step.run === command);
   assert.equal(steps.length, 1, `job ${name} must run \`${command}\` in exactly one step`);
-  for (const key of ["if", "continue-on-error", "shell"]) {
+  if (part !== undefined) {
+    assert.equal(steps[0].if, "matrix.part == '" + part + "'", "unexpected matrix condition for " + command);
+  }
+  for (const key of [...(part === undefined ? ["if"] : []), "continue-on-error", "shell"]) {
     assert.equal(steps[0][key], undefined, `the step running \`${command}\` must not set ${key}`);
   }
 }

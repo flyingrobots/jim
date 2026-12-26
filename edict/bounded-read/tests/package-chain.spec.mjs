@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import { base as test, proofPart } from "../../replace-range/tests/proof-part.mts";
 import { fileURLToPath } from "node:url";
 
 import { buildCompiler } from "../../replace-range/tests/compiler.mjs";
@@ -119,7 +119,7 @@ test("restored source builds to Echo's retained bounded-read package", { timeout
   }
 });
 
-test("the compiled package carries the compiler's semantic bound", { timeout: CHAIN_TIMEOUT_MS }, async () => {
+proofPart("second")("the compiled package carries the compiler's semantic bound", { timeout: CHAIN_TIMEOUT_MS }, async () => {
   const subject = await fixture();
   try {
     const result = runChain(subject.application);
@@ -291,7 +291,7 @@ function runChainAsync(application) {
   });
 }
 
-test("two concurrent direct runs on one checkout both succeed", { timeout: CHAIN_TIMEOUT_MS }, async () => {
+proofPart("third")("two concurrent direct runs on one checkout both succeed", { timeout: CHAIN_TIMEOUT_MS }, async () => {
   const subject = await fixture();
   try {
     const results = await Promise.all([runChainAsync(subject.application), runChainAsync(subject.application)]);
@@ -304,8 +304,12 @@ test("two concurrent direct runs on one checkout both succeed", { timeout: CHAIN
   }
 });
 
-test("the chain never touches the checkout's .build, even through links", { timeout: CHAIN_TIMEOUT_MS }, async () => {
-  for (const shape of ["linked build root", "linked output", "dangling lock"]) {
+for (const [shape, part] of [
+  ["linked build root", "base"],
+  ["linked output", "third"],
+  ["dangling lock", "fourth"],
+]) {
+  proofPart(part)("the chain never touches the checkout's .build: " + shape, { timeout: CHAIN_TIMEOUT_MS }, async () => {
     const subject = await fixture();
     try {
       const outside = path.join(subject.root, "outside");
@@ -336,10 +340,10 @@ test("the chain never touches the checkout's .build, even through links", { time
     } finally {
       await subject.dispose();
     }
-  }
-});
+  });
+}
 
-test("Echo inputs come from the pinned commit's objects, not its working tree", { timeout: CHAIN_TIMEOUT_MS }, async () => {
+proofPart("second")("Echo inputs come from the pinned commit's objects, not its working tree", { timeout: CHAIN_TIMEOUT_MS }, async () => {
   const subject = await fixture();
   try {
     const toolchain = JSON.parse(await readFile(path.join(subject.root, SHARED_FILES[0]), "utf8"));
@@ -361,7 +365,7 @@ test("Echo inputs come from the pinned commit's objects, not its working tree", 
   }
 });
 
-test("a replacement ref for the pinned Echo commit cannot substitute its inputs", { timeout: CHAIN_TIMEOUT_MS }, async () => {
+proofPart("fourth")("a replacement ref for the pinned Echo commit cannot substitute its inputs", { timeout: CHAIN_TIMEOUT_MS }, async () => {
   const subject = await fixture();
   try {
     const toolchain = JSON.parse(await readFile(path.join(subject.root, SHARED_FILES[0]), "utf8"));

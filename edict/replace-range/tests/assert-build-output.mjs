@@ -28,6 +28,7 @@ const SOURCE_CLOSURE_INPUTS = [
   ["application/tests/build.sh", "tests/build.sh"],
   ["application/tests/compiler.mjs", "tests/compiler.mjs"],
   ["application/tests/package-chain.mjs", "tests/package-chain.mjs"],
+  ["application/tests/proof-part.mts", "tests/proof-part.mts"],
   ["application/tests/proof-harness.spec.mjs", "tests/proof-harness.spec.mjs"],
   ["application/tests/runtime/Cargo.toml", "tests/runtime/Cargo.toml"],
   ["application/tests/runtime/Cargo.lock", "tests/runtime/Cargo.lock"],

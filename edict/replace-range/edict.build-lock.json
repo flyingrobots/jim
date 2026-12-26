@@ -5,7 +5,7 @@
   "toolchainLockSha256": "ac5d02a51923cb5166aa379af61290afdaed7868e6ad69074414f2a6606684fd",
   "sourceClosure": {
     "schema": "jedit.edict-source-closure/v1",
-    "digest": "sha256:ab16bebd5920aa57afd8a7705d847415c9ce32708a0df6565b0f96e954697a13",
+    "digest": "sha256:c8a16af8f2e406706c99def9c881770f29e150b8e445d3ba34331cd7fd3b760c",
     "files": [
       {
         "path": "application/edict.application.json",
@@ -25,7 +25,7 @@
       },
       {
         "path": "application/tests/assert-build-output.mjs",
-        "sha256": "1d7c1293fa6c125a27c101d026efc9fbff88a09d7afef4c1e85b85bc301f50d7"
+        "sha256": "a40e79e80f5b8f85848533326d7b59dcb43031e45eab26cd30dc93da78a9a752"
       },
       {
         "path": "application/tests/build.sh",
@@ -40,8 +40,12 @@
         "sha256": "5902bbfe93397cd25f923181aefd77994e52f82943884e92279c0984ee4040a3"
       },
       {
+        "path": "application/tests/proof-part.mts",
+        "sha256": "d4a6f02982b4cbde01cac31716a6314fc26551666d560c8a891eed7b24043925"
+      },
+      {
         "path": "application/tests/proof-harness.spec.mjs",
-        "sha256": "d87b2a10917db0034804c662392255163395148af32d32a74e9f049f9270a57f"
+        "sha256": "9eef4b76ff765239ea8eef882b87a9e61e948013a0314b7a688d647c0b63725e"
       },
       {
         "path": "application/tests/runtime/Cargo.toml",
@@ -85,7 +89,7 @@
       },
       {
         "path": "project/.github/workflows/ci.yml",
-        "sha256": "23136a108b298c84db928d5e1ba29ab5fb44faa0e7dc9164d9e05a037014ed7b"
+        "sha256": "84ac7c24d513f2c00404e27128607e653eb8a72ae93b509272d8c289e3cc13f2"
       },
       {
         "path": "project/package.json",

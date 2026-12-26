@@ -101,8 +101,8 @@ Use matrix runners and keep aggregate failure propagation.
 ## Implementation Slices
 
 - [x] Measure #821.
-- [ ] Partition the proofs and verify coverage.
-- [ ] Verify job wiring and lock consistency.
+- [x] Partition the proofs and verify coverage.
+- [x] Verify job wiring and lock consistency.
 
 ## Tests To Write First
 
@@ -131,4 +131,4 @@ None identified.
 
 ## Retrospective
 
-Pending hosted timing.
+The original workflow failed the matrix checks. Registration initially repeated every case four times. The partitions now reproduce the local registration list exactly. Hosted timing belongs in the PR evidence.

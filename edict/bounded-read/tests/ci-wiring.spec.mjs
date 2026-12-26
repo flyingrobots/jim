@@ -63,10 +63,10 @@ function assertWired(workflow) {
   assertRequiredStep(workflow, PROOF_JOB, PROOF_COMMAND, heavy);
   assertRequiredStep(workflow, PROOF_JOB, ROPE_SOURCES_COMMAND, heavy);
   assertRequiredStep(workflow, CHAIN_JOB, CHAIN_COMMAND, heavy);
-  assertRequiredStep(workflow, W9_JOB, MUTATION_COMMAND, heavy);
-  assertRequiredStep(workflow, W9_JOB, CALIBRATION_COMMAND, heavy);
-  assertRequiredStep(workflow, W9_JOB, Object.values(ROPE_VENDOR_LINES).join("\n"), heavy);
-  assertRequiredStep(workflow, W9_JOB, ROPE_CONSUMER_COMMAND, heavy);
+  assertRequiredStep(workflow, W9_JOB, MUTATION_COMMAND, { ...heavy, part: "mutation" });
+  assertRequiredStep(workflow, W9_JOB, CALIBRATION_COMMAND, { ...heavy, part: "calibration" });
+  assertRequiredStep(workflow, W9_JOB, Object.values(ROPE_VENDOR_LINES).join("\n"), { ...heavy, part: "rope" });
+  assertRequiredStep(workflow, W9_JOB, ROPE_CONSUMER_COMMAND, { ...heavy, part: "rope" });
   // Each split job still ends by proving the authoritative checkouts are clean.
   for (const job of SPLIT_JOBS) {
     const jobSteps = parseJob(workflow, job).steps;
@@ -180,3 +180,27 @@ for (const [name, line] of Object.entries(ROPE_VENDOR_LINES)) {
     assert.throws(() => assertWired(mutated), { message: /^job edict-rope-w9 must run `compiler=/ });
   });
 }
+
+test("each matrix is exhaustive and every proof receives its matrix partition", async () => {
+  const workflow = await workflowText();
+  for (const job of SPLIT_JOBS) {
+    const parts = job === W9_JOB ? "[rope, mutation, calibration]" : "[base, second, third, fourth]";
+    const body = workflow.split("\n  " + job + ":\n")[1].split(/\n  [\w-]+:\n/)[0];
+    const strategy = body.match(/^    strategy:\n(?:^ {6,}.*\n)+/m)?.[0];
+    assert.equal(strategy, "    strategy:\n      fail-fast: false\n      matrix:\n        part: " + parts + "\n");
+    if (job === W9_JOB) continue;
+    const command = job === PROOF_JOB ? PROOF_COMMAND : CHAIN_COMMAND;
+    const step = parseJob(workflow, job).steps.find(s => s.run === command);
+    assert.equal(step["env.JIM_PROOF_PART"], "${{ matrix.part }}");
+  }
+});
+
+test("the W9 job cannot drop a required proof by changing its partition", async () => {
+  const workflow = await workflowText();
+  for (const part of ["rope", "mutation", "calibration"]) {
+    const condition = "if: matrix.part == '" + part + "'";
+    const changed = workflow.replace(condition, "if: matrix.part == 'missing'");
+    assert.notEqual(changed, workflow);
+    assert.throws(() => assertWired(changed), /unexpected matrix condition/);
+  }
+});

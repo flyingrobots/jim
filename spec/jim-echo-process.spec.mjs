@@ -95,3 +95,29 @@ test('the Jim process refuses caller commands, patches, packages and fallback wi
   }
   assert.deepEqual(run(dir, open)[0], initial);
 });
+
+test('a slow replay cannot lose its host to a fixed response deadline', async t => {
+  const { jimHost } = await import('../dist/adapters/jim-host-process.js');
+  const { openRequest } = await import('../dist/adapters/jim-wire.js');
+  const cwd = process.cwd();
+  const dir = workspace(t);
+  const binary = process.env.JEDIT_ECHO_HOST_BIN;
+  process.env.JEDIT_ECHO_HOST_BIN = host;
+  process.chdir(dir);
+  try {
+    const session = jimHost(join(dir, 'one'));
+    try {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const result = session.exchange(openRequest('abc'));
+      t.mock.timers.tick(31_000);
+      t.mock.timers.reset();
+      check(await result, 'abc', '', 0);
+    } finally {
+      session.close();
+    }
+  } finally {
+    process.chdir(cwd);
+    if (binary === undefined) delete process.env.JEDIT_ECHO_HOST_BIN;
+    else process.env.JEDIT_ECHO_HOST_BIN = binary;
+  }
+});

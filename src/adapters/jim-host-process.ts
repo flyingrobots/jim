@@ -5,7 +5,6 @@ import { decodeReply, type JimProjection, type JimReply, type keyRequest, type o
 
 const HOST_PATH = 'native/jedit-echo-host/target/debug/jedit-echo-host';
 const HOST_FLAG = '--jim';
-const HOST_DEADLINE_MS = 30_000;
 const HOST_SHUTDOWN_MS = 2_000;
 const MAX_REPLY_BYTES = 64 * 1024;
 const LF = 0x0a;
@@ -34,13 +33,10 @@ export function jimHost(file: string) {
   return {
     close,
     async exchange(request: Request, previous?: JimProjection): Promise<JimReply> {
-      const timer = setTimeout(stop, HOST_DEADLINE_MS);
-      try {
-        child.stdin.write(JSON.stringify(request) + '\n');
-        return decodeReply(await readReply(chunks), previous);
-      } finally {
-        clearTimeout(timer);
-      }
+      // Recovery replays a growing durable prefix. Its elapsed time cannot
+      // distinguish a slow replay from a stalled process.
+      child.stdin.write(JSON.stringify(request) + '\n');
+      return decodeReply(await readReply(chunks), previous);
     },
   };
 }

@@ -97,3 +97,19 @@ test('T2 rejects a session object with its own mutable document slot', () => {
   const captured = (path) => terminal(path).replace('openBuffer: (request:', 'shadow: {text:""}, openBuffer: (request:');
   assert.throws(() => auditTerminal(captured), /shadow/);
 });
+
+test('T2 rejects thread-local host storage', () => {
+  const global = 'std::thread_local! { static SHADOW: std::cell::RefCell<String> = std::cell::RefCell::new(String::new()); }';
+  assert.throws(() => auditHost((file) => native(file) + global), /SHADOW/);
+});
+
+test('T2 rejects constructor parameter properties in the transport', () => {
+  const extra = mutate(terminal, 'adapters/echo-text-contract-host-process',
+    'constructor(options: EchoTextContractHostProcessOptions', ', private shadow = ""');
+  assert.throws(() => auditTerminal(extra), /shadow/);
+});
+
+test('T2 rejects a second copy inside an existing transport slot', () => {
+  const redirected = (path) => terminal(path).replace("#stderr = '';", "#stderr = {log:'', shadow:''};");
+  assert.throws(() => auditTerminal(redirected), /shadow/);
+});

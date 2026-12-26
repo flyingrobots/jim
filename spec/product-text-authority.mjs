@@ -71,6 +71,10 @@ export function auditHost(read) {
         for (const item of tree.rootNode.descendantsOfType('static_item')) {
           assert.fail(item.text);
         }
+        for (const item of tree.rootNode.descendantsOfType('macro_invocation')) {
+          const target = item.childForFieldName('macro').text;
+          assert.notEqual(target.split('::').at(-1), 'thread_local', item.text);
+        }
         for (const [name, allowed] of Object.entries(contracts)) {
           checkStruct(tree.rootNode, name, allowed);
         }
@@ -175,11 +179,31 @@ export function auditTerminal(read) {
   }
   const adapter = parse(read, 'adapters/echo-text-contract-host-process');
   const process = declaration(adapter, ts.isClassDeclaration, 'EchoTextContractHostProcess');
-  checkFields('transport', process.members.filter(ts.isPropertyDeclaration).map((m) => m.name.getText()),
-    'history #child #pending #nextRequestId #terminalError #stderr');
+  checkTransport(process);
   const session = parse(read, 'adapters/workspace-production-text-session');
   const factory = declaration(session, ts.isFunctionDeclaration, 'createWorkspaceProductionTextSession');
   checkSessionFactory(factory);
+}
+
+function checkTransport(adapter) {
+  assert.ok(!adapter.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword));
+  const constructors = adapter.members.filter(ts.isConstructorDeclaration);
+  assert.equal(constructors.length, 1);
+  soleParameter(constructors[0], 'options');
+  const [options] = constructors[0].parameters;
+  assert.ok(!ts.isParameterPropertyDeclaration(options, constructors[0]), options.getText());
+  assert.equal(options.type.getText(), 'EchoTextContractHostProcessOptions');
+  const fields = adapter.members.filter(ts.isPropertyDeclaration);
+  const contracts = [
+    'readonly history = historyAdapter((request) => this.#send(request));',
+    'readonly #child: ChildProcessWithoutNullStreams;',
+    'readonly #pending = new Map<number, PendingRequest>();',
+    '#nextRequestId = 1;',
+    '#terminalError: string | null = null;',
+    "#stderr = '';",
+  ];
+  const shape = (code) => code.replace(/\s/g, '');
+  assert.deepEqual(fields.map((m) => shape(m.getText())).sort(), contracts.map(shape).sort());
 }
 
 function soleParameter(fn, name) {

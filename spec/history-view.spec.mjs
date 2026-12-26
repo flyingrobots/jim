@@ -249,3 +249,28 @@ for (const field of ['bufferId', 'worldlineId']) {
     assert.doesNotMatch(frame(input), /Inspecting E2|hello world/);
   });
 }
+
+test('a proven off-page inverse survives without changing either reversal target', () => {
+  const input = fixture();
+  input.selection.receipt = 'receipt-3';
+  input.page.rows = input.page.rows.filter(row => row.receipt !== 'receipt-2');
+  const output = frame(input, 24, 12);
+  assert.match(output, /Inspecting E3[\s\S]*Reverses outside/);
+  assert.deepEqual(historyView(input).details, ['Reverses outside receipt-2']);
+  assert.match(output, /Undo E4[\s\S]*Redo absent/);
+});
+
+for (const field of ['bufferId', 'worldlineId', 'liveHeadId']) {
+  test('stale ' + field + ' leaves selection unverified until an applicable refresh', () => {
+    const input = fixture();
+    const valid = input.page[field];
+    input.page[field] = 'other';
+    const stale = frame(input, 24, 12);
+    assert.match(stale, /History stale[\s\S]*Selection unverified/);
+    assert.doesNotMatch(stale, /Selection lost|Inspecting E2|Reversed by E3|hello world/);
+    input.page[field] = valid;
+    assert.match(frame(input, 24, 12), /Inspecting E2/);
+    input.page.rows = [];
+    assert.match(frame(input, 24, 12), /Selection lost/);
+  });
+}

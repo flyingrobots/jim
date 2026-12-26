@@ -184,6 +184,9 @@ gives retention gaps priority on small frames. Full coverage, preview and detail
 available in the projection. A detail offset counts graphemes. The comparison shows one
 replacement span, including a separating space when one precedes the changed words.
 
-The 45 fixture checks cover simulated observations, including a 24 × 12 frame in
+A proven inverse retains the receipt even when its source is outside the loaded rows.
+A stale page leaves selection unverified. Only an applicable refresh can establish loss.
+
+The 49 fixture checks cover simulated observations, including a 24 × 12 frame in
 which only one event fits. This fixture has no workspace route, host or confirmation.
 [PR #817](https://github.com/flyingrobots/jim/pull/817) leaves the integration boundary intact.

@@ -106,7 +106,10 @@ function details(selected: HistoryRow, rows: readonly HistoryRow[]) {
   const lines = [];
   for (const row of rows) {
     if (row.inverseOf === selected.receipt) lines.push('Reversed by ' + row.label);
-    if (selected.inverseOf === row.receipt) lines.push('Reverses ' + row.label);
+  }
+  if (selected.inverseOf) {
+    const source = rows.find(row => row.receipt === selected.inverseOf);
+    lines.push('Reverses ' + (source?.label ?? 'outside ' + selected.inverseOf));
   }
   if (selected.detail) lines.push(selected.detail);
   return lines;
@@ -151,7 +154,8 @@ export function historyView(input: HistoryObservation) {
   const fresh = current(input.page, input.live);
   const rows = fresh ? input.page.rows : [];
   const selected = select(input, rows);
-  const missing = input.selection ? 'Selection lost' : 'No selection';
+  const status = fresh ? 'Selection lost' : 'Selection unverified';
+  const missing = input.selection ? status : 'No selection';
   return {
     selected,
     detailOffset: Math.max(FIRST, input.detailOffset ?? FIRST),

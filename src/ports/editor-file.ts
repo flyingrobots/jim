@@ -28,6 +28,8 @@ export interface EditorFileFingerprint {
 }
 
 export interface LoadedEditorFile {
+  /** Valid UTF-8 whose editor projection cannot reproduce the file bytes. */
+  readonly lossyUtf8Projection?: true;
   readonly kind?: typeof LOAD_KIND_FILE;
   readonly lines: readonly string[];
   readonly readOnly: boolean;

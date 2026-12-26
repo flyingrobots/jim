@@ -257,6 +257,10 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
       : protocolObstruction('Echo host returned the wrong outcome for declareCheckpoint');
   }
 
+  observeSnapshot(request: EchoTextHostObserveRequest): Promise<EchoTextHostObserveOutcome> {
+    return this.observeWindow(request);
+  }
+
   async observeWindow(request: EchoTextHostObserveRequest): Promise<EchoTextHostObserveOutcome> {
     const response = await this.#send({ kind: EchoTextHostRequestKinds.Observe, ...request });
     if (response.kind === EchoTextHostOutcomeKinds.Observed) {

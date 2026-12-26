@@ -789,6 +789,17 @@ is refused for as long as the path's basis differs from the anchor, or the buffe
 has no anchor; restoring the anchored bytes makes the buffer reusable again.
 The target moves this decision into `jim.external-policy`.
 
+The [native snapshot operation](echo-application-hosting-guide.md#native-snapshot-export)
+uses a complete Echo observation at the requested head. Jim checks the
+reading before the existing destination preflight and writes those exact
+bytes. A successful export advances the destination fingerprint even if
+a newer read or edit has started. An older result cannot replace evidence
+from a later successful export or a reopened buffer. Later edits retain
+their dirty state. Export does not change the import anchor. A successful write can
+therefore leave a changed path subject to the reopen refusal above. The
+preflight and write remain separate filesystem operations, with no exclusion
+of concurrent writers or durable recovery guarantee.
+
 In summary, Jim sees source files as external coordinates and import/export
 surfaces. Jim edits an Echo-backed buffer worldline; the path is not the buffer,
 and the saved file is one observed materialization of a chosen head. Durable

@@ -1400,7 +1400,7 @@ test("ctrl-s exports a full production snapshot and checkpoints without direct l
   assert.equal(checkpointedModel.editor.dirty, false);
 });
 
-test("repeated ctrl-s fails closed when the first export changes the host basis", async () => {
+test("repeated ctrl-s keeps the first successful export and refuses the stale second write", async () => {
   const [keyBindings, runtimeModule, modeModule, authority, profile] =
     await Promise.all([
       importDist("app", "workspace", "key-bindings.js"),
@@ -1472,14 +1472,14 @@ test("repeated ctrl-s fails closed when the first export changes the host basis"
   const firstMessage = await firstExport;
   const secondMessage = await secondExport;
   const runtime = runtimeModule.createWorkspaceRuntime(mockRuntime({ productionTextSession }));
-  const [ignoredFirst, firstCheckpointCommands] = runtime.update(firstMessage, secondSave);
-  const [exportedModel, followUpCommands] = runtime.update(secondMessage, ignoredFirst);
-
+  const [settledFirst, firstCheckpointCommands] = runtime.update(firstMessage, secondSave);
+  const [exportedModel, followUpCommands] = runtime.update(secondMessage, settledFirst);
+  assert.deepEqual(exportedModel.textAuthority.hostFingerprint, firstMessage.result.hostFingerprint);
   assert.equal(firstCheckpointCommands.length, 0);
   assert.equal(exportCalls.length, 2);
   assert.deepEqual(savedFiles, [{ filePath: "/repo/notes.txt", lines: ["fresh"] }]);
   assert.equal(secondMessage.result.kind, "obstructed");
-  assert.equal(exportedModel.textAuthority.dirty, true);
+  assert.equal(exportedModel.textAuthority.dirty, false, "the first write saved this exact head");
   assert.match(exportedModel.notifications.items.at(-1).message, /changed on disk after open/);
   assert.equal(followUpCommands.length, 1, "only toast expiry may follow an obstructed export");
 });

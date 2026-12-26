@@ -6,7 +6,7 @@ import {
 } from '../../ports/text-authority-evidence.js';
 import type { EditorFileFingerprint, EditorFilePort } from '../../ports/editor-file.js';
 import { editorFileFingerprintFromText } from '../../ports/editor-file-fingerprint.js';
-import { joinLines, normalizeLines } from '../editor-lines.js';
+import { snapshotLines } from '../editor-lines.js';
 import {
   ProductionTextSessionOutcomeKinds,
   type ProductionTextSession,
@@ -120,6 +120,7 @@ export interface WorkspaceTextCheckpointCommandRequest extends WorkspaceTextSave
 }
 
 export interface WorkspaceTextExportCommandRequest extends WorkspaceTextSaveCommandRequest, TextWindowBasis {
+  readonly priorExportReadingId?: string;
   readonly hostBasis: WorkspaceTextHostBasisKind;
   readonly hostFingerprint?: EditorFileFingerprint;
   readonly editorFile: EditorFilePort;
@@ -371,7 +372,7 @@ async function exportWorkspaceText(
     if (preflightIssue != null) {
       return obstructedExport(request.filePath, preflightIssue);
     }
-    const savedLines = normalizeLines(exported.text);
+    const savedLines = snapshotLines(exported.text);
     request.editorFile.saveEditorFile(request.filePath, savedLines);
     return {
       kind: WorkspaceTextResultKinds.Exported,
@@ -379,7 +380,7 @@ async function exportWorkspaceText(
       bufferId: request.bufferId,
       readingId: exported.readingId,
       basisHeadId: exported.basisHeadId,
-      hostFingerprint: editorFileFingerprintFromText(joinLines(savedLines)),
+      hostFingerprint: editorFileFingerprintFromText(exported.text),
     };
   } catch (cause) {
     return obstructedExport(

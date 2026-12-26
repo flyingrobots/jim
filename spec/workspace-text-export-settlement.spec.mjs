@@ -7,14 +7,20 @@ import { editorFilePort } from '../dist/adapters/editor-file.js';
 import { editorFileFingerprintFromText } from '../dist/ports/editor-file-fingerprint.js';
 import { saveWorkspace } from '../dist/app/workspace/workspace-save-key.js';
 import {
+  activateWorkspaceBufferRecord,
+  clearActiveWorkspaceBuffer,
+  syncActiveWorkspaceBufferRecord,
+} from '../dist/app/workspace/workspace-buffer-registry.js';
+import {
+  pendingWorkspaceTextOpen,
   workspaceTextAuthorityWithPendingEdit,
   workspaceTextAuthorityWithReceipt,
 } from '../dist/app/workspace/workspace-text-authority.js';
 import { applyWorkspaceTextMessage, openedTextModel } from '../dist/app/workspace/workspace-text-runtime-state.js';
 
-function open(filePath, requestId, head, disk) {
+function open(filePath, requestId, head, disk, bufferId = 'buffer:a') {
   return openedTextModel({ textRequestId: requestId }, {
-    filePath, bufferId: 'buffer:a', initialLines: [head], readOnly: false,
+    filePath, bufferId, initialLines: [head], readOnly: false,
     importHeadId: disk, hostBasis: 'file', hostFingerprint: editorFileFingerprintFromText(disk),
     cache: { textBasis: { basisHeadId: head } },
   });
@@ -101,3 +107,32 @@ test('delivery of an older write cannot rewind a later successful save', async t
   assert.deepEqual(settled.textAuthority.hostFingerprint, editorFileFingerprintFromText('abc'));
   assert.equal(settled, current);
 });
+
+for (const stage of ['opening', 'active']) {
+  test(`a delayed save settles the original buffer while another file is ${stage}`, async t => {
+    const { saving, result } = await outstandingWrite(t);
+    const parked = syncActiveWorkspaceBufferRecord({ ...saving, quitAfterSaveRequestId: 2 });
+    const pathB = 'notes-b.txt';
+    const other = syncActiveWorkspaceBufferRecord(open(pathB, 1, 'b', 'b', 'buffer:b'));
+    const switched = stage === 'opening'
+      ? {
+        ...clearActiveWorkspaceBuffer(parked), textRequestId: 3,
+        textAuthority: pendingWorkspaceTextOpen(undefined, pathB, 3, 10),
+      }
+      : activateWorkspaceBufferRecord(parked, other.buffers['buffer:b'], 10);
+    const [settled, commands] = applyWorkspaceTextMessage({}, result, switched);
+    assert.equal(settled.textAuthority, switched.textAuthority);
+    assert.equal(settled.editor, switched.editor);
+    assert.equal(commands.length, 0);
+    const original = settled.buffers['buffer:a'];
+    const resumed = activateWorkspaceBufferRecord(settled, original, 11);
+    const [, again] = save(resumed);
+    const { result: saved } = await again();
+    assert.equal(saved.kind, 'exported', saved.issue?.message);
+    assert.equal(original.materializationState, 'materialized');
+    assert.equal(resumed.editor.dirty, false);
+    assert.equal(resumed.textAuthority.lastExportReadingId, 'reading:ab');
+    assert.equal(resumed.quitAfterSaveRequestId, undefined);
+    assert.ok(!resumed.quitConfirmOpen);
+  });
+}

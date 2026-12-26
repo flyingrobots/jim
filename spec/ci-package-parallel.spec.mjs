@@ -41,7 +41,7 @@ test('an invalid matrix value fails before test selection', () => {
   assert.match(result.stderr, /Invalid JIM_PROOF_PART/u);
 });
 
-test('the workflow and its toolchain agree before the expensive jobs start', async () => {
+test('the workflow digest matches the toolchain and both package locks', async () => {
   const { createHash } = await import('node:crypto');
   const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
   const tool = 'edict/replace-range/edict.toolchain-lock.json';

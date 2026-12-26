@@ -3,7 +3,7 @@ title: "DX-0820 - Echo settlement pin"
 legend: "DX"
 lane: "design"
 issue: "https://github.com/flyingrobots/jim/issues/820"
-status: "active"
+status: "landed"
 owners:
   - "@flyingrobots"
 created: "2026-12-26"
@@ -103,7 +103,7 @@ throughout. It includes both prerequisite merges.
 
 - [x] Identify the common runtime and proof boundary.
 - [x] Prove the missing contract and refresh dependencies.
-- [ ] Qualify the host and generated packages.
+- [x] Qualify the host and generated packages.
 
 ## Tests To Write First
 
@@ -128,8 +128,14 @@ The policy builder alone cannot attest a running observer. #301 must execute it.
 
 ## Follow-On Debt
 
-Tracked by #301.
+Tracked by #301. #822 covers automatic rope lock and provenance refresh.
 
 ## Retrospective
 
-Pending qualification.
+The [native tests](https://github.com/flyingrobots/jim/blob/79ef57191f28974368307fd43ee9570aaf21f740/native/jedit-echo-host/tests/support/settlement_pin.rs#L6)
+failed to compile at the old pin (E0432 and E0599). Both passed at the new
+pin. The rope package reproduced byte for byte. Its toolchain digest and
+fixture provenance needed a separate refresh. The native proof, package
+chain, observer builds and mutation with calibration passed. The native
+suite passed 201 tests with four ignored. The JavaScript suite passed
+1,557 with eight skips. No terminal input path changed.

@@ -1,4 +1,4 @@
-export function installFakeDom() {
+export function installFakeDom(fillText = () => {}) {
   const ctxCalls = { fills: 0, columns: new Set(), rows: new Set() };
   const listeners = new Map();
   const keys = new Set();
@@ -23,7 +23,7 @@ export function installFakeDom() {
         ctxCalls.rows.add(y);
         ctxCalls.fills += 1;
       },
-      fillText() {},
+      fillText,
       beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     }),
   };

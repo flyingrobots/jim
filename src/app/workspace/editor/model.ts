@@ -47,7 +47,7 @@ export interface VimSearchState {
   readonly pattern: string;
   readonly searchId?: string;
 }
-/** UTF-16 text indexes, in the pre-edit text, of the range a Vim operator removed. */
+/** UTF-16 text indexes, in the pre-edit text, of a Vim edit. A put inserts at an empty range. */
 export interface OperatorTextRange {
   readonly startIndex: number;
   readonly endIndex: number;

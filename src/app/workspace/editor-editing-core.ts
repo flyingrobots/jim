@@ -1,4 +1,5 @@
 export { keyToText } from './workspace-key.js';
+import { enclosingScalarRange } from './workspace-text-position.js';
 import { joinLines, normalizeLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind } from './editor/model.js';
@@ -34,24 +35,28 @@ export function pasteRegister(editor: EditorState, placement: PastePlacement): E
   if (register.kind === RegisterKinds.Line) {
     const index = placement === PastePlacements.Before ? editor.cursorRow : editor.cursorRow + 1;
     const inserted = register.text.split('\n');
+    const startIndex = lineStartTextIndex(editor.lines, index);
     return commitMutation(editor, {
       lines: [...editor.lines.slice(0, index), ...inserted, ...editor.lines.slice(index)],
+      lastOperatorRange: { startIndex, endIndex: startIndex },
       cursorRow: index,
       cursorCol: 0,
       mode: NORMAL_MODE,
     });
   }
 
-  const insertionIndex = placement === PastePlacements.Before
-    ? normalTextIndex(editor)
-    : normalTextIndex(editor) + (currentLine(editor).length === 0 ? 0 : 1);
   const text = editorText(editor);
+  const index = normalTextIndex(editor);
+  const scalar = enclosingScalarRange(text, index, currentLine(editor).length === 0 ? index : index + 1);
+  const insertionIndex = placement === PastePlacements.Before ? scalar.start : scalar.end;
   const nextText = `${text.slice(0, insertionIndex)}${register.text}${text.slice(insertionIndex)}`;
   const nextLines = normalizeLines(nextText);
-  const position = normalPositionAtOrBeforeIndex(nextLines, insertionIndex + register.text.length - 1);
+  const end = insertionIndex + register.text.length;
+  const position = normalPositionAtOrBeforeIndex(nextLines, enclosingScalarRange(nextText, end - 1, end).start);
 
   return commitMutation(editor, {
     lines: nextLines,
+    lastOperatorRange: { startIndex: insertionIndex, endIndex: insertionIndex },
     cursorRow: position.row,
     cursorCol: position.col,
     mode: NORMAL_MODE,
@@ -345,6 +350,7 @@ export function classifyWordChar(char: string | undefined): WordClass {
 export function commitMutation(editor: EditorState, patch: Partial<EditorState>): EditorState {
   return {
     ...editor,
+    lastOperatorRange: undefined,
     ...patch,
     dirty: patch.dirty ?? true,
     pendingNormal: undefined,

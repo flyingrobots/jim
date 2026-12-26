@@ -179,6 +179,38 @@ export function auditTerminal(read) {
     'history #child #pending #nextRequestId #terminalError #stderr');
   const session = parse(read, 'adapters/workspace-production-text-session');
   const factory = declaration(session, ts.isFunctionDeclaration, 'createWorkspaceProductionTextSession');
+  checkSessionFactory(factory);
+}
+
+function soleParameter(fn, name) {
+  assert.equal(fn.parameters.length, 1, fn.getText());
+  const [param] = fn.parameters;
+  assert.equal(param.name.getText(), name, fn.getText());
+  assert.ok(!param.initializer && !param.dotDotDotToken, param.getText());
+}
+
+// A session only delegates. Even Object.freeze leaves nested objects mutable.
+function checkSessionFactory(factory) {
+  soleParameter(factory, 'host');
+  assert.equal(factory.parameters[0].type.getText(), 'EchoTextContractHostPort');
   assert.equal(factory.body.statements.length, 1, factory.body.getText());
-  assert.ok(ts.isReturnStatement(factory.body.statements[0]));
+  const [result] = factory.body.statements;
+  assert.ok(ts.isReturnStatement(result));
+  const call = result.expression;
+  assert.ok(ts.isCallExpression(call) && call.expression.getText() === 'Object.freeze', result.getText());
+  assert.equal(call.arguments.length, 1);
+  const [session] = call.arguments;
+  assert.ok(ts.isObjectLiteralExpression(session), session.getText());
+  for (const member of session.properties) {
+    assert.ok(ts.isPropertyAssignment(member) && ts.isIdentifier(member.name), member.getText());
+    const delegate = member.initializer;
+    assert.ok(ts.isArrowFunction(delegate), member.getText());
+    soleParameter(delegate, 'request');
+    const invocation = delegate.body;
+    assert.ok(ts.isCallExpression(invocation) && ts.isIdentifier(invocation.expression), member.getText());
+    const args = invocation.arguments.map((arg) => arg.getText());
+    assert.equal(args.length, 2, member.getText());
+    assert.equal(args[1], 'request', member.getText());
+    assert.match(args[0], /^(host|ProductionTextObstructionCodes\.\w+)$/, member.getText());
+  }
 }

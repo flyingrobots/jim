@@ -85,3 +85,15 @@ for (const cache of ['WorkspaceTextFullReadingCache', 'WorkspaceTextWindowReadin
     assert.throws(() => auditTerminal(extra), /shadow/);
   });
 }
+
+test('T2 rejects a document captured by a default session parameter', () => {
+  const captured = (path) => terminal(path)
+    .replace('host: EchoTextContractHostPort,', 'host: EchoTextContractHostPort, shadow = { text: "" },')
+    .replace('=> openBuffer(host, request),', '=> { shadow.text = request.initialText; return openBuffer(host, request); },');
+  assert.throws(() => auditTerminal(captured), /shadow/);
+});
+
+test('T2 rejects a session object with its own mutable document slot', () => {
+  const captured = (path) => terminal(path).replace('openBuffer: (request:', 'shadow: {text:""}, openBuffer: (request:');
+  assert.throws(() => auditTerminal(captured), /shadow/);
+});

@@ -5,7 +5,7 @@
   "toolchainLockSha256": "ac5d02a51923cb5166aa379af61290afdaed7868e6ad69074414f2a6606684fd",
   "sourceClosure": {
     "schema": "jedit.edict-source-closure/v1",
-    "digest": "sha256:c8a16af8f2e406706c99def9c881770f29e150b8e445d3ba34331cd7fd3b760c",
+    "digest": "sha256:ac7fd92477d484f96dc748027df425593125ae228d034aec27cd862f6e42f513",
     "files": [
       {
         "path": "application/edict.application.json",
@@ -89,7 +89,7 @@
       },
       {
         "path": "project/.github/workflows/ci.yml",
-        "sha256": "84ac7c24d513f2c00404e27128607e653eb8a72ae93b509272d8c289e3cc13f2"
+        "sha256": "5be3ea82154f3c3570113430aa5a16bc983d1aa89f2b6ecf7326f12939b75015"
       },
       {
         "path": "project/package.json",

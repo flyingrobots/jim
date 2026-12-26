@@ -307,6 +307,7 @@ jobs:
         run: npm ci
 
       - name: Verify authored draft module pins and inventory provenance
+        if: matrix.part == 'base'
         working-directory: jedit
         run: |
           node --test edict/replace-range-probes/compiler-inventory/draft-modules.test.mjs edict/replace-range-probes/text-boundary/inventory-provenance.test.mjs
@@ -328,6 +329,7 @@ jobs:
         run: node --test edict/replace-range/tests/proof-harness.spec.mjs
 
       - name: Verify the rope sources, lawpacks and runtime cases
+        if: matrix.part == 'base'
         working-directory: jedit
         run: npm run test:edict-rope
 

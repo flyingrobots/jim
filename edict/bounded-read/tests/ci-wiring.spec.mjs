@@ -19,6 +19,10 @@ const PROOF_JOB = "edict-replace-range";
 const PROOF_COMMAND = "node --test edict/replace-range/tests/proof-harness.spec.mjs";
 const CHAIN_JOB = "edict-bounded-read-chain";
 const W9_JOB = "edict-rope-w9";
+const INVENTORY = [
+  "node --test edict/replace-range-probes/compiler-inventory/draft-modules.test.mjs edict/replace-range-probes/text-boundary/inventory-provenance.test.mjs",
+  "node edict/replace-range-probes/compiler-inventory/draft-modules.mjs --check",
+].join("\n");
 const ROPE_SOURCES_COMMAND = "npm run test:edict-rope";
 const ROPE_VENDOR_LINES = {
   compiler: "compiler=$(node --input-type=module -e \"import { buildCompiler } from './edict/replace-range/tests/compiler.mjs'; "
@@ -61,7 +65,9 @@ async function workflowText() {
 function assertWired(workflow) {
   const heavy = { allowedIf: HEAVY_IF };
   assertRequiredStep(workflow, PROOF_JOB, PROOF_COMMAND, heavy);
-  assertRequiredStep(workflow, PROOF_JOB, ROPE_SOURCES_COMMAND, heavy);
+  for (const command of [INVENTORY, ROPE_SOURCES_COMMAND]) {
+    assertRequiredStep(workflow, PROOF_JOB, command, { ...heavy, part: "base" });
+  }
   assertRequiredStep(workflow, CHAIN_JOB, CHAIN_COMMAND, heavy);
   assertRequiredStep(workflow, W9_JOB, MUTATION_COMMAND, { ...heavy, part: "mutation" });
   assertRequiredStep(workflow, W9_JOB, CALIBRATION_COMMAND, { ...heavy, part: "calibration" });

@@ -120,6 +120,7 @@ export interface WorkspaceTextCheckpointCommandRequest extends WorkspaceTextSave
 }
 
 export interface WorkspaceTextExportCommandRequest extends WorkspaceTextSaveCommandRequest, TextWindowBasis {
+  readonly priorExportReadingId?: string;
   readonly hostBasis: WorkspaceTextHostBasisKind;
   readonly hostFingerprint?: EditorFileFingerprint;
   readonly editorFile: EditorFilePort;

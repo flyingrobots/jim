@@ -10,7 +10,7 @@ chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` fil
 ## Mount and input
 
 After the host supplies a logged Echo session, `mountJimBrowser` paints
-synchronously and returns a handle with `paint()` and `stop()`. A hidden
+synchronously and returns a handle with `paint()`, `refreshFile()` and `stop()`. A hidden
 container can be stopped before the first resize. Jim drives Bijou's Canvas2D
 presenter directly because the asynchronous Bijou mount waits for a nonempty box.
 The grid uses CSS pixels. An 840 × 340 box holds 100 × 20 cells at both 1×
@@ -21,6 +21,31 @@ committed IME text to Jim as a single input. Jim handles plain text paste before
 the terminal input filter so tabs and line breaks survive. In insert mode both use the
 same Echo proposal path as typing. Calling `stop()` releases the input and
 layout listeners and removes the textarea.
+
+### Refresh a file from the embedding page
+
+For generated output, call
+`await handle.refreshFile('/workspace/build/models.rs', source, { readOnly: true })`.
+Use an absolute, normalized file path. The optional flag defaults to the existing
+setting for a replacement and to writable for a new file. The browser Echo WASM
+host supports this import even when local editing is disabled. Custom hosts
+must implement `refreshBuffer` to accept imports.
+
+The promise resolves to one of the following results.
+
+- `applied` means the file is available and any open buffer has been read back.
+  A new file appears in the current directory listing when it belongs there.
+- `conflict` keeps pending or unsaved edits. Resolve them before retrying.
+- `busy` means a file is opening. Retry after the open settles.
+- `refused` leaves the existing file in place. Check the path, host capability
+  and Echo receipts for stale heads or rejected proposals.
+- `unobserved` means Echo accepted the update but reading it back failed.
+  Jim drops the stale projection. Retry with the same bytes to read it again.
+- `stopped` means the mount stopped before processing the request.
+
+The handle processes concurrent refreshes in order and holds input until they
+settle. Importing a generated artifact does not call the export sink or report
+a local edit.
 
 ## What Jim shows, native and web
 

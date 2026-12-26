@@ -105,7 +105,7 @@ function obstructedTextAuthority(
   );
 }
 
-function openedTextModel(
+export function openedTextModel(
   model: WorkspaceModel,
   result: WorkspaceTextOpenedResult,
 ): WorkspaceModel {

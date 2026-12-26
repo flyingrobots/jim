@@ -56,7 +56,7 @@ export type EchoTextHostBasis =
     }
   | { readonly kind: typeof EchoTextHostBasisKinds.Missing };
 
-/** The import a buffer was anchored to when it was created. */
+/** The latest admitted import, held fixed across ordinary edits. */
 export interface EchoTextHostImportAnchor {
   readonly headId: string;
   readonly hostBasis: EchoTextHostBasis;
@@ -202,7 +202,13 @@ export type EchoTextHostReplaceOutcome = EchoTextHostApplied | EchoTextHostObstr
 export type EchoTextHostCheckpointOutcome = EchoTextHostCheckpointDeclared | EchoTextHostObstructed;
 export type EchoTextHostObserveOutcome = EchoTextHostObserved | EchoTextHostObstructed;
 
+export interface EchoTextHostRefreshRequest extends EchoTextHostOpenRequest {
+  readonly expectedHeadId?: string;
+}
+
 export interface EchoTextContractHostPort {
+  /** Explicit host import. Ordinary opens must still refuse changed bytes. */
+  refreshBuffer?(request: EchoTextHostRefreshRequest): Promise<EchoTextHostOpenOutcome | EchoTextHostApplied>;
   readonly history?: EchoHistoryPort;
   openBuffer(request: EchoTextHostOpenRequest): Promise<EchoTextHostOpenOutcome>;
   replaceRange(request: EchoTextHostReplaceRequest): Promise<EchoTextHostReplaceOutcome>;

@@ -4,6 +4,7 @@ import { createWorkspaceRuntime } from '../app/workspace/runtime.js';
 import { createJimBrowserRuntime } from './jim-browser-runtime.js';
 import { CELL_W, CELL_H } from './canvas-presenter.js';
 import { createBrowserPresenter } from './bijou-presenter.js';
+import { createBrowserRefresh, type BrowserRefreshFile, type RefreshDependencies } from './browser-refresh.js';
 import { bindBrowserInput } from './bijou-input.js';
 import { createWebFileSystem, type WebFileSystemOptions } from '../adapters/web/web-filesystem.js';
 import { createWebWorkspaceDependencies, requireEchoSession } from './web-workspace-deps.js';
@@ -30,6 +31,7 @@ const browserLinkOpener: PlatformLinkOpenerPort = {
 };
 
 export interface JimBrowserHandle {
+  readonly refreshFile: BrowserRefreshFile;
   paint(): void;
   stop(): void;
 }
@@ -102,6 +104,7 @@ function runCommands(
 function createRuntimeDriver(
   runtime: ReturnType<typeof createWorkspaceRuntime>,
   canvas: HTMLCanvasElement,
+  sources: RefreshDependencies,
 ) {
   const presenter = createBrowserPresenter(canvas);
   let [model, cmds] = runtime.init();
@@ -112,18 +115,23 @@ function createRuntimeDriver(
     const view = runtime.view(model);
     if (isSurfaceView(view)) presenter.paint(view);
   };
-  const dispatch = (msg: WorkspaceRuntimeMsg) => {
+  const apply = ([next, commands]: ReturnType<typeof runtime.update>) => {
     if (stopped) return;
-    const [nextModel, nextCmds] = runtime.update(msg, model);
-    const changed = nextModel !== model;
-    model = nextModel;
+    const changed = next !== model;
+    model = next;
     if (changed) paint();
-    runCommands(nextCmds, dispatch, pulse.capabilities);
+    runCommands(commands, dispatch, pulse.capabilities);
   };
+  const refresh = createBrowserRefresh(sources, { current: () => model, stopped: () => stopped, apply });
+  function dispatch(msg: WorkspaceRuntimeMsg): void {
+    if (stopped || refresh.defer(() => dispatch(msg))) return;
+    apply(runtime.update(msg, model));
+  }
   paint();
   runCommands(cmds, dispatch, pulse.capabilities);
   return {
     paint,
+    refreshFile: refresh.refreshFile,
     dispatch,
     stop() {
       if (stopped) return;
@@ -217,7 +225,7 @@ function watchLayout(
 
 export function mountJimBrowser(container: HTMLElement, options: MountJimBrowserOptions): JimBrowserHandle {
   const echoAuthority = requireEchoSession(options.echoAuthority);
-  const fsBundle = createWebFileSystem(options.files, { onSave: options.onSave });
+  const fsBundle = createWebFileSystem(options.files, { onSave: options.onSave, echoHost: echoAuthority.host });
   const canvas = createCanvasElement(container);
   const grid = gridSize(container);
   const deps = createWebWorkspaceDependencies({
@@ -228,11 +236,13 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     echoAuthority,
     linkOpener: options.linkOpener ?? browserLinkOpener,
   });
-  const driver = createRuntimeDriver(createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile }), canvas);
+  const runtime = createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile });
+  const driver = createRuntimeDriver(runtime, canvas, { deps, fsBundle });
   const stopInput = bindBrowserInput(container, canvas, driver.dispatch);
   const stopWatching = watchLayout(container, grid, driver.dispatch, driver.paint);
   return {
     paint: driver.paint,
+    refreshFile: driver.refreshFile,
     stop() {
       driver.stop();
       stopWatching();

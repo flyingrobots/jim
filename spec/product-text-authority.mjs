@@ -114,17 +114,41 @@ const scalarText = {
 
 const MUTABLE_STORAGE = /^(?:(?:(?:Big)?(?:Int|Uint)|Float)\d+(?:Clamped)?Array|(?:Shared)?ArrayBuffer|Array|Buffer|DataView|(?:Weak)?(?:Map|Set))$/;
 
+const bases = {
+  WorkspaceModel: ['StartupFileModalState', 'WorkspaceCommandLineFilePreviewState'],
+  WorkspaceTextFullReadingCache: ['WorkspaceTextReadingCacheBase'],
+  WorkspaceTextWindowReadingCache: ['WorkspaceTextReadingCacheBase'],
+};
+
+const indexedFields = {
+  'WorkspaceModel.fileTree': 'Readonly<Record<string,FileTreeNode>>',
+  'EditorState.registers': 'Readonly<Record<string,RegisterState>>',
+  'EditorState.marks': 'Readonly<Record<string,VimMarkState>>',
+};
+
+function textShape(name, field) {
+  const slot = field.name.getText();
+  const indexed = indexedFields[name + '.' + slot];
+  if (indexed) return indexed;
+  if (!(scalarText[name] ?? []).includes(slot)) return undefined;
+  return ['lines', 'pendingVimKeys'].includes(slot) ? 'readonlystring[]' : 'string';
+}
+
 function checkProjection(file, name) {
-  for (const field of declaration(file, ts.isInterfaceDeclaration, name).members) {
+  const surface = declaration(file, ts.isInterfaceDeclaration, name);
+  const parents = surface.heritageClauses?.flatMap((clause) => clause.types.map((type) => type.getText())) ?? [];
+  assert.deepEqual(parents, bases[name] ?? [], surface.getText());
+  for (const field of surface.members) {
     assert.ok(ts.isPropertySignature(field), field.getText());
     assert.ok(field.modifiers?.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword), field.getText());
+    const approved = textShape(name, field);
+    if (approved) {
+      assert.equal(field.type.getText().replace(/\s/g, ''), approved, field.getText());
+      continue;
+    }
     function inspect(node) {
-      if (node.kind === ts.SyntaxKind.StringKeyword) {
-        const container = node.parent;
-        if (ts.isTypeReferenceNode(container) && container.typeName.getText() === 'Record'
-          && container.typeArguments?.[0] === node) return;
-        assert.ok((scalarText[name] ?? []).includes(field.name.getText()), field.getText());
-      }
+      assert.notEqual(node.kind, ts.SyntaxKind.StringKeyword, field.getText());
+      assert.ok(!ts.isIntersectionTypeNode(node) || field.name.getText() === 'unobservedTextBasis', field.getText());
       if (ts.isArrayTypeNode(node)) {
         assert.equal(node.parent.operator, ts.SyntaxKind.ReadonlyKeyword, field.getText());
       }

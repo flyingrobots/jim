@@ -121,3 +121,13 @@ test('T2 rejects writable buffer storage even behind a readonly field', () => {
     assert.throws(() => auditTerminal(extra), /shadow/, type);
   }
 });
+
+test('T2 rejects writable text through inheritance and nested intersections', () => {
+  for (const [target, change] of [
+    ['interface EditorState {', "interface EditorState extends Partial<Record<'draft', string>> {"],
+    ['readonly lines: readonly string[];', 'readonly lines: readonly string[] & { draft?: string };'],
+  ]) {
+    const extra = (path) => terminal(path).replace(target, change);
+    assert.throws(() => auditTerminal(extra), /draft/);
+  }
+});

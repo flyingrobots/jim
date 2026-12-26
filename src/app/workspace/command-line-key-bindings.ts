@@ -36,18 +36,18 @@ import {
   type WorkspaceMsg,
 } from "./msg.js";
 import { openWorkspaceFileEntry } from "./file-tree.js";
-import { WorkspaceKeys } from "./workspace-key.js";
+import { keyToText, WorkspaceKeys } from "./workspace-key.js";
 import { workspaceHasOpenFile } from "./workspace-model-query.js";
 import { cwdEntries } from './file-tree-expansion.js';
 
 type KeyBindingResult = [WorkspaceModel, Cmd<WorkspaceMsg>[]];
 
+const COMMAND_LINE_SPACE_TEXT = " ";
 const COMMAND_LINE_SINGLE_TEXT_KEY_LENGTH = 1;
 const COMMAND_LINE_CURSOR_LEFT_DELTA = -1;
 const COMMAND_LINE_CURSOR_RIGHT_DELTA = 1;
 const COMMAND_LINE_COMPLETION_PREVIOUS_DELTA = -1;
 const COMMAND_LINE_COMPLETION_NEXT_DELTA = 1;
-const COMMAND_LINE_SPACE_TEXT = " ";
 
 export function updateCommandLineKey(
   msg: KeyMsg,
@@ -288,7 +288,7 @@ function updateCommandLineTextKey(
   msg: KeyMsg,
   model: WorkspaceModel,
 ): KeyBindingResult {
-  const text = commandLineInputText(msg);
+  const text = keyToText(msg);
   return text == null
     ? [model, []]
     : [
@@ -385,15 +385,4 @@ function isCommandLineCompletionAcceptKey(msg: KeyMsg): boolean {
 
 function isCommandLineCompletionCommitKey(msg: KeyMsg): boolean {
   return isCommandLineDispatchKey(msg);
-}
-
-function commandLineInputText(msg: KeyMsg): string | undefined {
-  if (!msg.ctrl && !msg.alt && msg.key === WorkspaceKeys.Space) {
-    return COMMAND_LINE_SPACE_TEXT;
-  }
-  return msg.ctrl ||
-    msg.alt ||
-    msg.key.length !== COMMAND_LINE_SINGLE_TEXT_KEY_LENGTH
-    ? undefined
-    : msg.key;
 }

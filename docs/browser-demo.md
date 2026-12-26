@@ -7,6 +7,21 @@ screen is drawn by Jim, so the native terminal and the page show the same
 features. `npm run build:site` assembles `dist/site` (the bundled entry and its lazy
 chunks, the page, `welcome.rs`, the vendored Echo module, the pinned `wasm/` files and `.nojekyll`); it needs no `cargo`.
 
+## Mount and input
+
+After the host supplies a logged Echo session, `mountJimBrowser` paints
+synchronously and returns a handle with `paint()` and `stop()`. A hidden
+container can be stopped before the first resize. Jim drives Bijou's Canvas2D
+presenter directly because the asynchronous Bijou mount waits for a nonempty box.
+The grid uses CSS pixels. An 840 × 340 box holds 100 × 20 cells at both 1×
+and 2× display scale.
+
+Focusing the canvas sends keyboard input to a hidden textarea. Bijou delivers
+committed IME text to Jim as a single input. Jim handles plain text paste before
+the terminal input filter so tabs and line breaks survive. In insert mode both use the
+same Echo proposal path as typing. Calling `stop()` releases the input and
+layout listeners and removes the textarea.
+
 ## What Jim shows, native and web
 
 - **The status line.** Jim's footer carries `jim.`, the authority badge

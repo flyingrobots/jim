@@ -9,7 +9,7 @@ export const FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liber
 export function fontFor(dpr: number): string {
   return `${FONT_SIZE_PX * safeDpr(dpr)}px ${FONT_STACK}`;
 }
-const PAGE_BG = '#070a12';
+export const PAGE_BG = '#070a12';
 
 /** A cell measured in whole device pixels. `cellW`/`cellH` are the CSS size those pixels occupy. */
 export interface CellMetrics {

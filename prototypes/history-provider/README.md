@@ -11,12 +11,12 @@ created: 2026-12-20T12:21:00-08:00
 
 ## Replay the experiments
 
-Run from the repository root with Bash, Git, Cargo and rustfmt. The archive pins Jim at the provider branch's starting tree and the lockfile pins Echo at `d1701c13`. Each experiment uses a fresh temporary write-ahead log. Cargo may fetch dependencies on the first run.
+Run from the repository root with Bash, Git, Cargo and rustfmt. The archive pins Jim at the host revision that requires an edit basis and the lockfile pins Echo at `d1701c13`. Each experiment uses a fresh temporary write-ahead log. Cargo may fetch dependencies on the first run.
 
 ```bash
 set -euo pipefail
 scratch=$(mktemp -d)
-git archive a7fd181312dcc65b2664e9d983f731212f0d9a7f:native/jedit-echo-host | tar -xf - -C "$scratch"
+git archive 7c6ecad9e2e2294f44aa7430447822dc026b751b:native/jedit-echo-host | tar -xf - -C "$scratch"
 mkdir -p "$scratch/src/host"
 cp prototypes/history-provider/history_probe.rs "$scratch/src/host/"
 cd "$scratch"

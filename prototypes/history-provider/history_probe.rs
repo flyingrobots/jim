@@ -30,6 +30,7 @@ fn append(
     let response = host.handle(HostRequest::Replace {
         request_id,
         buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
         start_byte: 5,
         end_byte: 5,
         insert_text: " world".to_owned(),
@@ -120,6 +121,7 @@ fn native_history_probe() {
     let refused = host.handle(HostRequest::Replace {
         request_id: 6,
         buffer_id: edited.buffer_id.clone(),
+        basis_head_id: edited.head_id.clone(),
         start_byte: 500,
         end_byte: 500,
         insert_text: "!".to_owned(),

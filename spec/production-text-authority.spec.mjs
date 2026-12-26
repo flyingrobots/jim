@@ -60,3 +60,10 @@ test('T2 disallows a second document replaced wholesale in immutable model updat
   const extra = mutate(terminal, 'app/workspace/editor/model', 'interface EditorState {', ' readonly shadow: string;');
   assert.throws(() => auditTerminal(extra), /shadow/);
 });
+
+test('T2 distinguishes test-only evidence from persistent runtime fields', () => {
+  const extra = mutate(native, 'authored', 'struct Declared {', ' #[cfg(test)] trace: Option<Hash>,');
+  auditHost(extra);
+  const live = mutate(native, 'authored', 'struct Declared {', ' #[cfg(not(test))] shadow: String,');
+  assert.throws(() => auditHost(live), /shadow/);
+});

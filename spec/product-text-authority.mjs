@@ -34,12 +34,22 @@ function checkFields(name, fields, allowed) {
   assert.deepEqual(fields.sort(), allowed.split(' ').sort(), name + ' storage changed ' + fields.join(' '));
 }
 
+function productionField(field) {
+  if (field.type !== 'field_declaration') return false;
+  let attribute = field.previousNamedSibling;
+  while (attribute?.type === 'attribute_item') {
+    if (attribute.text.replace(/\s/g, '') === '#[cfg(test)]') return false;
+    attribute = attribute.previousNamedSibling;
+  }
+  return true;
+}
+
 function checkStruct(root, name, allowed) {
   const structs = root.descendantsOfType('struct_item')
     .filter((item) => item.childForFieldName('name').text === name);
   assert.equal(structs.length, 1, name);
   const fields = structs[0].childForFieldName('body').namedChildren
-    .filter((field) => field.type === 'field_declaration')
+    .filter(productionField)
     .map((field) => {
       const slot = field.childForFieldName('name').text;
       if (name !== 'JeditEchoHost') return slot;

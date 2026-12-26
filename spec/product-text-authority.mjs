@@ -17,16 +17,19 @@ const stores = {
     ].join(' '),
   },
   authored: {
-    Declared: 'grant digest coordinate authority budget identity',
+    Declared: 'grant:Hash digest:String coordinate:String authority:Hash budget:EchoOperationBudgetV1 identity:Hash',
   },
   history: {
-    Session: 'active',
-    Active: 'observer grant binding worldline buffer pending',
-    Pending: 'view handle cursor',
+    Session: 'active:Option<Active>',
+    Active: 'observer:Observer grant:Grant binding:String worldline:WorldlineId buffer:NodeId pending:Option<Pending>',
+    Pending: 'view:View handle:String cursor:Continuation',
   },
   bounded_read: {
-    BoundedReadSessions: 'wal_root sessions',
-    Session: 'host head installed grant_identity opening pending',
+    BoundedReadSessions: 'wal_root:PathBuf sessions:BTreeMap<String,Session>',
+    Session: [
+      'host:TrustedRuntimeHost', 'head:WriterHeadKey', 'installed:InstalledEchoOperation',
+      'grant_identity:[u8;32]', 'opening:BTreeMap<[u8;32],EchoOperationEvaluationBasisV1>', 'pending:BTreeSet<[u8;32]>',
+    ].join(' '),
   },
 };
 
@@ -52,7 +55,6 @@ function checkStruct(root, name, allowed) {
     .filter(productionField)
     .map((field) => {
       const slot = field.childForFieldName('name').text;
-      if (name !== 'JeditEchoHost') return slot;
       return slot + ':' + field.childForFieldName('type').text.replace(/\s/g, '');
     });
   checkFields(name, fields, allowed);
@@ -115,7 +117,7 @@ function checkProjection(file, name) {
         const container = node.parent;
         if (ts.isTypeReferenceNode(container) && container.typeName.getText() === 'Record'
           && container.typeArguments?.[0] === node) return;
-        assert.ok(scalarText[name].includes(field.name.getText()), field.getText());
+        assert.ok((scalarText[name] ?? []).includes(field.name.getText()), field.getText());
       }
       if (ts.isArrayTypeNode(node)) {
         assert.equal(node.parent.operator, ts.SyntaxKind.ReadonlyKeyword, field.getText());
@@ -129,6 +131,26 @@ function checkProjection(file, name) {
   }
 }
 
+function allowedInitializer(node, path) {
+  if (ts.isLiteralExpression(node) || ts.isPropertyAccessExpression(node)) return true;
+  if (!ts.isCallExpression(node)) return false;
+  const target = node.expression.getText();
+  if (target === 'Object.freeze') {
+    let value = node.arguments[0];
+    if (ts.isAsExpression(value) || ts.isSatisfiesExpression(value)) value = value.expression;
+    return ts.isObjectLiteralExpression(value) && value.properties.every((entry) =>
+      ts.isPropertyAssignment(entry) && (ts.isIdentifier(entry.initializer)
+        || ts.isLiteralExpression(entry.initializer) || ts.isPropertyAccessExpression(entry.initializer)));
+  }
+  if (path === 'adapters/echo-text-contract-host-process') {
+    let root = node;
+    while (ts.isCallExpression(root) || ts.isPropertyAccessExpression(root)) root = root.expression;
+    return ts.isIdentifier(root) && ['z', 'BufferEvidenceSchema'].includes(root.text);
+  }
+  return ts.isPropertyAccessExpression(node.expression) && ts.isStringLiteral(node.expression.expression)
+    && node.expression.name.text === 'repeat';
+}
+
 function parse(read, path) {
   const file = ts.createSourceFile(path + '.ts', read(path), ts.ScriptTarget.Latest, true);
   assert.equal(file.parseDiagnostics.length, 0, path);
@@ -136,8 +158,7 @@ function parse(read, path) {
     assert.ok(item.declarationList.flags & ts.NodeFlags.Const, item.getText());
     for (const { initializer } of item.declarationList.declarations) {
       if (!initializer) continue;
-      assert.ok(!ts.isNewExpression(initializer) && !ts.isArrayLiteralExpression(initializer)
-        && !ts.isObjectLiteralExpression(initializer), item.getText());
+      assert.ok(allowedInitializer(initializer, path), item.getText());
     }
   }
   return file;
@@ -145,7 +166,12 @@ function parse(read, path) {
 
 export function auditTerminal(read) {
   for (const [file, name] of Object.entries(projections)) {
-    checkProjection(parse(read, 'app/workspace/' + file), name);
+    const source = parse(read, 'app/workspace/' + file);
+    checkProjection(source, name);
+    if (file === 'workspace-text-reading-cache') {
+      checkProjection(source, 'WorkspaceTextFullReadingCache');
+      checkProjection(source, 'WorkspaceTextWindowReadingCache');
+    }
   }
   const adapter = parse(read, 'adapters/echo-text-contract-host-process');
   const process = declaration(adapter, ts.isClassDeclaration, 'EchoTextContractHostProcess');

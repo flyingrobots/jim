@@ -67,3 +67,21 @@ test('T2 distinguishes test-only evidence from persistent runtime fields', () =>
   const live = mutate(native, 'authored', 'struct Declared {', ' #[cfg(not(test))] shadow: String,');
   assert.throws(() => auditHost(live), /shadow/);
 });
+
+test('T2 catches a changed field type inside a nested host session', () => {
+  const redirected = (path) => native(path).replace('buffer: NodeId,', 'buffer: (NodeId,String),');
+  assert.throws(() => auditHost(redirected), /buffer/);
+});
+
+test('T2 catches module storage created by a call', () => {
+  const extra = (path) => terminal(path) + 'const shadow = Object.seal({text:""});';
+  assert.throws(() => auditTerminal(extra), /shadow/);
+});
+
+for (const cache of ['WorkspaceTextFullReadingCache', 'WorkspaceTextWindowReadingCache']) {
+  test('T2 protects the concrete projection ' + cache, () => {
+    const marker = 'interface ' + cache + ' extends WorkspaceTextReadingCacheBase {';
+    const extra = mutate(terminal, 'app/workspace/workspace-text-reading-cache', marker, ' shadow?: string;');
+    assert.throws(() => auditTerminal(extra), /shadow/);
+  });
+}

@@ -230,13 +230,19 @@ sequenceDiagram
     TS-->>UI: install visible text projection
 ```
 
-The UI must not render the changed text as settled before the final observation
-returns. If the edit is admitted but that observation fails, the editor keeps the
-old reading on screen, records the basis from the commit receipt as the head it
-still owes a reading, and re-reads at exactly that head before it edits again; it
-never guesses a head, so a failed read-back cannot leave every later edit refused
-with `stale-basis`. The local Vim planner shown here is transitional semantic authority;
-final production must deliver the canonical event to `Jim.edict`, which alone
+If Echo admits an edit but observation fails, the workspace keeps the last
+confirmed text and cursor on screen. It retains the planned cursor alongside
+the commit receipt’s basis and retries the read at that head. A reading for a
+different head leaves the recovery pending. A matching read restores the text
+and cursor together without submitting another edit.
+
+The [workspace recovery test](../tests/workspace-retry-cursor.spec.mjs) starts
+with an empty buffer, inserts `x`, forces a failed observation and lets the
+retry succeed. Inserting `y` then gives `xy` with one receipt per insertion.
+Repeated refusals leave the old reading visible.
+
+The local Vim planner shown here is transitional semantic authority. Final
+production must deliver the canonical event to `Jim.edict`, which alone
 interprets the command, derives the operation intent, and advances Jim state.
 
 ## Rope Authority

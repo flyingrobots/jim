@@ -278,7 +278,7 @@ async function editWorkspaceText(
       return obstructedEdit(request.filePath, edited.obstruction.issue);
     }
     const { receiptId, causalTransition, textBasis } = edited.result;
-    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis };
+    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis, cursorAfter: request.cursorAfter };
     const observed = await request.productionTextSession.observeWindow({
       bufferId: request.bufferId, ...edited.result.textBasis,
       aperture: request.aperture,

@@ -83,7 +83,8 @@ export interface WorkspaceTextObstructedResult {
    * Set when Echo admitted the edit but the reading after it failed: the basis from the commit receipt,
    * the only head the editor may re-read at.
    */
-  readonly admission?: Pick<ApplyIntentResult, 'receiptId' | 'causalTransition' | 'textBasis'> & { readonly bufferId: string };
+  readonly admission?: Pick<ApplyIntentResult, 'receiptId' | 'causalTransition' | 'textBasis'> &
+    Pick<WorkspaceTextAppliedResult, 'bufferId' | 'cursorAfter'>;
 }
 
 export type WorkspaceTextOpenResult =

@@ -70,13 +70,16 @@ run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
 Press `x` after each reply. Jim removes the first ASCII byte, keeps it
 in the register and shows the committed text. Ctrl-C exits. Reopen the
 unchanged source from the same directory to recover the edit. **The file on
-disk stays unchanged.** The local log under `.jedit/jim` holds the edits.
-This path accepts one key at a time. It refuses paste, ambiguous input,
-unsupported commands and deletion at a non-ASCII character.
+disk stays unchanged.** Direct file mode always stores file data and
+edits under `.jedit/jim` in the working directory. Use a trusted directory.
+This path accepts one key at a time. It rejects bracketed paste, ambiguous
+input, unsupported commands and deletion at a non-ASCII character.
+An unmarked pasted character can act as a key, including `x`.
 
 If the host cannot start, text operations fail closed. There is no local
 text-authority fallback. `JEDIT_ECHO_HOST_BIN` may select another compatible
-binary, and `JEDIT_ECHO_WAL_DIR` may select its filesystem WAL directory.
+binary. Only the no-argument workspace honors a caller-supplied
+`JEDIT_ECHO_WAL_DIR` for its filesystem log.
 
 ## Installation
 

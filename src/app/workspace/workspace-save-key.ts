@@ -77,7 +77,7 @@ function saveProductionText(
 
 function exportExtent(cache: WorkspaceTextReadingCache) {
   const { projection, textBasis } = cache;
-  if (!projection || projection.basis.headId !== textBasis.basisHeadId) return textBasis.byteRange;
+  if (!projection?.basis || projection.basis.headId !== textBasis.basisHeadId) return textBasis.byteRange;
   const start = makeByteOffset(0);
   const end = makeByteOffset(projection.basis.byteLength);
   return start.ok && end.ok ? { startByte: start.value, endByte: end.value } : textBasis.byteRange;

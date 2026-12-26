@@ -9,6 +9,7 @@ import {
   type EchoTextHostObstructed,
   type EchoTextHostOpenOutcome,
   type EchoTextHostOpenRequest,
+  type EchoTextHostRefreshRequest,
   type EchoTextHostReplaceOutcome,
   type EchoTextHostReplaceRequest,
   type EchoTextHostObserveOutcome,
@@ -46,7 +47,7 @@ interface EchoBuffer {
   readonly bufferId: string;
   readonly bufferKey: string;
   readonly projectionPath: string | null;
-  readonly importAnchor: EchoTextHostImportAnchor;
+  importAnchor: EchoTextHostImportAnchor;
   basis: EchoEditBasis;
   version: number;
   byteLength: number;
@@ -183,7 +184,33 @@ function readAfterCommit(session: EchoSession, buffer: EchoBuffer): EchoEditView
   }
 }
 
-function replaceRange(session: EchoSession, request: EchoTextHostReplaceRequest): EchoTextHostReplaceOutcome {
+function refreshBuffer(session: EchoSession, request: EchoTextHostRefreshRequest): EchoTextHostOpenOutcome | EchoTextHostApplied {
+  const id = session.idByKey.get(request.bufferKey);
+  const buffer = id === undefined ? undefined : session.byId.get(id);
+  if (!buffer && request.expectedHeadId === undefined) return openBuffer(session, request);
+  if (!buffer || buffer.projectionPath !== request.projectionPath) {
+    return obstructed('invalid-request', 'Cannot import over an unrelated buffer');
+  }
+  return refreshExisting(session, buffer, request);
+}
+
+function refreshExisting(session: EchoSession, buffer: EchoBuffer, request: EchoTextHostRefreshRequest) {
+  const expected = request.expectedHeadId ?? buffer.importAnchor.headId;
+  if (headIdOf(buffer.basis) !== expected) return obstructed('stale-basis', 'The buffer changed before import');
+  if (expected === buffer.importAnchor.headId && sameFile(buffer.importAnchor.hostBasis, request.hostBasis)) {
+    return reopen(buffer, request);
+  }
+  return replaceRange(session, {
+    bufferId: buffer.bufferId, basisHeadId: expected, startByte: 0,
+    endByte: buffer.byteLength, insertText: request.initialText,
+  }, request.hostBasis);
+}
+
+function replaceRange(
+  session: EchoSession,
+  request: EchoTextHostReplaceRequest,
+  imported?: EchoTextHostImportAnchor['hostBasis'],
+): EchoTextHostReplaceOutcome {
   const buffer = session.byId.get(request.bufferId);
   if (!buffer) return obstructed('missing-buffer', `Unknown buffer ${request.bufferId}`);
   // The request names the head the caller observed. The host proposes only when that is the head it
@@ -201,11 +228,12 @@ function replaceRange(session: EchoSession, request: EchoTextHostReplaceRequest)
   buffer.basis = result.committed.basisAfter;
   // Keep the committed length even if the read-back below fails; a success replaces it with Echo's total.
   buffer.byteLength = buffer.byteLength - (result.committed.end - result.committed.start) + result.committed.inserted;
+  if (imported) buffer.importAnchor = { headId: headIdOf(buffer.basis), hostBasis: imported };
   const view = readAfterCommit(session, buffer);
   if (view !== undefined) {
     sync(buffer, view);
     try {
-      session.onBufferChanged?.(buffer.projectionPath, view.text);
+      if (!imported) session.onBufferChanged?.(buffer.projectionPath, view.text);
     } catch {
       // Echo has committed. A listener failure cannot turn this receipt into a refusal.
     }
@@ -284,6 +312,7 @@ export function createEchoWasmHost(
     nextSeq: 0,
   };
   return {
+    refreshBuffer: async (request) => guarded(() => refreshBuffer(session, request)),
     openBuffer: async (request) => guarded(() => openBuffer(session, request)),
     replaceRange: async (request) => guarded(() => replaceRange(session, request)),
     declareCheckpoint: async (request) => declareCheckpoint(session, request),

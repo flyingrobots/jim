@@ -20,6 +20,14 @@ import {
   type FileSystemPort,
 } from '../../ports/file-system.js';
 import { normalizePosix, posixBasename, posixDirname, posixJoin, posixResolve } from '../../ports/posix-path.js';
+import { EchoTextHostBasisKinds, EchoTextHostOutcomeKinds, type EchoTextContractHostPort } from '../../ports/echo-text-contract-host.js';
+
+export interface WebImport {
+  readonly path: string;
+  readonly content: string;
+  readonly readOnly?: boolean;
+  readonly expectedHeadId?: string;
+}
 
 export interface WebVirtualFile {
   content: string;
@@ -30,10 +38,12 @@ export interface WebFileSystemBundle {
   readonly fileSystem: FileSystemPort;
   readonly editorFile: EditorFilePort;
   readonly filePreviewSource: FilePreviewSource;
+  readonly importFile: (request: WebImport) => Promise<boolean>;
   readonly hasFile: (filePath: string) => boolean;
 }
 
 export interface WebFileSystemOptions {
+  readonly echoHost?: EchoTextContractHostPort;
   readonly onSave?: (filePath: string, content: string) => undefined;
 }
 
@@ -83,6 +93,30 @@ function isVirtualDirectory(files: ReadonlyMap<string, WebVirtualFile>, normaliz
   const prefix = normalized === '/' ? '/' : `${normalized}/`;
   for (const fullPath of files.keys()) if (fullPath.startsWith(prefix)) return true;
   return false;
+}
+
+function canImport(files: ReadonlyMap<string, WebVirtualFile>, path: string): boolean {
+  if (!path.startsWith('/') || path === '/' || path !== normalizePosix(path) || isVirtualDirectory(files, path)) return false;
+  for (let parent = posixDirname(path); parent !== '/'; parent = posixDirname(parent)) {
+    if (files.has(parent)) return false;
+  }
+  return true;
+}
+
+async function importFile(
+  files: Map<string, WebVirtualFile>,
+  host: EchoTextContractHostPort | undefined,
+  { path, content, readOnly, expectedHeadId }: WebImport,
+): Promise<boolean> {
+  if (!host?.refreshBuffer || !canImport(files, path)) return false;
+  const fingerprint = editorFileFingerprintFromText(content);
+  const result = await host.refreshBuffer({
+    bufferKey: path, projectionPath: path, initialText: content, expectedHeadId,
+    hostBasis: { kind: EchoTextHostBasisKinds.File, sha256: fingerprint.digest, byteLength: fingerprint.byteLength },
+  });
+  if (result.kind === EchoTextHostOutcomeKinds.Obstructed) return false;
+  files.set(path, { content, readOnly: readOnly ?? files.get(path)?.readOnly ?? false });
+  return true;
 }
 
 const MISSING_EXPORT_SINK = 'Browser export sink unavailable.';
@@ -152,6 +186,7 @@ export function createWebFileSystem(
     fileSystem,
     editorFile: createEditorFileAdapter(files, opts),
     filePreviewSource: createPreviewAdapter(files),
+    importFile: request => importFile(files, opts.echoHost, request),
     hasFile: (filePath) => files.has(normalizePosix(filePath)),
   };
 }

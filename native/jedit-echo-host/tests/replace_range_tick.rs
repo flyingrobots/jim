@@ -256,3 +256,6 @@ fn recovery_boundary_edit_after_tick_applies_exactly_once() {
 
 #[path = "support/echo_trial.rs"]
 mod echo_trial;
+
+#[path = "support/observer.rs"]
+mod observer;

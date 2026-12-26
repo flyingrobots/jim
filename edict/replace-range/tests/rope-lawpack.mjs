@@ -95,9 +95,8 @@ const hexId = (id) => Buffer.from(id, 'hex');
 
 function graphSchema(profile) {
   const nodes = new Map();
-  // HostBasis and acceptedHostBasis are never written, but Echo checks every
-  // edge it reads at a touched Buffer against this schema.
-  for (const kind of FACTS) {
+  // Echo checks every edge it reads at a touched Buffer against this schema.
+  for (const kind of Object.keys(profile.nodeTypes)) {
     nodes.set(hexId(profile.nodeTypes[kind].id), {
       addressing: kind === 'Buffer' ? ADDRESSING.mutable : ADDRESSING.content,
       atom_types: [hexId(profile.atomTypes[kind].id)],
@@ -120,16 +119,32 @@ function graphSchema(profile) {
 
 const sortedIds = (ids) => ids.map(hexId).sort(Buffer.compare);
 
-function footprintLaw(profile) {
+// Write authority is per application. Reads and graph type identities
+// are shared with ReplaceRange so the same schema-2 world can be reopened.
+const observers = new Map([
+  ['textWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
+  ['createBuffer', {
+    effects: ['createNode', 'ensureNode', 'ensureEdge'], nodes: ['Buffer', 'Head', 'Leaf'],
+    edges: ['canonicalHead', 'acceptedHostBasis', 'root', 'anchor'],
+  }],
+  ['declareCheckpoint', { effects: ['readAtom', 'outgoing', 'ensureNode'], nodes: ['Checkpoint'], edges: [] }],
+]);
+
+function footprintLaw(profile, observer) {
   const nodeIds = ['Buffer', 'Head', 'Branch', 'Leaf'].map((kind) => profile.nodeTypes[kind].id);
   const edgeIds = ['canonicalHead', 'root', 'anchor', 'left', 'right'].map((edge) => profile.edgeTypes[edge].id);
+  const policy = observers.get(observer);
+  const writeNodes = policy?.nodes.map((kind) => profile.nodeTypes[kind].id) ?? nodeIds.slice(1);
+  const writeEdges = policy?.edges.map((kind) => profile.edgeTypes[kind].id) ?? edgeIds;
+  const atoms = ['Buffer', 'Head', 'Branch', 'Leaf'];
+  if (profile.nodeTypes.Checkpoint) atoms.push('Checkpoint');
   return cbor({
     max_reads: envelope.maxClosureNodes * 2, max_writes: EFFECT_WRITE_CEILING, max_range_edges: envelope.maxClosureNodes * 2,
-    atom_types: sortedIds(['Buffer', 'Head', 'Branch', 'Leaf'].map((kind) => profile.atomTypes[kind].id)),
-    // Derivation reads the Buffer's acceptedHostBasis edge; it is a range, never a write.
-    // Derivation reads the anchor's Import and may read the HostBasis; neither is ever written.
-    read_node_types: sortedIds([...nodeIds, profile.nodeTypes.Import.id, profile.nodeTypes.HostBasis.id]), range_edge_types: sortedIds([...edgeIds, profile.edgeTypes.acceptedHostBasis.id]),
-    write_node_types: sortedIds(nodeIds.slice(1)), write_edge_types: sortedIds(edgeIds), portal_owner_types: [],
+    atom_types: sortedIds(atoms.map((kind) => profile.atomTypes[kind].id)),
+    // The Import and HostBasis are existing evidence. No operation may write either node.
+    read_node_types: sortedIds(Object.values(profile.nodeTypes).map((type) => type.id)),
+    range_edge_types: sortedIds([...edgeIds, profile.edgeTypes.acceptedHostBasis.id]),
+    write_node_types: sortedIds(writeNodes), write_edge_types: sortedIds(writeEdges), portal_owner_types: [],
   });
 }
 
@@ -182,7 +197,7 @@ const coordinate = (name) => `${LAWPACK}.${name}`;
  * constant `sub`. Both templates apply to both `outgoing` calls, so the
  * declaration also holds the two unread pairings; they are reads only.
  */
-export function ropeKeyTemplates(profile) {
+export function ropeKeyTemplates(profile, observer) {
   const warp = { input: ['warpId'] };
   const key = (mode, cls, local) => (local
     ? { mode, warp, class: cls, local: { input: [local] } } : { mode, warp, class: cls });
@@ -190,7 +205,8 @@ export function ropeKeyTemplates(profile) {
   return {
     [coordinate('readAtom')]: [key('read', 'node', 'nodeId'), key('read', 'nodeAttachment', 'nodeId')],
     [coordinate('outgoing')]: [key('read', 'node', 'nodeId'), key('read', 'node'),
-      range('canonicalHead'), range('anchor')],
+      range('canonicalHead'), range(observer ? 'root' : 'anchor')],
+    [coordinate('createNode')]: [key('write', 'node', 'nodeId'), key('write', 'nodeAttachment', 'nodeId')],
     [coordinate('ensureNode')]: [key('write', 'node'), key('write', 'nodeAttachment')],
     [coordinate('ensureEdge')]: [key('read', 'node'), key('write', 'edge'), key('write', 'outgoingRange')],
     [coordinate('replaceEdge')]: [key('read', 'node'), key('write', 'edge'), key('write', 'outgoingRange')],
@@ -202,25 +218,36 @@ export function ropeKeyTemplates(profile) {
  * The lawpack; `closure: false` drops the closure read for the basis-read
  * witness, and `keys: false` leaves out the key templates.
  */
-export function ropeLawpack({ closure = true, keys = true, outputDirectory = 'vendor/jedit-text-2' } = {}) {
-  const profile = declaredProfile;
+export function ropeLawpack({ closure = true, keys = true, observer = undefined, outputDirectory = 'vendor/jedit-text-2' } = {}) {
+  const checkpoint = observer === 'declareCheckpoint';
+  const facts = [...FACTS, 'Checkpoint'];
+  const profile = checkpoint ? {
+    nodeTypes: declaredTypes(facts, (kind) => 'jedit.text.v2.' + kind),
+    atomTypes: declaredTypes(facts, (kind) => 'jedit.text.v2.' + kind + 'Fact'),
+    edgeTypes: declaredProfile.edgeTypes,
+  } : declaredProfile;
   const pins = JSON.parse(readFileSync(path.join(ROOT, 'rope', 'echo-dpo-2-profile.json'), 'utf8'));
   // Each failure takes the authority class Echo's catalog fixes for the failure it maps to.
   const catalog = decode(Buffer.from(pins.intrinsicCatalogHex, 'hex'));
   const echoClass = (intrinsic, failure) => catalog.intrinsics[`echo.dpo@2.${intrinsic}`].effectFailures[failure].authorityClass;
-  const bound = effects.filter(([name]) => closure || name !== 'closure');
+  const operation = observer ?? 'replaceRange';
+  const create = ['createNode', 'create-node', 'NodeWrite', 'Written', 'create', {}];
+  const policy = observers.get(observer);
+  if (observer && !policy) throw new Error('unrecognized observer operation');
+  const bound = policy ? [create, ...effects].filter(([name]) => policy.effects.includes(name))
+    : effects.filter(([name]) => closure || name !== 'closure');
   const exportedEffects = bound.map(([name, intrinsic, input, output, kind, failures]) => ({
     coordinate: coordinate(name), typeParameters: [], inputType: coordinate(input), outputType: coordinate(output),
-    executionClass: 'runtime', effectKindHint: kind, footprintObligation: coordinate('replaceRangeFootprint'),
-    costObligation: coordinate('replaceRangeBudget'),
+    executionClass: 'runtime', effectKindHint: kind, footprintObligation: coordinate(operation + 'Footprint'),
+    costObligation: coordinate(operation + 'Budget'),
     effectFailures: Object.fromEntries(Object.entries(failures).map(([failure, echoFailure]) => [failure,
       { authorityClass: echoClass(intrinsic, echoFailure), payloadType: coordinate(input) }])),
     guardSupport: true,
   }));
-  const templates = keys ? ropeKeyTemplates(profile) : {};
+  const templates = keys ? ropeKeyTemplates(profile, observer) : {};
   const implementations = Object.fromEntries(bound.map(([name, intrinsic, , , kind, failures]) => [coordinate(name), {
     targetIntrinsic: `echo.dpo@2.${intrinsic}`, targetConfiguration: { local: 'echo-config' }, writeClass: kind,
-    footprintObligation: coordinate('replaceRangeFootprint'), costObligation: coordinate('replaceRangeBudget'),
+    footprintObligation: coordinate(operation + 'Footprint'), costObligation: coordinate(operation + 'Budget'),
     failureMappings: failures,
     ...(templates[coordinate(name)] ? { keyTemplates: templates[coordinate(name)] } : {}),
   }]));
@@ -238,23 +265,23 @@ export function ropeLawpack({ closure = true, keys = true, outputDirectory = 've
         obstructions: obstructions.map(([name, authorityClass]) => ({
           coordinate: coordinate(name), authorityClass, payloadSchema: coordinate('Decided'),
         })),
-        operationProfiles: { [coordinate('replaceRange')]: {
+        operationProfiles: { [coordinate(operation)]: {
           opticTemplate: { ...pins.opticTemplate, supportPolicy: coordinate('basisBoundSupport'),
             lossDisposition: coordinate('lossless'), basisTemplate: coordinate('exactHeadBasis'),
-            apertureRequirement: { kind: 'abstractFootprintObligation', reference: coordinate('replaceRangeFootprint') } },
-          effectPredicate: coordinate('replaceRangeEffects'),
+            apertureRequirement: { kind: 'abstractFootprintObligation', reference: coordinate(operation + 'Footprint') } },
+          effectPredicate: coordinate(operation + 'Effects'),
         } },
       },
       targetAdapters: [{
         coordinate: 'jedit.text.echo-adapter/v2', output: 'adapter.cbor',
         acceptedTargetProfile: pins.profile, acceptedTargetIr: pins.targetIr,
-        operationProfiles: { [coordinate('replaceRange')]: {
+        operationProfiles: { [coordinate(operation)]: {
           core: 'continuum.profile.graph-effects/v1', semanticEffects: bound.map(([name]) => coordinate(name)),
-          budgetObligation: coordinate('replaceRangeBudget'), targetConfiguration: { local: 'echo-config' },
+          budgetObligation: coordinate(operation + 'Budget'), targetConfiguration: { local: 'echo-config' },
         } },
         effectImplementations: implementations,
         // Measured under edict.core-cost/v2 (amblicit#330); the bound is under it (#465).
-        budgets: { [coordinate('replaceRangeBudget')]: {
+        budgets: { [coordinate(operation + 'Budget')]: {
           maxSteps: EFFECT_STEP_CEILING, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING, maxOutputBytes: 1048576,
         } },
       }],
@@ -267,12 +294,12 @@ export function ropeLawpack({ closure = true, keys = true, outputDirectory = 've
             apiVersion: 'echo.operation-lowering-configuration/v1', programKind: 'edict-effect-program/v1',
             identityLaw: 1, intrinsicCatalog: { $edictBytes: pins.intrinsicCatalogHex },
             graphSchema: { $edictBytes: graphSchema(profile).toString('hex') },
-            footprintLaw: { $edictBytes: footprintLaw(profile).toString('hex') },
-            graphReads: closure
+            footprintLaw: { $edictBytes: footprintLaw(profile, observer).toString('hex') },
+            graphReads: observer === 'createBuffer' ? undefined : closure
               ? { maxEdgeScans: 64, maxClosureNodes: envelope.maxClosureNodes,
                 maxClosureDepth: envelope.maxTreeHeight + 1, closureSelector: 'select' }
               : { maxEdgeScans: 64, maxClosureNodes: 0, maxClosureDepth: 0 },
-            maxInputBytes: 65536, maxResultBytes: 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
+            maxInputBytes: 65536, maxResultBytes: observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
             budgetCeiling: { steps: EFFECT_STEP_CEILING, readBytes: 4194304, writeBytes: 4194304 },
             authorityProfile: 'jedit.text.authority/v2',
           } },

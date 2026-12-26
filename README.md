@@ -195,7 +195,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/29
 3. Author the persistent-rope `ReplaceRange.edict` in `jedit.text`, with typed outcomes. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
 4. Build it through Ambyte's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
 5. Extend Echo only for generic bounded-program capabilities proven necessary by the compiler-produced package; prove the result against the independent Jedit oracle.
-6. Author `TextWindow.edict`, then the smallest `Jim.edict` active observer.
+6. Build the smallest `Jim.edict` active observer on the [bounded TextWindow, CreateBuffer and DeclareCheckpoint packages](docs/design/0173-observer-lawpacks.md) exercised in Echo tests.
 7. Move production Jedit to canonical event submission and disposable rendering; make frontend operation orchestration and the Wesley/native planner route unreachable, then delete them.
 8. Migrate create/open and checkpoint lawpacks under the same ownership model.
 9. Add optional causal-anchor association as a proposition separate from checkpoint declaration only when a concrete consumer requires it.

@@ -3,7 +3,7 @@ title: "DL-0173 - Observer lawpacks"
 legend: "DL"
 lane: "design"
 issue: "https://github.com/flyingrobots/jim/issues/297"
-status: "active"
+status: "landed"
 owners:
   - "@flyingrobots"
 created: "2026-12-26"
@@ -115,10 +115,10 @@ Use compiled operations and an independent runtime witness.
 
 ## Implementation Slices
 
-- [ ] Verify TextWindow with a bounded reading.
-- [ ] Verify CreateBuffer against initial rope facts.
-- [ ] Verify DeclareCheckpoint and unchanged text.
-- [ ] Demonstrate recovery and typed refusals.
+- [x] Verify TextWindow with a bounded reading.
+- [x] Verify CreateBuffer against initial rope facts.
+- [x] Verify DeclareCheckpoint and unchanged text.
+- [x] Demonstrate recovery and typed refusals.
 
 ## Tests To Write First
 
@@ -153,4 +153,33 @@ The active observer itself belongs to [Jim #295](https://github.com/flyingrobots
 
 ## Retrospective
 
-Implementation and runtime evidence are pending.
+The [observer sources](../../edict/observer/src) import the same pinned
+Identity, Codec and Octets closure as the schema-2 edit. The
+[package build](../../edict/observer/build.mts) fixes one application
+entry point per operation. Each build stages the pinned Echo provider,
+checks the independent verifier's acceptance and package digest, and
+compares the exact emitted bytes with the Rust fixture.
+
+Creation takes an allocated mutable Buffer id, key, UTF-8 bytes, and
+existing Import and HostBasis references. The caller supplies the
+association of those references with the frozen input. This proof does
+not acquire files or authenticate host observations. The law derives the
+content identities of the immutable Head and optional Leaf. Its bound is
+4,096 bytes. A successful window over one Leaf uses the root as support.
+An empty window on an empty Head uses that Head as support. The caller
+must name the expected support. Larger trees need a different witness.
+
+The [Echo test host](../../native/jedit-echo-host/tests/support/observer.rs)
+checks the half-open aperture [1, 5) on `A😀B` and the empty aperture on
+empty text. A public evaluation frame returns the result bytes. The Tick
+independently runs the installed package and retains their digest. The
+test compares both and reopens the WAL without installing the packages
+again. The state root, commit, Tick and three outcomes match. This proves
+recovery of decisions. It does not expose retained output bytes through
+the receipt or select a product route.
+
+Checkpoint identity is the content address of the canonical Buffer id
+and basis Head id proposition. The package can write only a Checkpoint
+node. The window has no write authority. Missing import evidence refuses
+derivation and a missing Leaf refuses evaluation. Admission separately
+refuses an absent package or insufficient semantic budget.

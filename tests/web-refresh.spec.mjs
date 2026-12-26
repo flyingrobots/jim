@@ -171,3 +171,33 @@ it('has no local fallback when the session lacks host import support', async t =
   assert.doesNotMatch(screen(), /added\.txt/);
   assert.deepEqual(entries(), []);
 });
+
+for (const [scenario, content, options] of [
+  ['replacement', 'abc'],
+  ['unchanged bytes', 'original'],
+  ['read-only conversion', 'abc', { readOnly: true }],
+]) {
+  it(`keeps typed input in insert mode during a host refresh with ${scenario}`, async t => {
+    const { handle, screen, key, edits, entries } = await embed(t);
+    key('i');
+    const pending = handle.refreshFile(path, content, options);
+    key('x');
+    const status = await pending;
+    await setImmediate();
+    assert.deepEqual(edits, ['xoriginal']);
+    assert.equal(status, 'busy');
+    assert.match(screen(), /xoriginal/);
+    assert.deepEqual(entries().map(entry => entry.kind), ['applied']);
+  });
+}
+
+it('keeps a pending normal-mode command bound to the original buffer', async t => {
+  const { handle, key, edits } = await embed(t);
+  key('d');
+  const pending = handle.refreshFile(path, 'replacement');
+  key('d');
+  const status = await pending;
+  await setImmediate();
+  assert.equal(status, 'busy');
+  assert.deepEqual(edits, ['']);
+});

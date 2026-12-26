@@ -1,6 +1,7 @@
 import type { WebFileSystemBundle, WebImport } from '../adapters/web/web-filesystem.js';
 import type { WorkspaceModel } from '../app/workspace/model.js';
 import type { WorkspaceRuntimeDependencies, WorkspaceRuntimeResult } from '../app/workspace/workspace-runtime-dependencies.js';
+import { EditorModes } from '../app/workspace/editor/mode.js';
 import { beginEditorProjectionRefresh } from '../app/workspace/editor-session.js';
 import { synchronizeFileExplorerPreview } from '../app/workspace/file-explorer-preview.js';
 import { openDirectory } from '../app/workspace/file-tree.js';
@@ -44,6 +45,11 @@ function conflicts(record?: WorkspaceBufferRecord) {
   return target?.dirty || target?.pendingClientSeq != null || target?.unobservedTextBasis || record?.editorProjection.dirty;
 }
 
+function inputInProgress(record?: WorkspaceBufferRecord) {
+  const editor = record?.editorProjection;
+  return editor?.mode === EditorModes.Insert || editor?.pendingNormal != null || Boolean(editor?.pendingVimKeys?.length);
+}
+
 function reproject(deps: WorkspaceRuntimeDependencies, [model, commands]: WorkspaceRuntimeResult) {
   return synchronizeFileExplorerPreview(
     [{ ...model, fileExplorerPreview: undefined }, commands], deps.filePreviewSource, deps.previewHighlighter,
@@ -84,13 +90,14 @@ function validImport({ path, content, readOnly }: WebImport) {
 async function refresh(
   sources: RefreshDependencies, driver: BrowserDriver, request: WebImport,
 ): Promise<BrowserRefreshResult> {
-  if (!validImport(request)) return Status.Refused;
   const { path } = request;
   const model = syncActiveWorkspaceBufferRecord(driver.current());
   const authority = model.textAuthority;
   if (authority.kind === WorkspaceTextAuthorityKinds.PendingOpen) return Status.Busy;
   const record = findWorkspaceBufferRecordByPath(model, path);
   if (conflicts(record)) return Status.Conflict;
+  // Reopening resets the editor to normal mode. A held insert key could then become a deletion.
+  if (inputInProgress(record)) return Status.Busy;
   const expectedHeadId = record?.textAuthority.cache?.textBasis?.basisHeadId;
   const { fsBundle } = sources;
   const exists = fsBundle.hasFile(path);
@@ -109,6 +116,7 @@ export function createBrowserRefresh(sources: RefreshDependencies, driver: Brows
   let tail = Promise.resolve();
   const refreshFile: BrowserRefreshFile = (path, content, options) => {
     const request = { path, content, readOnly: options?.readOnly };
+    if (!validImport(request)) return Promise.resolve(Status.Refused);
     pending++;
     const run = tail.then(() => driver.stopped() ? Status.Stopped : refresh(sources, driver, request));
     tail = run.then(() => undefined, () => undefined);

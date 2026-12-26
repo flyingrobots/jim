@@ -36,7 +36,9 @@ The promise resolves to one of the following results.
 - `applied` means the file is available and any open buffer has been read back.
   A new file appears in the current directory listing when it belongs there.
 - `conflict` keeps pending or unsaved edits. Resolve them before retrying.
-- `busy` means a file is opening. Retry after the open settles.
+- `busy` means a file is opening or the target editor has an unfinished
+  command or is in insert mode. Retry after opening completes or the editor
+  returns to normal mode with no pending command.
 - `refused` leaves the existing file in place. Check the path, host capability
   and Echo receipts for stale heads or rejected proposals.
 - `unobserved` means Echo accepted the update but reading it back failed.

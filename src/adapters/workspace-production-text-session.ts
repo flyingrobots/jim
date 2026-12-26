@@ -179,6 +179,9 @@ async function observeWindow(host: EchoTextContractHostPort, request: Production
       outcome.message,
     );
   }
+  if (outcome.bufferId !== request.bufferId) {
+    return createProductionTextObstruction(ProductionTextObstructionCodes.Query, request.atMs, 'Echo returned a reading for another buffer.');
+  }
   return observedWindow(outcome, request);
 }
 

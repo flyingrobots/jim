@@ -319,6 +319,14 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
         run: cargo +${{ steps.toolchain.outputs.rust_toolchain }} test --locked --manifest-path edict/replace-range/tests/runtime/Cargo.toml --test compiled_boundary --no-run
 
+      - name: Build the pinned compiler before timed proof cases
+        working-directory: jedit
+        env:
+          EDICT_REPO: ${{ github.workspace }}/edict
+          CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
+          RUST_TOOLCHAIN: ${{ steps.toolchain.outputs.rust_toolchain }}
+        run: node --input-type=module -e "import { buildCompiler } from './edict/replace-range/tests/compiler.mjs'; buildCompiler(process.env.EDICT_REPO, process.env.RUST_TOOLCHAIN);"
+
       - name: Verify exact package and pure runtime chain with adversarial regressions
         working-directory: jedit
         env:

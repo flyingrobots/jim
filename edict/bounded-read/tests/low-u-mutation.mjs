@@ -92,8 +92,11 @@ const toolchain = JSON.parse(await readFile(path.join(applicationRoot, "..", "re
 await requirePins(lock, toolchain);
 assert.deepEqual(lock.oracle, { violation: "ChargeExceedsBound", charge: M + 8, bound: MUTATED_BOUND });
 
-const host = path.join(scratch, "host");
+const host = path.join(scratch, "native", "jedit-echo-host");
 const rewriter = path.join(scratch, "rewriter");
+// Retain the relative layout used by the host’s compile-time package imports.
+const packages = path.join("edict", "jim", "packages");
+await cp(path.join(projectRoot, packages), path.join(scratch, packages), { recursive: true });
 await stageCrate(path.join(projectRoot, "native", "jedit-echo-host"), host, scratchEcho);
 await stageCrate(path.join(lowU, "package"), rewriter, scratchEcho);
 

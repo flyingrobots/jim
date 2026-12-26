@@ -212,3 +212,18 @@ test("the W9 job cannot drop a required proof by changing its partition", async 
     assert.throws(() => assertWired(changed), /unexpected matrix condition/);
   }
 });
+
+test("every ReplaceRange partition builds the pinned compiler before timing proofs", async () => {
+  const workflow = await workflowText();
+  const command = "node --input-type=module -e \"import { buildCompiler } from './edict/replace-range/tests/compiler.mjs'; buildCompiler(process.env.EDICT_REPO, process.env.RUST_TOOLCHAIN);\"";
+  assertRequiredStep(workflow, PROOF_JOB, command, { allowedIf: HEAVY_IF });
+  const { steps } = parseJob(workflow, PROOF_JOB);
+  const build = steps.findIndex(step => step.run === command);
+  const proof = steps.findIndex(step => step.run === PROOF_COMMAND);
+  assert.ok(build >= 0 && build < proof);
+  for (const key of ["env.EDICT_REPO", "env.CARGO_TARGET_DIR"]) {
+    assert.ok(steps[build][key]);
+    assert.equal(steps[build][key], steps[proof][key]);
+  }
+  assert.equal(steps[build]["env.RUST_TOOLCHAIN"], "${{ steps.toolchain.outputs.rust_toolchain }}");
+});

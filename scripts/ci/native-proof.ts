@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { buildCompiler } from '../../edict/replace-range/tests/compiler.mjs';
-import { measureStaticBound } from '../../edict/replace-range/tests/rope-static-bound.mjs';
+import { budgetFindings, declaredBudget, echoCeilings, measureStaticBound } from '../../edict/replace-range/tests/rope-static-bound.mjs';
 import { digest, SHA } from './authority-observation.ts';
-import { traceFromCargo } from './native-trace.ts';
+import { WITNESS, traceFromCargo } from './native-trace.ts';
+import { checkout } from './native-checkout.ts';
 
 const HOST = 'native/jedit-echo-host/Cargo.toml';
-const WITNESS = 'host::gate_e::native_trace';
 const ROPE = 'edict/replace-range/rope';
 const PIN = z.object({ commit: SHA });
 const Toolchain = z.object({
@@ -17,16 +17,6 @@ const Toolchain = z.object({
 const Source = z.object({ name: z.string(), source: z.string().nullable() });
 const Metadata = z.object({ packages: z.array(Source) });
 const BUILD_TIMEOUT_MS = 600_000;
-
-function checkout(directory: string, expected?: string) {
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim();
-  const commit = SHA.parse(git('rev-parse', 'HEAD'));
-  if (realpathSync(directory) !== realpathSync(git('rev-parse', '--show-toplevel')) ||
-      git('status', '--porcelain=v1', '--untracked-files=all') || (expected && commit !== expected)) {
-    throw Error('Expected clean pinned checkout');
-  }
-  return commit;
-}
 
 function cargo(toolchain: string, command: string, args: string[]) {
   return execFileSync('cargo', ['+' + toolchain, command, '--locked', '--manifest-path', HOST, ...args], {
@@ -42,15 +32,27 @@ function checkEcho(toolchain: string, commit: string) {
   if (engines.length !== 1 || engines[0]?.source !== source) throw Error('unexpected Echo runtime');
 }
 
+function requiredPath(name: string) {
+  const value = process.env[name];
+  if (!value) throw Error(name + ' is required');
+  return value;
+}
+
 let stage = 'checkout';
+function checkInputs(edict: string, echo: string, lock: z.infer<typeof Toolchain>) {
+  stage = 'edict-checkout';
+  checkout(edict, lock.edict.commit);
+  stage = 'echo-checkout';
+  checkout(echo, lock.echo.commit);
+}
+
 async function prove() {
-  const edict = z.string().min(1).parse(process.env['EDICT_REPO']);
-  const echo = z.string().min(1).parse(process.env['ECHO_REPO']);
+  const edict = requiredPath('EDICT_REPO');
+  const echo = requiredPath('ECHO_REPO');
   const jim = checkout('.', process.env['GITHUB_SHA']);
   const lock = Toolchain.parse(JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8')));
   const toolchain = lock.rust.toolchain;
-  checkout(edict, lock.edict.commit);
-  checkout(echo, lock.echo.commit);
+  checkInputs(edict, echo, lock);
   stage = 'echo-runtime';
   checkEcho(toolchain, lock.echo.commit);
   stage = 'compilation';
@@ -58,18 +60,21 @@ async function prove() {
   // This probe also verifies the first compilation against the installed fixture and lock.
   const build = await measureStaticBound(compiler, echo);
   if (!build.committedCompiles) throw Error('ReplaceRange compilation failed');
+  stage = 'static-bound';
+  const budget = declaredBudget(JSON.parse(readFileSync(ROPE + '/edict.lawpack.json', 'utf8')));
+  const findings = budgetFindings(build.bound, budget, echoCeilings(echo));
+  if (findings.length) throw Error(findings.join(', '));
   stage = 'native-witness';
   const output = cargo(toolchain, 'test', ['--lib', WITNESS, '--', '--exact', '--nocapture']);
   stage = 'trace';
   const operation = traceFromCargo(output);
   stage = 'final-checkout';
   checkout('.', jim);
-  checkout(edict, lock.edict.commit);
-  checkout(echo, lock.echo.commit);
+  checkInputs(edict, echo, lock);
   return {
     jim, echo: lock.echo.commit, edict: lock.edict.commit,
     source: ROPE + '/src/ReplaceRange.edict', buildLock: ROPE + '/edict.build-lock.json',
-    witness: WITNESS, operations: [operation],
+    witness: WITNESS, staticBound: build.bound, operations: [operation],
   };
 }
 
@@ -78,7 +83,8 @@ try {
   const trace = await prove();
   const traceSha256 = digest(JSON.stringify(trace));
   console.log(JSON.stringify({ schema, verdict: 'pass', trace, traceSha256 }));
-} catch {
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Native proof failed');
   console.log(JSON.stringify({ schema, verdict: 'fail', stage }));
   process.exitCode = 1;
 }

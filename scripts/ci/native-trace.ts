@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { DIGEST, replacePackageSha256 } from './authority-observation.ts';
 
+export const WITNESS = 'host::gate_e::native_trace';
+const PREFIX = 'test ' + WITNESS + ' ... ';
 const MARKER = 'GATE_E ';
 const Graph = { before: DIGEST, after: DIGEST };
 const Native = z.strictObject({
@@ -16,7 +18,9 @@ const Native = z.strictObject({
 });
 
 export function traceFromCargo(output: string) {
-  const records = output.split('\n').filter(line => line.startsWith(MARKER));
+  const records = output.split('\n')
+    .map(line => line.startsWith(PREFIX) ? line.slice(PREFIX.length) : line)
+    .filter(line => line.startsWith(MARKER));
   const [record] = records;
   if (!record || records.length !== 1) throw Error('expected exactly one native trace');
   const result = Native.parse(JSON.parse(record.slice(MARKER.length)));

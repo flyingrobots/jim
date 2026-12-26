@@ -103,14 +103,17 @@ three commits and the [native test](../../native/jedit-echo-host/src/host/gate_e
 That test replaces the second `abc` in `abcabc` with `!`. It reads
 `abc!` from Echo and checks the invocation commit against the observed
 tip. The trace includes package and invocation admission IDs, invocation
-and receipt digests, and before and after graph hashes.
+and receipt digests, and before and after graph hashes. The `staticBound`
+field records compiler steps and allocation bytes. Gate E checks both
+against the declared operation budgets and Echo ceilings.
 
 Both the former generated mutation and an invocation without the package
 must leave the same initial graph unchanged. The `legacy` and
 `missingPackage` records identify the two refusals. The trace digest
 is SHA-256 over UTF-8 `JSON.stringify(report.trace)` in emitted key order.
 Use the digest to compare reports from trusted runs. A failure exits
-nonzero and identifies the failing stage. Check the pins and clean
+nonzero, identifies the failing stage and writes diagnostic details
+to standard error. Check the pins and clean
 checkout status first, then rerun the named stage.
 
 ### Other gate consumers

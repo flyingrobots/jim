@@ -38,7 +38,7 @@ function inspectTerminal(text) {
 }
 
 function inspectNative(text) {
-  assert.doesNotMatch(text, /["']x["']|replace_?range|delete_?char|plan_?edit|edit_?schedule|start_?byte|insert_?text/iu,
+  assert.doesNotMatch(text, /["']x["']|replace_?range|delete_?char|plan_?edit|plan_replace|MutationPlan|edit_?schedule|start_?byte|insert_?text/iu,
     'native command planning');
   assert.doesNotMatch(text, /JeditEchoHost|HostRequest|::authored|::contract|::host::|fallback/iu, 'legacy fallback');
   assert.doesNotMatch(text, /build_.*package\s*\(|ExecutableOperationPackage\s*\{|encode_.*package\s*\(/u, 'handcrafted package');
@@ -94,6 +94,9 @@ for (const [name, inspect, mutation, reason] of [
   ['dynamic import', inspectTerminal, "await import('./main-workspace.js')", /dynamic fallback/u],
   ['native key', inspectNative, 'if event.key == "x" { plan(); }', /native command planning/u],
   ['native range', inspectNative, 'let edit = ReplaceRange::new(range);', /native command planning/u],
+  ['native planner', inspectNative, 'rope::plan_replace(input)?', /native command planning/u],
+  ['planner with reason', inspectNative, 'plan_replace_with_reason(input)?', /native command planning/u],
+  ['mutation plan', inspectNative, 'let plan: MutationPlan = action;', /native command planning/u],
   ['workspace', inspectNative, 'JeditEchoHost::open(dir)?', /legacy fallback/u],
   ['package builder', inspectNative, 'build_observer_package(input)', /handcrafted package/u],
 ]) {

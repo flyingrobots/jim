@@ -63,16 +63,25 @@ multi-leaf editing, arbitrary motion, live upgrade or multi-writer service.
 
 ### User Journey
 
-Run npm run jim -- FILE on a short file. The source is an import. Inspect
+Run `npm run jim -- FILE` with a short file. Relative paths and recovery
+storage use the package root. The source is an import. Inspect
 the committed projection after each key. Reopen with the same source.
 
 ### Wide UI Mockup
 
-The text and a compact status line fit the terminal.
+![After x, the text reads muse and the register holds a.](0301-wide.svg)
+
+At 80 columns by 4 rows, the default dark terminal shows the full status
+after deleting the first letter of `amuse`. Jim inherits terminal colors.
 
 ### Narrow UI Mockup
 
-Clip for display only. Never feed clipped text back as an edit.
+![The status line ends after the first two letters of pending.](0301-narrow.svg)
+
+At 32 columns by 4 rows with the same theme, Jim clips each line to the
+terminal width before writing it. The quit hint falls outside the visible
+status line. Ctrl-C still exits. The terminal keeps focus. There are no
+panels to collapse or fixed footer. Clipping never changes committed text.
 
 ### Accessibility Considerations
 

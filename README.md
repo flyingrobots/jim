@@ -67,11 +67,14 @@ npm run jim
 
 To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
+npm runs Jim from the package root, even when you launch it from a
+subdirectory. Give an absolute path or a path relative to that root.
 Press `x` after each reply. Jim removes the first ASCII byte, keeps it
 in the register and shows the committed text. Ctrl-C exits. Reopen the
-unchanged source from the same directory to recover the edit. **The file on
+unchanged source from the same package root to recover the edit. **The file on
 disk stays unchanged.** Direct file mode always stores file data and
-edits under `.jedit/jim` in the working directory. Use a trusted directory.
+edits under `.jedit/jim` in the process working directory. For this npm
+command, that means the package root. Use a trusted checkout.
 This path accepts one key at a time. It rejects bracketed paste, ambiguous
 input, unsupported commands and deletion at a non-ASCII character.
 An unmarked pasted character can act as a key, including `x`.

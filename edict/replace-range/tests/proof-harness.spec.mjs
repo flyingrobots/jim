@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { access, cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import { base as test, proofPart } from "./proof-part.mts";
 import { fileURLToPath } from "node:url";
 
 import { decode, encode } from "cbor-x";
@@ -199,7 +199,7 @@ test(
   },
 );
 
-test(
+proofPart("second")(
   "preserves_nominal_exact_length_buffer_and_head_identities",
   { timeout: 120_000 },
   async () => {
@@ -245,7 +245,7 @@ test(
   },
 );
 
-test("freshly_compiled_package_must_execute_in_echo", { timeout: 120_000 }, async () => {
+proofPart("second")("freshly_compiled_package_must_execute_in_echo", { timeout: 120_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {
@@ -275,7 +275,7 @@ test("freshly_compiled_package_must_execute_in_echo", { timeout: 120_000 }, asyn
   }
 });
 
-test("repeated_public_builds_preserve_core_and_package_bytes", { timeout: 300_000 }, async () => {
+proofPart("third")("repeated_public_builds_preserve_core_and_package_bytes", { timeout: 300_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {
@@ -395,7 +395,7 @@ test("verification_report_identity_is_verifier_specific", () => {
   );
 });
 
-test("rejects_drifted_build_and_executable_subject_locks", { timeout: 120_000 }, async () => {
+proofPart("fourth")("rejects_drifted_build_and_executable_subject_locks", { timeout: 120_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {
@@ -416,7 +416,7 @@ test("rejects_drifted_build_and_executable_subject_locks", { timeout: 120_000 },
   }
 });
 
-test("rejects_drifted_executable_subject_lock", { timeout: 120_000 }, async () => {
+proofPart("fourth")("rejects_drifted_executable_subject_lock", { timeout: 120_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {
@@ -462,7 +462,7 @@ test("required_ci_executes_the_exact_package_chain", async () => {
   );
 });
 
-test("compiler_selection_helper_is_bound_by_the_build_source_closure", { timeout: 120_000 }, async () => {
+proofPart("third")("compiler_selection_helper_is_bound_by_the_build_source_closure", { timeout: 120_000 }, async () => {
   requireToolchainEnvironment();
   const subject = await fixture();
   try {

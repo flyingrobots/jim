@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# Each PR update evaluates its current head and labels.
+concurrency:
+  group: jim-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   plan:
     name: plan
@@ -216,12 +221,17 @@ jobs:
     name: edict / replace-range package and pure runtime chain
     needs: [ plan ]
     if: needs.plan.outputs.heavy == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [base, second, third, fourth]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       # Git reads of pinned content and pin resolution ignore refs/replace.
       GIT_NO_REPLACE_OBJECTS: '1'
       # Smaller cache, same build: no incremental state to save.
+      CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
 
     steps:
@@ -297,6 +307,7 @@ jobs:
         run: npm ci
 
       - name: Verify authored draft module pins and inventory provenance
+        if: matrix.part == 'base'
         working-directory: jedit
         run: |
           node --test edict/replace-range-probes/compiler-inventory/draft-modules.test.mjs edict/replace-range-probes/text-boundary/inventory-provenance.test.mjs
@@ -314,9 +325,11 @@ jobs:
           EDICT_REPO: ${{ github.workspace }}/edict
           ECHO_REPO: ${{ github.workspace }}/echo
           CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
+          JIM_PROOF_PART: ${{ matrix.part }}
         run: node --test edict/replace-range/tests/proof-harness.spec.mjs
 
       - name: Verify the rope sources, lawpacks and runtime cases
+        if: matrix.part == 'base'
         working-directory: jedit
         run: npm run test:edict-rope
 
@@ -335,12 +348,17 @@ jobs:
     name: edict / bounded-read package chain
     needs: [ plan ]
     if: needs.plan.outputs.heavy == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [base, second, third, fourth]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       # Git reads of pinned content and pin resolution ignore refs/replace.
       GIT_NO_REPLACE_OBJECTS: '1'
       # Smaller cache, same build: no incremental state to save.
+      CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
 
     steps:
@@ -421,6 +439,7 @@ jobs:
           EDICT_REPO: ${{ github.workspace }}/edict
           ECHO_REPO: ${{ github.workspace }}/echo
           CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
+          JIM_PROOF_PART: ${{ matrix.part }}
         run: node --test edict/bounded-read/tests/package-chain.spec.mjs
 
       - name: Verify authoritative checkouts remain clean
@@ -437,12 +456,17 @@ jobs:
     name: edict / rope runtime and W9 low-U mutation
     needs: [ plan ]
     if: needs.plan.outputs.heavy == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rope, mutation, calibration]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       # Git reads of pinned content and pin resolution ignore refs/replace.
       GIT_NO_REPLACE_OBJECTS: '1'
       # Smaller cache, same build: no incremental state to save.
+      CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
 
     steps:
@@ -518,6 +542,7 @@ jobs:
         run: npm ci
 
       - name: Rebuild the rope vendor outputs and hold the static bound under the budget and Echo's ceilings
+        if: matrix.part == 'rope'
         working-directory: jedit
         env:
           EDICT_REPO: ${{ github.workspace }}/edict
@@ -532,6 +557,7 @@ jobs:
       # #497: the consumer's committed packages must stay admissible on the
       # pinned Echo; nothing ran this target before, so its fixtures went stale.
       - name: Run the rope runtime consumer against the pinned Echo
+        if: matrix.part == 'rope'
         working-directory: jedit
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/runtime-target
@@ -541,6 +567,7 @@ jobs:
       # the guard's price removed, in its own target directory; the normal
       # build and run above never see it.
       - name: W9 low-U mutation run (echo#1085 option 3)
+        if: matrix.part == 'mutation'
         working-directory: jedit
         env:
           EDICT_REPO: ${{ github.workspace }}/edict
@@ -548,6 +575,7 @@ jobs:
         run: edict/bounded-read/low-u/mutation.sh
 
       - name: W9 low-U mutation calibration (must fail without the mutation)
+        if: matrix.part == 'calibration'
         working-directory: jedit
         env:
           EDICT_REPO: ${{ github.workspace }}/edict

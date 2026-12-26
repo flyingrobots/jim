@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { auditHost, auditTerminal } from './product-text-authority.mjs';
+
+const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const native = (name) => source('native/jedit-echo-host/src/' + name + '.rs');
+const terminal = (name) => source('src/' + name + '.ts');
+
+test('T2 only the graph stores document state in the native host', () => {
+  auditHost(native);
+});
+
+test('T2 terminal keeps a read-only projection and a stateless session', () => {
+  auditTerminal(terminal);
+});
+
+function mutate(read, file, marker, addition) {
+  return (path) => {
+    const text = read(path);
+    if (path !== file) return text;
+    assert.ok(text.includes(marker), marker);
+    return text.replace(marker, marker + addition);
+  };
+}
+
+test('T2 rejects a private copy even under an unrelated field name', () => {
+  for (const [file, marker] of [
+    ['host', 'struct JeditEchoHost {'],
+    ['bounded_read', 'struct Session {'],
+    ['history', 'struct Active {'],
+    ['authored', 'struct Declared {'],
+  ]) {
+    assert.throws(() => auditHost(mutate(native, file, marker, ' shadow: Vec<u8>,')), /shadow/);
+  }
+});
+
+test('T2 rejects writable terminal storage and captured session state', () => {
+  for (const [file, marker, addition] of [
+    ['app/workspace/model', 'readonly cwd: string;', ' shadow: string;'],
+    ['app/workspace/editor/model', 'interface EditorState {', ' readonly shadow: string[];'],
+    ['app/workspace/workspace-buffer-registry', 'interface WorkspaceBufferRecord {', ' shadow: string;'],
+    ['app/workspace/workspace-text-authority', 'interface WorkspaceTextAuthorityOpened {', ' shadow: Map<string,string>;'],
+    ['adapters/echo-text-contract-host-process', '#nextRequestId = 1;', ' #shadow = "";'],
+    ['adapters/workspace-production-text-session', '): ProductionTextSession {', ' let shadow = "";'],
+  ]) {
+    assert.throws(() => auditTerminal(mutate(terminal, file, marker, addition)), /shadow/);
+  }
+});
+
+test('T2 rejects redirected native storage and ambient copies', () => {
+  const redirected = (path) => native(path).replace('history: crate::history::Session,', 'history: String,');
+  assert.throws(() => auditHost(redirected), /history/);
+  const global = 'static SHADOW: Mutex<String> = Mutex::new(String::new());';
+  assert.throws(() => auditHost((path) => native(path) + global), /SHADOW/);
+  assert.throws(() => auditTerminal((path) => terminal(path) + 'let shadow = "";'), /shadow/);
+});
+
+test('T2 disallows a second document replaced wholesale in immutable model updates', () => {
+  const extra = mutate(terminal, 'app/workspace/editor/model', 'interface EditorState {', ' readonly shadow: string;');
+  assert.throws(() => auditTerminal(extra), /shadow/);
+});

@@ -94,7 +94,7 @@ Compare canonical graph hashes across restart and require a positive edit contro
 ## Implementation Slices
 
 - [x] W4 bounded recovery witness
-- [ ] W9 product state gate
+- [x] W9 product state gate
 
 ## Tests To Write First
 
@@ -125,4 +125,17 @@ None identified.
 
 ## Retrospective
 
-Pending verification.
+The [restart witness](https://github.com/flyingrobots/jim/blob/1fba653f559007c362c36882a0106f6498f65849/native/jedit-echo-host/src/host/tests.rs#L109)
+replaced an emoji with two accented letters of the same total byte length.
+Comparing the recovered graph with the original failed. Comparing it with
+the edited graph passed, as did the four-byte observation without reopening
+the file.
+
+Run `node --test spec/production-text-authority.spec.mjs` for the T2 gate.
+It checks host storage slots, transport fields, the session factory and
+workspace projection declarations. Mutations include an extra native byte
+vector, a redirected history slot, module storage, a captured variable and a
+second string in an immutable editor model. A new opaque type or an unrelated
+module still needs review. The separate Vim refusal spec exercises behavior.
+The Echo scan covered 456 production source files at pin 240b2017 and found
+zero text names. Browser authority remains outside this proof.

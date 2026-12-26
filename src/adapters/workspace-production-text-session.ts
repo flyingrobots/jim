@@ -46,7 +46,7 @@ import {
 } from './production-text-import-anchor.js';
 
 const UNSUPPORTED_CORRIDOR_MESSAGE =
-  'The current generated Wesley compatibility corridor does not implement this operation. Ambyte migration will add it explicitly.';
+  'This session has no installed Ambyte operation for this command.';
 
 const CHECKPOINT_REASONS = Object.freeze({
   [CheckpointKinds.ManualSave]: EchoTextHostCheckpointReasons.ManualSave,

@@ -5,6 +5,7 @@
 // that budget under Echo's authored-effect ceilings (#465).
 // Usage: ECHO_REPO=<pinned Echo> node edict/replace-range/tests/rope-static-bound.mjs <compiler binary>
 import { spawnSync } from 'node:child_process';
+import { verifyOperation } from "./operation-lock.mts";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -96,6 +97,9 @@ export async function measureStaticBound(compiler, echo) {
     cpSync(ROPE, rope, { recursive: true, filter: (source) => !source.includes(`${path.sep}.build`) });
     cpSync(path.join(echo, 'schemas/edict-provider/package/v1'), path.join(rope, '.build/echo-provider'), { recursive: true });
     const committed = run(compiler, rope, 'application');
+    if (compiledOk(committed)) {
+      verifyOperation(readFileSync(path.join(rope, ".build/application/executable-operation-package.cbor")));
+    }
     const lawpack = JSON.parse(readFileSync(path.join(rope, 'edict.lawpack.json'), 'utf8'));
     lawpack.lawpack.targetAdapters[0].budgets[ADAPTER_BUDGET].maxSteps = PROBE_BUDGET;
     lawpack.lawpack.targetAdapters[0].budgets[ADAPTER_BUDGET].maxAllocatedBytes = PROBE_BUDGET;

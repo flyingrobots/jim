@@ -35,7 +35,7 @@ Probably not yet, unless you enjoy living near the active edge of a weird — bu
 
 That said, I have started dogfooding it and pushing it toward daily-driver territory. Jim is especially useful for editing programs and other plain text where trust, auditability, and recoverability matter. All core commands use ordinary keyboard characters. The editing surface is meant to stay quiet, direct, and fast. The editor should not scream just because the runtime underneath it knows more than most editors dare to remember.
 
-Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. The production text path is now Echo-hosted: a trusted native process registers a Wesley-generated compatibility package, submits generated EINT envelopes through Echo's WAL-backed app capability, and consumes scheduler receipts plus bounded readings. Echo owns admission, runtime lifecycle, scheduling, graph state, receipts, and recovery. Jim currently supports only create/open, single-range editing, checkpoint declaration, and bounded text reads through that path; unsupported operations fail closed. Ambyte will replace the narrow compatibility package when its native invocation corridor is ready. That split is not decorative. Jim should know editor truths, not substrate coordinates.
+Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. Echo hosts the production text path. The native process installs the authored Ambyte ReplaceRange package for single-range edits. Wesley bindings still serve buffer import, checkpoint declaration and bounded observations. Echo owns admission, scheduling, graph state, receipts and recovery. Unsupported operations fail closed.
 
 Jim lives at [flyingrobots/jim](https://github.com/flyingrobots/jim). The packages, contracts, release gates, and internal APIs still use the name `jedit`.
 
@@ -97,7 +97,7 @@ Inside the editor, the command surface continues to grow. The roadmap is not “
 
 This section is the repository's statement of current truth and of the order of work. Keep it current when execution gravity changes; historical implementation claims belong in Git history.
 
-Current bearing: keep the real Wesley compatibility corridor honest, author Jim's first operation as real Ambyte source, and converge on `Jim.edict` as an Echo-realized active observer. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
+The native edit now runs authored text law. The next goal is to converge on `Jim.edict` as an Echo-realized active observer. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
 
 The [iterative rope capability inventory](docs/design/0162-iterative-rope-capability-inventory.md)
 measures remaining source/provider boundaries against exact public artifacts.
@@ -124,7 +124,7 @@ How the text path works today:
 - Restart reconstructs witnessed submissions, graph state, and receipts from Echo's filesystem runtime WAL. The recovered host can continue editing.
 - TypeScript currently owns the JSONL process adapter, request/result mapping, coordinate branding, and disposable UI projections. Its request mapping is explicit migration debt: in the target corridor TypeScript normalizes canonical events and transports artifacts, but has zero semantic authority to interpret commands, choose operations, derive ranges, advance Jim state, or optimistically mutate visible text.
 - Jim owns `RopeCheckpointDeclared` semantics. Echo admits and schedules the generated declaration, persists its Jim fact in the graph/WAL history, and returns the opaque receipt and tick identities. Declaration validates that its basis head belongs to the stated Jim buffer worldline and does not mint a text head, rewrite, diff, or causal anchor. A Jim checkpoint declaration and an Echo causal anchor remain separate propositions; no anchor association is created automatically.
-- The current package is explicitly `0.1.0-wesley-compat`. Its authored Rust operation law and process invocation seam are transitional until Ambyte can install and invoke the corresponding generated operations.
+- The native host checks an edit against its observed head before WAL submission. It reports the compiled package digest and verifies the committed effect against Echo’s history tip. The remaining generated operations use `0.1.0-wesley-compat`.
 - Checkpoint reason remains a transitional GraphQL `String` because the pinned Wesley contract-host enum emitter produces Rust that does not compile for this enum shape. The installed native Jim contract still admits exactly `manual-save`, `autosave`, `retention-boundary`, `export`, and `import`; an arbitrary string is not an admitted checkpoint proposition.
 - The full-snapshot runtime, local graph-rope executor, local admission loop, locally manufactured receipts, fake production transports, and optimistic text mutation path remain deleted.
 - Test doubles are permitted only under test code and only through explicit injection. The production cutover guard scans TypeScript, executable scripts, and native host Rust for forbidden local authority.
@@ -143,7 +143,7 @@ The accepted production mutation corridor is:
 Jim command
 -> Jim-owned validated request
 -> Echo host process port
--> Wesley-generated EINT and installed package
+-> Authored ReplaceRange action or generated compatibility operation
 -> Echo WAL-acknowledged submission
 -> Echo-owned installed-operation admission
 -> Echo scheduler-owned tick
@@ -192,7 +192,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/29
 
 1. Keep the narrow create/replace/checkpoint/read corridor green against Echo-owned WAL, admission, scheduling, graph state, receipts, and restart recovery.
 2. Avoid restoring broad editor feature parity through transitional APIs.
-3. Author the persistent-rope `ReplaceRange.edict` in `jedit.text`, with typed outcomes. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
+3. Keep the native persistent-rope `ReplaceRange.edict` cutover verified against the package build lock and Echo receipts. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
 4. Build it through Ambyte's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
 5. Extend Echo only for generic bounded-program capabilities proven necessary by the compiler-produced package; prove the result against the independent Jedit oracle.
 6. Author `TextWindow.edict`, then the smallest `Jim.edict` active observer.
@@ -296,7 +296,7 @@ Latest news, design notes, and witness surfaces live in the repository. For deep
 ### Useful entry points
 
 - `scripts/jedit-command-provenance-witness.mjs` — command provenance witness.
-- `scripts/jedit-echo-host-witness.mjs` — generated operation, Echo tick, and
+- `scripts/jedit-echo-host-witness.mjs` — authored operation, Echo tick, and
   bounded-reading witness.
 - `npm run echo:atom-write:prove` — one atom written through Echo's
   `tick_once`, its receipt checked against the commit, and recovery by a fresh

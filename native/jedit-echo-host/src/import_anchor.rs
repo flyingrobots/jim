@@ -141,6 +141,12 @@ pub fn read_import_anchor<T: GraphFacts>(
     buffer_id: NodeId,
 ) -> HostResult<ImportAnchorFact> {
     let anchor: ImportAnchorFact = read_fact(source, import_anchor_node_id(buffer_id))?;
+    if NodeId::from(anchor.buffer_id) == buffer_id
+        && crate::rope::schema::is(source, buffer_id, "Buffer")
+    {
+        crate::rope::schema::check(source, buffer_id, anchor.head_id.into())?;
+        return Ok(anchor);
+    }
     let head: HeadFact = read_fact(source, anchor.head_id.into())?;
     if NodeId::from(anchor.buffer_id) != buffer_id || NodeId::from(head.buffer_id) != buffer_id {
         return Err(HostError::MalformedFact(

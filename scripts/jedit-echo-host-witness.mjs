@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -43,6 +43,11 @@ try {
     }),
     EchoTextHostOutcomeKinds.Applied,
   );
+  const tip = await readAppliedWindow(opened, applied);
+  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
+  if (applied.packageSha256 !== lock.packageSha256 || tip.commitHash !== applied.commitId) {
+    throw new Error('ReplaceRange evidence disagrees with the build lock or Echo history tip');
+  }
   const checkpoint = requireOutcome(
     await host.declareCheckpoint({
       bufferId: opened.bufferId,
@@ -51,17 +56,8 @@ try {
     }),
     EchoTextHostOutcomeKinds.CheckpointDeclared,
   );
-  const observed = requireOutcome(
-    await host.observeWindow({
-      bufferId: opened.bufferId,
-      basisHeadId: applied.headId,
-      startByte: 0,
-      endByte: applied.byteLength,
-      maxBytes: applied.byteLength,
-    }),
-    EchoTextHostOutcomeKinds.Observed,
-  );
-  emit(options, successReport(opened, applied, checkpoint, observed));
+  const observed = await readAppliedWindow(opened, applied);
+  emit(options, successReport(opened, applied, tip, checkpoint, observed));
 } catch (error) {
   emit(options, {
     ok: false,
@@ -72,6 +68,19 @@ try {
 } finally {
   await host?.close?.();
   rmSync(walDirectory, { recursive: true, force: true });
+}
+
+async function readAppliedWindow(opened, applied) {
+  return requireOutcome(
+    await host.observeWindow({
+      bufferId: opened.bufferId,
+      basisHeadId: applied.headId,
+      startByte: 0,
+      endByte: applied.byteLength,
+      maxBytes: applied.byteLength,
+    }),
+    EchoTextHostOutcomeKinds.Observed,
+  );
 }
 
 function parseOptions(args) {
@@ -97,11 +106,15 @@ function requireOutcome(outcome, expectedKind) {
   return outcome;
 }
 
-function successReport(opened, applied, checkpoint, observed) {
+function successReport(opened, applied, tip, checkpoint, observed) {
   return {
     ok: true,
-    corridor: 'graphql-wesley-installed-contract',
-    operation: EchoTextHostOperationNames.ReplaceRangeAsTick,
+    corridor: 'authored-replace-range-tick-once',
+    operation: EchoTextHostOperationNames.ReplaceRange,
+    replacePackageSha256: applied.packageSha256,
+    replaceCommitId: applied.commitId,
+    replaceTipCommitHash: tip.commitHash,
+    replaceStateRoot: tip.stateRoot,
     bufferId: opened.bufferId,
     initialHeadId: opened.headId,
     headId: applied.headId,

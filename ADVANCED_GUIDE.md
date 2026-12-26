@@ -84,8 +84,8 @@ buffer.
 The important point is that the visible projection may update only from an
 admitted text-session outcome. It does not write ANSI escapes, style tokens,
 syntax classes, or preview state into causal text authority. Single-range
-insert, replace, and delete use the installed Wesley compatibility operation;
-unsupported mutation families fail closed.
+insert, replace, and delete use the installed authored ReplaceRange operation.
+Unsupported mutation families fail closed.
 
 ## Structural History Operation Path
 
@@ -99,16 +99,15 @@ The current flow is:
 Jim command
   -> typed JSONL process port
   -> trusted native Echo host
-  -> GraphQL contract + Wesley-generated Rust contract-host bindings
-  -> registered Echo package
+  -> authored ReplaceRange action or generated compatibility operation
   -> Echo WAL admission and scheduler-owned tick
   -> witnessed Jim rope facts and Echo receipt
   -> basis-pinned bounded observation
 ```
 
 This corridor currently covers create/open, single-range replacement, and
-bounded text-window reads. Jim's Rust operation law is transitional; Ambyte will
-replace it with generated installed operations. No TypeScript codec, local
+bounded text-window reads. Wesley handlers still serve creation,
+checkpoint declaration and bounded reading. No TypeScript codec, local
 runtime, metadata-only descriptor, or fixture may stand in for Echo execution.
 
 ## The Frame Loop

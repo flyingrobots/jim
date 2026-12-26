@@ -1,0 +1,69 @@
+use super::*;
+use crate::protocol::{HostRequest, HostResponse};
+use crate::records::{decode_fact, CheckpointFact, CheckpointReason, NodeIdBytes};
+
+#[test]
+fn checkpoint_response_rejects_lengths_outside_the_graphql_int_domain() {
+    let error = checkpoint_contract_byte_length((i32::MAX as u64) + 1)
+        .expect_err("oversized checkpoint length must fail before response emission");
+    assert!(matches!(error, HostError::InvalidRequest(_)));
+    assert_eq!(obstruction_code(&error), "invalid-request");
+}
+
+#[test]
+fn missing_generated_checkpoint_operation_is_typed() {
+    let mut test_only_package = installed_package();
+    test_only_package
+        .mutation_handlers
+        .retain(|handler| handler.op_id != OP_DECLARE_CHECKPOINT);
+    let error = require_generated_mutation(&test_only_package, OP_DECLARE_CHECKPOINT)
+        .expect_err("missing generated operation should be obstructed");
+    assert!(matches!(error, HostError::GeneratedOperationUnavailable(_)));
+    assert_eq!(obstruction_code(&error), "generated-operation-unavailable");
+}
+
+#[test]
+fn checkpoint_fact_reconstructs_from_echo_wal_without_a_runtime_lookup_map() {
+    let root = tempfile::tempdir().expect("temporary WAL root should exist");
+    let (checkpoint_id, buffer_id, head_id) = {
+        let mut host = JeditEchoHost::open(root.path()).expect("Echo host should initialize");
+        let HostResponse::Opened { buffer, .. } = host.handle(HostRequest::Open {
+            request_id: 1,
+            buffer_key: "recovery.txt".to_owned(),
+            initial_text: "history".to_owned(),
+            projection_path: None,
+            host_basis: crate::protocol::HostBasis::Missing,
+        }) else {
+            panic!("buffer should open");
+        };
+        let HostResponse::CheckpointDeclared { checkpoint_id, .. } =
+            host.handle(HostRequest::DeclareCheckpoint {
+                request_id: 2,
+                buffer_id: buffer.buffer_id.clone(),
+                basis_head_id: buffer.head_id.clone(),
+                reason: CheckpointReason::ManualSave,
+            })
+        else {
+            panic!("checkpoint should be declared");
+        };
+        (checkpoint_id, buffer.buffer_id, buffer.head_id)
+    };
+
+    let recovered = JeditEchoHost::open(root.path()).expect("Echo WAL should recover");
+    let checkpoint_node_id = parse_node_id(&checkpoint_id).expect("opaque checkpoint id");
+    let attachment = recovered
+        .store()
+        .expect("recovered graph store")
+        .node_attachment(&checkpoint_node_id)
+        .expect("checkpoint fact should survive restart");
+    let checkpoint: CheckpointFact =
+        decode_fact(attachment).expect("checkpoint fact should decode");
+    assert_eq!(
+        checkpoint,
+        CheckpointFact {
+            worldline_id: NodeIdBytes::from(parse_node_id(&buffer_id).expect("opaque buffer id"),),
+            head_id: NodeIdBytes::from(parse_node_id(&head_id).expect("opaque head id")),
+            reason: CheckpointReason::ManualSave,
+        }
+    );
+}

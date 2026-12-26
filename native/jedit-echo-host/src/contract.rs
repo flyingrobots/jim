@@ -10,23 +10,21 @@ use warp_core::{
 };
 
 use crate::generated::contract::__echo_wesley_generated::{
-    CreateBufferWorldlineVars, DeclareCheckpointVars, ReplaceRangeAsTickVars, TextWindowVars,
+    CreateBufferWorldlineVars, DeclareCheckpointVars, TextWindowVars,
 };
 use crate::generated::contract::{
     create_buffer_worldline_contract_rule,
     create_buffer_worldline_contract_runtime_ingress_footprint,
     create_buffer_worldline_contract_vars, declare_checkpoint_contract_rule,
     declare_checkpoint_contract_runtime_ingress_footprint, declare_checkpoint_contract_vars,
-    replace_range_as_tick_contract_rule, replace_range_as_tick_contract_runtime_ingress_footprint,
-    replace_range_as_tick_contract_vars, text_window_query_observer,
-    CONTRACT_HOST_HELPER_API_VERSION, ECHO_CONTRACT_ABI_VERSION, GENERATED_RUST_ARTIFACT_HASH,
-    OP_CREATE_BUFFER_WORLDLINE, OP_DECLARE_CHECKPOINT, OP_REPLACE_RANGE_AS_TICK, REGISTRY,
+    text_window_query_observer, CONTRACT_HOST_HELPER_API_VERSION, ECHO_CONTRACT_ABI_VERSION,
+    GENERATED_RUST_ARTIFACT_HASH, OP_CREATE_BUFFER_WORLDLINE, OP_DECLARE_CHECKPOINT, REGISTRY,
     REGISTRY_VERSION, SCHEMA_SHA256, WESLEY_GENERATOR_VERSION,
 };
 use crate::identity::parse_node_id;
 use crate::import_anchor::{plan_import_anchor, AnchorPlan, ImportHostBasis};
 use crate::records::CheckpointReason;
-use crate::rope::{plan_checkpoint, plan_create, plan_replace, read_window, GraphFacts};
+use crate::rope::{plan_checkpoint, read_window, GraphFacts};
 
 const PACKAGE_NAME: &str = "jedit-echo-text";
 const PACKAGE_VERSION: &str = "0.1.0-wesley-compat";
@@ -62,13 +60,6 @@ pub fn installed_package() -> InstalledContractPackage<'static> {
                 rule: create_buffer_worldline_contract_rule(
                     create_buffer_executor,
                     create_buffer_footprint,
-                ),
-            },
-            ContractMutationHandler {
-                op_id: OP_REPLACE_RANGE_AS_TICK,
-                rule: replace_range_as_tick_contract_rule(
-                    replace_range_executor,
-                    replace_range_footprint,
                 ),
             },
             ContractMutationHandler {
@@ -114,18 +105,19 @@ fn create_buffer_footprint(view: GraphView<'_>, scope: &NodeId) -> Footprint {
 fn create_plan<T: GraphFacts>(
     view: &T,
     vars: CreateBufferWorldlineVars,
-) -> crate::error::HostResult<(crate::rope::MutationPlan, AnchorPlan)> {
+) -> crate::error::HostResult<(crate::rope::schema::Seed, AnchorPlan)> {
     let host_basis = import_host_basis(
         &vars.input.importHostBasis,
         vars.input.importSha256.as_deref(),
         vars.input.importByteLength,
     )?;
     let projection_path = vars.input.projectionPath;
-    let plan = plan_create(
+    let plan = crate::rope::schema::seed(
         view,
         &vars.input.bufferKey,
         &vars.input.initialText,
-        projection_path.clone(),
+        projection_path.as_deref(),
+        &host_basis,
     )?;
     let anchor = plan_import_anchor(
         view,
@@ -175,45 +167,6 @@ pub fn generated_import_host_basis(
             })?),
         )),
     }
-}
-
-fn replace_range_executor(
-    view: &mut ExecutionGraphView<'_, '_>,
-    scope: &NodeId,
-    delta: &mut TickDelta,
-) {
-    let Some(vars) = replace_range_as_tick_contract_vars(view, scope) else {
-        return;
-    };
-    if let Ok(plan) = replace_plan(&ObservedGraph::new(view), vars) {
-        plan.emit(delta);
-    }
-}
-
-fn replace_range_footprint(view: GraphView<'_>, scope: &NodeId) -> Footprint {
-    let mut footprint = replace_range_as_tick_contract_runtime_ingress_footprint(view, scope);
-    if let Some(vars) =
-        footprint_vars::<ReplaceRangeAsTickVars>(view, scope, OP_REPLACE_RANGE_AS_TICK)
-    {
-        if let Ok(plan) = replace_plan(&view, vars) {
-            plan.extend_footprint(&mut footprint);
-        }
-    }
-    footprint
-}
-
-fn replace_plan<T: GraphFacts>(
-    view: &T,
-    vars: ReplaceRangeAsTickVars,
-) -> crate::error::HostResult<crate::rope::MutationPlan> {
-    plan_replace(
-        view,
-        parse_node_id(&vars.input.bufferId)?,
-        parse_node_id(&vars.input.basisHeadId)?,
-        non_negative(vars.input.startByte, "startByte")?,
-        non_negative(vars.input.endByte, "endByte")?,
-        &vars.input.insertText,
-    )
 }
 
 fn declare_checkpoint_executor(
@@ -270,6 +223,13 @@ impl<'view, 'store, 'frame> ObservedGraph<'view, 'store, 'frame> {
 }
 
 impl GraphFacts for ObservedGraph<'_, '_, '_> {
+    fn child(&self, id: NodeId, ty: warp_core::TypeId) -> Option<NodeId> {
+        self.0
+            .borrow_mut()
+            .edges_from(&id)
+            .find(|e| e.ty == ty)
+            .map(|e| e.to)
+    }
     fn warp_id(&self) -> WarpId {
         self.0.borrow().warp_id()
     }

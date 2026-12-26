@@ -117,8 +117,8 @@ Choose A. Retain the current product path until the candidate passes.
 ## Implementation Slices
 
 - [x] Define the product evidence contract.
-- [ ] Exercise the pinned package and native graph together.
-- [ ] Switch submission, verify recovery and update current doctrine.
+- [x] Exercise the pinned package and native graph together.
+- [x] Switch submission, verify recovery and update current doctrine.
 
 ## Tests To Write First
 
@@ -148,4 +148,13 @@ An incompatible fact shape can break checkpoint and historical readings.
 
 ## Retrospective
 
-Pending implementation evidence.
+The native binary now reports the admitted package digest and Echo commit.
+Repeated and multibyte selections failed first on absent evidence. Both now
+produce the requested bytes, match the tip and reopen. A stale edit leaves
+the observed root, commit and WAL length unchanged. The compiler reproduced
+the installed bytes and a single changed byte failed the comparison.
+
+The old tied-decision fixture initially lost a row because two authored edits
+settled on successive ticks. Its schema-1 producer now lives only in the test
+crate. Reading that WAL still exposes both decisions in one tick. Schema-1
+buffers remain readable and require migration before editing.

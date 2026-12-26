@@ -99,7 +99,7 @@ contract compiled by Echo's Wesley contract-host extension into Rust:
 Jim command
 -> typed process adapter
 -> trusted native Echo host
--> Wesley-generated EINT binding and registered package
+-> Authored ReplaceRange action or generated compatibility operation
 -> Echo-owned WAL admission and scheduler tick
 -> Jim graph-rope facts and opaque Echo receipt
 -> basis-pinned bounded observation
@@ -149,7 +149,7 @@ authority.
 Source rendering, Markdown preview, drawers, syntax highlighting, and footer
 state are projections over that visible/session projection.
 
-There is no transitional in-memory executor and no generated-metadata-only
-consumer. The current `ReplaceRange` operation is registered and executed by
-Echo through the Wesley compatibility package. Its eventual replacement must
-be a real installed Ambyte operation, not another local executor.
+The host submits single-range edits to Echo as the pinned, compiled
+`ReplaceRange` operation. Echo settles each edit through `tick_once`.
+Generated bindings remain responsible for import, checkpoint declaration
+and text-window observations.

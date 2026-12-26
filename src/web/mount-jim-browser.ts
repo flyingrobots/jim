@@ -1,3 +1,4 @@
+import { createBrowserChanges, type BrowserChangeHandler } from './browser-changes.js';
 import type { Surface } from '@flyingrobots/bijou';
 import type { Cmd } from '@flyingrobots/bijou-tui';
 import { createWorkspaceRuntime } from '../app/workspace/runtime.js';
@@ -18,6 +19,7 @@ export interface MountJimBrowserOptions {
   readonly initialFile?: string;
   readonly workingDirectory?: string;
   readonly onSave?: WebFileSystemOptions['onSave'];
+  readonly onChange?: BrowserChangeHandler;
   readonly echoAuthority: EchoReceiptLoggedHost;
   /** Defaults to opening a new tab with `window.open`. */
   readonly linkOpener?: PlatformLinkOpenerPort;
@@ -102,6 +104,7 @@ function runCommands(
 function createRuntimeDriver(
   runtime: ReturnType<typeof createWorkspaceRuntime>,
   canvas: HTMLCanvasElement,
+  onChange?: BrowserChangeHandler,
 ) {
   const presenter = createBrowserPresenter(canvas);
   let [model, cmds] = runtime.init();
@@ -114,20 +117,25 @@ function createRuntimeDriver(
   };
   const dispatch = (msg: WorkspaceRuntimeMsg) => {
     if (stopped) return;
+    const before = model.textAuthority;
     const [nextModel, nextCmds] = runtime.update(msg, model);
     const changed = nextModel !== model;
     model = nextModel;
     if (changed) paint();
     runCommands(nextCmds, dispatch, pulse.capabilities);
+    changes?.settle(msg, before);
   };
+  const changes = onChange && createBrowserChanges(onChange, () => model.textAuthority, dispatch);
   paint();
   runCommands(cmds, dispatch, pulse.capabilities);
   return {
     paint,
     dispatch,
+    input: changes?.input ?? dispatch,
     stop() {
       if (stopped) return;
       stopped = true;
+      changes?.stop();
       presenter.dispose();
       pulse.dispose();
     },
@@ -226,10 +234,12 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     initialRows: grid.rows,
     initialWorkingDirectory: options.workingDirectory ?? '/workspace',
     echoAuthority,
+    requireCompleteReadings: options.onChange !== undefined,
     linkOpener: options.linkOpener ?? browserLinkOpener,
   });
-  const driver = createRuntimeDriver(createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile }), canvas);
-  const stopInput = bindBrowserInput(container, canvas, driver.dispatch);
+  const runtime = createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile });
+  const driver = createRuntimeDriver(runtime, canvas, options.onChange);
+  const stopInput = bindBrowserInput(container, canvas, driver.input);
   const stopWatching = watchLayout(container, grid, driver.dispatch, driver.paint);
   return {
     paint: driver.paint,

@@ -275,10 +275,11 @@ test('same-tick submissions must follow Echo order and name one commit, includin
   const a = row('a');
   const b = row('b');
   const wrongCommit = { ...a, receipt: a.receipt.slice(0, 96) + id('9') + a.receipt.slice(160) };
-  for (const rows of [[a, b], [b, wrongCommit]]) {
+  const wrongDigest = { ...a, receipt: a.receipt.slice(0, -64) + id('9') };
+  for (const rows of [[a, b], [b, wrongCommit], [b, wrongDigest]]) {
     assert.equal(decodeHistoryPage(request, { ...page, rows }).code, 'history-invalid');
   }
-  for (const final of [a, b, row('c'), wrongCommit]) {
+  for (const final of [a, b, row('c'), wrongCommit, wrongDigest]) {
     const pages = [
       { ...page, rows: [b], coverage: 'incomplete', next: id('a') },
       { ...page, calls: 4, coverage: 'incomplete', next: id('b') },

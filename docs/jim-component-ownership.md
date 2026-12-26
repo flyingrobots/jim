@@ -1042,8 +1042,7 @@ _Table. Proposed ownership of editor semantics and external effects._
 
 Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
 Replace native snapshot preflight and browser whole-buffer slicing with
-TextWindow. Qualify [public History](https://github.com/flyingrobots/jim/issues/758)
-before enabling #744. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
+TextWindow. The [public History qualification](../prototypes/history-qualification/README.md) covers three callers under one disclosure law. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
 to the same session. Desk owns its project, conversation, tool and agent
 lawpacks. Its [project replay](https://github.com/flyingrobots/desk/issues/107)
 must support [chat](https://github.com/flyingrobots/desk/issues/114) and
@@ -1057,7 +1056,7 @@ with all derived data removed.
 
 ## The active observer is a durable protocol
 
-[DX-0166](design/0166-history-provider.md) proposes a bounded, read-only History observation. Echo supplies retained evidence. Jim correlates it with the active buffer and preserves uncertainty across continuations. Reading a submission grants no reversal authority.
+[DX-0166](design/0166-history-provider.md) defines the bounded History read. Echo selects visible submissions and carries gaps through the continuation. Jim binds the result to the current activation, worldline and head. It discards stale results even if the same buffer becomes active again. One tick can include several submissions. The live basis belongs to the view as a whole. A receipt identifies an event and grants no reversal authority.
 
 The arrows around Jim describe retained protocol states, not in-memory
 callbacks. Every input, observation request, reading, command attempt, outcome,

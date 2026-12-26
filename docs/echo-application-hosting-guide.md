@@ -269,7 +269,7 @@ public reader without Node or WebAssembly.
 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test history_qualification
 ```
 
-Expect five tests to pass. The fixture binds the observer, buffer, head,
+Expect six tests to pass, including a native process reading tied submissions after recovery. The fixture binds the observer, buffer, head,
 worldline, frontier, direction and disclosure policy to a live grant.
 A trusted provider decodes installed Jim replacement intents and discloses
 only matching receipt coordinates, operations and decisions. Denial carries
@@ -285,8 +285,7 @@ does not establish commit binding.
 The [opt-in caller comparison](../prototypes/history-qualification/README.md)
 adds a real Jim edit and matches its receipt and tick through native Rust,
 WebAssembly and a TypeScript agent using a test transport. This qualifies
-the SDK under the fixture's law. Production History remains unavailable
-until a host offers a supported request and client adapter.
+the SDK under the fixture's law. The production [History port](design/0166-history-provider.md#runtime--api-contract) uses the same reader under the native host’s retained-edit law. Its grant lasts for one active opening. The wire protocol and production tests are separate from this comparison.
 
 ## Ambyte Convergence
 

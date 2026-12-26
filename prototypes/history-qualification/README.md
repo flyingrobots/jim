@@ -30,7 +30,9 @@ only that copy and its build output on exit. The source checkout stays intact.
   trap 'rm -rf -- "$scratch"' EXIT
   cp "$host/Cargo.toml" "$host/Cargo.lock" "$scratch/"
   cp -R "$host/src" "$scratch/"
-  mkdir -p "$scratch/tests/history_qualification"
+  mkdir -p "$scratch/tests/history_qualification" "$scratch/tests/support"
+  cp "$host/tests/history_qualification/native.rs" "$scratch/tests/history_qualification/"
+  cp "$host/tests/support/history.rs" "$scratch/tests/support/"
   cp "$clients"/{caller.rs,callers.rs,client.mts} "$scratch/tests/history_qualification/"
   test_file="$scratch/tests/history_qualification.rs"
   cp "$host/tests/history_qualification.rs" "$test_file"
@@ -41,10 +43,10 @@ only that copy and its build output on exit. The source checkout stays intact.
 )
 ```
 
-Expect **six passed**, including
+Expect **seven passed**, including
 `callers::jim_receipt_round_trips_through_native_wasm_and_agent_clients`.
 The test exits after comparing eight one-request child processes against
-the native results. Five passes alone cover only the native SDK. If Rust
+the native results. Six passes alone omit the three-caller comparison. If Rust
 cannot find the WebAssembly standard library, check
 `rustup target list --installed --toolchain stable`. Node must support
 `--experimental-strip-types` for the agent and WebAssembly loader.

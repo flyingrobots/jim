@@ -196,3 +196,34 @@ fn other_buffer_progress_does_not_move_the_frozen_frontier() {
     assert_eq!(next["coverage"], "complete");
     assert_eq!(host.call(&start)["frontier"], "5");
 }
+
+#[test]
+fn restoring_the_same_text_does_not_revive_an_earlier_head_or_cursor() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut host = Host::start(dir.path());
+    let opened = host.open("same-text");
+    let first = edit(&mut host, &opened);
+    let mut start = query(&opened, 1);
+    start["basisHeadId"] = first["headId"].clone();
+    let page = host.call(&start);
+    let pending = resume(&start, &page);
+    let removed = host.call(&json!({
+        "kind":"replace", "bufferId":opened["bufferId"], "basisHeadId":first["headId"],
+        "startByte":0, "endByte":1, "insertText":""
+    }));
+    assert_eq!(removed["kind"], "applied");
+    let restored = edit(&mut host, &removed);
+    assert_ne!(first["headId"], restored["headId"]);
+    refused(&mut host, &start, "history-stale");
+    refused(&mut host, &pending, "history-stale");
+    start["basisHeadId"] = restored["headId"].clone();
+    let latest = host.call(&start);
+    let earlier = receipt(&page["rows"][0]);
+    let later = receipt(&latest["rows"][0]);
+    assert_ne!(earlier.worldline_tick_after, later.worldline_tick_after);
+    assert_ne!(earlier.submission_id, later.submission_id);
+    assert_eq!(
+        hex::encode(later.receipt_content_digest),
+        restored["receiptId"]
+    );
+}

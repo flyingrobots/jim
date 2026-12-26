@@ -73,6 +73,7 @@ export function followsHistoryEntry(previous: HistoryEntry | undefined, row: His
   if (previous.tickAfter !== row.tickAfter) {
     return newest ? row.tickAfter < previous.tickAfter : row.tickAfter > previous.tickAfter;
   }
+  if (previous.receiptId !== row.receiptId) return false;
   if (previous.admittedTickId !== row.admittedTickId || previous.commitGlobalTick !== row.commitGlobalTick) return false;
   // Canonical lower-case hex has the same lexical order as its raw bytes.
   return newest ? row.submissionId < previous.submissionId : row.submissionId > previous.submissionId;

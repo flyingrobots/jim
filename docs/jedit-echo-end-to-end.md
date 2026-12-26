@@ -35,7 +35,14 @@ production editor.
 
 ## Current Truth
 
-Jim has one production text-authority posture:
+Direct file launch uses the [active observer](jim-component-ownership.md#direct-file-settlement).
+The terminal sends an open request, then ordered physical events to
+`jedit-echo-host --jim`. A single authority directory under the working
+directory binds the canonical file path to its imported bytes. Only use a
+trusted working directory. The log contains file data. The same source opened
+in a different working directory starts a separate realm.
+
+For the no-argument workspace, the following steps apply.
 
 1. `npm run jim` builds and launches `jedit-echo-host` as a trusted native
    process.

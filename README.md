@@ -65,6 +65,15 @@ To run Jim directly from source after `npm ci`, use the command below. It builds
 npm run jim
 ```
 
+To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
+run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
+Press `x` after each reply. Jim removes the first ASCII byte, keeps it
+in the register and shows the committed text. Ctrl-C exits. Reopen the
+unchanged source from the same directory to recover the edit. **The file on
+disk stays unchanged.** The local log under `.jedit/jim` holds the edits.
+This path accepts one key at a time. It refuses paste, ambiguous input,
+unsupported commands and deletion at a non-ASCII character.
+
 If the host cannot start, text operations fail closed. There is no local
 text-authority fallback. `JEDIT_ECHO_HOST_BIN` may select another compatible
 binary, and `JEDIT_ECHO_WAL_DIR` may select its filesystem WAL directory.
@@ -97,7 +106,7 @@ Inside the editor, the command surface continues to grow. The roadmap is not “
 
 This section is the repository's statement of current truth and of the order of work. Keep it current when execution gravity changes; historical implementation claims belong in Git history.
 
-The native edit now runs authored text law. The next goal is to converge on `Jim.edict` as an Echo-realized active observer. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
+Direct file launch now runs a bounded `Jim.edict` observer in Echo. The no-argument workspace still submits individual operations. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
 
 The [iterative rope capability inventory](docs/design/0162-iterative-rope-capability-inventory.md)
 measures remaining source/provider boundaries against exact public artifacts.
@@ -115,7 +124,7 @@ What you get right now includes:
 - Witness scripts and JSON-reporting evidence tools for CI, agents, and release-gate work.
 - Agent-oriented interfaces for bounded, inspectable editing workflows.
 
-How the text path works today:
+How the workspace text path works today
 
 - `contracts/jedit/echo-text.graphql` declares buffer creation, single-range replacement, checkpoint declaration, and bounded text-window observation.
 - Echo's `echo-wesley-gen --contract-host` output supplies canonical EINT codecs, operation identities, registry evidence, generated rules, and the query observer plan under `native/jedit-echo-host/src/generated/`.
@@ -137,7 +146,7 @@ This does not mean Jim currently claims full causal omniscience. It does not. So
 
 ### Authority boundary
 
-The accepted production mutation corridor is:
+The no-argument workspace uses the following mutation path.
 
 ```text
 Jim command
@@ -195,7 +204,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/29
 3. Keep the native persistent-rope `ReplaceRange.edict` cutover verified against the package build lock and Echo receipts. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
 4. Build it through Ambyte's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
 5. Extend Echo only for generic bounded-program capabilities proven necessary by the compiler-produced package; prove the result against the independent Jedit oracle.
-6. Build the smallest `Jim.edict` active observer on the [bounded TextWindow, CreateBuffer and DeclareCheckpoint packages](docs/design/0173-observer-lawpacks.md) exercised in Echo tests.
+6. Preserve the direct-file observer proof across compiler and Echo pin changes.
 7. Move production Jedit to canonical event submission and disposable rendering; make frontend operation orchestration and the Wesley/native planner route unreachable, then delete them.
 8. Migrate create/open and checkpoint lawpacks under the same ownership model.
 9. Add optional causal-anchor association as a proposition separate from checkpoint declaration only when a concrete consumer requires it.

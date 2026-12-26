@@ -1083,6 +1083,51 @@ and IO to adapters. Test equivalent postures across clients, denial versus
 absence, stale races, retirement between admission and commit, and cold replay
 with all derived data removed.
 
+## Direct file settlement
+
+[DX-0301](design/0301-jim-active-observer.md) implements one command under
+the protocol below. The direct file path has one local terminal principal,
+one normal-mode cursor at zero and one active buffer. The application checks
+the mode, cursor, pending-action slot and buffer in the state atom. It asks
+for the full one-leaf TextWindow, checks its authenticated head and support,
+and chooses a one-byte deletion only for an unmodified x on ASCII. The
+decision supplies a two-row schedule from that reading. This bounded adapter
+knows the leaf representation. Broader motions still need a text-owned
+schedule boundary. The build binds the existing TextWindow and ReplaceRange
+effect bodies into the reading and child envelopes.
+
+The five verified programs share a semantic ceiling of 51,706,173,521
+tariff/3 units. After a successful child, the continuation writes the new
+head, support, prior reading basis, attempt and register. It returns the
+resulting text and state. The host reconstructs that observation from
+committed facts, compares its digest with Echo's terminal record and only
+then sends the projection. Refusal publishes no partial text or state.
+There is no second writable workspace host for this buffer.
+
+The terminal sends the observed basis, next sequence, physical key, modifiers
+and composition flag. The process binds source and principal to local
+terminal input. Attempt identity includes those fields, basis, realm and
+release. The last duplicate returns its recorded projection. Older inputs
+fail the basis or sequence check. In JSON replies, release identifies the
+sequence policy. The grant additionally binds the terminal resolver and
+realm. The reading digest names the prior buffer, head and support. Receipt
+is the terminal identity and order is the serialization coordinate.
+
+The resolver has a separate 30,910-unit budget. A stale private proposal
+leaves the winning state intact. The resolver verifies the current state
+and returns the rejected outcome identity and expected and current heads
+with a stale-basis disposition. Its separate Tick closes the losing attempt
+without replacing the winner's register. Recovery resolves pending outcomes
+before exposing a projection. The race witness prepares two proposals inside
+the runtime. The CLI serializes delivery.
+
+Use one trusted local directory, the same source and pinned programs. An
+unmarked lease can retry initialization. A missing established log, changed
+genesis, incompatible release or busy lease obstructs opening. Replay cost
+grows with retained history. There is no compaction, hot upgrade, file export
+or multi-writer claim. The broader protocol, including durable pending
+operators and the running dw example, remains the target for the workspace.
+
 ## The active observer is a durable protocol
 
 [DX-0166](design/0166-history-provider.md) defines the bounded History read. Echo selects visible submissions and carries gaps through the continuation. Jim binds the result to the current activation, worldline and head. It discards stale results even if the same buffer becomes active again. One tick can include several submissions. The live basis belongs to the view as a whole. A receipt identifies an event and grants no reversal authority.

@@ -19,6 +19,7 @@ const PROOF_JOB = "edict-replace-range";
 const PROOF_COMMAND = "node --test edict/replace-range/tests/proof-harness.spec.mjs";
 const CHAIN_JOB = "edict-bounded-read-chain";
 const W9_JOB = "edict-rope-w9";
+const JIM_VERIFY = "node edict/jim/verify.mts";
 const INVENTORY = [
   "node --test edict/replace-range-probes/compiler-inventory/draft-modules.test.mjs edict/replace-range-probes/text-boundary/inventory-provenance.test.mjs",
   "node edict/replace-range-probes/compiler-inventory/draft-modules.mjs --check",
@@ -69,6 +70,7 @@ function assertWired(workflow) {
     assertRequiredStep(workflow, PROOF_JOB, command, { ...heavy, part: "base" });
   }
   assertRequiredStep(workflow, CHAIN_JOB, CHAIN_COMMAND, heavy);
+  assertRequiredStep(workflow, W9_JOB, JIM_VERIFY, { ...heavy, part: "jim" });
   assertRequiredStep(workflow, W9_JOB, MUTATION_COMMAND, { ...heavy, part: "mutation" });
   assertRequiredStep(workflow, W9_JOB, CALIBRATION_COMMAND, { ...heavy, part: "calibration" });
   assertRequiredStep(workflow, W9_JOB, Object.values(ROPE_VENDOR_LINES).join("\n"), { ...heavy, part: "rope" });
@@ -190,7 +192,7 @@ for (const [name, line] of Object.entries(ROPE_VENDOR_LINES)) {
 test("each matrix is exhaustive and every proof receives its matrix partition", async () => {
   const workflow = await workflowText();
   for (const job of SPLIT_JOBS) {
-    const parts = job === W9_JOB ? "[rope, mutation, calibration]" : "[base, second, third, fourth]";
+    const parts = job === W9_JOB ? "[rope, mutation, calibration, jim]" : "[base, second, third, fourth]";
     const body = workflow.split("\n  " + job + ":\n")[1].split(/\n  [\w-]+:\n/)[0];
     const strategy = body.match(/^    strategy:\n(?:^ {6,}.*\n)+/m)?.[0];
     assert.equal(strategy, "    strategy:\n      fail-fast: false\n      matrix:\n        part: " + parts + "\n");
@@ -203,7 +205,7 @@ test("each matrix is exhaustive and every proof receives its matrix partition", 
 
 test("the W9 job cannot drop a required proof by changing its partition", async () => {
   const workflow = await workflowText();
-  for (const part of ["rope", "mutation", "calibration"]) {
+  for (const part of ["rope", "mutation", "calibration", "jim"]) {
     const condition = "if: matrix.part == '" + part + "'";
     const changed = workflow.replace(condition, "if: matrix.part == 'missing'");
     assert.notEqual(changed, workflow);

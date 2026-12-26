@@ -139,10 +139,10 @@ from the workspace's existing worldlines.
 ## Implementation Slices
 
 - [x] Bind the draft to the qualified runtime.
-- [ ] Compile the application, reading, child and resolver.
-- [ ] Settle and recover through a fenced realm.
-- [ ] Deliver physical terminal events and render committed projections.
-- [ ] Exercise the real process, negative gates and replay.
+- [x] Compile the application, reading, child and resolver.
+- [x] Settle and recover through a fenced realm.
+- [x] Deliver physical terminal events and render committed projections.
+- [x] Exercise the real process, negative gates and replay.
 
 ## Tests To Write First
 
@@ -176,4 +176,13 @@ The source file can change outside this process. Reject incompatible genesis.
 
 ## Retrospective
 
-Pending implementation.
+The [integrated implementation](https://github.com/flyingrobots/jim/tree/e9beb3579e7eef7dea2de1c9219210c4833662ca/edict/jim)
+uses a compiled resolver in addition to the five-stage sequence. The old
+host refused the opening frame. After integration, the process tests proved
+abc to bc to c across restart, including a duplicate key, stale basis and
+external source change. The terminal initially stayed open after Ctrl-C.
+Releasing its input stream fixed all six CLI and frame tests. The authority
+guard checks the six package hashes and detects attempted planner imports.
+The Jim verification runner independently rebuilds the compiler outputs.
+The command covers one ASCII byte at the start of one leaf. It does not
+establish arbitrary editing, export, workspace cutover or live migration.

@@ -9,6 +9,13 @@ use crate::rope::{BufferSnapshot, WindowProjection};
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum HostRequest {
+    History(crate::history::wire::Request),
+    HistoryClose {
+        #[serde(rename = "requestId")]
+        request_id: u64,
+        #[serde(rename = "historyBinding")]
+        history_binding: String,
+    },
     Open {
         #[serde(rename = "requestId")]
         request_id: u64,
@@ -113,7 +120,9 @@ pub enum HostRequest {
 impl HostRequest {
     pub fn request_id(&self) -> u64 {
         match self {
-            Self::Open { request_id, .. }
+            Self::History(query) => query.request_id,
+            Self::HistoryClose { request_id, .. }
+            | Self::Open { request_id, .. }
             | Self::Replace { request_id, .. }
             | Self::DeclareCheckpoint { request_id, .. }
             | Self::Observe { request_id, .. }
@@ -129,6 +138,11 @@ impl HostRequest {
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum HostResponse {
+    HistoryPage(Box<crate::history::wire::Page>),
+    HistoryClosed {
+        #[serde(rename = "requestId")]
+        request_id: u64,
+    },
     Opened {
         #[serde(rename = "requestId")]
         request_id: u64,
@@ -136,6 +150,8 @@ pub enum HostResponse {
         buffer: BufferResponse,
         #[serde(rename = "importAnchor")]
         import_anchor: ImportAnchorResponse,
+        #[serde(flatten)]
+        history: Option<crate::history::wire::Binding>,
         #[serde(rename = "receiptId", skip_serializing_if = "Option::is_none")]
         receipt_id: Option<String>,
         #[serde(rename = "admittedTickId", skip_serializing_if = "Option::is_none")]

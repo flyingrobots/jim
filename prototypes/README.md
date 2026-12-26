@@ -13,6 +13,7 @@ Keep each runnable prototype in its own directory under `prototypes/`. Give it a
 | --- | --- | --- |
 | [History drawer](history-drawer/README.md) | Can you judge a past edit from the drawer alone? | [#743](https://github.com/flyingrobots/jim/issues/743) |
 | [History preview](history-preview/README.md) | Can you tell what restoring a revision will change? | [#743](https://github.com/flyingrobots/jim/issues/743) |
+| [Native History probe](history-provider/README.md) | Can a cursor split two decisions at the same tick? | [#744](https://github.com/flyingrobots/jim/issues/744) |
 | [History qualification](history-qualification/README.md) | Do three callers receive the same authorized edit history? | [#758](https://github.com/flyingrobots/jim/issues/758) |
 
 _Table 1. History interaction studies and provider qualification._

@@ -112,6 +112,8 @@ async function openBuffer(host: EchoTextContractHostPort, request: ProductionTex
   }
   return {
     kind: ProductionTextSessionOutcomeKinds.Opened,
+    ...(outcome.historyBinding && outcome.worldlineId
+      ? { history: { historyBinding: outcome.historyBinding, worldlineId: outcome.worldlineId } } : {}),
     bufferId: outcome.bufferId,
     textBasis: fullTextBasis(outcome.headId, outcome.byteLength),
     importAnchor: productionTextImportAnchor(outcome.importAnchor),

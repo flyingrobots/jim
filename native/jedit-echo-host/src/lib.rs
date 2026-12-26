@@ -4,6 +4,7 @@ pub mod contract;
 pub mod error;
 pub mod frame;
 pub mod generated;
+pub mod history;
 pub mod host;
 pub mod identity;
 pub mod import_anchor;

@@ -1,3 +1,4 @@
+import type { EchoHistoryPort } from './echo-history.js';
 import type { EchoRefusalIssuer } from './echo-receipt-log.js';
 export const EchoTextHostOutcomeKinds = Object.freeze({
   Opened: 'opened',
@@ -114,6 +115,8 @@ export interface EchoTextHostBufferEvidence {
 
 export interface EchoTextHostOpened extends EchoTextHostBufferEvidence {
   readonly kind: typeof EchoTextHostOutcomeKinds.Opened;
+  readonly historyBinding?: string;
+  readonly worldlineId?: string;
   readonly importAnchor: EchoTextHostImportAnchor;
   readonly receiptId?: string;
   readonly admittedTickId?: string;
@@ -200,6 +203,7 @@ export type EchoTextHostCheckpointOutcome = EchoTextHostCheckpointDeclared | Ech
 export type EchoTextHostObserveOutcome = EchoTextHostObserved | EchoTextHostObstructed;
 
 export interface EchoTextContractHostPort {
+  readonly history?: EchoHistoryPort;
   openBuffer(request: EchoTextHostOpenRequest): Promise<EchoTextHostOpenOutcome>;
   replaceRange(request: EchoTextHostReplaceRequest): Promise<EchoTextHostReplaceOutcome>;
   declareCheckpoint(request: EchoTextHostCheckpointRequest): Promise<EchoTextHostCheckpointOutcome>;

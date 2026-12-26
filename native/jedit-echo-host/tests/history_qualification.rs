@@ -489,3 +489,6 @@ fn cold_provider_rebuilds_the_same_projection_and_rejects_the_old_session() {
     assert_eq!(after.coverage, before.coverage);
     assert!(after.next.is_none());
 }
+
+#[path = "history_qualification/native.rs"]
+mod native;

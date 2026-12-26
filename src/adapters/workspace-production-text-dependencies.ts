@@ -1,3 +1,4 @@
+import { WorkspaceHistory } from '../app/workspace/workspace-history.js';
 import type { EchoTextContractHostPort } from '../ports/echo-text-contract-host.js';
 import type { ProductionTextSession } from '../app/workspace/production-text-session.js';
 import { createEchoTextContractHostProcess } from './echo-text-contract-host-process.js';
@@ -6,6 +7,7 @@ import { withEchoReceiptLog } from './echo-receipt-log-host.js';
 import { createWorkspaceProductionTextSession } from './workspace-production-text-session.js';
 
 export interface WorkspaceProductionTextDependencies {
+  readonly history: WorkspaceHistory;
   readonly productionTextSession: ProductionTextSession;
   /** The receipts and refusals the Echo host has returned this session. */
   readonly receiptLog: EchoReceiptLogPort;
@@ -21,11 +23,17 @@ export async function createWorkspaceProductionTextDependencies(
 ): Promise<WorkspaceProductionTextDependencies> {
   const echo = createHost();
   const logged = withEchoReceiptLog(echo);
+  const history = new WorkspaceHistory(echo.history);
   return {
+    history,
     productionTextSession: createWorkspaceProductionTextSession(logged.host),
     receiptLog: logged.receiptLog,
     closeProductionText: async () => {
-      await echo.close?.();
+      try {
+        await history.close();
+      } finally {
+        await echo.close?.();
+      }
     },
   };
 }

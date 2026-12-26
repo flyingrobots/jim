@@ -1,5 +1,5 @@
 import type { Cmd, KeyMsg } from '@flyingrobots/bijou-tui';
-import { DIRECTORY_ACTION_OPEN, FileEntryKinds, type FileEntry } from '../../ports/file-system.js';
+import { DIRECTORY_ACTION_OPEN, FileEntryKinds, type FileEntry, type FileSystemPort } from '../../ports/file-system.js';
 import { directoryChangeFailure, type DirectoryExpansionContext } from './directory-change-failure.js';
 import {
   EMPTY_FILE_SEARCH, fileSearchEntries, fileSearchWithInput, selectedFileSearchEntry,
@@ -99,8 +99,8 @@ function collapseDirectory(model: WorkspaceModel): WorkspaceModel {
   return { ...fileSearchWithInput(next, EMPTY_FILE_SEARCH), selectedIndex: model.selectedIndex };
 }
 
-function descendantEnd(model: WorkspaceModel, depth: number): number {
-  let end = model.selectedIndex + FIRST_CHILD_OFFSET;
+function descendantEnd(model: WorkspaceModel, depth: number, index = model.selectedIndex): number {
+  let end = index + FIRST_CHILD_OFFSET;
   while (end < model.entries.length && rowDepth(model, end) > depth) end += FIRST_CHILD_OFFSET;
   return end;
 }
@@ -108,4 +108,47 @@ function descendantEnd(model: WorkspaceModel, depth: number): number {
 function rowDepth(model: WorkspaceModel, index: number): number {
   const path = model.entries[index]?.path;
   return path == null ? ROOT_DEPTH : model.fileTree?.[path]?.depth ?? ROOT_DEPTH;
+}
+
+// An import adds at most one row to the visible tree. New intermediate
+// directories start collapsed, and existing collapsed branches stay closed.
+export function includeNewFile(model: WorkspaceModel, path: string, files: FileSystemPort): WorkspaceModel {
+  let child = path;
+  let parent = files.dirname(child);
+  while (parent !== model.cwd && !model.fileTree?.[parent]?.expanded) {
+    if (child === parent) return model;
+    child = parent;
+    parent = files.dirname(child);
+  }
+  if (model.entries.some(entry => entry.path === child)) return model;
+  const siblings = files.loadEntries(parent).filter(entry => entry.kind !== FileEntryKinds.Parent);
+  const position = siblings.findIndex(entry => entry.path === child);
+  const entry = siblings[position];
+  if (!entry) return model;
+  const following = siblings[position + FIRST_CHILD_OFFSET];
+  const index = following ? model.entries.findIndex(row => row.path === following.path) : endOfListing(model, parent);
+  return insertRow(model, parent, entry, index);
+}
+
+function endOfListing(model: WorkspaceModel, parent: string): number {
+  const node = model.fileTree?.[parent];
+  if (!node) return model.entries.length;
+  const parentIndex = model.entries.findIndex(row => row.path === parent);
+  return descendantEnd(model, node.depth, parentIndex);
+}
+
+function insertRow(model: WorkspaceModel, parent: string, entry: FileEntry, index: number): WorkspaceModel {
+  const entries = [...model.entries];
+  entries.splice(index, 0, entry);
+  const node = model.fileTree?.[parent];
+  const fileTree = node ? {
+    ...model.fileTree, [entry.path]: { depth: node.depth + CHILD_DEPTH, parentPath: parent, expanded: false },
+  } : model.fileTree;
+  const hovered = model.fileHoveredIndex == null ? undefined : model.entries[model.fileHoveredIndex];
+  const next = {
+    ...model, entries, fileTree,
+    fileHoveredIndex: hovered ? entries.indexOf(hovered) : undefined,
+  };
+  const selected = model.entries[model.selectedIndex];
+  return selected ? { ...next, selectedIndex: entries.indexOf(selected) } : fileSearchWithInput(next, model.fileSearch);
 }

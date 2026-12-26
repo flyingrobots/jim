@@ -202,16 +202,20 @@ test('save from a bounded native reading exports the complete selected head', as
   assert.deepEqual(readFileSync(request.filePath), Buffer.from('x' + text));
 });
 
-test('a matching prior export permits another save after admitted carriage returns', async t => {
+for (const [name, prefix] of [['carriage returns', 'x\r\ny\r'], ['NUL', 'x\0y']]) {
+  test(`a matching prior export permits another save after admitted ${name}`, t => repeatExport(t, prefix));
+}
+
+async function repeatExport(t, prefix) {
   const { workspaceTextAuthorityWithExport } = await import('../dist/app/workspace/workspace-text-authority.js');
   const { request, insert } = await workspace(t, 'abc');
-  const basis = await insert('x\r\ny\r');
+  const basis = await insert(prefix);
   const context = { deps: request, nowMs: () => 5 };
   const model = await openForSave(request, 1);
   const [, [save]] = saveWorkspace(model, context);
   const { result } = await save();
   assert.equal(result.kind, 'exported', result.issue?.message);
-  assert.equal(readFileSync(request.filePath, 'utf8'), 'x\r\ny\rabc');
+  assert.equal(readFileSync(request.filePath, 'utf8'), prefix + 'abc');
   const next = await request.productionTextSession.insertText({
     bufferId: request.bufferId, basisHeadId: basis.basisHeadId, startByte: basis.byteRange.startByte,
     insertText: 'z', atMs: 6,
@@ -224,11 +228,11 @@ test('a matching prior export permits another save after admitted carriage retur
   const [, [again]] = saveWorkspace({ ...model, textAuthority }, context);
   const second = await again();
   assert.equal(second.result.kind, 'exported', second.result.issue?.message);
-  assert.equal(readFileSync(request.filePath, 'utf8'), 'zx\r\ny\rabc');
+  assert.equal(readFileSync(request.filePath, 'utf8'), 'z' + prefix + 'abc');
   writeFileSync(request.filePath, 'external\r\n');
   assert.equal((await again()).result.kind, 'obstructed');
   assert.equal(readFileSync(request.filePath, 'utf8'), 'external\r\n');
-});
+}
 
 test('save never exports the prior cache while a newer admitted head needs a retry', async t => {
   const { request, insert } = await workspace(t, 'original');

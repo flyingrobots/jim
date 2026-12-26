@@ -329,7 +329,7 @@ an admitted edit before allowing another save request.
 The native loader opens a file read-only when its normalized text cannot
 reproduce the original bytes. This covers invalid UTF-8 and CRLF or lone
 carriage returns in the source file. Binary projections also stay read-only.
-If the current session exported carriage returns itself, a subsequent
+If the current session exported carriage returns or NUL bytes, a subsequent
 save can replace those bytes only with a prior export reading and a matching
 destination fingerprint. Reopening a lossy projection still protects it.
 The workspace checks the destination fingerprint and writes the admitted

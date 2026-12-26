@@ -40,6 +40,14 @@ impl JeditEchoHost {
                 });
             }
         }
+        // Codec.edict decodeBuffer bounds the UTF-8 field, including
+        // keys whose character count is smaller than their encoded length.
+        const MAX_BUFFER_KEY_BYTES: usize = 4096;
+        if buffer_key.len() > MAX_BUFFER_KEY_BYTES {
+            return Err(HostError::InvalidRequest(
+                "buffer key exceeds authored byte limit".into(),
+            ));
+        }
         let (import_host_basis, import_sha256, import_byte_length) =
             generated_import_host_basis(&current)?;
         let intent = pack_create_buffer_worldline_intent(&CreateBufferWorldlineVars {

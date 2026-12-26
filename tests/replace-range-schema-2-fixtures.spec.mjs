@@ -26,7 +26,7 @@ const TOOLING = path.join(ROOT, 'tests/support/replace-range-schema-2');
 // Oracle: the retained oracle file's own sidecar. The file changes with `sourceSet.digestHex`, which hashes
 // the host's Cargo files, so a relock moves this pin by an authorized, reviewed rebaseline (DL-0163). The
 // frozen invariant is the case corpus below.
-const RETAINED_ORACLE_SHA256 = '976066d7e756bfee79121a471d3bbbf092e045d9734e5e7d44349eda4420dafe';
+const RETAINED_ORACLE_SHA256 = 'a09828ece5177f1d6f888b4a0aaa3e3e80500592d27f4ad80401e3cee1f12530';
 
 // Oracle: DL-0159 "ReplaceRange acceptance across representations", copied by hand.
 const COUNTERPARTS = new Set(['head-line-count-overflow', 'malformed-buffer', 'bad-blob-content-hash', 'cyclic-right-endpoint',

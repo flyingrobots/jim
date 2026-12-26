@@ -180,7 +180,12 @@ pub(crate) fn seed(
         edges: BTreeMap::new(),
     };
     let coordinate = text(path.unwrap_or(key));
-    let digest = V::Bytes(Sha256::digest(initial.as_bytes()).to_vec());
+    let digest = V::Bytes(match basis {
+        ImportHostBasis::File { sha256, .. } => sha256.to_vec(),
+        // A missing coordinate has no file bytes. Commit the initial projection
+        // while the observation and import anchor retain explicit absence.
+        ImportHostBasis::Missing => Sha256::digest(initial.as_bytes()).to_vec(),
+    });
     let evidence = serde_json::to_vec(&(key, path, basis)).map_err(|_| bad())?;
     let observation =
         V::Bytes(crate::identity::hash_bytes(b"jedit.text.import.v2\0", &evidence).to_vec());
@@ -420,4 +425,38 @@ pub(super) fn window(
         lines,
         support: part.support,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn import_and_accepted_host_basis_keep_the_raw_file_digest() {
+        let raw = b"a\r\nb";
+        let sha256 = Sha256::digest(raw).into();
+        let plan = seed(
+            &GraphStore::default(),
+            "a",
+            "a\nb",
+            Some("a"),
+            &ImportHostBasis::File {
+                sha256,
+                byte_length: raw.len() as u64,
+            },
+        )
+        .unwrap();
+        for kind in ["Import", "HostBasis"] {
+            let (_, payload) = plan
+                .nodes
+                .values()
+                .find(|(ty, _)| *ty == node(kind))
+                .unwrap();
+            let fact = decode(&payload.bytes).unwrap();
+            assert_eq!(
+                get(&fact, "hostDigest").unwrap(),
+                &V::Bytes(sha256.to_vec()),
+                "{kind}"
+            );
+        }
+    }
 }

@@ -86,3 +86,17 @@ fn selected_repetition() {
 fn multibyte_range() {
     check("é🙂é", 2, 6, "é!é");
 }
+
+#[test]
+fn authored_key_bound_is_measured_in_utf8_bytes_before_admission() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut host = Host::start(dir.path());
+    let key = "é".repeat(2048);
+    let accepted = host.open(&key);
+    let edited=host.call(&json!({"kind":"replace","bufferId":accepted["bufferId"],"basisHeadId":accepted["headId"],"startByte":0,"endByte":1,"insertText":"z"}));
+    assert_eq!(edited["kind"], "applied");
+    let before = wal_bytes(dir.path());
+    let refused=host.call(&json!({"kind":"open","bufferKey":format!("{key}x"),"initialText":"abc","hostBasis":{"kind":"missing"}}));
+    assert_eq!(refused["code"], "invalid-request");
+    assert_eq!(wal_bytes(dir.path()), before);
+}

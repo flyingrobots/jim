@@ -5,7 +5,7 @@
   "toolchainLockSha256": "399561de72f9f9fe44043b2307409b9409b6dff006205e05ba95da47664bad09",
   "sourceClosure": {
     "schema": "jedit.edict-source-closure/v1",
-    "digest": "sha256:e71baed087c594f22b213eedecde6626d6064ad1d6345f4f38fea109584ef10d",
+    "digest": "sha256:b4441ed9292fcae633120414c84f4cd52e66f8ed9fdedaae16ecfc411a4742d9",
     "files": [
       {
         "path": "application/edict.application.json",
@@ -13,7 +13,7 @@
       },
       {
         "path": "application/edict.lawpack.json",
-        "sha256": "73fbcd5df48d8a979bd736094e6eb002537ad3523461322859782e5f1bc6b320"
+        "sha256": "2ef2d989c29eb5df89846821b43928367107bffa49373abe4a3bfb085cdee243"
       },
       {
         "path": "application/edict.toolchain-lock.json",
@@ -21,7 +21,7 @@
       },
       {
         "path": "application/src/ReplaceRange.edict",
-        "sha256": "72b1038f429e465b7c4e1dc147d4f1c5b0b589b2c9ebdcd5a65e5d908faaf0e0"
+        "sha256": "d13c223d807efb9de41c41aa59bd5fa12180989bc918009415386872b262268e"
       },
       {
         "path": "application/tests/assert-build-output.mjs",
@@ -65,7 +65,7 @@
       },
       {
         "path": "application/vendor/jedit-text/edict.lawpack-output.json",
-        "sha256": "c435c4150219115042ec875ec187e103ab7175afbc58ed6ea108ab1937790d30"
+        "sha256": "4b836a5ad16ec672d959f69939a42cb265be332ec3ef831ccf4336330c284960"
       },
       {
         "path": "application/vendor/jedit-text/exports.cbor",
@@ -77,11 +77,11 @@
       },
       {
         "path": "application/vendor/jedit-text/manifest.cbor",
-        "sha256": "361b3a6f1ed2c55d3b40d8a160882a9265fa4a83aa54a634922799597f0ad79b"
+        "sha256": "09b358bea895f704fe2048a2d02bffb78664826368ce613489866cff0f470898"
       },
       {
         "path": "application/vendor/jedit-text/manifest.sha256",
-        "sha256": "cff3919db9412662e53f5ba9a3688a98fc9910d6ef5d29231bec14612ee75ece"
+        "sha256": "5aa6ad3c991163e865fa35e70ecd663846c7fc012fb9728ec1c7ccefbf3e6873"
       },
       {
         "path": "project/.github/workflows/ci.yml",
@@ -99,7 +99,7 @@
   },
   "lawpackRelease": {
     "coordinate": "jedit.text@1",
-    "digest": "sha256:035c3d510e4eb7ee81d4662ae0bfbf7fdb6e80c6e053cba40043057f5dabe46a"
+    "digest": "sha256:b01464fd43169268680db0aecd9fee3d89efdccb5e3171736261f19d3ccab21b"
   },
   "provider": {
     "coordinate": "echo.edict-provider@1",
@@ -109,12 +109,12 @@
     "core": {
       "coordinate": "jedit.text.replace_range@1",
       "domain": "edict.core.module/v1",
-      "digest": "sha256:aaf8cf8031d3a2424e9f48d86d02764474d7d519e03a1d4974bdba583bf308f5"
+      "digest": "sha256:6e6a13da7d8597a01b1e2674e2f03fea608e4508292347513a7e0abac935348c"
     },
     "targetIr": {
       "coordinate": "echo.span-ir/v1",
       "domain": "edict.target-ir.artifact/v1",
-      "digest": "sha256:ecc94b9ec6d41d45113d943dd07c8958c5bb833de6468c452008c59cb8571102"
+      "digest": "sha256:77d4aedc6e5bc277d7c831761e982f5c4ae013e3f31c4bc69e9998cd8d25b42e"
     },
     "resultProjection": {
       "coordinate": "jedit.text.replace_range@1.replaceRange",
@@ -124,25 +124,25 @@
     "executablePackage": {
       "coordinate": "executable-operation-package.echo",
       "domain": "echo.operation-package/v1",
-      "digest": "sha256:ee49fae139c2f1de4004b5c41875909289535ac490dc35dadb1390f42ff911b1",
-      "rawSha256": "d15aeb272748f470288d6c54b2f85a977fa426bf2d89a9095a0fa61d1f679089"
+      "digest": "sha256:e2f56d8f99e1d694b5f81d1a12d9d6f2a676c5b646ba866af2bfa3a141a14052",
+      "rawSha256": "57a5d365629ff87bfb8a01679d4dd0acc052d8a0cdff23e785592fa532539d1f"
     },
     "verificationReportArtifact": {
       "coordinate": "verifier-report.echo-operation",
       "domain": "echo.operation-package-verifier-report/v1",
-      "digest": "sha256:fd944f44c3f6169a13920482b6c7bc89e788015d64829dfdf1f785b44e156444",
-      "rawSha256": "11cf4f39a4fb9f226712d1575378935cbba22b91d9f5d23f575b30b12e4033be"
+      "digest": "sha256:a9a72bd4f1dafbdf9410d401fd7f43225da7c7459441874ca75ce1ccde9d31a4",
+      "rawSha256": "6daa625fcbd7566332008d133cf9844dd34a4c66b54aef0264f1acb880138357"
     },
     "verificationReport": {
       "coordinate": "jedit.edict-verification-evidence/v1",
       "domain": "jedit.edict-verification-evidence/v1",
-      "digest": "sha256:198bb5a88a1115e4cf773c59f00e7995abd8bd5f817dc44b9e5adb3823cd7b85",
-      "rawSha256": "cf059187bc87ca26fba600e0f051ca2ff8431a96f9bff508ecaa0f1f16b248d9"
+      "digest": "sha256:0032fdd668dc9571803ef1b06e781d4c01fc38796fbfcb58daae3b4a4687743b",
+      "rawSha256": "dff1cef12b8c8dc705ec3536bf59077c18ab6bacf6d1fcf9a6a71d9f04155936"
     },
     "executableSubject": {
       "coordinate": "echo.executable-subject/v1",
       "domain": "echo.executable-subject/v1",
-      "digest": "sha256:a49464a3fa47a9a13cc86d25cbb1b70af36799825ae9ca7f7edd7246713752c7"
+      "digest": "sha256:fc19d37483838569ff6a04b73e9d7865fe0ce99b531f1cbca281d17917e84168"
     }
   }
 }

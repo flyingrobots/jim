@@ -67,3 +67,40 @@ fn checkpoint_fact_reconstructs_from_echo_wal_without_a_runtime_lookup_map() {
         }
     );
 }
+
+#[test]
+fn stale_retry_preserves_graph_including_detached_rope_facts() {
+    let wal = tempfile::tempdir().unwrap();
+    let mut host = JeditEchoHost::open(wal.path()).unwrap();
+    let HostResponse::Opened { buffer, .. } = host.handle(HostRequest::Open {
+        request_id: 1,
+        buffer_key: "a".into(),
+        initial_text: "abcd".into(),
+        projection_path: None,
+        host_basis: HostBasis::Missing,
+    }) else {
+        panic!("open")
+    };
+    let edit = |request_id| HostRequest::Replace {
+        request_id,
+        buffer_id: buffer.buffer_id.clone(),
+        basis_head_id: buffer.head_id.clone(),
+        start_byte: 0,
+        end_byte: 4,
+        insert_text: "efgh".into(),
+    };
+    // Echo’s reachable root excludes detached buffer facts. Hash the entire
+    // graph only in this test, keeping production window reads bounded.
+    let digest = |host: &JeditEchoHost| host.store().unwrap().canonical_state_hash();
+    let before = digest(&host);
+    assert!(matches!(host.handle(edit(2)), HostResponse::Applied { .. }));
+    let changed = digest(&host);
+    assert_ne!(
+        before, changed,
+        "digest must detect a same-length replacement"
+    );
+    assert!(
+        matches!(host.handle(edit(3)),HostResponse::Obstructed{code,..} if code==STALE_BASIS_CODE)
+    );
+    assert_eq!(digest(&host), changed);
+}

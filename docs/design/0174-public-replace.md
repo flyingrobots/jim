@@ -158,3 +158,9 @@ The old tied-decision fixture initially lost a row because two authored edits
 settled on successive ticks. Its schema-1 producer now lives only in the test
 crate. Reading that WAL still exposes both decisions in one tick. Schema-1
 buffers remain readable and require migration before editing.
+
+Echo's observed state root covers only reachable facts. A same-length
+replacement left it unchanged because the buffer is detached. The host test
+therefore hashes the full store before and after a successful edit, checks
+that the digest changes, then requires the stale retry to preserve it. The
+binary test independently compares WAL length and commit identity.

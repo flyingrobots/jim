@@ -1,14 +1,13 @@
 //! Admit the pinned operation once per product runtime.
 use crate::{
+    effect_wire::{hash, t, Program},
     error::{HostError, HostResult},
     rope::{
         edit_schedule::{edit_schedule, encode_input, ScheduleEdit, ScheduleTypes},
         schema,
     },
 };
-use echo_edict_canonical::{
-    decode_canonical_cbor_v1 as decode, encode_canonical_cbor_v1 as encode, CanonicalValueV1 as V,
-};
+use echo_edict_canonical::{decode_canonical_cbor_v1 as decode, CanonicalValueV1 as V};
 use sha2::{Digest, Sha256};
 use warp_core::{edict_pure::EvaluationLimits, *};
 type Hash = [u8; 32];
@@ -18,31 +17,12 @@ const PACKAGE: &[u8] =
 /// The echo#1123 ceilings, as explicit configuration of the admission policy.
 const CEILING_STEPS: u64 = 1 << 29;
 const CEILING_ALLOCATED_BYTES: u64 = 256 * 1024 * 1024;
-const TARIFF: &str = "ambyte-tariff/3";
+
 /// The package's `effect_profile` bound `U` in tariff/3 units; the semantic
 /// budget covers it exactly.
 const SEMANTIC_UNITS: u64 = 51_739_957_024;
 const MAX_RANGE_EDGES: u64 = 256;
 
-fn hash(domain: &[u8], bytes: &[u8]) -> Hash {
-    let mut hasher = blake3::Hasher::new();
-    hasher.update(domain);
-    hasher.update(&(bytes.len() as u64).to_le_bytes());
-    hasher.update(bytes);
-    hasher.finalize().into()
-}
-
-fn t(value: &str) -> V {
-    V::Text(value.to_owned())
-}
-
-fn map(fields: Vec<(&str, V)>) -> V {
-    V::Map(fields.into_iter().map(|(k, v)| (t(k), v)).collect())
-}
-
-fn b(bytes: impl AsRef<[u8]>) -> V {
-    V::Bytes(bytes.as_ref().to_vec())
-}
 fn invalid() -> HostError {
     HostError::Echo("invalid authored ReplaceRange package".into())
 }
@@ -182,78 +162,6 @@ fn input(store: &GraphStore, edit: ScheduleEdit<'_>) -> HostResult<Vec<u8>> {
     Ok(encode_input(store.warp_id(), &edit, &schedule))
 }
 impl Declared {
-    fn application(input: &[u8]) -> EchoOperationApplicationBasisV1 {
-        EchoOperationApplicationBasisV1::new(
-            hash(
-                b"echo:operation-profile:v1\0",
-                b"echo.operation.basis.edict-effect/v1",
-            ),
-            hash(b"echo:operation-edict-effect-basis:v1\0", input),
-        )
-    }
-
-    fn invocation(
-        &self,
-        host: &TrustedRuntimeHost,
-        head: WriterHeadKey,
-        input: &[u8],
-    ) -> HostResult<Vec<u8>> {
-        let basis = host
-            .echo_operation_evaluation_basis_v1(head, Self::application(input))
-            .map_err(echo)?;
-        let app = basis.application_basis();
-        let budget = self.budget;
-        let mut fields = vec![
-            ("schema", t("echo.operation-invocation/v1")),
-            ("kind", t("edict-effect-program/v1")),
-            ("package_id", b(self.identity)),
-            ("operation_coordinate", t(&self.coordinate)),
-            ("authority_grant_identity", b(self.grant)),
-            (
-                "delegated_budget",
-                map(vec![
-                    ("steps", V::Integer(budget.steps().into())),
-                    ("read_bytes", V::Integer(budget.read_bytes().into())),
-                    ("write_bytes", V::Integer(budget.write_bytes().into())),
-                ]),
-            ),
-            ("application_input_bytes", V::Bytes(input.to_vec())),
-            (
-                "evaluation_basis",
-                map(vec![
-                    ("worldline_id", b(head.worldline_id.as_bytes())),
-                    ("head_id", b(head.head_id.as_bytes())),
-                    (
-                        "worldline_tick",
-                        V::Integer(basis.worldline_tick().as_u64().into()),
-                    ),
-                    (
-                        "commit_global_tick",
-                        basis
-                            .commit_global_tick()
-                            .map_or(V::Null, |tick| V::Integer(tick.as_u64().into())),
-                    ),
-                    ("state_root", b(basis.state_root())),
-                    ("commit_id", b(basis.commit_id())),
-                    (
-                        "application_basis_schema_identity",
-                        b(app.schema_identity()),
-                    ),
-                    ("application_basis_value_identity", b(app.value_identity())),
-                ]),
-            ),
-        ];
-        {
-            fields.push((
-                "semantic_budget",
-                map(vec![
-                    ("tariff", t(TARIFF)),
-                    ("units", V::Integer(SEMANTIC_UNITS.into())),
-                ]),
-            ));
-        }
-        encode(&map(fields)).map_err(echo)
-    }
     /// Stage a typed edit on this host. The scheduler settles all staged edits at tick time.
     fn submit(
         &self,
@@ -286,7 +194,14 @@ impl Declared {
         head: WriterHeadKey,
         input: &[u8],
     ) -> HostResult<Hash> {
-        let bytes = self.invocation(host, head, input)?;
+        let bytes = Program {
+            grant: self.grant,
+            identity: self.identity,
+            coordinate: self.coordinate.clone(),
+            budget: self.budget,
+            units: SEMANTIC_UNITS,
+        }
+        .invocation(host, head, input)?;
         let policy =
             EchoOperationInvocationAdmissionPolicy::new(self.authority, self.grant, self.budget);
         let admission = host.admit_echo_operation_invocation(&policy, &bytes);

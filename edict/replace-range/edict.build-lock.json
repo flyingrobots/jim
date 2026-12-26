@@ -2,10 +2,10 @@
   "schema": "jedit.edict-build-lock/v1",
   "applicationCoordinate": "jedit.text.replace_range@1",
   "operationCoordinate": "jedit.text.replace_range@1.replaceRange",
-  "toolchainLockSha256": "e9c5d7f431eeccb6067f9ed7abccb55cfe1882e3e4177c54c3d314a74814c9eb",
+  "toolchainLockSha256": "b9da4bba2c7913916805a3a1cc3df125b8737c29696f77f3bbddad7c5a9ee68c",
   "sourceClosure": {
     "schema": "jedit.edict-source-closure/v1",
-    "digest": "sha256:220c28e07cab2c9012522d59d47d5eb591775b37ff3c715068b00cf37bd961f4",
+    "digest": "sha256:17ccbad7be30979690e52ac335106435487cb303fc554acddbefd8bf25ca6166",
     "files": [
       {
         "path": "application/edict.application.json",
@@ -17,7 +17,7 @@
       },
       {
         "path": "application/edict.toolchain-lock.json",
-        "sha256": "e9c5d7f431eeccb6067f9ed7abccb55cfe1882e3e4177c54c3d314a74814c9eb"
+        "sha256": "b9da4bba2c7913916805a3a1cc3df125b8737c29696f77f3bbddad7c5a9ee68c"
       },
       {
         "path": "application/src/ReplaceRange.edict",
@@ -89,7 +89,7 @@
       },
       {
         "path": "project/.github/workflows/ci.yml",
-        "sha256": "5be3ea82154f3c3570113430aa5a16bc983d1aa89f2b6ecf7326f12939b75015"
+        "sha256": "92b77a2d246613ded43f8041daa843a6702e195b99b3750cd60a97fe7a159048"
       },
       {
         "path": "project/package.json",

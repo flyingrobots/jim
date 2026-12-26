@@ -98,7 +98,7 @@ function graphSchema(profile) {
   // Echo checks every edge it reads at a touched Buffer against this schema.
   for (const kind of Object.keys(profile.nodeTypes)) {
     nodes.set(hexId(profile.nodeTypes[kind].id), {
-      addressing: kind === 'Buffer' ? ADDRESSING.mutable : ADDRESSING.content,
+      addressing: kind === 'Buffer' || kind === 'State' ? ADDRESSING.mutable : ADDRESSING.content,
       atom_types: [hexId(profile.atomTypes[kind].id)],
     });
   }
@@ -122,6 +122,10 @@ const sortedIds = (ids) => ids.map(hexId).sort(Buffer.compare);
 // Write authority is per application. Reads and graph type identities
 // are shared with ReplaceRange so the same schema-2 world can be reopened.
 const observers = new Map([
+  ['jim', {
+    effects: ['readAtom', 'outgoing', 'ensureNode', 'ensureEdge', 'replaceAtom', 'replaceEdge'],
+    nodes: ['Head', 'Leaf', 'Branch', 'State'], edges: ['canonicalHead', 'root', 'anchor', 'left', 'right'],
+  }],
   ['textWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
   ['createBuffer', {
     effects: ['createNode', 'ensureNode', 'ensureEdge'], nodes: ['Buffer', 'Head', 'Leaf'],
@@ -137,6 +141,7 @@ function footprintLaw(profile, observer) {
   const writeNodes = policy?.nodes.map((kind) => profile.nodeTypes[kind].id) ?? nodeIds.slice(1);
   const writeEdges = policy?.edges.map((kind) => profile.edgeTypes[kind].id) ?? edgeIds;
   const atoms = ['Buffer', 'Head', 'Branch', 'Leaf'];
+  if (profile.nodeTypes.State) atoms.push('State');
   if (profile.nodeTypes.Checkpoint) atoms.push('Checkpoint');
   return cbor({
     max_reads: envelope.maxClosureNodes * 2, max_writes: EFFECT_WRITE_CEILING, max_range_edges: envelope.maxClosureNodes * 2,
@@ -221,7 +226,11 @@ export function ropeKeyTemplates(profile, observer) {
 export function ropeLawpack({ closure = true, keys = true, observer = undefined, outputDirectory = 'vendor/jedit-text-2' } = {}) {
   const checkpoint = observer === 'declareCheckpoint';
   const facts = [...FACTS, 'Checkpoint'];
-  const profile = checkpoint ? {
+  const profile = observer === 'jim' ? {
+    nodeTypes: { ...declaredProfile.nodeTypes, ...declaredTypes(['State'], () => 'jim.State') },
+    atomTypes: { ...declaredProfile.atomTypes, ...declaredTypes(['State'], () => 'jim.StateFact') },
+    edgeTypes: declaredProfile.edgeTypes,
+  } : checkpoint ? {
     nodeTypes: declaredTypes(facts, (kind) => 'jedit.text.v2.' + kind),
     atomTypes: declaredTypes(facts, (kind) => 'jedit.text.v2.' + kind + 'Fact'),
     edgeTypes: declaredProfile.edgeTypes,
@@ -299,7 +308,7 @@ export function ropeLawpack({ closure = true, keys = true, observer = undefined,
               ? { maxEdgeScans: 64, maxClosureNodes: envelope.maxClosureNodes,
                 maxClosureDepth: envelope.maxTreeHeight + 1, closureSelector: 'select' }
               : { maxEdgeScans: 64, maxClosureNodes: 0, maxClosureDepth: 0 },
-            maxInputBytes: 65536, maxResultBytes: observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
+            maxInputBytes: 65536, maxResultBytes: observer === 'jim' ? 16384 : observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
             budgetCeiling: { steps: EFFECT_STEP_CEILING, readBytes: 4194304, writeBytes: 4194304 },
             authorityProfile: 'jedit.text.authority/v2',
           } },

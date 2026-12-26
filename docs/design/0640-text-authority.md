@@ -93,7 +93,7 @@ Compare canonical graph hashes across restart and require a positive edit contro
 
 ## Implementation Slices
 
-- [ ] W4 bounded recovery witness
+- [x] W4 bounded recovery witness
 - [ ] W9 product state gate
 
 ## Tests To Write First

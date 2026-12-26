@@ -332,13 +332,16 @@ carriage returns in the source file. Binary projections also stay read-only.
 If the current session exported carriage returns or NUL bytes, a subsequent
 save can replace those bytes only with a prior export reading and a matching
 destination fingerprint. Reopening a lossy projection still protects it.
-The workspace checks the destination fingerprint and writes the admitted
-text, retaining carriage returns and trailing newlines. An export records
+The snapshot query keeps its end at the selected byte extent. Its larger
+payload allowance covers serialized line and support metadata, including
+documents made entirely of newlines. The workspace checks the destination
+fingerprint and writes the admitted text, retaining carriage returns and
+trailing newlines. An export records
 the reading ID and basis. A subsequent checkpoint is a separate operation.
 The [filesystem policy](jim-component-ownership.md) describes the remaining
 limitations on concurrent writers, recovery and reopening a changed path.
 
-After `npm run build`, run `node --test spec/workspace-production-export.spec.mjs`
+After `npm run build`, run `node --test spec/workspace-production-export*.spec.mjs`
 with the repository's locked native dependencies. The witness compares the
 file bytes, receipt log, head, tick and commit around export. It also requests
 an earlier head and checks refusal of an unheld head.

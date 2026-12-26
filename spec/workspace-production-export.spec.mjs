@@ -49,9 +49,11 @@ test('production export writes the complete admitted UTF-8 bytes without advanci
   const { host, request, insert, deps } = await workspace(t, text);
   const prefix = 'écho\r\n漢\r';
   const basis = await insert(prefix);
+  // Reading identity includes the serialized metadata allowance in the query.
+  const endByte = basis.byteRange.endByte.value;
   const read = () => host.observeWindow({
     bufferId: request.bufferId, basisHeadId: basis.basisHeadId,
-    startByte: 0, endByte: basis.byteRange.endByte.value, maxBytes: basis.byteRange.endByte.value,
+    startByte: 0, endByte, maxBytes: endByte * 32,
   });
   const before = await read();
   assert.equal(before.kind, 'observed', before.message);

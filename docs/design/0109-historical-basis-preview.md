@@ -184,4 +184,16 @@ separate.
 
 ## Retrospective
 
-Pending implementation and verification.
+The [native witness](https://github.com/flyingrobots/jim/blob/f526cbaa151912d0a4943175a1a4921fff22699e/spec/echo-history-preview.spec.mjs#L68-L116)
+showed earlier text while the live buffer held two lines. Both Tab and
+Escape preserved the dirty editor, caret, scroll offsets, receipt log and
+History page, including the host’s unknown reversal eligibility.
+
+Two failures changed the implementation. The [session adapter](https://github.com/flyingrobots/jim/blob/f526cbaa151912d0a4943175a1a4921fff22699e/src/adapters/workspace-production-text-session.ts#L182-L185)
+now rejects replies for a different buffer. A pending edit also invalidates
+the selection before the next reading arrives. The [delayed reply cases](https://github.com/flyingrobots/jim/blob/f526cbaa151912d0a4943175a1a4921fff22699e/spec/echo-history-preview.spec.mjs#L129-L179)
+exercise both reselection and a departure followed by a return.
+
+All eight preview tests passed ten consecutive runs against a local debug
+host. The driver supplies the admitted edit basis and reports every
+transition. Production History integration remains outside this witness.

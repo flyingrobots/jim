@@ -2,10 +2,10 @@
   "schema": "jedit.edict-build-lock/v1",
   "applicationCoordinate": "jedit.text.replace_range@1",
   "operationCoordinate": "jedit.text.replace_range@1.replaceRange",
-  "toolchainLockSha256": "ac5d02a51923cb5166aa379af61290afdaed7868e6ad69074414f2a6606684fd",
+  "toolchainLockSha256": "e9c5d7f431eeccb6067f9ed7abccb55cfe1882e3e4177c54c3d314a74814c9eb",
   "sourceClosure": {
     "schema": "jedit.edict-source-closure/v1",
-    "digest": "sha256:ab16bebd5920aa57afd8a7705d847415c9ce32708a0df6565b0f96e954697a13",
+    "digest": "sha256:220c28e07cab2c9012522d59d47d5eb591775b37ff3c715068b00cf37bd961f4",
     "files": [
       {
         "path": "application/edict.application.json",
@@ -17,7 +17,7 @@
       },
       {
         "path": "application/edict.toolchain-lock.json",
-        "sha256": "ac5d02a51923cb5166aa379af61290afdaed7868e6ad69074414f2a6606684fd"
+        "sha256": "e9c5d7f431eeccb6067f9ed7abccb55cfe1882e3e4177c54c3d314a74814c9eb"
       },
       {
         "path": "application/src/ReplaceRange.edict",
@@ -25,7 +25,7 @@
       },
       {
         "path": "application/tests/assert-build-output.mjs",
-        "sha256": "1d7c1293fa6c125a27c101d026efc9fbff88a09d7afef4c1e85b85bc301f50d7"
+        "sha256": "a40e79e80f5b8f85848533326d7b59dcb43031e45eab26cd30dc93da78a9a752"
       },
       {
         "path": "application/tests/build.sh",
@@ -40,8 +40,12 @@
         "sha256": "5902bbfe93397cd25f923181aefd77994e52f82943884e92279c0984ee4040a3"
       },
       {
+        "path": "application/tests/proof-part.mts",
+        "sha256": "d4a6f02982b4cbde01cac31716a6314fc26551666d560c8a891eed7b24043925"
+      },
+      {
         "path": "application/tests/proof-harness.spec.mjs",
-        "sha256": "d87b2a10917db0034804c662392255163395148af32d32a74e9f049f9270a57f"
+        "sha256": "9eef4b76ff765239ea8eef882b87a9e61e948013a0314b7a688d647c0b63725e"
       },
       {
         "path": "application/tests/runtime/Cargo.toml",
@@ -85,7 +89,7 @@
       },
       {
         "path": "project/.github/workflows/ci.yml",
-        "sha256": "23136a108b298c84db928d5e1ba29ab5fb44faa0e7dc9164d9e05a037014ed7b"
+        "sha256": "5be3ea82154f3c3570113430aa5a16bc983d1aa89f2b6ecf7326f12939b75015"
       },
       {
         "path": "project/package.json",

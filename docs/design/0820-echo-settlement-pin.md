@@ -102,7 +102,7 @@ throughout. It includes both prerequisite merges.
 ## Implementation Slices
 
 - [x] Identify the common runtime and proof boundary.
-- [ ] Prove the missing contract and refresh dependencies.
+- [x] Prove the missing contract and refresh dependencies.
 - [ ] Qualify the host and generated packages.
 
 ## Tests To Write First

@@ -36,14 +36,14 @@ flat-text targets, and the build closure includes both test sources.
 
 The toolchain pins Ambyte `2bca3f16c885b120cf1798507e41ef4dc6997322`
 (ambyte-lang/ambyte#512) and Echo
-`240b201744d09c4ef638315aeeefc52c01836d8f`. This compiler accepts the
+`60bc1f2e37bf5db40111622dd5666c53329574e5`. This compiler accepts the
 `capabilityOffer` artifact in the Echo provider manifest. The generated
 build and executable-subject locks bind the changed source, vendor publication,
 provider and test closure. The relock reproduces the locked package and
 verifier-report bytes on macOS; the required CI job checks the package chain on
 native Linux. Cross-platform reproduction has not been established for these pins. The
 package identity is
-`sha256:9342a593951f25a165795c557e30a702b5c29fa2d9119525f3d7bb3fcd94140e`.
+`sha256:ef12f866d442883bc5ffe03ab7d670f675e0b06885bb7e4bb57fac529d144a7c`.
 The package-chain gate checks the exact clean Git toolchains, rebuilds
 through the public CLI, verifies the locks, runs both runtime targets and
 refuses mutation of authoritative inputs.

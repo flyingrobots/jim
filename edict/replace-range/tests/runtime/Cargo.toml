@@ -8,8 +8,8 @@ publish = false
 [workspace]
 
 [dev-dependencies]
-echo-edict-canonical = { git = "https://github.com/flyingrobots/echo", rev = "240b201744d09c4ef638315aeeefc52c01836d8f" }
-warp-core = { git = "https://github.com/flyingrobots/echo", rev = "240b201744d09c4ef638315aeeefc52c01836d8f", features = ["trusted_runtime"] }
+echo-edict-canonical = { git = "https://github.com/flyingrobots/echo", rev = "60bc1f2e37bf5db40111622dd5666c53329574e5" }
+warp-core = { git = "https://github.com/flyingrobots/echo", rev = "60bc1f2e37bf5db40111622dd5666c53329574e5", features = ["trusted_runtime"] }
 
 [[test]]
 name = "compiled_boundary"

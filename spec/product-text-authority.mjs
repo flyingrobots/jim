@@ -101,18 +101,110 @@ function declaration(file, predicate, name) {
   return items[0];
 }
 
-// Even a readonly string can become an alternative draft via object spread.
-const scalarText = {
-  WorkspaceModel: ['workspaceRoot', 'workspaceSearchRoot', 'cwd', 'activeBufferId', 'gitRoot'],
-  EditorState: ['path', 'lines', 'pendingVimKeys'],
-  WorkspaceBufferRecord: ['bufferId', 'pathBinding'],
-  WorkspaceTextAuthorityOpened: [
-    'filePath', 'bufferId', 'pendingReceiptId', 'lastReceiptId', 'lastCheckpointId', 'lastExportReadingId',
-  ],
-  WorkspaceTextReadingCacheBase: ['bufferId', 'readingId', 'lines'],
+// Review additions to persistent projections by slot and type. A readonly
+// binding can still contain writable state or hold a replacement document.
+const slots = {
+  WorkspaceModel: {
+    'I18nPort': 'i18n',
+    'string': 'workspaceRoot workspaceSearchRoot cwd activeBufferId gitRoot',
+    'readonly FileEntry[]': 'entries',
+    'number': [
+      'selectedIndex fileHoveredIndex fileExplorerPreviewRequestId textRequestId fileDrawerProgress',
+      'graftDrawerProgress quitAfterSaveRequestId settingsFocusIndex graftDiagnosticsRequestId',
+      'graftRequestId graftSelectedIndex expandedProjectionLaneIndex sourceHighlightRequestId',
+      'columns rows time lastFrameMs frameTimeMs',
+    ].join(' '),
+    'Readonly<Record<string,FileTreeNode>>': 'fileTree',
+    'FileSearchState': 'fileSearch',
+    'boolean': [
+      'fileSearchEditing fileDrawerOpen graftDrawerOpen notificationLoopActive quitConfirmOpen',
+      'footerVisible gutterDimmed settingsOpen leaderCaptureActive leaderCaptureInvalid',
+      'settingsDiagnosticsOpen graftDiagnosticsLoading graftLoading sourceHighlightLoading',
+      'perfVisible echoBacked',
+    ].join(' '),
+    'FileExplorerPreview': 'fileExplorerPreview',
+    'EditorState': 'editor',
+    'WorkspaceBufferRegistry': 'buffers',
+    'TextRuntimeProfile': 'textRuntimeProfile',
+    'WorkspaceTextAuthority': 'textAuthority',
+    'ViewMode': 'viewMode',
+    'FocusPane': 'focusPane',
+    'NotificationState<WorkspaceMsg>': 'notifications',
+    'FooterLayout': 'footerLayout',
+    'FilepathStyle': 'filepathStyle',
+    'SourceLineNumberMode': 'lineNumberMode',
+    'WorkspaceCausalGutterBasis': 'causalGutterBasis',
+    'LeaderKey': 'leaderKey',
+    'JimSettingsIssue': 'leaderSettingsIssue',
+    'JeditTheme': 'jeditTheme',
+    'GraftDiagnosticsReport': 'graftDiagnostics',
+    'GraftInfo': 'graftInfo',
+    'SourceHighlightReading': 'sourceHighlight',
+    'readonly number[]': 'frameTimeHistory',
+    'ProfilerState': 'profiler',
+    'WorkspaceCommandLineState': 'commandLine',
+    'WorkspaceInlinePanel': 'inlinePanel',
+  },
+  EditorState: {
+    'string': 'path',
+    'readonly string[]': 'lines pendingVimKeys',
+    'number': 'cursorRow cursorCol scrollRow scrollCol',
+    'boolean': 'dirty readOnly',
+    'EditorMode': 'mode',
+    'PendingNormal': 'pendingNormal',
+    'RegisterState': 'register',
+    'Readonly<Record<string,RegisterState>>': 'registers',
+    'VimRepeatState': 'lastVimEdit',
+    'OperatorTextRange': 'lastOperatorRange',
+    'Readonly<Record<string,VimMarkState>>': 'marks',
+    'VimSearchState': 'lastSearch',
+  },
+  WorkspaceBufferRecord: {
+    'string': 'bufferId pathBinding',
+    'WorkspaceTextAuthorityOpened': 'textAuthority',
+    'EditorState': 'editorProjection',
+    'WorkspaceMaterializationKind': 'materializationState',
+    'SourceHighlightReading': 'sourceHighlight',
+    'GraftInfo': 'graftInfo',
+    'number': 'graftSelectedIndex lastActivatedAt',
+  },
+  WorkspaceTextAuthorityOpened: {
+    'typeof AUTHORITY_OPENED': 'kind',
+    'TextRuntimeProfile': 'profile',
+    'string': 'filePath bufferId pendingReceiptId lastReceiptId lastCheckpointId lastExportReadingId',
+    'boolean': 'readOnly dirty',
+    'WorkspaceBufferDurability': 'durability',
+    'WorkspaceMaterializationKind': 'materialization',
+    'WorkspaceTextHostBasisKind': 'hostBasis',
+    'number': 'lastHostRequestId pendingClientSeq blockedByClientSeq',
+    'EditorFileFingerprint': 'hostFingerprint',
+    'WorkspaceTextReadingCache': 'cache',
+    'TextWindowBasis & { readonly cursorAfter?: TextPosition }': 'unobservedTextBasis',
+    'WorkspaceTextPendingCommandKind': 'pendingCommandKind',
+    'JeditPlannedCommandEvent': 'pendingCommandEvent',
+    'EditorMode': 'pendingEditorMode',
+    'WorkspaceTextIntentStatus': 'pendingIntentStatus',
+    'RuntimeIssue': 'lastObstruction',
+    'JeditCommandEvent': 'lastCommandEvent',
+    'TextBufferCausalTransition': 'lastCausalTransition',
+  },
+  WorkspaceTextReadingCacheBase: {
+    'string': 'bufferId readingId',
+    'TextWindowBasis': 'textBasis',
+    'HotTextWindowProjection': 'projection',
+    'JeditTextWindowMaterializationProvenance': 'materialization',
+    'readonly string[]': 'lines',
+    'WorkspaceTextReadingCoverage': 'coverage',
+    'number': 'lineCount startLine returnedLineCount totalLineCount cursorLine viewportLineCount',
+    'boolean': 'hasMoreBefore hasMoreAfter truncated',
+  },
+  WorkspaceTextFullReadingCache: {
+    'typeof COVERAGE_FULL': 'coverage',
+  },
+  WorkspaceTextWindowReadingCache: {
+    'typeof COVERAGE_WINDOW': 'coverage',
+  },
 };
-
-const MUTABLE_STORAGE = /^(?:(?:(?:Big)?(?:Int|Uint)|Float)\d+(?:Clamped)?Array|(?:Shared)?ArrayBuffer|Array|Buffer|DataView|(?:Weak)?(?:Map|Set))$/;
 
 const bases = {
   WorkspaceModel: ['StartupFileModalState', 'WorkspaceCommandLineFilePreviewState'],
@@ -120,47 +212,18 @@ const bases = {
   WorkspaceTextWindowReadingCache: ['WorkspaceTextReadingCacheBase'],
 };
 
-const indexedFields = {
-  'WorkspaceModel.fileTree': 'Readonly<Record<string,FileTreeNode>>',
-  'EditorState.registers': 'Readonly<Record<string,RegisterState>>',
-  'EditorState.marks': 'Readonly<Record<string,VimMarkState>>',
-};
-
-function textShape(name, field) {
-  const slot = field.name.getText();
-  const indexed = indexedFields[name + '.' + slot];
-  if (indexed) return indexed;
-  if (!(scalarText[name] ?? []).includes(slot)) return undefined;
-  return ['lines', 'pendingVimKeys'].includes(slot) ? 'readonlystring[]' : 'string';
-}
-
 function checkProjection(file, name) {
   const surface = declaration(file, ts.isInterfaceDeclaration, name);
   const parents = surface.heritageClauses?.flatMap((clause) => clause.types.map((type) => type.getText())) ?? [];
   assert.deepEqual(parents, bases[name] ?? [], surface.getText());
-  for (const field of surface.members) {
+  const approved = Object.entries(slots[name]).flatMap(([type, names]) =>
+    names.split(' ').map((slot) => slot + ':' + type));
+  const actual = surface.members.map((field) => {
     assert.ok(ts.isPropertySignature(field), field.getText());
     assert.ok(field.modifiers?.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword), field.getText());
-    const approved = textShape(name, field);
-    if (approved) {
-      assert.equal(field.type.getText().replace(/\s/g, ''), approved, field.getText());
-      continue;
-    }
-    function inspect(node) {
-      assert.notEqual(node.kind, ts.SyntaxKind.StringKeyword, field.getText());
-      assert.ok(!ts.isIntersectionTypeNode(node) || field.name.getText() === 'unobservedTextBasis', field.getText());
-      if (ts.isArrayTypeNode(node)) {
-        assert.equal(node.parent.operator, ts.SyntaxKind.ReadonlyKeyword, field.getText());
-      }
-      if (ts.isTypeReferenceNode(node)) {
-        const ref = node.typeName;
-        const type = ts.isIdentifier(ref) ? ref.text : ref.right.text;
-        assert.doesNotMatch(type, MUTABLE_STORAGE, field.getText());
-      }
-      ts.forEachChild(node, inspect);
-    }
-    inspect(field.type);
-  }
+    return field.name.getText() + ':' + field.type.getText().replace(/\s+/g, ' ').replace(/, /g, ',');
+  });
+  assert.deepEqual(actual.sort(), approved.sort(), name + ' storage changed ' + actual.join(' '));
 }
 
 function allowedInitializer(node, path) {

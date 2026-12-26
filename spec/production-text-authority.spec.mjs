@@ -131,3 +131,9 @@ test('T2 rejects writable text through inheritance and nested intersections', ()
     assert.throws(() => auditTerminal(extra), /draft/);
   }
 });
+
+test('T2 rejects writable copies through indexed access to the observed lines', () => {
+  const extra = mutate(terminal, 'app/workspace/editor/model', 'interface EditorState {',
+    " readonly shadow?: { current: EditorState['lines'] };");
+  assert.throws(() => auditTerminal(extra), /shadow/);
+});

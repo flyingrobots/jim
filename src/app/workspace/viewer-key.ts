@@ -99,6 +99,8 @@ function updateProductionTextEditFromKey(
   if (model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.editor == null) {
     return undefined;
   }
+  const recovery = rereadAdmittedHead(model, productionTextSession);
+  if (recovery) return recovery;
   const editor = model.editor;
   if (editor.mode === EditorModes.Insert) {
     return productionInsertModeEdit(msg, model, productionTextSession);
@@ -288,10 +290,6 @@ function updateProductionTextView(
   editor: NonNullable<WorkspaceModel['editor']>,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   const nextModel = { ...model, editor };
-  if (editor.cursorRow !== model.editor?.cursorRow || editor.cursorCol !== model.editor?.cursorCol) {
-    const recovery = rereadAdmittedHead(model, productionTextSession);
-    if (recovery) return recovery;
-  }
   if (
     model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.textAuthority.cache == null
     || editor.scrollRow === model.editor?.scrollRow
@@ -304,7 +302,7 @@ function updateProductionTextView(
       requestId,
       filePath: model.textAuthority.filePath,
       bufferId: model.textAuthority.bufferId,
-      ...(model.textAuthority.unobservedTextBasis ?? model.textAuthority.cache.textBasis),
+      ...model.textAuthority.cache.textBasis,
       productionTextSession,
       atMs: model.time,
       aperture: workspaceTextApertureFromEditor(editor, editorViewport(nextModel).height),
@@ -389,8 +387,7 @@ function queueProductionTextEdit(
   if (model.editor?.readOnly || (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.readOnly)) {
     return [model, []];
   }
-  return rereadAdmittedHead(model, productionTextSession)
-    ?? queueEditAtObservedHead(model, productionTextSession, edit, provenance);
+  return queueEditAtObservedHead(model, productionTextSession, edit, provenance);
 }
 
 function queueEditAtObservedHead(

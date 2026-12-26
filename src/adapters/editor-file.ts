@@ -4,6 +4,7 @@ import {
   missingEditorFile,
   obstructedEditorFile,
   type EditorFileLoadResult,
+  type EditorFileFingerprint,
   type EditorFilePort,
 } from '../ports/editor-file.js';
 import { editorFileFingerprintFromBytes } from '../ports/editor-file-fingerprint.js';
@@ -34,19 +35,27 @@ export function loadEditorFile(filePath: string): EditorFileLoadResult {
       };
     }
 
-    const lines = normalizeLines(bytes.toString(UTF8_ENCODING));
-    return {
-      lines,
-      // A normalized import must never replace a file it cannot round-trip.
-      readOnly: !bytes.equals(Buffer.from(joinLines(lines), UTF8_ENCODING)),
-      fingerprint,
-    };
+    return loadedText(bytes, fingerprint);
   } catch (cause) {
     const code = cause instanceof Error ? nodeErrorCode(cause) : undefined;
     return code === NODE_ERROR_NOT_FOUND
       ? missingEditorFile(filePath)
       : obstructedEditorFile(filePath, cause instanceof Error ? cause.message : String(cause), code);
   }
+}
+
+function loadedText(bytes: Buffer, fingerprint: EditorFileFingerprint): EditorFileLoadResult {
+  const decoded = bytes.toString(UTF8_ENCODING);
+  const lines = normalizeLines(decoded);
+  const normalized = joinLines(lines) !== decoded;
+  const validUtf8 = bytes.equals(Buffer.from(decoded, UTF8_ENCODING));
+  return {
+    lines,
+    // A normalized import must never replace a file it cannot round-trip.
+    readOnly: !validUtf8 || normalized,
+    ...(validUtf8 && normalized && { normalizedLineEndings: true }),
+    fingerprint,
+  };
 }
 
 export function saveEditorFile(filePath: string, lines: readonly string[]): void {

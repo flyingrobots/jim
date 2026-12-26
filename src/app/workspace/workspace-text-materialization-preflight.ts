@@ -6,6 +6,7 @@ import {
   isObstructedEditorFile,
   type EditorFileFingerprint,
   type EditorFileLoadResult,
+  type LoadedEditorFile,
   type EditorFilePort,
 } from '../../ports/editor-file.js';
 import {
@@ -22,6 +23,7 @@ import {
 const EXPORT_COLLISION_PREFIX = 'Text export blocked';
 
 export interface WorkspaceTextMaterializationPreflightRequest {
+  readonly priorExportReadingId?: string;
   readonly filePath: string;
   readonly hostBasis: WorkspaceTextHostBasisKind;
   readonly hostFingerprint?: EditorFileFingerprint;
@@ -54,12 +56,22 @@ function fileHostPreflightIssue(
   if (!isLoadedEditorFile(observed)) {
     return missingOrPathKindIssue(request, observed);
   }
-  if (observed.readOnly) return runtimeIssue(`${EXPORT_COLLISION_PREFIX}: ${request.filePath} is read-only`, request.atMs);
+  if (observed.readOnly && !matchesPriorExport(request, observed)) {
+    return runtimeIssue(`${EXPORT_COLLISION_PREFIX}: ${request.filePath} is read-only`, request.atMs);
+  }
   const current = observed.fingerprint ?? editorFileFingerprintFromText(joinLines(observed.lines));
   return request.hostFingerprint == null
     || editorFileFingerprintsEqual(request.hostFingerprint, current)
     ? undefined
     : runtimeIssue(`${EXPORT_COLLISION_PREFIX}: ${request.filePath} changed on disk after open`, request.atMs);
+}
+
+function matchesPriorExport(
+  request: WorkspaceTextMaterializationPreflightRequest,
+  observed: LoadedEditorFile,
+) {
+  return observed.normalizedLineEndings && request.priorExportReadingId && request.hostFingerprint
+    && observed.fingerprint && editorFileFingerprintsEqual(request.hostFingerprint, observed.fingerprint);
 }
 
 function missingOrPathKindIssue(

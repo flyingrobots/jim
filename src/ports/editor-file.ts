@@ -28,6 +28,8 @@ export interface EditorFileFingerprint {
 }
 
 export interface LoadedEditorFile {
+  /** Valid UTF-8 whose line terminators changed in the editor projection. */
+  readonly normalizedLineEndings?: true;
   readonly kind?: typeof LOAD_KIND_FILE;
   readonly lines: readonly string[];
   readonly readOnly: boolean;

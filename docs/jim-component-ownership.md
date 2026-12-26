@@ -1244,6 +1244,14 @@ external-effect failures.
 
 For History, Jedit owns the transient preview and preserves the live projection. Selecting an event grants no authority to edit or reverse it. A historical basis can cover several submissions. On explicit confirmation, Jim can propose a new whole-buffer edit against the live basis. Only admission advances the live document. [ADR 0001](adr/0001-history-instant-preview.md) records the rationale and [DX-0165](design/0165-history-inspection.md) defines the target interaction.
 
+[WF-0109](design/0109-historical-basis-preview.md) gives the History driver
+a read-only editor beside the live projection. The driver pairs a retained
+receipt with the resulting basis of the admitted edit. A row alone cannot
+establish a text head. Jedit requests one bounded window and withholds the
+text if it cannot verify the entire selected revision. The caller reports
+every focus and workspace change so a late reply cannot revive a cancelled
+preview. Tab and Escape discard the preview. Enter cannot restore text.
+
 ## Rendering consumes one coherent causal cut
 
 Rendering is disposable, but the bases of the projection are not arbitrary.

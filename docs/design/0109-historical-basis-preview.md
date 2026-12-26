@@ -147,7 +147,7 @@ Use option B. A missing preview cannot change the document.
 
 ## Implementation Slices
 
-- [ ] Read and present the selected basis, reject stale replies and prove cancellation.
+- [x] Read and present the selected basis, reject stale replies and prove cancellation.
 
 ## Tests To Write First
 

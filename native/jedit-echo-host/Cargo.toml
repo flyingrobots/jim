@@ -13,6 +13,7 @@ bytes = "1"
 echo-edict-canonical = { git = "https://github.com/flyingrobots/echo", rev = "240b201744d09c4ef638315aeeefc52c01836d8f" }
 echo-registry-api = { git = "https://github.com/flyingrobots/echo", rev = "240b201744d09c4ef638315aeeefc52c01836d8f" }
 echo-wasm-abi = { git = "https://github.com/flyingrobots/echo", rev = "240b201744d09c4ef638315aeeefc52c01836d8f" }
+getrandom = "0.4"
 hex = "0.4"
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }

@@ -401,6 +401,7 @@ dependencies = [
  "echo-edict-canonical",
  "echo-registry-api",
  "echo-wasm-abi",
+ "getrandom",
  "hex",
  "serde",
  "serde_json",

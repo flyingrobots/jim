@@ -254,6 +254,39 @@ and clean host shutdown. Its report carries the Echo receipt, admitted tick,
 package artifact, observer plan, reading identity, commit hash, and rope support
 count.
 
+## Scoped History qualification
+
+The [native SDK tests](../native/jedit-echo-host/tests/history_qualification.rs)
+use `warp-core` 0.1.1 with `trusted_runtime` at
+[Echo 240b201744d09c4ef638315aeeefc52c01836d8f](https://github.com/flyingrobots/echo/blob/240b201744d09c4ef638315aeeefc52c01836d8f/crates/warp-core/src/scoped_history.rs).
+The [native lockfile](../native/jedit-echo-host/Cargo.lock) records the Git
+revision. At the former pin `d1701c135ee8eec577303408483317de3867d9c0`,
+the same test failed to compile with E0432 because `warp_core::scoped_history`
+was absent. Run the following from the repository root to exercise the
+public reader without Node or WebAssembly.
+
+```bash
+cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test history_qualification
+```
+
+Expect six tests to pass, including a native process reading tied submissions after recovery. The fixture binds the observer, buffer, head,
+worldline, frontier, direction and disclosure policy to a live grant.
+A trusted provider decodes installed Jim replacement intents and discloses
+only matching receipt coordinates, operations and decisions. Denial carries
+no rows or continuation. Only a complete traversal can establish absence.
+Page boundaries remain observable. The byte limit covers canonical rows
+and excludes transport framing.
+
+The tests cover two observers and two buffers, decisions sharing a tick,
+grant expiry, revocation and reissue, and a fresh host recovering from the same
+write-ahead log in one process. A controlled epoch drives expiry. The fixture
+does not establish commit binding.
+
+The [opt-in caller comparison](../prototypes/history-qualification/README.md)
+adds a real Jim edit and matches its receipt and tick through native Rust,
+WebAssembly and a TypeScript agent using a test transport. This qualifies
+the SDK under the fixture's law. The production [History port](design/0166-history-provider.md#runtime--api-contract) uses the same reader under the native host’s retained-edit law. Its grant lasts for one active opening. The wire protocol and production tests are separate from this comparison.
+
 ## Ambyte Convergence
 
 The compatibility corridor is deliberately narrow. Do not restore feature

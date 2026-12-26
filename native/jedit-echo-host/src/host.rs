@@ -44,6 +44,7 @@ pub struct JeditEchoHost {
     host: TrustedRuntimeHost,
     worldline_id: WorldlineId,
     bounded_reads: BoundedReadSessions,
+    history: crate::history::Session,
 }
 
 impl JeditEchoHost {
@@ -59,12 +60,17 @@ impl JeditEchoHost {
             host,
             worldline_id,
             bounded_reads: BoundedReadSessions::new(wal_root),
+            history: crate::history::Session::default(),
         })
     }
 
     pub fn handle(&mut self, request: HostRequest) -> HostResponse {
         let request_id = request.request_id();
         let response = match request {
+            HostRequest::History(query) => return self.history.read(&self.host, query),
+            HostRequest::HistoryClose {
+                history_binding, ..
+            } => return self.history.close(request_id, &history_binding),
             HostRequest::Open {
                 buffer_key,
                 initial_text,
@@ -186,6 +192,8 @@ impl JeditEchoHost {
         projection_path: Option<String>,
         host_basis: HostBasis,
     ) -> HostResult<HostResponse> {
+        // A new activation retires even an earlier open of the same buffer.
+        self.history = crate::history::Session::default();
         let current = host_basis.to_import()?;
         match reopen_buffer(
             self.store()?,
@@ -197,6 +205,7 @@ impl JeditEchoHost {
             Reopen::Reuse(snapshot, anchor) => {
                 return Ok(HostResponse::Opened {
                     request_id,
+                    history: self.history.activate(self.worldline_id, snapshot.buffer_id),
                     buffer: (*snapshot).into(),
                     import_anchor: ImportAnchorResponse::from(&anchor),
                     receipt_id: None,
@@ -236,6 +245,7 @@ impl JeditEchoHost {
         }
         Ok(HostResponse::Opened {
             request_id,
+            history: self.history.activate(self.worldline_id, snapshot.buffer_id),
             buffer: snapshot.into(),
             import_anchor: ImportAnchorResponse::from(&anchor),
             receipt_id: Some(hex::encode(receipt.tick_receipt_digest)),

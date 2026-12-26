@@ -133,4 +133,16 @@ remains separate.
 
 ## Retrospective
 
-Pending implementation in [PR #816](https://github.com/flyingrobots/jim/pull/816).
+[The native test](https://github.com/flyingrobots/jim/blob/de2310ddd30abd67c67ef78a4363e50ab7c51057/native/jedit-echo-host/src/host/gate_e.rs)
+captures the submission ID only in test builds. That lets the test read
+Echo's invocation admission evidence and match its commit with the
+observed text. Installing the package in the missing-package control
+made that control fail on a successful edit.
+
+[The command](https://github.com/flyingrobots/jim/blob/dd2fa2e9395fca98cc223415c0b9618715f0c6c3/scripts/ci/native-proof.ts)
+shares the aggregate's digest checks and the compiler's locked rebuild.
+The parser rejected missing admission, changed graph hashes on refusal,
+duplicate records and a mismatched history tip. The standalone verdict
+covers one native operation. The aggregate retains its existing scope.
+
+[PR #816](https://github.com/flyingrobots/jim/pull/816)

@@ -146,3 +146,27 @@ test('T2 rejects module assignments and static session storage', () => {
     assert.throws(() => auditTerminal(extra), /shadow/);
   }
 });
+
+for (const [file, type] of [
+  ['workspace-text-reading-cache', 'WorkspaceTextReadingCache'],
+  ['workspace-text-authority', 'WorkspaceTextAuthority'],
+  ['workspace-buffer-registry', 'WorkspaceBufferRegistry'],
+]) {
+  test('T2 rejects writable state added to the ' + type + ' alias', () => {
+    const extra = (path) => {
+      if (path !== 'app/workspace/' + file) return terminal(path);
+      const [start, rest] = terminal(path).split('export type ' + type + ' =');
+      const end = rest.indexOf(';');
+      return start + 'export type ' + type + ' = (' + rest.slice(0, end) + ') & { draft?: string }' + rest.slice(end);
+    };
+    assert.throws(() => auditTerminal(extra), /draft/);
+  });
+}
+
+test('T2 rejects independent text in every non-open authority variant', () => {
+  for (const suffix of ['None', 'PendingOpen', 'Obstructed']) {
+    const extra = mutate(terminal, 'app/workspace/workspace-text-authority',
+      'interface WorkspaceTextAuthority' + suffix + ' {', ' draft?: string;');
+    assert.throws(() => auditTerminal(extra), /draft/);
+  }
+});

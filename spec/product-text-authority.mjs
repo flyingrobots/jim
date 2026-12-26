@@ -168,6 +168,20 @@ const slots = {
     'GraftInfo': 'graftInfo',
     'number': 'graftSelectedIndex lastActivatedAt',
   },
+  WorkspaceTextAuthorityNone: { 'typeof AUTHORITY_NONE': 'kind', TextRuntimeProfile: 'profile' },
+  WorkspaceTextAuthorityPendingOpen: {
+    'typeof AUTHORITY_PENDING_OPEN': 'kind',
+    TextRuntimeProfile: 'profile',
+    number: 'requestId atMs',
+    string: 'filePath',
+  },
+  WorkspaceTextAuthorityObstructed: {
+    'typeof AUTHORITY_OBSTRUCTED': 'kind',
+    TextRuntimeProfile: 'profile',
+    number: 'requestId',
+    string: 'filePath',
+    RuntimeIssue: 'issue',
+  },
   WorkspaceTextAuthorityOpened: {
     'typeof AUTHORITY_OPENED': 'kind',
     'TextRuntimeProfile': 'profile',
@@ -271,13 +285,29 @@ function parse(read, path) {
   return file;
 }
 
+function checkUnion(source, name, members) {
+  const alias = declaration(source, ts.isTypeAliasDeclaration, name).type;
+  assert.ok(ts.isUnionTypeNode(alias), alias.getText());
+  assert.deepEqual(alias.types.map((type) => type.getText()).sort(), [...members].sort());
+  for (const member of members) checkProjection(source, member);
+}
+
 export function auditTerminal(read) {
   for (const [file, name] of Object.entries(projections)) {
     const source = parse(read, 'app/workspace/' + file);
+    if (file === 'workspace-text-authority') {
+      checkUnion(source, 'WorkspaceTextAuthority', [
+        'WorkspaceTextAuthorityNone', 'WorkspaceTextAuthorityPendingOpen', name, 'WorkspaceTextAuthorityObstructed',
+      ]);
+      continue;
+    }
     checkProjection(source, name);
     if (file === 'workspace-text-reading-cache') {
-      checkProjection(source, 'WorkspaceTextFullReadingCache');
-      checkProjection(source, 'WorkspaceTextWindowReadingCache');
+      checkUnion(source, 'WorkspaceTextReadingCache', ['WorkspaceTextFullReadingCache', 'WorkspaceTextWindowReadingCache']);
+    }
+    if (file === 'workspace-buffer-registry') {
+      const alias = declaration(source, ts.isTypeAliasDeclaration, 'WorkspaceBufferRegistry');
+      assert.equal(alias.type.getText().replace(/\s/g, ''), 'Readonly<Record<string,WorkspaceBufferRecord>>');
     }
   }
   const adapter = parse(read, 'adapters/echo-text-contract-host-process');

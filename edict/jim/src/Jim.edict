@@ -170,7 +170,7 @@ intent settle(input: Outcome) returns Projection
   return { state, text: remaining, headId: input.headId, supportId: input.supportId, sequence: input.sequence };
 }
 
-intent resolve(input: Event) returns Id
+intent resolve(input: Event) returns Resolution
   profile text.jim
   basis input.anchor
   budget <= text.jimBudget
@@ -190,5 +190,13 @@ intent resolve(input: Event) returns Id
       wrongType(query) => text.FactMalformed({ check: b"state" }),
       tooLarge(query) => text.FactMalformed({ check: b"state" }),
     };
-  return input.anchor;
+  let current = if 0u64 < listLen(canonical) then listAt(canonical, 0u64).toId else input.basisHeadId;
+  require current != input.basisHeadId else text.BasisNotCanonical({ check: b"conflict" });
+  let prefix = b"normal\x00\x00" + input.bufferId + current;
+  require len(state) == 201u64 && len(prefix) <= len(state) && slice(state, 0u64, len(prefix)) == prefix
+    else text.FactMalformed({ check: b"conflict-state" });
+  let disposition = b"stale-basis";
+  return { outcome: input.anchor, expected: input.basisHeadId, current, disposition };
 }
+
+type Resolution = { outcome: Id, expected: Id, current: Id, disposition: Bytes<max=32> };

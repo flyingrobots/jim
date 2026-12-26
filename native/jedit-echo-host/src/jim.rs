@@ -4,10 +4,12 @@ mod release;
 mod state;
 
 use crate::{
-    effect_wire::{b, hash, map},
+    effect_wire::{b, hash, map, t},
     rope::MAX_LEAF_BYTES,
 };
-use echo_edict_canonical::{encode_canonical_cbor_v1, CanonicalValueV1 as V};
+use echo_edict_canonical::{
+    decode_canonical_cbor_v1, encode_canonical_cbor_v1, CanonicalValueV1 as V,
+};
 use serde::Serialize;
 use std::{fs, path::Path};
 use warp_core::{
@@ -20,6 +22,8 @@ type Result<T> = std::result::Result<T, String>;
 const INVALID: &str = "invalid-evidence";
 const REALM_IMAGE: &str = "realm.wal";
 const STORAGE: &str = "realm-unavailable";
+const STALE_BASIS: &str = "stale-basis";
+const BASIS_HEAD: &str = "basisHeadId";
 const RESOLUTION: &str = "resolution-failed";
 const KEY_BYTES: usize = 32;
 const MODIFIER_MASK: u8 = 0b1111;
@@ -72,6 +76,29 @@ pub struct Session {
 
 fn encode(value: &V) -> Result<Vec<u8>> {
     encode_canonical_cbor_v1(value).map_err(|_| INVALID.into())
+}
+
+// Echo reanchors the losing event without altering its original text basis.
+// Conflict.expected itself identifies the whole evaluation parent.
+fn stale_observation(input: &[u8], outcome: Hash, current: Hash) -> Result<Hash> {
+    let V::Map(fields) = decode_canonical_cbor_v1(input).map_err(|_| RESOLUTION)? else {
+        return Err(RESOLUTION.into());
+    };
+    let name = t(BASIS_HEAD);
+    let expected = fields
+        .into_iter()
+        .find_map(|(key, value)| (key == name).then_some(value));
+    let Some(V::Bytes(expected)) = expected else {
+        return Err(RESOLUTION.into());
+    };
+    let expected: Hash = expected.try_into().map_err(|_| RESOLUTION)?;
+    let record = map(vec![
+        ("outcome", b(outcome)),
+        ("expected", b(expected)),
+        ("current", b(current)),
+        ("disposition", b(STALE_BASIS)),
+    ]);
+    Ok(hash(b"echo:effect-observation:v1\0", &encode(&record)?))
 }
 
 struct Key<'a> {
@@ -236,7 +263,7 @@ impl Session {
             return Ok(current);
         }
         if current.basis != basis || current.sequence.checked_add(1) != Some(sequence) {
-            return Err("stale-basis".into());
+            return Err(STALE_BASIS.into());
         }
         let candidate = self.prepare(&event, attempt)?;
         match self.realm.settle(candidate).map_err(|_| STORAGE)? {
@@ -246,7 +273,7 @@ impl Session {
             Decision::Terminal(_) => Err(INVALID.into()),
             Decision::Pending(_) => {
                 self.resolve_pending()?;
-                Err("read-set-changed".into())
+                Err(STALE_BASIS.into())
             }
         }
     }
@@ -261,7 +288,7 @@ impl Session {
             ("attempt", b(attempt)),
             ("warpId", b(fence.realm)),
             ("bufferId", b(self.buffer.0)),
-            ("basisHeadId", b(view.head)),
+            (BASIS_HEAD, b(view.head)),
             ("supportId", b(view.support)),
             ("stateId", b(state::state_id().0)),
         ]);
@@ -288,6 +315,8 @@ impl Session {
                 .realm
                 .resolver_input(conflict.outcome)
                 .map_err(|_| RESOLUTION)?;
+            let current = self.snapshot()?.head;
+            let observation = stale_observation(&input, conflict.outcome, current)?;
             let bytes = self
                 .release
                 .resolver
@@ -298,11 +327,8 @@ impl Session {
                 .resolve(self.realm.fence(), conflict.outcome, bytes)
                 .map_err(|_| RESOLUTION)?;
             if terminal.attempt != conflict.attempt
-                || terminal.observation
-                    != hash(
-                        b"echo:effect-observation:v1\0",
-                        &encode(&b(conflict.outcome))?,
-                    )
+                || terminal.observation != observation
+                || self.snapshot()?.head != current
             {
                 return Err(RESOLUTION.into());
             }
@@ -329,9 +355,12 @@ mod tests {
         };
         // Inject a second private attempt at the same parent. Production ingress
         // coalesces identical payloads before evaluation.
+        let original_head = live.snapshot().unwrap().head;
         let losing_attempt = [9; 32];
         let losing = live.prepare(&event, losing_attempt).unwrap();
         let winner = live.key(1, &initial.basis, "x", 0, false).unwrap();
+        let committed_head = live.snapshot().unwrap().head;
+        assert_ne!(original_head, committed_head);
         let Decision::Pending(conflict) = live.realm.settle(losing).unwrap() else {
             panic!("stale proposal published")
         };
@@ -341,17 +370,24 @@ mod tests {
         let resolved = Session::open(dir.path(), "abc").unwrap();
         let terminal = resolved.realm.terminal(losing_attempt).unwrap();
         assert_eq!(terminal.order, 3);
+        // The resolver must attest both text heads as well as the losing
+        // outcome. The realm's parent identities cover more than text.
+        let stale = map(vec![
+            ("outcome", b(conflict.outcome)),
+            ("expected", b(original_head)),
+            ("current", b(committed_head)),
+            ("disposition", b(b"stale-basis")),
+        ]);
         assert_eq!(
             terminal.observation,
-            hash(
-                b"echo:effect-observation:v1\0",
-                &encode(&b(conflict.outcome)).unwrap()
-            )
+            hash(b"echo:effect-observation:v1\0", &encode(&stale).unwrap())
         );
+        let receipt = *terminal;
         assert_eq!(resolved.realm.position(), 2);
         assert_eq!(resolved.projection().unwrap(), winner);
         drop(resolved);
         let replayed = Session::open(dir.path(), "abc").unwrap();
+        assert_eq!(replayed.realm.terminal(losing_attempt), Some(&receipt));
         assert_eq!(replayed.realm.position(), 2);
         assert_eq!(replayed.projection().unwrap(), winner);
     }

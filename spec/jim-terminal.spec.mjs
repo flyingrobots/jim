@@ -4,7 +4,7 @@ import test from 'node:test';
 import { importDist } from './dist-helpers.mjs';
 
 const { normalizeKey, renderReply, readImport } = await importDist('adapters', 'jim-terminal.js');
-const { decodeReply, keyRequest } = await importDist('adapters', 'jim-wire.js');
+const { decodeReply, keyRequest, openRequest } = await importDist('adapters', 'jim-wire.js');
 
 const basis = 'a'.repeat(64);
 const open = {
@@ -97,3 +97,9 @@ test('piped JSON preserves astral format controls without emitting them literall
   assert.deepEqual(JSON.parse(wire), reply);
   assert.doesNotMatch(wire, /\p{Cf}/u);
 });
+
+for (const [id, request] of [[1, openRequest('abc')], [2, keyRequest(open, normalizeKey(Buffer.from('x')))]]) {
+  test(`frame ${id} starts with the host's required requestId prefix`, () => {
+    assert.equal(JSON.stringify(request).split(',')[0], `{"requestId":${id}`);
+  });
+}

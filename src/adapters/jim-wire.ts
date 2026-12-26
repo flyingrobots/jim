@@ -46,12 +46,12 @@ export type JimProjection = z.infer<typeof Projection>;
 export type PhysicalKey = { readonly key: string; readonly modifiers: number; readonly composing: boolean };
 
 export function openRequest(initialText: string) {
-  return { kind: OPEN, requestId: FIRST_REQUEST, initialText };
+  return { requestId: FIRST_REQUEST, kind: OPEN, initialText };
 }
 
 export function keyRequest(previous: JimProjection, event: PhysicalKey) {
   return {
-    kind: KEY, requestId: previous.requestId + 1,
+    requestId: previous.requestId + 1, kind: KEY,
     sequence: previous.sequence + 1, basis: previous.basis,
     key: event.key, modifiers: event.modifiers, composing: event.composing,
   };

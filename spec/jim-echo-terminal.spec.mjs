@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import test from 'node:test';
+
+const host = resolve(process.env.JEDIT_ECHO_HOST_BIN ?? 'native/jedit-echo-host/target/debug/jedit-echo-host');
+const cli = resolve('dist/main.js');
+const timeout = 90_000;
+const open = '{"requestId":1,"kind":"open","initialText":"abc"}';
+const ctrlC = '\x03';
+
+function workspace(t) {
+  const cwd = mkdtempSync(join(tmpdir(), 'jim-terminal-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  return cwd;
+}
+
+// One physical key after each visible reply. Leave stdin open on Ctrl-C
+// or obstruction so a successful exit cannot be attributed to EOF.
+async function terminal(cwd, file, keys = []) {
+  const child = spawn(process.execPath, [cli, file], {
+    cwd, env: { JEDIT_ECHO_HOST_BIN: host }, timeout, killSignal: 'SIGKILL',
+  });
+  const replies = [];
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+  const lines = createInterface({ input: child.stdout });
+  lines.on('line', line => {
+    const next = keys[replies.length];
+    replies.push(line);
+    if (next != null) child.stdin.write(next);
+    else if (keys.length === 0) child.stdin.end();
+  });
+  const [status, signal] = await once(child, 'close');
+  assert.equal(signal, null, stderr);
+  assert.equal(stderr, '');
+  return { status, replies: replies.map(line => JSON.parse(line)) };
+}
+
+test('the CLI renders two committed edits and reopens the same file without exporting it', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'one'), 'abc');
+  writeFileSync(join(cwd, 'two'), 'abc');
+  const run = await terminal(cwd, 'one', ['x', 'x', ctrlC]);
+  assert.equal(run.status, 0, JSON.stringify(run.replies));
+  assert.deepEqual(run.replies.map(r => [r.kind, r.requestId, r.sequence, r.text, r.register]), [
+    ['projection', 1, 0, 'abc', ''],
+    ['projection', 2, 1, 'bc', 'a'],
+    ['projection', 3, 2, 'c', 'b'],
+  ]);
+  const [initial, first, last] = run.replies;
+  assert.notEqual(first.evidence.receipt, last.evidence.receipt);
+  assert.equal(readFileSync(join(cwd, 'one'), 'utf8'), 'abc');
+  assert.deepEqual(await terminal(cwd, './one'), { status: 0, replies: [{ ...last, requestId: 1 }] });
+  const other = await terminal(cwd, 'two');
+  assert.equal(other.status, 0);
+  assert.equal(other.replies.length, 1);
+  assert.equal(other.replies[0].sequence, 0);
+  assert.equal(other.replies[0].text, initial.text);
+  assert.notEqual(other.replies[0].basis, initial.basis);
+});
+
+for (const [name, input, id] of [
+  ['unsupported key', 'q', 2],
+  ['bracketed paste', '\x1b[200~xx\x1b[201~', 0],
+]) {
+  test(`the CLI obstructs ${name} without a speculative projection or a durable edit`, async t => {
+    const cwd = workspace(t);
+    writeFileSync(join(cwd, 'one'), 'abc');
+    const run = await terminal(cwd, 'one', [input]);
+    assert.equal(run.status, 1);
+    assert.deepEqual(run.replies.map(r => [r.kind, r.requestId]), [['projection', 1], ['obstructed', id]]);
+    assert.equal(run.replies[0].text, 'abc');
+    assert.deepEqual(await terminal(cwd, 'one'), { status: 0, replies: [run.replies[0]] });
+  });
+}
+
+function native(cwd, input, env, args = ['--jim']) {
+  const result = spawnSync(host, args, { cwd, input, env, timeout, encoding: 'utf8', killSignal: 'SIGKILL' });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+test('the Jim process requires an explicit authority directory', t => {
+  const cwd = workspace(t);
+  const result = native(cwd, open + '\n', {});
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).code, 'jim-wal-required');
+  assert.deepEqual(readdirSync(cwd), []);
+});
+
+test('the Jim process rejects extra arguments without starting the workspace host', t => {
+  const cwd = workspace(t);
+  const result = native(cwd, open + '\n', {}, ['--jim', 'extra']);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, '');
+  assert.deepEqual(readdirSync(cwd), []);
+});
+
+test('invalid frames cannot open a realm and the oversized tail is drained before the next request', t => {
+  const cwd = workspace(t);
+  const invalid = 'invalid-protocol-request';
+  const incomplete = 'incomplete-or-oversized-frame';
+  const result = native(cwd, [
+    '{"kind":"open","requestId":1,"initialText":"abc"}',
+    '{"requestId":2,"requestId":3,"kind":"open","initialText":"abc"}',
+    open + ' '.repeat(32 * 1024),
+    '{"requestId":4,"kind":"open","initialText":"abc","patch":[]}',
+    open,
+  ].join('\n'), { JEDIT_ECHO_WAL_DIR: join(cwd, 'realm') });
+  assert.equal(result.status, 0, result.stderr);
+  const replies = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(replies.map(r => [r.requestId, r.kind, r.code]), [
+    [0, 'obstructed', invalid],
+    [2, 'obstructed', invalid],
+    [1, 'obstructed', incomplete],
+    [4, 'obstructed', invalid],
+    [1, 'obstructed', incomplete],
+  ]);
+  assert.deepEqual(readdirSync(cwd), []);
+});

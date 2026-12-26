@@ -1,6 +1,6 @@
 # Echo Application Hosting Guide
 
-This guide records the executable GraphQL/Wesley compatibility corridor and the
+This guide records the native edit path, remaining Wesley bindings and the
 target Ambyte-native boundary. The compatibility walkthrough is implementation
 evidence, not the final application composition.
 
@@ -28,12 +28,12 @@ The production workspace now performs this narrow path:
 2. Register the package generated from
    `contracts/jedit/echo-text.graphql` by Echo's Wesley contract-host
    extension.
-3. Pack a generated EINT envelope for buffer creation or single-range
-   replacement.
-4. Submit it through Echo's WAL-acknowledged app capability.
-5. Ask Echo's trusted host to admit the witnessed installed-package
-   submission; Jim does not construct admission tickets or Echo identities.
-6. Let Echo schedule and tick the registered operation.
+3. Install the pinned, compiled ReplaceRange operation. Creation and checkpoint
+   declarations still use generated EINT envelopes.
+4. For edits, check the observed head, build a schedule from the graph and
+   admit the invocation against the installed package and its budget.
+5. Submit the Action through Echo's WAL-acknowledged app capability.
+6. Call `tick_once` and compare the committed effect with the history tip.
 7. Consume Echo's opaque receipt and query a basis-pinned bounded text window.
 8. Recover the graph and continue editing from Echo's runtime WAL after
    process restart.
@@ -116,7 +116,8 @@ flowchart LR
 
     U -->|validated Jim request| P
     P -->|JSONL request| H
-    H -->|generated EINT| W
+    H -->|creation or checkpoint| W
+    H -->|authored ReplaceRange Action| E
     W -->|registered operation| E
     E -->|committed tick| G
     G -->|bounded query| R
@@ -171,18 +172,17 @@ advance cursor, mode, register, or operator state.
 sequenceDiagram
     participant J as Jim
     participant H as Native Echo host
-    participant W as Generated Wesley package
+    participant W as Authored ReplaceRange program
     participant E as Echo runtime
     participant G as Echo graph history
 
     J->>J: Validate Jim coordinates and semantics
     J->>H: Request single-range replacement
-    H->>W: Pack generated EINT
+    H->>E: Admit the scheduled invocation on the observed basis
     H->>E: Submit with runtime WAL acknowledgement
     E->>G: Commit witnessed submission
-    H->>E: Request installed-package admission
-    E->>E: Derive admission from package evidence
-    E->>W: Schedule registered operation at pinned basis
+    H->>E: tick_once
+    E->>W: Evaluate against pinned basis
     W-->>E: Jim graph-rope patch
     E->>G: Commit facts, settlement, receipt, and frontier
     E-->>H: Opaque Echo outcome receipt
@@ -294,16 +294,14 @@ parity by widening handwritten Rust operation APIs.
 
 The planned migration is:
 
-1. Author the persistent-rope `ReplaceRange.edict` in `jedit.text`; the
-   flat-text reference is already authored, built, and verified.
-2. Build it through Ambyte's public application-build boundary.
+1. Maintain the authored rope and its flat-text reference.
+2. Rebuild the locked package through Ambyte's public application-build boundary.
 3. Add only the generic Ambyte or Echo capabilities that the honest build proves
    missing; execute the exact verified package against the retained oracle.
 4. Use the [bounded TextWindow package](design/0173-observer-lawpacks.md)
    exercised in Echo tests to build the smallest `Jim.edict` active observer.
 5. Move production input to canonical event delivery and projection rendering.
-6. Make direct frontend operation orchestration and the bespoke Wesley/Rust
-   replacement path unreachable, then delete them.
+6. Retire direct frontend operation orchestration once event delivery works.
 7. Migrate buffer creation, checkpoint, save/export, undo/redo, and historical
    explanation as `jedit.text` lawpacks and bounded observations.
 8. Delete semantic JSONL operation glue once only the event/artifact membrane

@@ -30,6 +30,11 @@ impl HistoryLaw for EditLaw<'_> {
         contract: Option<&InstalledInvocationEvidence>,
         intent: &[u8],
     ) -> Classification {
+        if contract.is_none() {
+            if let Some(buffer) = crate::authored::history_buffer(intent) {
+                return Classification::Member(Aperture(buffer), OP_REPLACE_RANGE_AS_TICK);
+            }
+        }
         let Some(evidence) = contract.and_then(InstalledInvocationEvidence::legacy_contract) else {
             return Classification::Unknown;
         };

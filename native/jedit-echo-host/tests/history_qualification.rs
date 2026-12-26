@@ -3,7 +3,6 @@
 use std::{cell::Cell, path::Path};
 
 use jedit_echo_host::{
-    contract::installed_package,
     generated::contract::{
         __echo_wesley_generated::ReplaceRangeAsTickVars, pack_replace_range_as_tick_intent,
         ReplaceRangeAsTickInput, GENERATED_RUST_ARTIFACT_HASH, OP_CREATE_BUFFER_WORLDLINE,
@@ -113,6 +112,8 @@ fn worldline() -> WorldlineId {
     WorldlineId::from_bytes([0x4a; 32])
 }
 
+#[path = "history_qualification/legacy.rs"]
+mod legacy;
 fn provider(path: &Path) -> TrustedRuntimeHost {
     let mut runtime = WorldlineRuntime::new();
     runtime
@@ -145,7 +146,7 @@ fn provider(path: &Path) -> TrustedRuntimeHost {
     let mut host = TrustedRuntimeHost::new(runtime, engine).expect("host");
     host.enable_runtime_wal(TrustedRuntimeWalConfig::filesystem(path))
         .expect("recover WAL");
-    host.register_contract_package(installed_package())
+    host.register_contract_package(legacy::package())
         .expect("Jim package");
     host
 }
@@ -213,6 +214,7 @@ struct Fixture {
 
 fn fixture() -> Fixture {
     let wal = tempfile::tempdir().expect("isolated WAL");
+    legacy::seed(provider(wal.path()), [SELECTED, OTHER]);
     let mut jim = JeditEchoHost::open(wal.path()).expect("open Jim");
     let a = open(&mut jim, SELECTED, 1);
     let b = open(&mut jim, OTHER, 2);

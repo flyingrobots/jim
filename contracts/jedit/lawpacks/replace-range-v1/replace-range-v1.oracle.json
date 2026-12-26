@@ -32,7 +32,7 @@
       "native/jedit-echo-host/tests/support/replace_range_oracle_tests.rs",
       "native/jedit-echo-host/tests/support/replace_range_source_set.rs"
     ],
-    "digestHex": "b73e880f3f0bc2ba82e63e973c10ba7f488d5b4d7ecb066899c79bc714847e2d"
+    "digestHex": "3488d847f790e064ae12d916e5be2046e1ab56b9f974507217d34f56cf7a4195"
   },
   "evidenceGrade": "deterministic-self-validation",
   "independenceLimit": "independent finite-corpus evidence begins only when a separately implemented Echo evaluator agrees",

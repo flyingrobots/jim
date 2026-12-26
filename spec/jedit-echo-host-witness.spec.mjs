@@ -12,14 +12,21 @@ const SCRIPT_PATH = path.resolve('scripts/jedit-echo-host-witness.mjs');
 const WITNESS_TIMEOUT_MS = 30_000;
 const MINIMUM_CHECKPOINT_WORLDLINE_TICK = 3;
 
-test('Echo host witness proves generated mutation, checkpoint, and bounded reading corridors', () => {
+test('Echo host witness proves authored ReplaceRange through tick_once, checkpoint and bounded reading', () => {
   const result = runWitness();
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const report = JSON.parse(result.stdout);
   assert.equal(report.ok, true);
-  assert.equal(report.corridor, 'graphql-wesley-installed-contract');
-  assert.equal(report.operation, 'replaceRangeAsTick');
+  assert.equal(report.corridor, 'authored-replace-range-tick-once');
+  assert.equal(report.operation, 'ReplaceRange');
+  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
+  assert.match(report.replacePackageSha256, /^[0-9a-f]{64}$/);
+  assert.equal(report.replacePackageSha256, lock.packageSha256);
+  assert.match(report.replaceCommitId, /^[0-9a-f]{64}$/);
+  assert.equal(report.replaceCommitId, report.replaceTipCommitHash);
+  assert.notEqual(report.replaceCommitId, report.commitHash, 'the checkpoint advances the tip');
+  assert.match(report.replaceStateRoot, /^[0-9a-f]{64}$/);
   assert.equal(report.checkpointOperation, EchoTextHostOperationNames.DeclareCheckpoint);
   assert.equal(report.checkpointReason, EchoTextHostCheckpointReasons.ManualSave);
   assert.equal(report.text, 'Echo remembers');

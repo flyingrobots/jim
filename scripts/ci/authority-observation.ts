@@ -8,7 +8,7 @@ export const NATIVE = 'native';
 const NATIVE_WITNESS = 'native-echo-text-witness';
 export const HOST_SPEC = 'spec/jedit-echo-host-witness.spec.mjs';
 export const HOST_TESTS = [
-  'Echo host witness proves generated mutation, checkpoint, and bounded reading corridors',
+  'Echo host witness proves authored ReplaceRange through tick_once, checkpoint and bounded reading',
   'Echo host witness fails closed when the native host is unavailable',
   'the CI release gate delegates to the real Echo host witness',
 ];
@@ -26,12 +26,13 @@ const Counts = z.strictObject({
 });
 const Witness = z.strictObject({ name: z.enum([NATIVE_WITNESS, ...HOST_TESTS]), outcome: Outcome });
 
-// The current release witness identifies the installed compatibility contract.
-// A future authored route must supply and verify its own invocation evidence.
-export const INSTALLED_CORRIDOR = 'graphql-wesley-installed-contract';
+// The replacement and the checkpoint have different package identities.
+export const AUTHORED_CORRIDOR = 'authored-replace-range-tick-once';
 const Native = z.strictObject({
-  corridor: z.literal(INSTALLED_CORRIDOR),
-  operation: z.literal('replaceRangeAsTick'),
+  corridor: z.literal(AUTHORED_CORRIDOR),
+  operation: z.literal('ReplaceRange'),
+  replacePackageSha256: DIGEST, replaceCommitId: DIGEST, replaceTipCommitHash: DIGEST,
+  replaceStateRoot: DIGEST,
   checkpointOperation: z.literal('declareCheckpoint'),
   packageArtifactHash: DIGEST,
   createReceiptId: DIGEST, replaceReceiptId: DIGEST, checkpointReceiptId: DIGEST,
@@ -74,6 +75,11 @@ export function generatedPackage() {
   return DIGEST.parse(/pub const GENERATED_RUST_ARTIFACT_HASH: &str =\s*"([0-9a-f]+)";/.exec(generated)?.[1]);
 }
 
+export function replacePackageSha256() {
+  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
+  return DIGEST.parse(lock.packageSha256);
+}
+
 export function noCounts() {
   return { passed: 0, failed: 0, skipped: 0, cancelled: 0, todo: 0 };
 }
@@ -94,7 +100,10 @@ const NativeReport = Native.omit({ createTickDigest: true, replaceTickDigest: tr
 export function recordNative(file: string, report: object) {
   const parsed = NativeReport.safeParse(report);
   const gate = emptyGate(NATIVE);
-  if (parsed.success && parsed.data.packageArtifactHash === generatedPackage()) {
+  if (parsed.success && parsed.data.packageArtifactHash === generatedPackage()
+    && parsed.data.replacePackageSha256 === replacePackageSha256()
+    && parsed.data.replaceCommitId === parsed.data.replaceTipCommitHash
+    && parsed.data.commitHash !== parsed.data.replaceCommitId) {
     const { createTickId, replaceTickId, checkpointTickId, ok: _ok, ...opaque } = parsed.data;
     gate.native = {
       ...opaque, createTickDigest: digest(createTickId), replaceTickDigest: digest(replaceTickId),

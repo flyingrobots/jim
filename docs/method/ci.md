@@ -46,9 +46,13 @@ Rust, compiler and quality jobs still have their own checks.
   witness spec. Ordinary test skips remain in the totals. An absent,
   skipped or failed required witness blocks the evidence check.
 - The [native observation](../../scripts/ci/authority-observation.ts) binds
-  the installed package to the generated contract. It retains operation
-  names, opaque receipt and reading identifiers, a commit hash and digests
-  of tick identifiers. Raw tick strings, file contents, diagnostics,
+  the authored ReplaceRange package to the rope build lock. It records
+  the replacement commit, the observed history tip and state root, and the
+  subsequent checkpoint commit. The verifier requires the replacement
+  commit to match the tip before the checkpoint advances it. It also
+  checks the reading's package hash against the generated contract.
+  The report retains opaque receipt and reading IDs and digests of tick
+  identifiers. Raw tick strings, file contents, diagnostics,
   timestamps and machine paths stay out of the manifest.
 - Missing gate output appears as skipped. Invalid or stale observations
   appear as failed. Both keep the other results visible. The verifier
@@ -78,11 +82,12 @@ a hand-edited report.
 
 [Gate E](https://github.com/flyingrobots/jim/issues/143) checks the
 reported execution corridor and operation against the required native
-proof. The generated GraphQL/Wesley witness only establishes compatibility
-execution. The Echo and Edict revisions and the Edict package digest
-identify pinned inputs. Their presence cannot establish Edict admission,
-invocation or bypass rejection. Require that separate proof before
-claiming an authored operation.
+proof. The native witness exercises authored ReplaceRange through
+`tick_once`. The verifier checks `replacePackageSha256` against the
+[rope build lock](../../edict/replace-range/rope/edict.build-lock.json).
+The generated GraphQL/Wesley hash identifies the reading contract.
+The separate `edictPackage` digest identifies the compiler fixture.
+Neither digest alone proves admission, execution or bypass rejection.
 
 [The architecture regression suite](https://github.com/flyingrobots/jim/issues/254)
 can verify the full plan and consume its named witness outcomes and

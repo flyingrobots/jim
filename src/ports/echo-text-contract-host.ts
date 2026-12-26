@@ -26,7 +26,7 @@ export const EchoTextHostRequestKinds = Object.freeze({
 
 export const EchoTextHostOperationNames = Object.freeze({
   CreateBufferWorldline: 'createBufferWorldline',
-  ReplaceRangeAsTick: 'replaceRangeAsTick',
+  ReplaceRange: 'ReplaceRange',
   DeclareCheckpoint: 'declareCheckpoint',
   TextWindow: 'textWindow',
 } as const);
@@ -124,6 +124,9 @@ export interface EchoTextHostOpened extends EchoTextHostBufferEvidence {
 
 export interface EchoTextHostApplied extends EchoTextHostBufferEvidence {
   readonly kind: typeof EchoTextHostOutcomeKinds.Applied;
+  /** Native authored execution evidence. Browser edits use a separate adapter. */
+  readonly packageSha256?: string;
+  readonly commitId?: string;
   readonly receiptId: string;
   readonly admittedTickId: string;
 }
@@ -187,6 +190,7 @@ export interface EchoTextHostObserved {
   readonly support: readonly EchoTextHostWindowSupport[];
   readonly resolvedWorldlineTick: number;
   readonly commitHash: string;
+  readonly stateRoot?: string;
 }
 
 export interface EchoTextHostObstructed {

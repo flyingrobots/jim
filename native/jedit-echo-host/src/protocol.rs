@@ -158,6 +158,10 @@ pub enum HostResponse {
         admitted_tick_id: Option<String>,
     },
     Applied {
+        #[serde(rename = "packageSha256")]
+        package_sha256: String,
+        #[serde(rename = "commitId")]
+        commit_id: String,
         #[serde(rename = "requestId")]
         request_id: u64,
         #[serde(flatten)]
@@ -199,6 +203,8 @@ pub enum HostResponse {
         package_artifact_hash: String,
         #[serde(rename = "resolvedWorldlineTick")]
         resolved_worldline_tick: u64,
+        #[serde(rename = "stateRoot")]
+        state_root: String,
         #[serde(rename = "commitHash")]
         commit_hash: String,
     },

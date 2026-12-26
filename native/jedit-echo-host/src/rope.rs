@@ -3,6 +3,7 @@ mod fact_read;
 mod fault;
 mod join;
 mod replace;
+pub(crate) mod schema;
 mod tree;
 mod window;
 
@@ -30,12 +31,18 @@ pub use window::{read_window, WindowLine, WindowProjection, WindowSupport};
 pub const MAX_LEAF_BYTES: usize = 4096;
 
 pub trait GraphFacts {
+    fn child(&self, _id: NodeId, _ty: warp_core::TypeId) -> Option<NodeId> {
+        None
+    }
     fn warp_id(&self) -> WarpId;
     fn node(&self, id: &NodeId) -> Option<&NodeRecord>;
     fn attachment(&self, id: &NodeId) -> Option<&AttachmentValue>;
 }
 
 impl GraphFacts for GraphStore {
+    fn child(&self, id: NodeId, ty: warp_core::TypeId) -> Option<NodeId> {
+        self.edges_from(&id).find(|e| e.ty == ty).map(|e| e.to)
+    }
     fn warp_id(&self) -> WarpId {
         self.warp_id()
     }
@@ -50,6 +57,9 @@ impl GraphFacts for GraphStore {
 }
 
 impl GraphFacts for GraphView<'_> {
+    fn child(&self, id: NodeId, ty: warp_core::TypeId) -> Option<NodeId> {
+        self.edges_from(&id).find(|e| e.ty == ty).map(|e| e.to)
+    }
     fn warp_id(&self) -> WarpId {
         self.warp_id()
     }
@@ -280,6 +290,9 @@ pub fn existing_buffer<T: GraphFacts>(
 }
 
 pub fn buffer_snapshot<T: GraphFacts>(source: &T, buffer_id: NodeId) -> HostResult<BufferSnapshot> {
+    if schema::is(source, buffer_id, "Buffer") {
+        return schema::snapshot(source, buffer_id, None);
+    }
     let mut context = PlanContext::new(source);
     let buffer: BufferFact = context.read_fact(buffer_id)?;
     let head_id = NodeId::from(buffer.canonical_head_id);
@@ -321,6 +334,43 @@ pub fn plan_checkpoint<T: GraphFacts>(
     basis_head_id: NodeId,
     reason: CheckpointReason,
 ) -> HostResult<CheckpointPlan> {
+    if schema::is(source, buffer_id, "Buffer") {
+        let meta = schema::snapshot(source, buffer_id, Some(basis_head_id))?;
+        let mut context = PlanContext::new(source);
+        let anchor_id = crate::import_anchor::import_anchor_node_id(buffer_id);
+        let anchor = crate::import_anchor::read_import_anchor(source, buffer_id)?;
+        let current = source
+            .child(buffer_id, schema::edge("canonicalHead"))
+            .ok_or_else(|| HostError::MissingFact("canonical head".into()))?;
+        context.reads.extend([
+            buffer_id,
+            basis_head_id,
+            anchor_id,
+            anchor.head_id.into(),
+            current,
+        ]);
+        let checkpoint_id = context.write_content_fact(&CheckpointFact {
+            worldline_id: buffer_id.into(),
+            head_id: basis_head_id.into(),
+            reason,
+        })?;
+        let mutation = MutationPlan {
+            warp_id: source.warp_id(),
+            reads: context.reads,
+            writes: context.pending,
+            buffer_id,
+            head_id: basis_head_id,
+            byte_length: meta.byte_length,
+            line_count: meta.line_count,
+            version: meta.version,
+        };
+        return Ok(CheckpointPlan {
+            mutation,
+            checkpoint_id,
+            basis_byte_length: meta.byte_length,
+            reason,
+        });
+    }
     let mut context = PlanContext::new(source);
     let buffer: BufferFact = context.read_fact(buffer_id)?;
     let basis_head: HeadFact = context.read_fact(basis_head_id)?;

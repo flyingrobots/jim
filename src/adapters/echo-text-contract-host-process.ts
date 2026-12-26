@@ -63,10 +63,12 @@ const BufferEvidenceSchema = z.object({
   bufferVersion: z.number().int().nonnegative(),
 });
 
+const HexDigest = z.string().regex(/^[0-9a-f]{64}$/u);
+
 const HostBasisSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal(EchoTextHostBasisKinds.File),
-    sha256: z.string().regex(/^[0-9a-f]{64}$/u),
+    sha256: HexDigest,
     byteLength: z.number().int().nonnegative(),
   }),
   z.object({ kind: z.literal(EchoTextHostBasisKinds.Missing) }),
@@ -87,6 +89,8 @@ const WireOpenedSchema = BufferEvidenceSchema.extend({
 
 const WireAppliedSchema = BufferEvidenceSchema.extend({
   kind: z.literal(EchoTextHostOutcomeKinds.Applied),
+  packageSha256: HexDigest,
+  commitId: HexDigest,
   requestId: z.number().int().nonnegative(),
   receiptId: z.string().min(1),
   admittedTickId: z.string().min(1),
@@ -145,6 +149,7 @@ const WireObservedSchema = z.object({
   support: z.array(WindowSupportSchema),
   resolvedWorldlineTick: z.number().int().nonnegative(),
   commitHash: z.string().min(1),
+  stateRoot: HexDigest,
 });
 
 const WireObstructedSchema = z.object({

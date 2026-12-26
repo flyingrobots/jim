@@ -49,6 +49,16 @@ pub fn read_window<T: GraphFacts>(
     end_byte: u64,
     max_bytes: u64,
 ) -> HostResult<WindowProjection> {
+    if super::schema::is(source, buffer_id, "Buffer") {
+        return super::schema::window(
+            source,
+            buffer_id,
+            basis_head_id,
+            start_byte,
+            end_byte,
+            max_bytes,
+        );
+    }
     let mut context = PlanContext::new(source);
     let _buffer: BufferFact = context.read_fact(buffer_id)?;
     let head: HeadFact = context.read_fact(basis_head_id)?;
@@ -103,7 +113,7 @@ pub fn read_window<T: GraphFacts>(
     })
 }
 
-fn complete_utf8_prefix(
+pub(super) fn complete_utf8_prefix(
     bytes: Vec<u8>,
     start_byte: u64,
     bounded_end: u64,
@@ -303,7 +313,11 @@ fn count_breaks_before<T: GraphFacts>(
     }
 }
 
-fn window_lines(text: &str, first_line: u64, start_byte: u64) -> HostResult<Vec<WindowLine>> {
+pub(super) fn window_lines(
+    text: &str,
+    first_line: u64,
+    start_byte: u64,
+) -> HostResult<Vec<WindowLine>> {
     let mut lines = Vec::new();
     let mut relative_start = 0usize;
     for (index, segment) in text.split_inclusive('\n').enumerate() {

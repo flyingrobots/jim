@@ -865,10 +865,10 @@ than authored as `jim.core` composed with `jedit.text` under a pinned release.
 
 ```mermaid
 flowchart TD
-    subgraph CURRENT["Current Wesley compatibility corridor"]
+    subgraph CURRENT["Current native edit path"]
         C1["TypeScript<br/>Vim parsing, motion and range decisions"]
-        C2["Generated Wesley package<br/>codecs and operation identity"]
-        C3["Native Rust host<br/>rope planner and operation handlers"]
+        C2["Native host<br/>head check and edit schedule"]
+        C3["Authored ReplaceRange<br/>compiled effect program"]
         C4["Echo<br/>admission, Tick, WAL and receipt"]
         C1 --> C2 --> C3 --> C4
     end
@@ -891,7 +891,7 @@ flowchart TD
 <summary>Figure 3 - The semantic-authority cutover</summary>
 
 The current route already reaches Echo, but application meaning enters through
-TypeScript command planning and native Rust rope handlers. The target keeps
+TypeScript command planning and an authored text operation. The target keeps
 Echo's generic authority while replacing those semantic owners with checked-in
 `jim.core` and `jedit.text` Ambyte source, a retained pinned release closure, and
 one coherent command settlement inside an explicit authority realm and epoch.
@@ -905,7 +905,7 @@ one coherent command settlement inside an explicit authority realm and epoch.
 | Resolve the word motion | TypeScript over projected `EditorState.lines` | `jim.core` over a basis-bound reading |
 | Convert UI coordinates to UTF-8 byte offsets | TypeScript compatibility planner | Public `jedit.text` coordinate contracts composed by `jim.core` motion law |
 | Choose insert/replace/delete operation | TypeScript workspace command orchestration | `jim.core` |
-| Split, join, validate, and emit rope facts | Native Rust compatibility planner | `jedit.text`'s `ReplaceRange.edict`, compiled to generic target operations |
+| Split, join, validate, and emit rope facts | Authored schema-2 ReplaceRange on native edits | `jedit.text`'s `ReplaceRange.edict`, compiled to generic target operations |
 | Settle buffer, Jim state, command result, and evidence | Not yet one application-authored causal cut | Echo executing the composed `JimRelease` program inside one realm and epoch |
 | Reject a candidate whose read set changed | Current compatibility behavior does not yet prove the final Jim protocol | Echo conflict outcome followed by a separate idempotent `jim.core` resolver Tick |
 | Decide whether an existing buffer may be reused for a file | Native Rust compatibility host (`import_anchor.rs`), refusal only | `jim.external-policy` |
@@ -913,11 +913,20 @@ one coherent command settlement inside an explicit authority realm and epoch.
 | Read the resulting bounded text | Generated/native `TextWindow` observer | `TextWindow.edict` through Echo |
 | Install lines into the editor and paint | TypeScript/Bijou projection code | Jedit/Bijou projection code |
 
-The current GraphQL contract declares four operations: create a buffer
-worldline (which also records its import anchor), replace a range as a Tick,
-declare a checkpoint, and read a bounded text window. Wesley generates codecs, identities, registry evidence, and host
-helpers from that schema. The actual operation law still appears in
-`native/jedit-echo-host/src/contract.rs` and its rope modules. TypeScript's
+The native host registers Wesley handlers for buffer import, checkpoint
+declaration and bounded text observations. The generated replacement codec
+remains available for reading historical receipts. New buffers use schema-2
+graph facts. A schema-1 WAL can still be read, but an edit on that representation
+is refused before submission. The host never silently converts a saved basis.
+
+For edits, the caller supplies a buffer, observed head, byte range and insertion.
+The host checks the head before durable submission, builds a schedule from that
+graph and submits the compiled `ReplaceRange` operation. Echo's `tick_once`
+settles the effect. The host checks the commit against Echo's tip and reports
+the admitted package digest. The rope build lock pins the package rebuilt by
+the public compiler. The flat-cut reference has a separate build lock.
+
+TypeScript's
 `vim-chord-syntax.ts`, `vim-motion-resolver.ts`,
 `vim-command-executor.ts`, `workspace-text-edit-planner.ts`, and
 `workspace-text-commands.ts` still perform active compatibility semantics.

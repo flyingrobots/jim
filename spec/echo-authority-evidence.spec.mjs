@@ -44,6 +44,10 @@ test('the live native observation binds only opaque execution evidence to this c
   assert.equal(part.gate.native.operation, raw.operation);
   assert.equal(part.gate.native.corridor, raw.corridor);
   assert.equal(part.gate.native.checkpointReceiptId, raw.checkpointReceiptId);
+  for (const key of ['replacePackageSha256', 'replaceCommitId', 'replaceTipCommitHash', 'replaceStateRoot']) {
+    assert.equal(part.gate.native[key], raw[key]);
+    assert.match(part.gate.native[key], /^[0-9a-f]{64}$/);
+  }
   assert.match(part.gate.native.replaceTickDigest, /^[0-9a-f]{64}$/);
   for (const value of [raw.text, raw.replaceTickId, f.dir]) assert.ok(!JSON.stringify(part).includes(value));
 });
@@ -107,6 +111,10 @@ test('the versioned manifest and the count summary describe the same runner resu
   assert.ok(shard.witnesses.every(witness => witness.outcome === 'passed'));
   assert.equal(manifest.testTotals.passed, 3);
   assert.match(f.result.stdout, /Node tests.*3 passed.*0 failed.*0 skipped/);
+  const rope = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
+  assert.equal(manifest.inputs.replacePackageSha256, rope.packageSha256);
+  assert.equal(nativeGate.native.replacePackageSha256, rope.packageSha256);
+  assert.equal(nativeGate.native.replaceCommitId, nativeGate.native.replaceTipCommitHash);
   assert.equal(nativeGate.native.packageArtifactHash, manifest.inputs.wesleyPackage);
   const lock = JSON.parse(readFileSync('edict/replace-range/edict.build-lock.json', 'utf8'));
   assert.equal(manifest.inputs.edictPackage, lock.artifacts.executablePackage.digest);
@@ -129,6 +137,10 @@ test('verification refuses foreign builds, wrong plans, absent witnesses and ext
     m => m.gates.push(m.gates[0]),
     m => m.gates[0].witnesses.pop(),
     m => { m.gates[0].witnesses[0].outcome = 'skipped'; },
+    m => { m.gates[1].native.replacePackageSha256 = '0'.repeat(64); },
+    m => { m.gates[1].native.replaceTipCommitHash = '0'.repeat(64); },
+    m => { m.gates[1].native.commitHash = m.gates[1].native.replaceCommitId; },
+    m => { m.gates[1].native.packageArtifactHash = '0'.repeat(64); },
     m => { m.gates[1].native.operation = 'edict'; },
     m => { m.gates[1].native.corridor = 'edict'; },
     m => { m.gates[1].native.secret = 'private path'; },
@@ -201,5 +213,16 @@ test('a malformed, foreign or stale observation fails without dropping the other
     assert.equal(result.status, 1);
     assert.match(result.stdout, /echo-authority.*failed/);
     assert.match(result.stdout, /native-echo-text-witness.*passed/);
+  }
+});
+
+test('collection independently rejects a foreign authored package or a different observed tip', t => {
+  const f = successful(t);
+  const part = f.read('native');
+  for (const field of ['replacePackageSha256', 'replaceTipCommitHash', 'replaceCommitId', 'packageArtifactHash']) {
+    const altered = structuredClone(part);
+    altered.gate.native[field] = '0'.repeat(64);
+    writeFileSync(f.file('native'), JSON.stringify(altered));
+    assert.equal(collect(f).status, 1, field);
   }
 });

@@ -1,8 +1,7 @@
 # Jim + Echo End-To-End Guide
 
-This document describes the executable Wesley production text corridor as it
-exists now. It is a compatibility witness, not the target application
-composition. The target is `Jim.edict` running as an Echo-realized active
+The native text path combines an authored edit with generated bindings for
+import, checkpoints and reading. The target is `Jim.edict` running as an Echo-realized active
 observer; Jedit/Bijou/native code becomes its I/O body, and generated clients
 remain semantic-free codecs and transport stubs.
 
@@ -42,9 +41,8 @@ Jim has one production text-authority posture:
    process.
 2. The host initializes a real `WorldlineRuntime`, filesystem runtime WAL, and
    deterministic Echo engine.
-3. The host registers the checked generated package for buffer creation,
-   single-range replacement, checkpoint declaration, and bounded text-window
-   observation.
+3. The host admits the compiled ReplaceRange package and registers generated
+   handlers for import, checkpoint declaration and text-window observation.
 4. Mutations enter through Echo's WAL-acknowledged app capability, receive
    Echo-owned installed-operation admission evidence, and execute only during a
    scheduler-owned tick.
@@ -86,7 +84,7 @@ features through a second authority.
 | Concern | Owner |
 | --- | --- |
 | Modal UI, Vim syntax, cursor, viewport, settings | Transitional Jim TypeScript |
-| Rope fact schema, text ranges, replacement semantics | Transitional Jim Rust package |
+| Rope fact schema, text ranges, replacement semantics | Authored ReplaceRange with native import and projection adapters |
 | GraphQL operation declaration | Jim |
 | EINT codecs, operation ids, registry, host rule helpers | Echo Wesley generator |
 | Package verification and registration | Echo trusted host |
@@ -155,8 +153,8 @@ The checked generated Rust binds:
 - the bounded text-window observer plan.
 
 `native/jedit-echo-host/src/contract.rs` supplies transitional Rust operation
-handlers for those generated rules. This is not the final authoring model.
-Ambyte will replace those handlers and the current invocation glue.
+handlers for creation, checkpoint declaration and text windows. The legacy
+edit decoder supports earlier receipts. New edits enter through `src/authored.rs`.
 
 ## Startup Sequence
 
@@ -178,12 +176,13 @@ sequenceDiagram
     Host->>WAL: open and recover filesystem history
     Host->>Echo: restore witnessed runtime state
     Host->>Echo: register generated contract package
+    Host->>Echo: admit and install compiled ReplaceRange
     TS-->>Boot: typed host port
     Boot->>App: createWorkspaceApp(options, productionText)
     App-->>CLI: Bijou app starts
 ```
 
-## One Compatibility Replacement, End To End
+## One Authored Replacement, End To End
 
 ```mermaid
 sequenceDiagram
@@ -195,7 +194,7 @@ sequenceDiagram
     participant App as Echo App Capability
     participant WAL as Echo Runtime WAL
     participant S as Echo Scheduler
-    participant Op as Registered ReplaceRange Rule
+    participant Op as Authored ReplaceRange program
     participant G as Echo Worldline Graph
     participant Q as Generated TextWindow Observer
 
@@ -204,15 +203,13 @@ sequenceDiagram
     UI->>TS: replaceRange(request)
     TS->>Host: JSONL replace request
     Host->>Host: refuse stale-basis unless the request's head is the buffer's head
-    Host->>Host: validate buffer, basis, range, UTF-8 boundary
-    Host->>Host: pack generated ReplaceRange EINT
+    Host->>Host: build the edit schedule on the observed buffer
+    Host->>Host: admit the authored invocation and pack an Action
     Host->>App: submit_intent_with_runtime_wal_ack(envelope)
     App->>WAL: commit witnessed submission + envelope
     WAL-->>App: durable acceptance
-    Host->>Host: admit_installed_contract_submission(id)
-    Note over Host: Echo derives admission evidence from witnessed submission and installed package.
-    Host->>S: run_until_idle(bound)
-    S->>Op: execute registered operation in scheduler tick
+    Host->>S: tick_once
+    S->>Op: evaluate authored program on the pinned basis
     Op->>G: emit persistent rope path-copy patch
     S->>WAL: commit graph delta + receipt + correlation
     WAL-->>S: durable tick commit
@@ -249,8 +246,8 @@ interprets the command, derives the operation intent, and advances Jim state.
 
 ## Rope Authority
 
-The graph stores immutable buffer, head, branch, leaf, blob, rewrite, and diff
-facts. A narrow edit splits the basis rope, creates replacement leaves, joins
+A mutable schema-2 buffer points to an immutable head. Branches reference
+children and leaves hold UTF-8 bytes. A narrow edit splits the basis rope, creates replacement leaves, joins
 the resulting roots, and updates the buffer's canonical head during the Echo
 tick. Untouched subtrees retain identity.
 
@@ -271,7 +268,7 @@ provenance, and receipt correlations. Package registration then restores the
 verified executable operation boundary.
 
 The restart witness proves that recovered text can be observed and that a new
-generated replacement can be admitted and committed afterward. A process-local
+authored replacement can be admitted and committed afterward. A process-local
 map is never the recovery authority.
 
 ## Test Policy
@@ -307,7 +304,7 @@ The compatibility corridor exists to apply product pressure now, not to become
 permanent protocol law. The convergence order is:
 
 1. Keep create, replace, and bounded read green through real Echo.
-2. Author `ReplaceRange.edict` and build it through Ambyte's public application
+2. Rebuild the locked `ReplaceRange.edict` package through Ambyte's public application
    boundary.
 3. Execute the exact compiler-produced package with only generic Echo runtime
    capabilities and compare it with the independent Jedit oracle.
@@ -315,8 +312,7 @@ permanent protocol law. The convergence order is:
    exercised in Echo tests to build the smallest `Jim.edict` active observer.
 5. Move production to canonical event delivery and disposable projection
    rendering.
-6. Make the Wesley/Rust replacement path and frontend operation orchestration
-   unreachable, then delete them.
+6. Retire frontend operation orchestration once event delivery works.
 7. Migrate buffer create/open, checkpoint, save/export, and inverse operations
    as `jedit.text` Ambyte lawpacks and bounded readings.
 8. Delete the compatibility package and semantic process protocol.
@@ -367,7 +363,7 @@ At that Echo pin authored-effect Actions could not commit yet
 (flyingrobots/echo#1226, flyingrobots/echo#1227). From Echo `2801f9d9` they
 commit and recover; see the ReplaceRange section below.
 
-Reproduce: `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`).
+Run the atom write proof with `npm run echo:atom-write:prove` (first proven at Echo `1aac89b8f831047137cfc10c0c2dbba7ec8a0b18`).
 
 ## ReplaceRange through Echo's tick, with recovery
 
@@ -399,5 +395,5 @@ Charges are Echo's receipt charges in `ambyte-tariff/3` units: one-leaf
 document and 24,730,671 on an 8,192-byte one (#473: every schedule row is
 named in order).
 
-Reproduce: `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1`. The warpspace `prove`
-workflow runs it at the selected pins; Jim's own CI does not.
+Run the release proof with `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1`. The warpspace `prove`
+workflow runs this release command at the selected pins. Jim CI exercises the same test target in its full debug host suite.

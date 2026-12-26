@@ -15,7 +15,7 @@ function fileBasis(text) {
   };
 }
 
-test('workspace production text session invokes the Echo-owned generated operation corridor', async () => {
+test('workspace production text session forwards the edit and observation to the Echo host', async () => {
   const adapter = await importDist('adapters', 'workspace-production-text-session.js');
   const calls = [];
   const session = adapter.createWorkspaceProductionTextSession({
@@ -301,7 +301,7 @@ test('workspace production text session bounds Echo observations to the requeste
   }]);
 });
 
-test('the production process adapter executes generated operations in Echo and recovers them', async () => {
+test('the production process adapter recovers the edit and checkpoint from Echo', async () => {
   const processAdapter = await importDist('adapters', 'echo-text-contract-host-process.js');
   const sessionAdapter = await importDist('adapters', 'workspace-production-text-session.js');
   const walDirectory = mkdtempSync(path.join(tmpdir(), 'jedit-echo-host-'));

@@ -30,5 +30,5 @@ test('the production session names Ambyte when an operation awaits migration', a
 
   assert.equal(result.kind, 'obstructed');
   assert.equal(result.obstruction.issue.message,
-    'The current generated Wesley compatibility corridor does not implement this operation. Ambyte migration will add it explicitly.');
+    'This session has no installed Ambyte operation for this command.');
 });

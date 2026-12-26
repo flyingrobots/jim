@@ -136,7 +136,17 @@ jobs:
       - name: Run shard
         env:
           JEDIT_DIST_PREBUILT: '1'
+          JIM_SHARD_FILE: ${{ runner.temp }}/${{ matrix.shard }}.json
         run: npm run ci:shard -- ${{ matrix.shard }}
+
+      - name: Retain gate observation
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jim-gate-${{ matrix.shard }}
+          path: ${{ runner.temp }}/${{ matrix.shard }}.json
+          if-no-files-found: error
+          overwrite: true
 
   quality:
     name: quality
@@ -189,7 +199,18 @@ jobs:
         run: npm ci
 
       - name: Run Echo release gate
+        env:
+          JIM_NATIVE_EVIDENCE: ${{ runner.temp }}/native.json
         run: npm run release-gate:jedit-echo
+
+      - name: Retain gate observation
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jim-gate-native
+          path: ${{ runner.temp }}/native.json
+          if-no-files-found: error
+          overwrite: true
 
   edict-replace-range:
     name: edict / replace-range package and pure runtime chain
@@ -672,3 +693,47 @@ jobs:
             echo "| echo / jedit-echo-host tests | $ECHO_HOST_TESTS_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
+
+      # Preserve the job verdict above, including failures, while retaining evidence.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        with:
+          persist-credentials: false
+
+      - name: Set up the manifest verifier
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install verifier dependencies
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        run: npm ci --ignore-scripts
+
+      - name: Download gate observations
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: jim-gate-*
+          path: ${{ runner.temp }}/jim-parts
+          merge-multiple: true
+
+      - name: Verify authority evidence and summarize the manifest
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        env:
+          JIM_TEST_SHARDS: ${{ needs.plan.outputs.test_shards }}
+          JIM_RELEASE_GATE: ${{ needs.plan.outputs.release_gate }}
+        run: |
+          node scripts/ci/authority-manifest.ts schema > "$RUNNER_TEMP/authority.schema.json"
+          node scripts/ci/authority-manifest.ts collect "$RUNNER_TEMP/jim-parts" "$RUNNER_TEMP/authority.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain the verified manifest or failed witness report
+        if: always() && needs.plan.result == 'success' && needs.plan.outputs.test_shards != '[]'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jim-authority-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/authority.json
+            ${{ runner.temp }}/authority.schema.json
+          if-no-files-found: error

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { AUTHORED_CORRIDOR, recordNative, replacePackageSha256 } from './ci/authority-observation.ts';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -44,8 +45,7 @@ try {
     EchoTextHostOutcomeKinds.Applied,
   );
   const tip = await readAppliedWindow(opened, applied);
-  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
-  if (applied.packageSha256 !== lock.packageSha256 || tip.commitHash !== applied.commitId) {
+  if (applied.packageSha256 !== replacePackageSha256() || tip.commitHash !== applied.commitId) {
     throw new Error('ReplaceRange evidence disagrees with the build lock or Echo history tip');
   }
   const checkpoint = requireOutcome(
@@ -109,7 +109,7 @@ function requireOutcome(outcome, expectedKind) {
 function successReport(opened, applied, tip, checkpoint, observed) {
   return {
     ok: true,
-    corridor: 'authored-replace-range-tick-once',
+    corridor: AUTHORED_CORRIDOR,
     operation: EchoTextHostOperationNames.ReplaceRange,
     replacePackageSha256: applied.packageSha256,
     replaceCommitId: applied.commitId,
@@ -150,6 +150,7 @@ function successReport(opened, applied, tip, checkpoint, observed) {
 }
 
 function emit(options, report) {
+  if (process.env.JIM_NATIVE_EVIDENCE) recordNative(process.env.JIM_NATIVE_EVIDENCE, report);
   if (options.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return;

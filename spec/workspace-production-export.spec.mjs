@@ -179,3 +179,63 @@ for (const [name, bytes] of [
     }
   });
 }
+
+async function openForSave(request, maxBytes) {
+  const { openWorkspaceText } = await import('../dist/app/workspace/workspace-text-commands.js');
+  const { openedTextModel } = await import('../dist/app/workspace/workspace-text-runtime-state.js');
+  const aperture = { cursorLine: 0, viewportLineCount: 1, beforeLines: 0, afterLines: 0, maxBytes };
+  const opened = await openWorkspaceText({ ...request, aperture });
+  assert.equal(opened.kind, 'opened', opened.issue?.message);
+  return openedTextModel({ textRequestId: 1 }, opened);
+}
+
+test('save from a bounded native reading exports the complete selected head', async t => {
+  const text = 'abcdef' + 'é漢🙂'.repeat(50);
+  const { request, insert } = await workspace(t, text);
+  const admitted = await insert('x');
+  const model = await openForSave(request, 4);
+  assert.equal(model.textAuthority.cache.projection.text, 'xabc');
+  const [, [save]] = saveWorkspace(model, { deps: request, nowMs: () => 5 });
+  const { result } = await save();
+  assert.equal(result.kind, 'exported', result.issue?.message);
+  assert.equal(result.basisHeadId, admitted.basisHeadId);
+  assert.deepEqual(readFileSync(request.filePath), Buffer.from('x' + text));
+});
+
+test('a matching prior export permits another save after admitted carriage returns', async t => {
+  const { workspaceTextAuthorityWithExport } = await import('../dist/app/workspace/workspace-text-authority.js');
+  const { request, insert } = await workspace(t, 'abc');
+  const basis = await insert('x\r\ny\r');
+  const context = { deps: request, nowMs: () => 5 };
+  const model = await openForSave(request, 1);
+  const [, [save]] = saveWorkspace(model, context);
+  const { result } = await save();
+  assert.equal(result.kind, 'exported', result.issue?.message);
+  assert.equal(readFileSync(request.filePath, 'utf8'), 'x\r\ny\rabc');
+  const next = await request.productionTextSession.insertText({
+    bufferId: request.bufferId, basisHeadId: basis.basisHeadId, startByte: basis.byteRange.startByte,
+    insertText: 'z', atMs: 6,
+  });
+  assert.equal(next.kind, 'applied');
+  const authority = workspaceTextAuthorityWithExport(
+    model.textAuthority, result.readingId, result.basisHeadId, result.hostFingerprint,
+  );
+  const textAuthority = { ...authority, cache: { ...authority.cache, textBasis: next.result.textBasis, projection: undefined } };
+  const [, [again]] = saveWorkspace({ ...model, textAuthority }, context);
+  const second = await again();
+  assert.equal(second.result.kind, 'exported', second.result.issue?.message);
+  assert.equal(readFileSync(request.filePath, 'utf8'), 'zx\r\ny\rabc');
+  writeFileSync(request.filePath, 'external\r\n');
+  assert.equal((await again()).result.kind, 'obstructed');
+  assert.equal(readFileSync(request.filePath, 'utf8'), 'external\r\n');
+});
+
+test('save never exports the prior cache while a newer admitted head needs a retry', async t => {
+  const { request, insert } = await workspace(t, 'original');
+  const model = await openForSave(request, 4);
+  const unobservedTextBasis = await insert('x');
+  const textAuthority = { ...model.textAuthority, unobservedTextBasis };
+  const [, commands] = saveWorkspace({ ...model, textAuthority }, { deps: request, nowMs: () => 7 });
+  assert.equal(commands.length, 0);
+  assert.equal(readFileSync(request.filePath, 'utf8'), 'original');
+});

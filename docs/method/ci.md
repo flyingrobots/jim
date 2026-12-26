@@ -78,16 +78,45 @@ with all required observations passing. Trust the workflow artifact's
 origin separately. A schema and consistency check cannot authenticate
 a hand-edited report.
 
-### Gate consumers
+### Reproduce Gate E
 
-[Gate E](https://github.com/flyingrobots/jim/issues/143) checks the
-reported execution corridor and operation against the required native
-proof. The native witness exercises authored ReplaceRange through
-`tick_once`. The verifier checks `replacePackageSha256` against the
-[rope build lock](../../edict/replace-range/rope/edict.build-lock.json).
-The generated GraphQL/Wesley hash identifies the reading contract.
-The separate `edictPackage` digest identifies the compiler fixture.
+[Gate E](../design/0143-native-operation-proof.md) designates one native
+operation, the rope ReplaceRange. The aggregate and the standalone proof
+use the same [package lock](../../edict/replace-range/rope/edict.build-lock.json).
+The aggregate compares a product witness with that lock. The standalone
+proof rebuilds and runs the operation and checks both refusals.
+The aggregate’s generated GraphQL/Wesley hash identifies the reading
+contract. Its separate `edictPackage` digest identifies the compiler fixture.
 Neither digest alone proves admission, execution or bypass rejection.
+
+Use a clean Jim checkout with `npm ci`, Node 22.23.1 and rustup. Install
+the [locked Rust toolchain](../../edict/replace-range/edict.toolchain-lock.json).
+Set `EDICT_REPO` and `ECHO_REPO` to the roots of clean compiler and
+runtime checkouts at the commits in that file. Run from Jim's root.
+
+```sh
+node scripts/ci/native-proof.ts
+```
+
+Exit zero means the JSON verdict is `pass`. The trace identifies the
+three commits and the [native test](../../native/jedit-echo-host/src/host/gate_e.rs).
+That test replaces the second `abc` in `abcabc` with `!`. It reads
+`abc!` from Echo and checks the invocation commit against the observed
+tip. The trace includes package and invocation admission IDs, invocation
+and receipt digests, and before and after graph hashes. The `staticBound`
+field records compiler steps and allocation bytes. Gate E checks both
+against the declared operation budgets and Echo ceilings.
+
+Both the former generated mutation and an invocation without the package
+must leave the same initial graph unchanged. The `legacy` and
+`missingPackage` records identify the two refusals. The trace digest
+is SHA-256 over UTF-8 `JSON.stringify(report.trace)` in emitted key order.
+Use the digest to compare reports from trusted runs. A failure exits
+nonzero, identifies the failing stage and writes diagnostic details
+to standard error. Check the pins and clean
+checkout status first, then rerun the named stage.
+
+### Other gate consumers
 
 [The architecture regression suite](https://github.com/flyingrobots/jim/issues/254)
 can verify the full plan and consume its named witness outcomes and

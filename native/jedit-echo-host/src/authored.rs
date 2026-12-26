@@ -67,6 +67,10 @@ fn int(v: &V) -> HostResult<u64> {
 }
 /// What the package declares: coordinate, authority profile and budget.
 pub(crate) struct Declared {
+    #[cfg(test)]
+    pub(crate) submission: std::cell::Cell<Option<Hash>>,
+    #[cfg(test)]
+    pub(crate) refusal: std::cell::Cell<Option<EchoOperationInvocationAdmissionErrorKind>>,
     grant: Hash,
     digest: String,
     coordinate: String,
@@ -85,6 +89,10 @@ fn declared() -> HostResult<Declared> {
     };
     let ceiling = field(&package, "budget_ceiling")?;
     Ok(Declared {
+        #[cfg(test)]
+        submission: std::cell::Cell::default(),
+        #[cfg(test)]
+        refusal: std::cell::Cell::default(),
         grant: hash(b"jim:product-edit-grant:v1", PACKAGE),
         digest: hex::encode(Sha256::digest(PACKAGE)),
         coordinate: coordinate.clone(),
@@ -281,8 +289,11 @@ impl Declared {
         let bytes = self.invocation(host, head, input)?;
         let policy =
             EchoOperationInvocationAdmissionPolicy::new(self.authority, self.grant, self.budget);
-        host.admit_echo_operation_invocation(&policy, &bytes)
-            .map_err(echo)?;
+        let admission = host.admit_echo_operation_invocation(&policy, &bytes);
+        #[cfg(test)]
+        self.refusal
+            .set(admission.as_ref().err().map(|error| error.kind()));
+        admission.map_err(echo)?;
         let envelope =
             echo_operation_action_envelope_v1(IngressTarget::ExactHead { key: head }, bytes)
                 .map_err(echo)?;
@@ -291,6 +302,8 @@ impl Declared {
             .submit_intent_with_runtime_wal_ack(envelope)
             .map_err(echo)?
             .submission_id;
+        #[cfg(test)]
+        self.submission.set(Some(id));
         Ok(id)
     }
     pub(crate) fn apply(

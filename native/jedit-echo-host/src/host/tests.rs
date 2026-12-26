@@ -104,3 +104,57 @@ fn stale_retry_preserves_graph_including_detached_rope_facts() {
     );
     assert_eq!(digest(&host), changed);
 }
+
+#[test]
+fn bounded_text_and_graph_survive_restart() {
+    let wal = tempfile::tempdir().unwrap();
+    let mut host = JeditEchoHost::open(wal.path()).unwrap();
+    let mut reference = String::from("a🙂b");
+    let HostResponse::Opened { buffer, .. } = host.handle(HostRequest::Open {
+        request_id: 1,
+        buffer_key: "recovery".into(),
+        initial_text: reference.clone(),
+        projection_path: None,
+        host_basis: HostBasis::Missing,
+    }) else {
+        panic!("open")
+    };
+    let range = 1..5;
+    let replacement = "éé";
+    reference.replace_range(range.clone(), replacement);
+    let digest = |host: &JeditEchoHost| host.store().unwrap().canonical_state_hash();
+    let before = digest(&host);
+    let HostResponse::Applied { buffer, .. } = host.handle(HostRequest::Replace {
+        request_id: 2,
+        buffer_id: buffer.buffer_id,
+        basis_head_id: buffer.head_id,
+        start_byte: range.start as u64,
+        end_byte: range.end as u64,
+        insert_text: replacement.into(),
+    }) else {
+        panic!("replace")
+    };
+    let observe = |host: &mut JeditEchoHost| {
+        let HostResponse::Observed { window, .. } = host.handle(HostRequest::Observe {
+            request_id: 3,
+            buffer_id: buffer.buffer_id.clone(),
+            basis_head_id: buffer.head_id.clone(),
+            start_byte: range.start as u64,
+            end_byte: range.end as u64,
+            max_bytes: range.len() as u64,
+        }) else {
+            panic!("observe edited window")
+        };
+        assert_eq!(window.basis_head_id, buffer.head_id);
+        window.text
+    };
+    let edited = digest(&host);
+    assert_ne!(before, edited);
+    let bytes = observe(&mut host);
+    assert_eq!(bytes, reference[range.clone()]);
+    drop(host);
+
+    let mut recovered = JeditEchoHost::open(wal.path()).unwrap();
+    assert_eq!(digest(&recovered), edited);
+    assert_eq!(observe(&mut recovered), bytes);
+}

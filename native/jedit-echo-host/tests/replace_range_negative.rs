@@ -477,3 +477,6 @@ fn the_edit_schedule_builder_reaches_no_other_rope_module() {
         }
     }
 }
+
+#[path = "support/settlement_pin.rs"]
+mod settlement_pin;

@@ -460,3 +460,6 @@ fn obstruction_code(error: &HostError) -> &'static str {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod gate_e;

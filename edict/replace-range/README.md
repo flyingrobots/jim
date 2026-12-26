@@ -36,14 +36,14 @@ flat-text targets, and the build closure includes both test sources.
 
 The toolchain pins Ambyte `2bca3f16c885b120cf1798507e41ef4dc6997322`
 (ambyte-lang/ambyte#512) and Echo
-`240b201744d09c4ef638315aeeefc52c01836d8f`. This compiler accepts the
+`60bc1f2e37bf5db40111622dd5666c53329574e5`. This compiler accepts the
 `capabilityOffer` artifact in the Echo provider manifest. The generated
 build and executable-subject locks bind the changed source, vendor publication,
 provider and test closure. The relock reproduces the locked package and
 verifier-report bytes on macOS; the required CI job checks the package chain on
 native Linux. Cross-platform reproduction has not been established for these pins. The
 package identity is
-`sha256:9342a593951f25a165795c557e30a702b5c29fa2d9119525f3d7bb3fcd94140e`.
+`sha256:ef12f866d442883bc5ffe03ab7d670f675e0b06885bb7e4bb57fac529d144a7c`.
 The package-chain gate checks the exact clean Git toolchains, rebuilds
 through the public CLI, verifies the locks, runs both runtime targets and
 refuses mutation of authoritative inputs.
@@ -212,7 +212,7 @@ and node and edge ensures and replaces. The graph schema and footprint law
 come from the #404 fixture profile's type ids. The profile, Target IR and
 intrinsic catalog pins in `rope/echo-dpo-2-profile.json` are Echo
 `2801f9d9`'s `echo.dpo@2` profile and its `/v3` intrinsic catalog, which
-Echo `240b2017` (the current pin) publishes unchanged, and
+Echo `60bc1f2e` (the current pin) publishes unchanged, and
 `rope/edict.application.json` builds under `edict.core-cost/v2` (#465).
 Its budget is Echo's authored-effect ceilings, 2^29 steps and 256 MiB of
 allocation (`EFFECT_STEP_CEILING_V1`, `EFFECT_ALLOCATION_CEILING_V1`,
@@ -225,7 +225,7 @@ lowers the copy's adapter budget to a 1,000-step and 1,000-byte probe,
 rebuilds the lawpack and re-pins the sources to that lawpack's digest,
 and builds again. The compiler refuses the probe and reports the
 whole-program static bound (62,448,675 steps and 140,027,481 allocated
-bytes at Ambyte `2bca3f16` and Echo `240b2017`). The probe differs from the committed
+bytes at Ambyte `2bca3f16` and Echo `60bc1f2e`). The probe differs from the committed
 application only in that budget and the lawpack digest the sources pin,
 so the bound it reports is that of the committed sources. The script then
 requires bound ≤ budget ≤ ceilings. CI runs it after the vendor rebuild.

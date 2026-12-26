@@ -1,6 +1,6 @@
 {
   "schema": "jim.replace-range-package-provenance/v1",
-  "issue": "flyingrobots/jim#758",
+  "issue": "flyingrobots/jim#820",
   "package": {
     "file": "executable-operation-package.cbor",
     "bytes": 958380,
@@ -8,11 +8,11 @@
     "effectBoundUnits": "51739957024"
   },
   "jedit": {
-    "commit": "71c86f2604bf2b3a9df4dcfa08df85af53c42231",
+    "commit": "e00fda842184b8a04d100ba78434f52a7b0c2a1d",
     "source": "edict/replace-range/rope, the committed application, built as committed"
   },
   "echo": {
-    "commit": "240b201744d09c4ef638315aeeefc52c01836d8f",
+    "commit": "60bc1f2e37bf5db40111622dd5666c53329574e5",
     "note": "The provider rebuild reproduces the #475 package byte for byte, including its effect bound. The static step and allocation bounds are unchanged."
   },
   "ambyte": {

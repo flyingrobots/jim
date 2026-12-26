@@ -1043,10 +1043,11 @@ and repeat the same authorized query to test this rule.
 
 ### Jim SDK migration
 
-The following are proposed Ambyte lawpack boundaries. Only ReplaceRange has
-an existing authored package here. The browser session requirement closes
-one bypass. The native compatibility host and WASM edit demo still lack
-parts of this contract.
+The table describes the target Ambyte lawpack boundaries. Echo tests
+exercise the authored rope rewrite and the [three observer packages](design/0173-observer-lawpacks.md).
+Those packages cover creation and reading on empty and single-leaf ropes
+and a checkpoint proposition about a canonical head. The native compatibility
+host and WASM edit demo still lack parts of the target contract.
 
 | Jim SDK capability | Move into Ambyte | Keep behind ports |
 | --- | --- | --- |
@@ -1059,7 +1060,7 @@ parts of this contract.
 
 _Table. Proposed ownership of editor semantics and external effects._
 
-Start with caller bases (#578) and the [authored lawpacks](https://github.com/flyingrobots/jim/issues/297).
+Carry caller bases (#578) into the authored operations.
 Replace native snapshot preflight and browser whole-buffer slicing with
 TextWindow. The [public History qualification](../prototypes/history-qualification/README.md) covers three callers under one disclosure law. Bind [embedded Jim](https://github.com/flyingrobots/desk/issues/124)
 to the same session. Desk owns its project, conversation, tool and agent

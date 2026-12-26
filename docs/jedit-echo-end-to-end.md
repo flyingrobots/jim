@@ -311,7 +311,8 @@ permanent protocol law. The convergence order is:
    boundary.
 3. Execute the exact compiler-produced package with only generic Echo runtime
    capabilities and compare it with the independent Jedit oracle.
-4. Author `TextWindow.edict` and the smallest `Jim.edict` active observer.
+4. Use the [bounded TextWindow package](design/0173-observer-lawpacks.md)
+   exercised in Echo tests to build the smallest `Jim.edict` active observer.
 5. Move production to canonical event delivery and disposable projection
    rendering.
 6. Make the Wesley/Rust replacement path and frontend operation orchestration

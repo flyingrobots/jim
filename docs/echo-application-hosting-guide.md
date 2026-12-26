@@ -299,7 +299,8 @@ The planned migration is:
 2. Build it through Ambyte's public application-build boundary.
 3. Add only the generic Ambyte or Echo capabilities that the honest build proves
    missing; execute the exact verified package against the retained oracle.
-4. Author `TextWindow.edict` and the smallest `Jim.edict` active observer.
+4. Use the [bounded TextWindow package](design/0173-observer-lawpacks.md)
+   exercised in Echo tests to build the smallest `Jim.edict` active observer.
 5. Move production input to canonical event delivery and projection rendering.
 6. Make direct frontend operation orchestration and the bespoke Wesley/Rust
    replacement path unreachable, then delete them.

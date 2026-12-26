@@ -51,6 +51,7 @@ function jeditStartupHelpText(): string {
   return `${jeditPackageVersionLine()}
 
 ${STARTUP_CLI_USAGE}
+       jedit FILE    Open one short file in Jim. Ctrl-C quits.
 
 ${STARTUP_CLI_OPTIONS_HEADER}
 ${STARTUP_CLI_VERSION_OPTION}

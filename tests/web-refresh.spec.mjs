@@ -12,7 +12,7 @@ echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_
 
 const path = '/workspace/report.txt';
 
-async function embed(t, { readOnly = false, directory = false, api = echo, allowImports = true, onChange } = {}) {
+async function embed(t, { readOnly = false, directory = false, api = echo, allowImports = true, onChange, extraFiles } = {}) {
   const input = Object.assign(new EventTarget(), { style: {}, focus() {}, remove() {} });
   const rows = new Map();
   const ctx = {
@@ -35,7 +35,7 @@ async function embed(t, { readOnly = false, directory = false, api = echo, allow
   if (!allowImports) delete port.refreshBuffer;
   const authority = withEchoReceiptLog(port);
   const handle = mountJimBrowser(container, {
-    files: { [path]: { content: 'original', readOnly } },
+    files: { ...extraFiles, [path]: { content: 'original', readOnly } },
     initialFile: directory ? undefined : path,
     echoAuthority: authority,
     onChange,
@@ -265,3 +265,59 @@ for (const toggle of [false, true]) {
     assert.deepEqual(changes, [[path, 'oiginal']]);
   });
 }
+
+const target = '/workspace/build/target.txt';
+
+async function selectExpandedChild(t) {
+  const changes = [];
+  const browser = await embed(t, {
+    directory: true,
+    extraFiles: { [target]: { content: 'selected' } },
+    onChange: (...args) => changes.push(args),
+  });
+  browser.key('j');
+  browser.key('l');
+  browser.key('l');
+  await setImmediate();
+  assert.match(browser.screen(), /target\.txt/);
+  return { ...browser, changes };
+}
+
+for (const added of ['/elsewhere/new.txt', '/workspace/added.txt', '/workspace/build/added.txt']) {
+  it(`keeps Enter on the selected child during import of ${added}`, async t => {
+    const { handle, key, changes } = await selectExpandedChild(t);
+    const pending = handle.refreshFile(added, 'generated');
+    key('Enter');
+    assert.equal(await pending, 'applied');
+    await setImmediate();
+    key('i');
+    key('x');
+    await setImmediate();
+    assert.deepEqual(changes, [[target, 'xselected']]);
+  });
+}
+
+it('shows newly imported siblings inside the expanded directory', async t => {
+  const { handle, screen } = await selectExpandedChild(t);
+  assert.equal(await handle.refreshFile('/workspace/build/added.txt', 'generated'), 'applied');
+  assert.match(screen(), /added\.txt/);
+  assert.match(screen(), /target\.txt/);
+});
+
+it('adds a new collapsed directory after its sibling and expands it on request', async t => {
+  const { handle, screen, key, changes } = await selectExpandedChild(t);
+  const artifact = '/workspace/build/zdir/artifact.txt';
+  assert.equal(await handle.refreshFile(artifact, 'generated'), 'applied');
+  assert.match(screen(), /zdir/);
+  assert.doesNotMatch(screen(), /artifact\.txt/);
+  key('j');
+  key('l');
+  assert.match(screen(), /artifact\.txt/);
+  key('l');
+  key('Enter');
+  await setImmediate();
+  key('i');
+  key('x');
+  await setImmediate();
+  assert.deepEqual(changes, [[artifact, 'xgenerated']]);
+});

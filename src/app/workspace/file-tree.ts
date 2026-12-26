@@ -166,7 +166,7 @@ function openEditorEntry(
   ]];
 }
 
-export function openDirectory(
+function openDirectory(
   model: WorkspaceModel,
   cwd: string,
   fileSystem: FileSystemPort,

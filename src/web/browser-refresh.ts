@@ -4,7 +4,7 @@ import type { WorkspaceRuntimeDependencies, WorkspaceRuntimeResult } from '../ap
 import { EditorModes } from '../app/workspace/editor/mode.js';
 import { beginEditorProjectionRefresh } from '../app/workspace/editor-session.js';
 import { synchronizeFileExplorerPreview } from '../app/workspace/file-explorer-preview.js';
-import { openDirectory } from '../app/workspace/file-tree.js';
+import { includeNewFile } from '../app/workspace/file-tree-expansion.js';
 import {
   type WorkspaceBufferRecord,
   clearActiveWorkspaceBuffer,
@@ -50,10 +50,9 @@ function inputInProgress(record?: WorkspaceBufferRecord) {
   return editor?.mode === EditorModes.Insert || editor?.pendingNormal != null || Boolean(editor?.pendingVimKeys?.length);
 }
 
-function reproject(deps: WorkspaceRuntimeDependencies, [model, commands]: WorkspaceRuntimeResult) {
-  return synchronizeFileExplorerPreview(
-    [{ ...model, fileExplorerPreview: undefined }, commands], deps.filePreviewSource, deps.previewHighlighter,
-  );
+function reproject(deps: WorkspaceRuntimeDependencies, [model, commands]: WorkspaceRuntimeResult, path: string) {
+  const next = model.fileExplorerPreview?.entry.path === path ? { ...model, fileExplorerPreview: undefined } : model;
+  return synchronizeFileExplorerPreview([next, commands], deps.filePreviewSource, deps.previewHighlighter);
 }
 
 // An identical import can change permissions, but must not reset the cursor, registers or viewport.
@@ -87,7 +86,7 @@ async function reconcile(
   if (result.kind === WorkspaceTextResultKinds.Obstructed) {
     const buffers = Object.fromEntries(Object.entries(model.buffers).filter(([, record]) => record.pathBinding !== path));
     const textAuthority = obstructedWorkspaceTextAuthority(model.textRuntimeProfile, path, requestId, result.issue);
-    driver.apply(reproject(deps, [active ? { ...cleared, buffers, textAuthority } : { ...model, buffers }, []]));
+    driver.apply(reproject(deps, [active ? { ...cleared, buffers, textAuthority } : { ...model, buffers }, []], path));
     return Status.Unobserved;
   }
   const preserved = sameHeadProjection(model, result);
@@ -99,7 +98,7 @@ async function reconcile(
   const visible = { ...refreshed, focusPane: model.focusPane, fileSearchEditing: model.fileSearchEditing };
   driver.apply(reproject(deps, active
     ? beginEditorProjectionRefresh(visible, { refreshGraft: visible.graftDrawerOpen }, deps)
-    : [{ ...model, buffers: refreshed.buffers }, []]));
+    : [{ ...model, buffers: refreshed.buffers }, []], path));
   return Status.Applied;
 }
 
@@ -123,9 +122,9 @@ async function refresh(
   const exists = fsBundle.hasFile(path);
   const admitted = await fsBundle.importFile({ ...request, expectedHeadId });
   if (!admitted) return Status.Refused;
-  const next = exists ? model : openDirectory(model, model.cwd, fsBundle.fileSystem);
+  const next = exists ? model : includeNewFile(model, path, fsBundle.fileSystem);
   if (record || isActive(model, path)) return reconcile(sources, driver, next, path);
-  driver.apply(reproject(sources.deps, [next, []]));
+  driver.apply(reproject(sources.deps, [next, []], path));
   return Status.Applied;
 }
 

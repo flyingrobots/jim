@@ -233,8 +233,10 @@ sequenceDiagram
 If Echo admits an edit but observation fails, the workspace keeps the last
 confirmed text and cursor on screen. It retains the planned cursor alongside
 the commit receipt’s basis and retries the read at that head. A reading for a
-different head leaves the recovery pending. A matching read restores the text
-and cursor together without submitting another edit.
+different head or a partial window leaves recovery pending. A cursor motion
+on stale text requests recovery before navigation resumes. Both automatic
+and manual retries request the full admitted extent. Only a complete read
+at that head restores text and cursor together without another edit.
 
 The [workspace recovery test](../tests/workspace-retry-cursor.spec.mjs) starts
 with an empty buffer, inserts `x`, forces a failed observation and lets the

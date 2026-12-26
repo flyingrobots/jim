@@ -11,9 +11,9 @@ import { press, pressAll, screenText, SOURCE_PATH, startedModel } from './suppor
 
 echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_bg.wasm', import.meta.url)) });
 
-async function open(t, failures) {
+async function open(t, failures, content = '') {
   t.diagnostic('Replay with node --test tests/workspace-retry-cursor.spec.mjs (fixed failures=' + failures + ')');
-  const fsBundle = createWebFileSystem({ [SOURCE_PATH]: { content: '' } });
+  const fsBundle = createWebFileSystem({ [SOURCE_PATH]: { content } });
   const host = createEchoWasmHost(echo);
   let remaining = 0;
   const echoAuthority = withEchoReceiptLog({
@@ -66,3 +66,23 @@ test('permanent read refusal leaves the last confirmed text and cursor unchanged
   assert.equal(refused.editor.cursorCol, 0);
   assert.deepEqual(receipts().map(entry => entry.kind), ['applied', 'refused', 'refused', 'refused']);
 });
+
+for (const [mode, keys, left, recoveredText, admittedCol] of [
+  ['insert', ['l', 'i', 'X'], 'left', 'aXbc', 2],
+  ['normal', ['l', 'x'], 'h', 'ac', 1],
+]) {
+  test(mode + ' navigation retries the admitted read before accepting a cursor motion', async t => {
+    const { runtime, model, receipts } = await open(t, 3, 'abc');
+    const waiting = await pressAll(runtime, model, keys);
+    assert.deepEqual(waiting.editor.lines, ['abc']);
+    assert.equal(waiting.editor.cursorCol, 1);
+    const refused = await press(runtime, waiting, left);
+    assert.equal(refused.editor.cursorCol, 1, 'navigation cannot move within the stale projection');
+    const recovered = await press(runtime, refused, left);
+    assert.deepEqual(recovered.editor.lines, [recoveredText]);
+    assert.equal(recovered.editor.cursorCol, admittedCol);
+    const moved = await press(runtime, recovered, left);
+    assert.equal(moved.editor.cursorCol, admittedCol - 1);
+    assert.deepEqual(receipts().map(entry => entry.kind), ['applied', 'refused', 'refused', 'refused']);
+  });
+}

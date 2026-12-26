@@ -22,44 +22,38 @@ import {
   FACTS,
 } from "./bounded-read-host-support.mjs";
 
-test("pending work is explicit: an obstructed read stays pending, a tick reports it again, and a reopened host reports it unsettled until a tick", async () => {
+test("a durable admission refusal survives restart without another tick", async () => {
   await withHost(async ({ open }) => {
     const first = open();
     await openSession(first, "pending", FACTS);
     const [under] = await settle(first, "pending", [read(NODE_A, ALPHA, { budget: U - 1 })]);
     assert.equal(under.posture, "admission-obstructed");
-    const again = await first.tickBoundedRead({ sessionKey: "pending" });
-    assert.equal(again.kind, "bounded-read-settled");
-    assert.deepEqual(again.results, [under], "the tick re-evaluates the pending read");
+    assert.equal(under.obstruction, "SemanticBudgetExceeded");
+    assert.deepEqual((await first.tickBoundedRead({ sessionKey: "pending" })).results, []);
     await first.close();
 
-    // The obstruction is transient: Echo restores undecided work as pending.
     const second = open();
     await openSession(second, "pending", FACTS);
     const recovered = await second.boundedReadOutcome({ sessionKey: "pending", submissionId: under.submissionId });
-    assert.equal(recovered.results[0].posture, "unsettled");
-    const retried = await second.tickBoundedRead({ sessionKey: "pending" });
-    assert.deepEqual(retried.results, [under], "a tick after reopen publishes the obstruction again");
+    assert.deepEqual(recovered.results, [under]);
+    assert.deepEqual((await second.tickBoundedRead({ sessionKey: "pending" })).results, []);
   });
 });
 
-test("after a reopen the host's pending set is Echo's recovered work: a tick advances it and the 64-read bound counts it", async () => {
+test("64 durable refusals leave room for a fresh read after recovery without a lookup", async () => {
   await withHost(async ({ open }) => {
     const first = open();
     await openSession(first, "backlog", FACTS);
     const under = Array.from({ length: 64 }, (_, index) => read(NODE_A, ALPHA, { budget: index + 1 }));
     const submitted = await settle(first, "backlog", under);
+    assert.equal(submitted.length, under.length);
     assert.ok(submitted.every((result) => result.posture === "admission-obstructed"));
     await first.close();
 
     const second = open();
     await openSession(second, "backlog", FACTS);
-    const refused = await second.submitBoundedReads({ sessionKey: "backlog", reads: [read(NODE_A, ALPHA)] });
-    assert.equal(refused.kind, "obstructed", "recovered work fills the window");
-    assert.equal(refused.code, "invalid-request");
-    const ticked = await second.tickBoundedRead({ sessionKey: "backlog" });
-    assert.equal(ticked.results.length, 64, "a tick with no earlier lookup advances the recovered work");
-    assert.ok(ticked.results.every((result) => result.posture === "admission-obstructed"));
+    const [fresh] = await settle(second, "backlog", [read(NODE_A, ALPHA)]);
+    assert.equal(fresh.posture, "committed");
   });
 });
 

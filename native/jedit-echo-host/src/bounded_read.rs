@@ -76,8 +76,7 @@ struct Session {
     grant_identity: [u8; 32],
     /// The basis each fact node had when the session opened.
     opening: BTreeMap<[u8; 32], EchoOperationEvaluationBasisV1>,
-    /// Submissions this session accepted or was asked about that are not yet
-    /// terminal: unsettled, or refused at admission (which is transient).
+    /// Unsettled submissions and nonterminal admission obstructions.
     pending: BTreeSet<[u8; 32]>,
 }
 
@@ -199,9 +198,7 @@ impl BoundedReadSessions {
         Ok(session.settled(&accepted, halted))
     }
 
-    /// Runs one tick over the session's pending work and reports it: reads
-    /// that stayed unsettled, and reads refused at admission, which Echo
-    /// evaluates again.
+    /// Run a tick only for work Echo can still decide.
     pub fn tick(&mut self, key: &str) -> HostResult<Settled> {
         let session = self.session(key)?;
         let pending: Vec<[u8; 32]> = session.pending.iter().copied().collect();
@@ -341,8 +338,7 @@ impl Session {
         })
     }
 
-    /// After a reopen: Echo's recovered witnessed submissions that have no
-    /// decision, as this host reports them, are the session's pending work.
+    /// Restore the pending set from witnessed submissions and durable refusals.
     fn recover_pending(&mut self) {
         let witnessed = self.host.runtime().witnessed_submission_replay_records();
         for record in witnessed {
@@ -352,10 +348,14 @@ impl Session {
     }
 
     fn track(&mut self, submission: &[u8; 32], result: &ReadResult) {
+        let terminal = self
+            .host
+            .echo_operation_action_admission_refusal_is_terminal_v1(submission);
         if matches!(
             result.posture,
             Posture::Unsettled | Posture::AdmissionObstructed
-        ) {
+        ) && !terminal
+        {
             self.pending.insert(*submission);
         } else {
             self.pending.remove(submission);

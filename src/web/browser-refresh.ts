@@ -13,7 +13,7 @@ import {
 } from '../app/workspace/workspace-buffer-registry.js';
 import { obstructedWorkspaceTextAuthority, WorkspaceTextAuthorityKinds } from '../app/workspace/workspace-text-authority.js';
 import { openWorkspaceText } from '../app/workspace/workspace-text-commands.js';
-import { WorkspaceTextResultKinds } from '../app/workspace/workspace-text-results.js';
+import { WorkspaceTextResultKinds, type WorkspaceTextOpenedResult } from '../app/workspace/workspace-text-results.js';
 import { openedTextModel } from '../app/workspace/workspace-text-runtime-state.js';
 
 const Status = Object.freeze({
@@ -56,6 +56,21 @@ function reproject(deps: WorkspaceRuntimeDependencies, [model, commands]: Worksp
   );
 }
 
+// An identical import can change permissions, but must not reset the cursor, registers or viewport.
+function sameHeadProjection(model: WorkspaceModel, result: WorkspaceTextOpenedResult): WorkspaceModel | undefined {
+  const record = model.buffers[result.bufferId];
+  if (!record || record.pathBinding !== result.filePath) return;
+  if (record.textAuthority.cache?.textBasis.basisHeadId !== result.importHeadId ||
+      result.cache.textBasis.basisHeadId !== result.importHeadId) return;
+  const { readOnly } = result;
+  if (record.textAuthority.readOnly === readOnly) return model;
+  const textAuthority = { ...record.textAuthority, readOnly };
+  const editor = { ...record.editorProjection, readOnly };
+  const updated = { ...record, textAuthority, editorProjection: editor };
+  const buffers = { ...model.buffers, [record.bufferId]: updated };
+  return isActive(model, result.filePath) ? { ...model, buffers, textAuthority, editor } : { ...model, buffers };
+}
+
 async function reconcile(
   { deps }: RefreshDependencies, driver: BrowserDriver, model: WorkspaceModel, path: string,
 ): Promise<BrowserRefreshResult> {
@@ -74,6 +89,11 @@ async function reconcile(
     const textAuthority = obstructedWorkspaceTextAuthority(model.textRuntimeProfile, path, requestId, result.issue);
     driver.apply(reproject(deps, [active ? { ...cleared, buffers, textAuthority } : { ...model, buffers }, []]));
     return Status.Unobserved;
+  }
+  const preserved = sameHeadProjection(model, result);
+  if (preserved) {
+    driver.apply([preserved, []]);
+    return Status.Applied;
   }
   const refreshed = syncActiveWorkspaceBufferRecord(openedTextModel(cleared, result));
   const visible = { ...refreshed, focusPane: model.focusPane, fileSearchEditing: model.fileSearchEditing };

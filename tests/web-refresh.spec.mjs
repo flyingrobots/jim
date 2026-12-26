@@ -246,3 +246,22 @@ it('preserves a typing burst when each change refreshes a generated artifact', a
   assert.deepEqual(changes, ['aoriginal', 'aboriginal', 'abcoriginal']);
   assert.deepEqual(await Promise.all(imports), ['applied', 'applied', 'applied']);
 });
+
+for (const toggle of [false, true]) {
+  it(`keeps the cursor on a same-head refresh${toggle ? ' across permission changes' : ''}`, async t => {
+    const changes = [];
+    const { handle, key, screen, edits } = await embed(t, { onChange: (...args) => changes.push(args) });
+    key('l');
+    if (toggle) {
+      assert.equal(await handle.refreshFile(path, 'original', { readOnly: true }), 'applied');
+      assert.match(screen(), /read-only/);
+      assert.deepEqual(changes, []);
+    }
+    const pending = handle.refreshFile(path, 'original', { readOnly: false });
+    key('x');
+    assert.equal(await pending, 'applied');
+    await setImmediate();
+    assert.deepEqual(edits, ['oiginal']);
+    assert.deepEqual(changes, [[path, 'oiginal']]);
+  });
+}

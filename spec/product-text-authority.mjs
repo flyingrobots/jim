@@ -249,7 +249,19 @@ function allowedInitializer(node, path) {
 function parse(read, path) {
   const file = ts.createSourceFile(path + '.ts', read(path), ts.ScriptTarget.Latest, true);
   assert.equal(file.parseDiagnostics.length, 0, path);
-  for (const item of file.statements.filter(ts.isVariableStatement)) {
+  for (const item of file.statements) {
+    if (ts.isImportDeclaration(item) || ts.isExportDeclaration(item)
+      || ts.isFunctionDeclaration(item) || ts.isInterfaceDeclaration(item)
+      || ts.isTypeAliasDeclaration(item)) continue;
+    if (ts.isClassDeclaration(item)) {
+      assert.ok(['InvalidEchoTextEvidenceError', 'EchoTextContractHostProcess'].includes(item.name?.text), item.getText());
+      for (const member of item.members) {
+        assert.ok(!ts.isClassStaticBlockDeclaration(member), member.getText());
+        assert.ok(!member.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword), member.getText());
+      }
+      continue;
+    }
+    assert.ok(ts.isVariableStatement(item), item.getText());
     assert.ok(item.declarationList.flags & ts.NodeFlags.Const, item.getText());
     for (const { initializer } of item.declarationList.declarations) {
       if (!initializer) continue;

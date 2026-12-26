@@ -137,3 +137,12 @@ test('T2 rejects writable copies through indexed access to the observed lines', 
     " readonly shadow?: { current: EditorState['lines'] };");
   assert.throws(() => auditTerminal(extra), /shadow/);
 });
+
+test('T2 rejects module assignments and static session storage', () => {
+  for (const statement of ['openBuffer.shadow = "";', 'class DocumentCopy { static shadow = ""; }']) {
+    const extra = (path) => path === 'adapters/workspace-production-text-session'
+      ? terminal(path) + statement
+      : terminal(path);
+    assert.throws(() => auditTerminal(extra), /shadow/);
+  }
+});

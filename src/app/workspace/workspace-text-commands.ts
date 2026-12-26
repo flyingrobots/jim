@@ -196,6 +196,12 @@ export function createWorkspaceTextExportCmd(
   });
 }
 
+/** Recovery must project the whole admitted extent before installing its cursor. */
+export function createWorkspaceTextRecoveryCmd(request: WorkspaceTextReadCommandRequest): Cmd<WorkspaceMsg> {
+  const maxBytes = Math.max(request.aperture.maxBytes, request.byteRange.endByte.value);
+  return createWorkspaceTextReadCmd({ ...request, aperture: { ...request.aperture, maxBytes, wholeEditor: true } });
+}
+
 export function createWorkspaceTextReadCmd(
   request: WorkspaceTextReadCommandRequest,
 ): Cmd<WorkspaceMsg> {
@@ -279,7 +285,7 @@ async function editWorkspaceText(
       return obstructedEdit(request.filePath, edited.obstruction.issue);
     }
     const { receiptId, causalTransition, textBasis } = edited.result;
-    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis };
+    admission = { bufferId: request.bufferId, receiptId, causalTransition, textBasis, cursorAfter: request.cursorAfter };
     const observed = await request.productionTextSession.observeWindow({
       bufferId: request.bufferId, ...edited.result.textBasis,
       aperture: request.aperture,

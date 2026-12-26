@@ -1,5 +1,6 @@
 import type { RuntimeIssue } from '@flyingrobots/bijou-tui';
 import type { EditorFileFingerprint } from '../../ports/editor-file.js';
+import type { TextPosition } from './workspace-text-position.js';
 import type { TextBufferCausalTransition, TextWindowBasis } from '../../ports/text-authority-evidence.js';
 import type { TextRuntimeProfile } from '../text-runtime-profile.js';
 import type { EditorState } from './editor/model.js';
@@ -101,7 +102,7 @@ export interface WorkspaceTextAuthorityOpened {
   readonly hostFingerprint?: EditorFileFingerprint;
   readonly cache?: WorkspaceTextReadingCache;
   /** Basis of an admitted edit the editor has not yet read back; the next edit must re-read here first. */
-  readonly unobservedTextBasis?: TextWindowBasis;
+  readonly unobservedTextBasis?: TextWindowBasis & { readonly cursorAfter?: TextPosition };
   readonly pendingClientSeq?: number;
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly pendingCommandEvent?: JeditPlannedCommandEvent;

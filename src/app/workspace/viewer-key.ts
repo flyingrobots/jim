@@ -27,6 +27,7 @@ import {
 import {
   createWorkspaceTextEditCmd,
   createWorkspaceTextReadCmd,
+  createWorkspaceTextRecoveryCmd,
   workspaceTextApertureFromEditor,
   WorkspaceTextEditCommandKinds,
 } from './workspace-text-commands.js';
@@ -83,10 +84,7 @@ export function updateViewerFromKey(
     })
     : updateNormalMode(model.editor, msg, viewport.width, viewport.height);
 
-  const next: WorkspaceModel = {
-    ...model,
-    editor,
-  };
+  const next: WorkspaceModel = { ...model, editor };
 
   return shouldRefreshSourceHighlight(model.editor, editor)
     ? beginWorkspaceSourceHighlightRefresh(next, viewport, sourceHighlighter)
@@ -101,6 +99,8 @@ function updateProductionTextEditFromKey(
   if (model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.editor == null) {
     return undefined;
   }
+  const recovery = rereadAdmittedHead(model, productionTextSession);
+  if (recovery) return recovery;
   const editor = model.editor;
   if (editor.mode === EditorModes.Insert) {
     return productionInsertModeEdit(msg, model, productionTextSession);
@@ -296,15 +296,12 @@ function updateProductionTextView(
     return [nextModel, []];
   }
   const requestId = model.textRequestId + 1;
-  return [{
-    ...nextModel,
-    textRequestId: requestId,
-  }, [
+  return [{ ...nextModel, textRequestId: requestId }, [
     createWorkspaceTextReadCmd({
       requestId,
       filePath: model.textAuthority.filePath,
       bufferId: model.textAuthority.bufferId,
-      ...(model.textAuthority.unobservedTextBasis ?? model.textAuthority.cache.textBasis),
+      ...model.textAuthority.cache.textBasis,
       productionTextSession,
       atMs: model.time,
       aperture: workspaceTextApertureFromEditor(editor, editorViewport(nextModel).height),
@@ -367,7 +364,7 @@ function rereadAdmittedHead(
   }
   const requestId = model.textRequestId + 1;
   return [{ ...model, textRequestId: requestId }, [
-    createWorkspaceTextReadCmd({
+    createWorkspaceTextRecoveryCmd({
       requestId,
       filePath: authority.filePath,
       bufferId: authority.bufferId,
@@ -389,8 +386,7 @@ function queueProductionTextEdit(
   if (model.editor?.readOnly || (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.readOnly)) {
     return [model, []];
   }
-  return rereadAdmittedHead(model, productionTextSession)
-    ?? queueEditAtObservedHead(model, productionTextSession, edit, provenance);
+  return queueEditAtObservedHead(model, productionTextSession, edit, provenance);
 }
 
 function queueEditAtObservedHead(

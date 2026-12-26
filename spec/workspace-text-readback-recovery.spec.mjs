@@ -104,6 +104,54 @@ test("recovery settles the admitted receipt before applying another edit", async
   assert.equal(h.inserts[1].basisHeadId, "fixture:head:receipt:1");
 });
 
+test("a reading from a different basis cannot settle the cursor or replace the displayed text", async () => {
+  const h = await harness(1);
+  const [pending, editCommands] = h.press(h.model);
+  const [afterFailure, recovery] = h.runtime.update(await editCommands[0](), pending);
+  const [retry] = await readMessages(recovery);
+  const other = workspaceReadingCache({ lines: ["wrong basis"] });
+  const [ignored] = h.runtime.update({ ...retry, result: { ...retry.result, cache: other } }, afterFailure);
+  assert.deepEqual(ignored.editor.lines, ["abc"]);
+  assert.equal(ignored.editor.cursorCol, 1);
+  const [recovered] = h.runtime.update(retry, ignored);
+  assert.deepEqual(recovered.editor.lines, ["aXbc"]);
+  assert.equal(recovered.editor.cursorCol, 2);
+});
+
+test("a matching partial reading cannot settle a cursor against old editor text", async () => {
+  const h = await harness(1);
+  const [pending, commands] = h.press(h.model);
+  const [waiting, recovery] = h.runtime.update(await commands[0](), pending);
+  const [retry] = await readMessages(recovery);
+  const cache = { ...retry.result.cache, coverage: "window", lines: ["aX"], truncated: true, hasMoreAfter: true };
+  const [partial] = h.runtime.update({ ...retry, result: { ...retry.result, cache } }, waiting);
+  assert.deepEqual(partial.editor.lines, ["abc"]);
+  assert.equal(partial.editor.cursorCol, 1);
+  assert.equal(partial.textAuthority.unobservedTextBasis.cursorAfter.column, 2);
+  const [retrying, next] = h.press(partial);
+  const [full] = await readMessages(next);
+  const [recovered] = h.runtime.update(full, retrying);
+  assert.deepEqual(recovered.editor.lines, ["aXbc"]);
+  assert.equal(recovered.editor.cursorCol, 2);
+  assert.equal(h.inserts.length, 1);
+});
+
+test("recovery requests the entire admission beyond the default aperture", async () => {
+  const h = await harness(1);
+  const [pending, commands] = h.press(h.model);
+  const message = await commands[0]();
+  const admission = message.result.admission;
+  const extent = h.observed[0].aperture.maxBytes + 1;
+  const textBasis = { ...admission.textBasis, byteRange: testTextBasis("a".repeat(extent)).byteRange };
+  const result = { ...message.result, admission: { ...admission, textBasis } };
+  const [waiting, recovery] = h.runtime.update({ ...message, result }, pending);
+  await readMessages(recovery);
+  assert.ok(h.observed.at(-1).aperture.maxBytes >= extent);
+  const [, manual] = h.press(waiting);
+  await readMessages(manual);
+  assert.ok(h.observed.at(-1).aperture.maxBytes >= extent);
+});
+
 test("a later admitted edit whose read-back fails is not dropped as a stale obstruction", async () => {
   const h = await harness(1);
   const [pending, editCommands] = h.press(h.model);
@@ -114,10 +162,13 @@ test("a later admitted edit whose read-back fails is not dropped as a stale obst
     textRequestId: pending.textRequestId + 1,
     textAuthority: h.authority.workspaceTextAuthorityWithObstruction(pending.textAuthority, 99, earlier),
   };
-  const [, recovery] = h.runtime.update(failed, obstructedFirst);
+  const [waiting, recovery] = h.runtime.update(failed, obstructedFirst);
   const reads = await readMessages(recovery);
   assert.equal(reads.length, 1);
   assert.equal(h.observed.at(-1).basisHeadId, "fixture:head:receipt:1");
+  const [recovered] = h.runtime.update(reads[0], waiting);
+  assert.deepEqual(recovered.editor.lines, ["aXbc"]);
+  assert.equal(recovered.editor.cursorCol, 2);
 });
 
 test("a second read-back failure still leaves the editor able to re-read before editing", async () => {

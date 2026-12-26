@@ -30,7 +30,7 @@ Jim UI documents use three terminal width profiles:
 | [Settings Menu](settings-menu.md) | F2 settings drawer, keyboard controls, diagnostics, and change feedback. |
 | [Command Line And Completions](command-line-and-completions.md) | Normal-mode `:` input, command help, file completion, and inline suggestions. |
 | [Drawers And Panels](drawers-and-panels.md) | File tree, Graft outline, diagnostics, and inline why panels. |
-| [History design](../../design/0165-history-inspection.md) | [Instant preview RFC](../../rfc/0001-history-instant-preview.md) and [decision record](../../adr/0001-history-instant-preview.md). No active drawer. |
+| [History design](../../design/0165-history-inspection.md) | [Instant preview RFC](../../rfc/0001-history-instant-preview.md) and [decision record](../../adr/0001-history-instant-preview.md). [Isolated History frames](../../design/0747-history-view.md) exercise the design. No active drawer. |
 | [Help And Discovery](help-and-discovery.md) | `:help`, command descriptions, footer hints, and discoverability rules. |
 
 ## UI Rules

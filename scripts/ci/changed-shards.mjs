@@ -5,12 +5,15 @@ import { pathToFileURL } from 'node:url';
 
 import { evaluateFrozenPaths } from './frozen-paths.mjs';
 import { classifyHeaviness } from './heavy-paths.mjs';
+import { classifyPackageChange, isPackagePath, PACKAGE_CHANGE_KINDS } from './package-change.mjs';
 import {
   TEST_SHARDS,
   TEST_SHARD_NAMES,
   normalizeRepoPath,
   testShardForSpec,
 } from './test-shards.mjs';
+
+export { PACKAGE_CHANGE_KINDS };
 
 const FULL_REASON = 'full-ci';
 const RELEASE_GATE_REASON = 'release-gate';
@@ -26,20 +29,7 @@ const HEAD_FLAG = '--head';
 const DEFAULT_BASE_REF = 'origin/main';
 const DEFAULT_HEAD_REF = 'HEAD';
 const SPEC_PATH_PATTERN = /\.spec\.mjs$/;
-const PACKAGE_JSON_PATH = 'package.json';
-const PACKAGE_LOCK_PATH = 'package-lock.json';
 const BIJOU_DEPENDENCY_REASON = 'bijou-dependency-change';
-export const PACKAGE_CHANGE_KINDS = Object.freeze({
-  BijouOnly: 'bijou-only',
-  Full: 'full',
-});
-const BIJOU_PACKAGE_PREFIX = '@flyingrobots/bijou';
-const DEPENDENCY_MAP_NAMES = Object.freeze([
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies',
-]);
 const FULL_CI_PATH_PREFIXES = Object.freeze([
   '.github/',
   'scripts/ci/',
@@ -259,103 +249,6 @@ export function changedPaths(baseRef, headRef, cwd = process.cwd()) {
   return result.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
-function classifyPackageChange(baseRef, headRef, paths) {
-  const packagePaths = paths.map(normalizeRepoPath).filter(isPackagePath);
-  if (packagePaths.length === 0) {
-    return PACKAGE_CHANGE_KINDS.Full;
-  }
-
-  return packagePaths.every((pathName) => isBijouOnlyJsonChange(baseRef, headRef, pathName))
-    ? PACKAGE_CHANGE_KINDS.BijouOnly
-    : PACKAGE_CHANGE_KINDS.Full;
-}
-
-function isBijouOnlyJsonChange(baseRef, headRef, pathName) {
-  const baseJson = readJsonAtRef(baseRef, pathName);
-  const headJson = readJsonAtRef(headRef, pathName);
-  if (baseJson == null || headJson == null) {
-    return false;
-  }
-
-  if (pathName === PACKAGE_JSON_PATH) {
-    return jsonEqual(normalizeManifestObject(baseJson), normalizeManifestObject(headJson));
-  }
-  if (pathName === PACKAGE_LOCK_PATH) {
-    return jsonEqual(normalizeLockObject(baseJson), normalizeLockObject(headJson));
-  }
-  return false;
-}
-
-function readJsonAtRef(refName, pathName) {
-  const result = spawnSync('git', ['show', `${refName}:${pathName}`], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-  });
-  if (result.status !== 0) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(result.stdout);
-  } catch {
-    return null;
-  }
-}
-
-function normalizeManifestObject(value) {
-  const clone = cloneJson(value);
-  normalizeDependencyMaps(clone);
-  return clone;
-}
-
-function normalizeLockObject(value) {
-  const clone = cloneJson(value);
-  normalizeDependencyMaps(clone);
-  normalizePackageEntries(clone.packages, isBijouLockPackagePath);
-  normalizePackageEntries(clone.dependencies, isBijouPackageName);
-  return clone;
-}
-
-function normalizePackageEntries(entries, isBijouEntry) {
-  if (!isRecord(entries)) {
-    return;
-  }
-  for (const [entryName, entry] of Object.entries(entries)) {
-    if (!isRecord(entry)) {
-      continue;
-    }
-    normalizeDependencyMaps(entry);
-    if (isBijouEntry(entryName)) {
-      normalizePackageIdentity(entry);
-    }
-  }
-}
-
-function normalizePackageIdentity(entry) {
-  for (const key of ['version', 'resolved', 'integrity']) {
-    if (key in entry) {
-      entry[key] = '__BIJOU_VERSIONED_FIELD__';
-    }
-  }
-}
-
-function normalizeDependencyMaps(value) {
-  if (!isRecord(value)) {
-    return;
-  }
-  for (const mapName of DEPENDENCY_MAP_NAMES) {
-    const dependencyMap = value[mapName];
-    if (!isRecord(dependencyMap)) {
-      continue;
-    }
-    for (const dependencyName of Object.keys(dependencyMap)) {
-      if (isBijouPackageName(dependencyName)) {
-        dependencyMap[dependencyName] = '__BIJOU_DEPENDENCY__';
-      }
-    }
-  }
-}
-
 function fullPlan(reasons, paths = []) {
   return {
     full: true,
@@ -392,10 +285,6 @@ function isFullCiPath(pathName) {
     || matchesAny(pathName, FULL_CI_PATH_PATTERNS);
 }
 
-function isPackagePath(pathName) {
-  return pathName === PACKAGE_JSON_PATH || pathName === PACKAGE_LOCK_PATH;
-}
-
 function isContractPath(pathName) {
   return CONTRACT_PATH_PREFIXES.some((prefix) => pathName.startsWith(prefix))
     || matchesAny(pathName, CONTRACT_PATH_PATTERNS);
@@ -408,26 +297,6 @@ function isDocsPath(pathName) {
 
 function matchesAny(pathName, patterns) {
   return patterns.some((pattern) => pattern.test(pathName));
-}
-
-function isBijouLockPackagePath(pathName) {
-  return pathName.startsWith(`node_modules/${BIJOU_PACKAGE_PREFIX}`);
-}
-
-function isBijouPackageName(packageName) {
-  return packageName === BIJOU_PACKAGE_PREFIX || packageName.startsWith(`${BIJOU_PACKAGE_PREFIX}-`);
-}
-
-function cloneJson(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
-function jsonEqual(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function sortedShards(shards) {

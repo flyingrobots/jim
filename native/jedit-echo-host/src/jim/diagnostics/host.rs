@@ -43,18 +43,26 @@ impl HostCheck {
         let view = session
             .projection()
             .map_err(|_| AnchorError::InvalidEvidence)?;
+        self.run_on(session, &view)
+    }
+
+    pub(in crate::jim) fn run_on(
+        &self,
+        session: &Session,
+        view: &Projection,
+    ) -> Result<Transcript, AnchorError> {
         let input = view.text.as_bytes();
         let (outcome, stdout, stderr) = match self.execute(input) {
             Ok(output) => (Outcome::Exited(output.status), output.stdout, output.stderr),
             Err(error) => (Outcome::Obstructed(error.kind()), Vec::new(), Vec::new()),
         };
-        let mut diagnostics = self.decode(session, &view, Stream::Stdout, &stdout)?;
-        diagnostics.extend(self.decode(session, &view, Stream::Stderr, &stderr)?);
+        let mut diagnostics = self.decode(session, view, Stream::Stdout, &stdout)?;
+        diagnostics.extend(self.decode(session, view, Stream::Stderr, &stderr)?);
         Ok(Transcript {
             command: self.clone(),
             environment: blake3::hash(b""),
             source_hash: blake3::hash(input),
-            basis: view.basis,
+            basis: view.basis.clone(),
             outcome,
             stdout: stdout.into(),
             stderr: stderr.into(),

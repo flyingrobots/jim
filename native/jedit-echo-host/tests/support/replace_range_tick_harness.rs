@@ -7,9 +7,7 @@ use bytes::Bytes;
 use echo_edict_canonical::{
     decode_canonical_cbor_v1 as decode, encode_canonical_cbor_v1 as encode, CanonicalValueV1 as V,
 };
-#[path = "edit_schedule/mod.rs"]
-pub mod edit_schedule;
-use edit_schedule::{
+use jedit_echo_host::rope::edit_schedule::{
     edit_schedule, encode_input, ScheduleEdit, ScheduleError, ScheduleTypes,
 };
 use serde_json::Value;

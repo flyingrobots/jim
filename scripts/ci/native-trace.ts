@@ -48,8 +48,18 @@ const Refusal = z.strictObject({
   kind: z.literal('obstructed'), requestId: z.literal(2),
   code: z.literal('invalid-protocol-request'), message: z.literal('Jim refused the request'),
 });
+export function workspacePackageSha256() {
+  const lock = readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8');
+  return z.object({ packageSha256: DIGEST }).parse(JSON.parse(lock)).packageSha256;
+}
+
+const Workspace = z.strictObject({
+  bufferId: DIGEST, initialHeadId: DIGEST, headId: DIGEST, receiptId: DIGEST,
+  commitId: DIGEST, readingId: DIGEST, packageSha256: DIGEST, isolated: z.literal(true),
+}).refine(row => row.headId !== row.initialHeadId && row.packageSha256 === workspacePackageSha256());
+
 const Pins = z.strictObject({
-  corridor: z.literal(WITNESS), packagesSha256: z.literal(PACKAGES), noDispatcher: z.literal(true),
+  corridor: z.literal(WITNESS), packagesSha256: z.literal(PACKAGES), workspace: Workspace,
 });
 
 export const ObserverReport = Pins.extend({
@@ -68,7 +78,7 @@ export const Native = Pins.extend({
 
 export function opaqueTrace(report: z.infer<typeof ObserverReport>) {
   return Native.parse({
-    corridor: report.corridor, packagesSha256: report.packagesSha256, noDispatcher: report.noDispatcher,
+    corridor: report.corridor, packagesSha256: report.packagesSha256, workspace: report.workspace,
     initialBasis: report.initial.basis, legacy: report.legacy.code, patch: report.patch.code,
     committed: { basis: report.committed.basis, ...report.committed.evidence },
     recovered: { basis: report.recovered.basis, ...report.recovered.evidence },

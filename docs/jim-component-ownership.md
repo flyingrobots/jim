@@ -11,6 +11,7 @@ related:
   - ../ARCHITECTURE.md
   - ../README.md
   - design/0298-observer-cutover.md
+  - design/DX-934.md
 ---
 
 # Jim: Components, Responsibilities, and Ownership
@@ -44,13 +45,12 @@ This document uses `jim.core` for the installed capability or module and
 interchangeable names: source is compiled into a package, and an exact package
 is admitted as part of a `JimRelease`.
 
-The [direct-file observer](#direct-file-settlement) is the sole production
-editor. For an unmodified `x` at the start of a buffer, the observer checks
+A filename selects the [direct-file observer](#direct-file-settlement). For an unmodified `x` at the start of a buffer, the observer checks
 the reading and can delete one ASCII byte. The `~` key changes the case
 of a leading ASCII letter. Echo settles the text change and
 the register update together. The terminal displays the committed projection.
-[DX-0298](design/0298-observer-cutover.md) makes this route exclusive.
-There is no workspace or browser fallback.
+The [workspace](#workspace-and-browser-sessions) is a separate startup
+choice. A rejected key or failed open cannot change that choice.
 
 A physical, unmodified `l` can advance Jim from genesis to command one
 when the import begins with two ASCII bytes. Native sessions support one
@@ -458,9 +458,9 @@ positive responsibility and the forbidden expansion for each participant.
 
 | Component | Responsibility | What it owns | What it must not own | Current posture |
 | --- | --- | --- | --- | --- |
-| Jedit product shell | Compose the application, adapters, UI surfaces, and package/bootstrap lifecycle | Product configuration, ports, panes, panels, lenses, process wiring | Jim's final command semantics or text authority | The CLI opens one file and starts the terminal adapter |
-| Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | The terminal clips output to the available width |
-| Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | The Rust session seeds a bounded graph, binds events, recovers the realm and checks projections |
+| Jedit product shell | Compose the application, adapters, UI surfaces, and package/bootstrap lifecycle | Product configuration, ports, panes, panels, lenses, process wiring | Jim's final command semantics or text authority | The CLI starts the workspace without a file or opens a direct-file session with one file |
+| Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | Bijou drives the workspace and supplies display width to the direct-file terminal |
+| Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | The native host dispatches workspace requests without arguments. With `--jim` it binds physical events and checks projections |
 | `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements normal-mode `x`, `~` and `.` |
 | `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers empty, single-leaf and two-leaf windows at a canonical head and checkpoint propositions. |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
@@ -770,13 +770,13 @@ it, and “package” must not be used as a synonym for the whole chain.
 
 ## What exists today and where it diverges from the target
 
-Follow the production route through these boundaries.
+The following table traces the direct-file route. The [workspace](#workspace-and-browser-sessions) has its own command path.
 
 | Decision | Running code | Limit |
 | --- | --- | --- |
 | What input arrived? | [Terminal adapter](../src/adapters/jim-terminal.ts) imports one file and normalizes physical keys | Ctrl-C exits locally. Ambiguous input cannot become a command. |
 | Which history applies? | [Process adapter](../src/adapters/jim-host-process.ts) selects the local realm directory using the resolved file path | The same path under a different working directory can select a different history. |
-| Who owns the session? | [Native entry point](../native/jedit-echo-host/src/main.rs) requires `--jim`. [Session](../native/jedit-echo-host/src/jim.rs) binds the local terminal and recovers the realm | A busy lease obstructs opening. |
+| Who owns the session? | [Native entry point](../native/jedit-echo-host/src/main.rs) selects the observer with `--jim`. [Session](../native/jedit-echo-host/src/jim.rs) binds the local terminal and recovers the realm | A busy lease obstructs opening. |
 | What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only `x`, `~` and `.` can edit. The stale proposal resolver runs separately. |
 | What reaches the screen? | The session reconstructs the committed projection and the terminal renders it | Display state grants no write authority. |
 | What can a host trace reproduce? | The native [trace buffer](../native/jedit-echo-host/src/jim/trace.rs) pairs a host transcript with its Jim input projection. The receipt and prior reading identify the preceding Jim transition. | Host commands support inspection only. Diagnostic jumps use the existing anchor history and refuse missing history. |
@@ -935,11 +935,40 @@ and IO to adapters. Test equivalent postures across clients, denial versus
 absence, stale races, retirement between admission and commit, and cold replay
 with all derived data removed.
 
+## Workspace and browser sessions
+
+[DX-934](design/DX-934.md) restores Jim’s interactive workspace. It supersedes
+[DX-0298](design/0298-observer-cutover.md) only where that decision required
+removing the workspace, its native dispatcher and the browser editor.
+The separate jim-warpspace project remains retired.
+
+Without a filename, [the launcher](../src/main.ts) starts the Bijou workspace.
+Its TypeScript planner interprets editor commands. The workspace owns panes,
+focus, selections and the visible projection cache. The
+[production text session](../src/adapters/workspace-production-text-dependencies.ts)
+sends contract requests to the native host and records returned receipts and
+refusals. Echo owns committed text. A local projection or filesystem write
+cannot establish a new Echo head. The workspace planner is a current adapter
+for the richer command set. Moving that command law into verified Jim
+programs remains the target.
+
+The [native entry point](../native/jedit-echo-host/src/main.rs) without
+arguments opens the workspace dispatcher. Its default log lives under
+`.jedit/echo-wal`. The `--jim` process instead serves only the direct-file
+protocol in a file-specific realm under `.jedit/jim`. Neither interface can
+retry a refusal through the other. The two sessions do not exchange recovery
+logs or infer a common history from matching filenames.
+
+A [browser embed](browser-bundle.md) supplies its own files and logged Echo
+host. It can render the workspace without the terminal process. Browser
+storage, restart guarantees and exported file contents depend on that host.
+The embed does not acquire the native session’s filesystem authority.
+
 ## Direct file settlement
 
 [DX-0301](design/0301-jim-active-observer.md) defines the bounded command
-and [DX-0298](design/0298-observer-cutover.md) makes its observer the sole
-production route. The direct-file session has one local terminal principal,
+and [DX-0298](design/0298-observer-cutover.md) reserves its event protocol
+for the verified observer. The direct-file session has one local terminal principal,
 one normal-mode cursor at zero and one active buffer. The application checks
 the mode, cursor, pending-action slot and buffer in the state atom. It asks
 for the full one-leaf TextWindow, checks its authenticated head and support,

@@ -1,7 +1,17 @@
 # Hosting Jim
 
-The [native process](../native/jedit-echo-host/src/main.rs) serves the Jim
-event protocol. [Admission](../native/jedit-echo-host/src/jim/release.rs)
+## Choose the native protocol
+
+The [native process](../native/jedit-echo-host/src/main.rs) selects one
+protocol before reading input. With no arguments it serves the workspace
+contract. The [workspace adapter](../src/adapters/echo-text-contract-host-process.ts)
+starts that process and binds requests to responses. Use the default
+`.jedit/echo-wal` or set `JEDIT_ECHO_WAL_DIR` to a dedicated workspace
+log directory. Keep workspace and observer histories separate. The
+[session lifecycle](../src/adapters/workspace-production-text-dependencies.ts)
+closes the history reader and child process on exit.
+
+With `--jim` alone the host serves the direct-file event protocol. [Admission](../native/jedit-echo-host/src/jim/release.rs)
 checks six compiled components before dispatch. A client can open a file
 projection and submit a physical key. It cannot submit a replacement or
 choose its own package.

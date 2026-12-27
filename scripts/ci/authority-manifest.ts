@@ -7,12 +7,12 @@ import {
   identity, NATIVE, noCounts, Observation, SHA, SHARDS,
 } from './authority-observation.ts';
 
-import { packagesSha256, RELEASE, sourceSha256 } from './native-trace.ts';
+import { packagesSha256, RELEASE, sourceSha256, workspacePackageSha256 } from './native-trace.ts';
 
-const VERSION = 'jim.authority-evidence/v2';
+const VERSION = 'jim.authority-evidence/v3';
 const Inputs = z.strictObject({
   sourceSha256: DIGEST, verifierSha256: DIGEST,
-  packagesSha256: DIGEST, release: DIGEST, echoCommit: SHA, edictCommit: SHA,
+  workspacePackageSha256: DIGEST, packagesSha256: DIGEST, release: DIGEST, echoCommit: SHA, edictCommit: SHA,
   edictPackage: z.string().regex(/^sha256:[0-9a-f]{64}$/),
 });
 const Manifest = z.strictObject({
@@ -29,7 +29,7 @@ function inputs() {
   const toolchain = JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8'));
   return Inputs.parse({
     sourceSha256: sourceSha256(), verifierSha256: toolchain.echo.provider.verifier.sha256,
-    packagesSha256: packagesSha256(), release: RELEASE,
+    workspacePackageSha256: workspacePackageSha256(), packagesSha256: packagesSha256(), release: RELEASE,
     echoCommit: toolchain.echo.commit,
     edictCommit: toolchain.edict.commit,
     edictPackage: lock.artifacts.executablePackage.digest,
@@ -86,6 +86,7 @@ function passed(gate: GateResult, pins: Report['inputs']) {
   if (gate.name === NATIVE) {
     const native = gate.native;
     return native?.packagesSha256 === pins.packagesSha256
+      && native.workspace.packageSha256 === pins.workspacePackageSha256
       && native.committed.release === pins.release
       && isDeepStrictEqual(gate.counts, { ...noCounts(), passed: 1 });
   }

@@ -22,7 +22,7 @@ const HELP_ARGS = [
   ['--help'],
   ['-h'],
 ];
-const HELP_USAGE_LINE = 'Usage: npm run jim -- FILE | --version | --help';
+const HELP_USAGE_LINE = 'Usage: npm run jim [-- FILE | --version | --help]';
 const EXIT_OK = 0;
 const STARTUP_FLAG_TIMEOUT_MS = 3000;
 
@@ -60,12 +60,12 @@ test('jedit startup identity derives from package.json at runtime boundary', asy
   assert.match(source, /package\.json/);
 });
 
-test('jedit startup bootstrap loads only the observer after identity flags', () => {
+test('jedit startup bootstrap defers both launch modes after identity flags', () => {
   const source = sourceText(MAIN_SOURCE_PATH);
 
   assert.equal(source.includes("from '@flyingrobots/bijou-tui'"), false);
   assert.equal(source.includes("from './adapters/workspace-app.js'"), false);
-  assert.doesNotMatch(source, /workspace/iu);
+  assert.ok(source.includes("import('./main-workspace.js')"));
   assert.ok(source.includes("import('./adapters/jim-terminal.js')"));
 });
 

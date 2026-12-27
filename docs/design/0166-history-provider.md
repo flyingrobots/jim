@@ -33,10 +33,11 @@ After reopening a write-ahead log, a client can retrieve the retained edits for 
 
 ## Current Truth
 
-The [direct-file observer](0298-observer-cutover.md) recovers the latest
-committed projection. It has no paged History endpoint. This design
-specifies what a future reader must prove. A receipt for the current edit
-cannot establish coverage of earlier edits.
+The workspace provides this scoped reader. The [direct-file observer](0298-observer-cutover.md) recovers the latest committed projection and has no paged History endpoint. A receipt for the current edit cannot establish coverage of earlier edits.
+
+The [private probe](../../prototypes/history-provider/README.md) demonstrated why tick and text cannot identify a submission. It bypasses the public interface. The [public qualification](../../prototypes/history-qualification/README.md) reopens a real Jim edit and compares the disclosed result across three callers. See the [hosting guide](../echo-application-hosting-guide.md#scoped-history-qualification) for the exact dependency pin and test transport.
+
+Use the [scoped reader](https://github.com/flyingrobots/echo/blob/240b201744d09c4ef638315aeeefc52c01836d8f/crates/warp-core/src/scoped_history.rs) on the native host that owns the log. The [session receipt log](../../src/ports/echo-receipt-log.ts) cannot establish retained coverage after restart. Hosts without the scoped capability report History unavailable.
 
 ## Problem
 
@@ -54,7 +55,7 @@ Add a read-only History port, a native request and adapter, capability detection
 
 The port has no visual surface. A caller can present a live summary even when the page has no live entry. A user must deliberately request another bounded read after the interaction budget runs out. The provider never scrolls, changes focus or selects a fallback row.
 
-## Target runtime and API contract
+## Runtime / API Contract
 
 Supply Basis, Aperture, Law and Posture to Echo. Echo checks the live binding and grants on start and resume. A denied read discloses no hidden counts, payloads or continuation. Only complete authorized coverage can establish absence. An incomplete view must retain its limitations.
 
@@ -166,13 +167,19 @@ A real native read round-trips through the TypeScript adapter with correct buffe
 
 ## Validation Plan
 
-Run protocol, adapter and restart tests against the pinned host. Compare the combined page sequence with a single bounded read on a fixture small enough for both. Include stale responses and a deliberate gap. Record commands and results in the implementation review.
+Replay the three native experiments, then run protocol, adapter and restart tests against the pinned host. Compare the combined page sequence with a single bounded read on a fixture small enough for both. Include stale responses and a deliberate gap. Record commands and results in the implementation review.
 
 ## Playback / Witness
 
-Qualify the reader through the observer after restart. Compare the
-authorized results from a native caller and the terminal at the same
-basis. Include two equal edits with distinct submission identities.
+Run the [private feasibility experiments](../../prototypes/history-provider/README.md) only to reproduce the original cursor findings. The [three-caller comparison](../../prototypes/history-qualification/README.md) checks disclosure under a fixture law. Test the production host separately from the Jim root.
+
+```sh
+npm run build
+cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test history_qualification --test history_process
+JEDIT_DIST_PREBUILT=1 node --test spec/echo-history.spec.mjs
+```
+
+_Listing 1. Run the native scope and recovery tests and the TypeScript port tests._
 
 ## Risks
 
@@ -186,5 +193,8 @@ The biggest risk is falsely claiming a complete buffer history from a worldline 
 
 The feasibility probe established that a cursor must preserve position inside a tick. A third experiment confirmed that an unrelated edit can advance the worldline while an existing cursor still resumes at the original frontier. Changing direction or substituting the latest frontier caused `CursorScopeMismatch`. The production tests now recover two decisions from one tick in a fresh native process. With a one-row limit, five unrelated opens use up four calls before any row appears. One explicit resume reaches the edit. An unsupported checkpoint leaves the final page incomplete. Restoring the same text through two further edits changes the head and invalidates the earlier cursor.
 
-The cursor and coverage requirements remain binding for future History
-work. The [interaction study](0165-history-reader.md) addresses presentation.
+The [wire adapter](../../src/adapters/echo-history-wire.ts) checks the worldline, exact tick range, receipt order and scope. The [workspace reader](../../src/app/workspace/workspace-history.ts) tracks the latest request and drops pending results across switches. Browser sessions and cached projections without a fresh binding cannot perform a History read. The [native process tests](../../native/jedit-echo-host/tests/history_process.rs) and [workspace tests](../../spec/echo-history.spec.mjs) cover the two boundaries.
+
+### Colophon
+
+This cycle implements the reader for #744. The interaction decision belongs to #743.

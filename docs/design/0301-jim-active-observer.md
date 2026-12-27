@@ -56,7 +56,7 @@ byte at the initial cursor. Repeat the key to exercise state continuity.
 
 ## Non-Goals
 
-Workspace-wide retirement of legacy APIs belongs to #298. No file export,
+The workspace has a [separate launch path](DX-934.md). No file export,
 multi-leaf editing, arbitrary motion, live upgrade or multi-writer service.
 
 ## User Experience / Product Shape
@@ -181,7 +181,7 @@ The source file can change outside this process. Reject incompatible genesis.
 
 ## Follow-On Debt
 
-#298 owns removal of the remaining workspace orchestration.
+[DX-0298](0298-observer-cutover.md) defines the direct-file protocol boundary.
 
 ## Retrospective
 

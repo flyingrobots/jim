@@ -192,8 +192,38 @@ test('the terminal repeats after restart and changes the source only on a new ex
   assert.equal(reopened.text, 'AbC');
   assert.equal(toggled.text, 'abC');
   assert.equal(toggled.evidence.repeat.receipt, first.replies[1].evidence.receipt);
+  assert.equal(toggled.why.intent, 'toggle-case');
+  assert.equal(toggled.why.basis, reopened.basis);
   assert.equal(erased.text, 'bC');
   assert.equal(repeated.text, 'C');
   assert.equal(repeated.evidence.repeat.receipt, erased.evidence.receipt);
   assert.equal(readFileSync(join(cwd, 'repeat'), 'utf8'), 'abC');
+});
+
+test('dot explains one source against successive available and empty targets', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'dots'), 'ab');
+  const run = await terminal(cwd, 'dots', ['x', '.', '.']);
+  const [, source, applied, blocked] = run.replies;
+  assert.equal(run.status, 1);
+  assert.equal(applied.text, '');
+  assert.equal(blocked.code, 'key-obstructed');
+  assert.equal(source.why, undefined);
+  const common = { intent: 'erase', sourceReceipt: source.evidence.receipt };
+  assert.deepEqual(applied.why, {
+    ...common, basis: source.basis, outcome: 'resolved', target: { start: 0, end: 1 },
+  });
+  assert.deepEqual(blocked.why, {
+    ...common, basis: applied.basis, outcome: 'blocked', target: null, reason: 'empty-buffer',
+  });
+  assert.equal(blocked.evidence, undefined);
+});
+
+test('a dot without history reports the missing source', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'fresh'), 'a');
+  const [view, blocked] = (await terminal(cwd, 'fresh', ['.'])).replies;
+  assert.deepEqual(blocked.why, {
+    intent: null, sourceReceipt: null, basis: view.basis, outcome: 'blocked', target: null, reason: 'missing-source',
+  });
 });

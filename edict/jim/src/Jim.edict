@@ -189,7 +189,7 @@ intent decide(input: Reading) returns Order
   let stop = !ascii || (!erase && !upper && !lower);
   require replay || erase || (upper && isSome(lowercase)) || lower else text.NoOp({ check: b"not-ascii-letter" });
   // The compiler requires the exact lower bound for unsigned subtraction.
-  let replacement: Bytes<max=1> = if erase then b""
+  let replacement: Bytes<max=1> = if stop || erase then b""
     else if asciiCaseOffset <= first && asciiLowerA <= first then octets.octet(first - asciiCaseOffset)
     else if upper && isSome(lowercase) then octets.octet(unwrap(lowercase)) else b"";
   return { stop, event, startByte, endByte, replacement, schedule, program };

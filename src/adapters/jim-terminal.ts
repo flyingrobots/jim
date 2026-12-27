@@ -113,8 +113,9 @@ export function renderReply(reply: DisplayReply, columns?: number, selection?: F
 function macroLine(reply: View, line: (text: string) => string): string {
   const report = reply.script;
   if (!report) return '';
-  const stop = report.obstructed ? ' stopped at entry ' + report.obstructed.entry + ' ' + report.obstructed.reason : '';
-  return line('Macro ' + report.register + '  ' + report.recorded.length + ' recorded  ' + report.applied + ' applied' + stop);
+  const summary = line('Macro ' + report.register + '  ' + report.recorded.length + ' recorded  ' + report.applied + ' applied');
+  const stop = report.obstructed;
+  return stop ? summary + line('stopped at entry ' + stop.entry + ' ' + stop.reason) : summary;
 }
 
 function display(reply: DisplayReply, selection?: FileMode) {

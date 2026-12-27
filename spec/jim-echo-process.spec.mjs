@@ -288,3 +288,18 @@ test('recorded Jim script stops on a fresh non-letter and keeps its prefix acros
   assert.deepEqual(reopened, { ...stopped, requestId: 1 });
   assert.deepEqual(duplicate, stopped);
 });
+
+test('replay stops before a non-ASCII toggle and reopens the committed erase', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'abé' };
+  const [initial] = run(dir, seed);
+  const [, first] = run(dir, seed, { ...key(initial), key: 'd', modifiers: 4 });
+  const [, second] = run(dir, seed, { ...key(first), key: 't', modifiers: 4 });
+  check(second, 'Bé', 'b', 2);
+  const [, stopped] = run(dir, seed, { ...key(second), key: '@' });
+  check(stopped, 'é', 'B', 3);
+  assert.equal(stopped.script.applied, 1);
+  assert.equal(stopped.script.obstructed.entry, 2);
+  assert.equal(stopped.script.obstructed.reason, 'no-ascii-byte');
+  assert.deepEqual(run(dir, seed), [{ ...stopped, requestId: 1 }]);
+});

@@ -177,11 +177,9 @@ test('macro projection validates both transitions and displays progress', () => 
 });
 
 test('only the retained first transition can recover a second-entry stop', () => {
-  const head = evidence.edit.head;
-  const first = { entry: 1, priorHead: basis, head, attempt: basis, receipt: basis };
-  const script = { register: 'a1', posture: 'in-progress', macroId: basis, recorded: [basis, head],
-    applied: 1, transitions: [first], reading: head, obstructed: null };
-  const previous = { ...settled, script };
+  const previous = interruptedReplay();
+  const { script } = previous;
+  const { reading: head, transitions: [first] } = script;
   const stop = { entry: 2, priorHead: head, head, attempt: head, receipt: head, reason: 'not-ascii-letter' };
   const next = { ...previous, requestId: 3, script: { ...script, posture: 'obstructed', obstructed: stop } };
   assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
@@ -213,4 +211,47 @@ test('a new second-entry stop must belong to the selected script', () => {
   assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
   const switched = { ...next, script: { ...next.script, macroId: head } };
   assert.throws(() => decodeReply(JSON.stringify(switched), previous));
+});
+
+function interruptedReplay() {
+  const head = evidence.edit.head;
+  const first = { entry: 1, priorHead: basis, head, attempt: basis, receipt: basis };
+  const script = { register: 'a1', posture: 'in-progress', macroId: basis, recorded: [basis, head],
+    applied: 1, transitions: [first], reading: head, obstructed: null };
+  return { ...settled, script };
+}
+
+test('40 columns show the blocked macro entry and reason', () => {
+  const { script } = interruptedReplay();
+  const obstructed = { entry: 2, reason: 'not-ascii-letter' };
+  const output = renderReply({ ...settled, script: { ...script, posture: 'obstructed', obstructed } }, 40);
+  assert.match(output, /stopped at entry 2 not-ascii-letter/u);
+});
+
+test('a refusal cannot reuse a settled attempt even with a different receipt', () => {
+  const previous = interruptedReplay();
+  const head = previous.script.reading;
+  const obstructed = { entry: 2, priorHead: head, head, attempt: basis, receipt: head, reason: 'no-ascii-byte' };
+  const script = { ...previous.script, posture: 'obstructed', obstructed };
+  assert.throws(() => decodeReply(JSON.stringify({ ...previous, requestId: 3, script }), previous), TypeError);
+});
+
+test('resumed completion preserves the recording and settled transition', () => {
+  const previous = interruptedReplay();
+  const priorHead = previous.script.reading;
+  const head = 'd'.repeat(64);
+  const second = { entry: 2, priorHead, head, attempt: head, receipt: head };
+  const [first] = previous.script.transitions;
+  const script = { ...previous.script, posture: 'complete', applied: 2, transitions: [first, second], reading: head };
+  const next = { ...previous, requestId: 3, sequence: 2, basis: head, script,
+    evidence: { ...evidence, order: 3, attempt: head, receipt: head, edit: { ...evidence.edit, priorHead, head } } };
+  assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
+  const ordinary = { ...next };
+  delete ordinary.script;
+  assert.deepEqual(decodeReply(JSON.stringify(ordinary), previous), ordinary);
+  for (const change of [{ macroId: head }, { recorded: [head, basis] },
+    { transitions: [{ ...first, receipt: priorHead }, second] }]) {
+    const forged = { ...next, script: { ...script, ...change } };
+    assert.throws(() => decodeReply(JSON.stringify(forged), previous), TypeError);
+  }
 });

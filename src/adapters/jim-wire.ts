@@ -47,6 +47,8 @@ export const StructuralReading = Reading.readonly();
 export type StructuralReading = z.infer<typeof StructuralReading>;
 
 const PAIR = 2;
+const IN_PROGRESS = 'in-progress';
+const COMPLETE = 'complete';
 const Transition = z.strictObject({
   entry: Counter.positive().max(PAIR), priorHead: Digest, head: Digest, attempt: Digest, receipt: Digest,
 });
@@ -54,7 +56,7 @@ const Script = z.strictObject({
   register: z.literal('a1'), macroId: Digest, recorded: z.array(Digest).min(1).max(PAIR),
   applied: Counter.max(PAIR), transitions: z.array(Transition).max(PAIR),
   reading: Digest, obstructed: Transition.extend({ reason: z.enum(["not-ascii-letter", "no-ascii-byte"]) }).nullable(),
-  posture: z.enum(["obstructed", "recording", "ready", "complete", "in-progress"]),
+  posture: z.enum(["obstructed", "recording", "ready", COMPLETE, IN_PROGRESS]),
 }).refine(report => {
   const { applied, transitions, reading, obstructed } = report;
   if (applied !== transitions.length || new Set(report.recorded).size !== report.recorded.length) return false;
@@ -62,8 +64,8 @@ const Script = z.strictObject({
   return validPlayback(report.recorded, transitions, reading, obstructed);
 }).refine(report => {
   if (report.obstructed) return report.posture === OBSTRUCTED;
-  if (report.applied === PAIR) return report.posture === "complete";
-  if (report.applied) return report.posture === "in-progress";
+  if (report.applied === PAIR) return report.posture === COMPLETE;
+  if (report.applied) return report.posture === IN_PROGRESS;
   return report.posture === (report.recorded.length === PAIR ? "ready" : "recording");
 });
 
@@ -77,7 +79,8 @@ function validPlayback(recorded: string[], transitions: z.infer<typeof Transitio
 function validStop(obstructed: z.infer<typeof Transition>, reading: string, transitions: z.infer<typeof Transition>[]): boolean {
   const applied = transitions.length;
   return (obstructed.entry === applied + 1 && obstructed.priorHead === reading &&
-    obstructed.head === reading && transitions.every(step => step.receipt !== obstructed.receipt));
+    obstructed.head === reading && transitions.every(step =>
+      step.receipt !== obstructed.receipt && step.attempt !== obstructed.attempt));
 }
 
 function validChain(steps: z.infer<typeof Transition>[]): boolean {
@@ -141,7 +144,12 @@ function validChange(value: JimProjection, previous?: JimProjection): boolean {
   if (value.evidence == null || value.evidence.order < value.sequence) return false;
   if (value.script && !validScript(value.script, value.evidence)) return false;
   if (previous && value.script?.obstructed) return followsStop(previous, value);
-  return validEvidence(value, previous);
+  return preservesReplay(previous?.script, value.script) && validEvidence(value, previous);
+}
+
+function preservesReplay(prior: JimProjection['script'], next: JimProjection['script']): boolean {
+  if (prior?.posture !== IN_PROGRESS || next?.posture !== COMPLETE) return true;
+  return sameScript(prior, next) && isDeepStrictEqual(prior.transitions[0], next.transitions[0]);
 }
 
 function validEvidence(value: JimProjection, previous?: JimProjection): boolean {
@@ -248,7 +256,6 @@ export const RANGE = 'range';
 const IMPORT = 'import';
 const EDIT = 'edit';
 const UNAVAILABLE = 'unavailable';
-const COMPLETE = 'complete';
 const PARTIAL = 'partial';
 const Fragment = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal(IMPORT), ...Interval, sourceHead: Digest, sourceStart: Offset, sourceEnd: Offset }),

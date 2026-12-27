@@ -72,7 +72,8 @@ The existing terminal shows the resulting buffer. No new pane is planned.
 
 ### Narrow UI Mockup
 
-The same projection fits a narrow terminal.
+At 40 columns the terminal shows the counts on one line and the stop on
+a separate line, for example `stopped at entry 2 not-ascii-letter`.
 
 ### Accessibility Considerations
 
@@ -153,10 +154,15 @@ Use settled policies so that the next toggle operates on the current letter.
 
 ## Validation Plan
 
-With the pinned compiler and Echo checkouts, run the package verifier
-and the repository checks.
+From the Jim root, set `EDICT_REPO` and `ECHO_REPO` to the absolute paths of
+the compiler and Echo checkouts pinned in `edict/replace-range/edict.toolchain-lock.json`.
+Install Rust 1.96.0 with rustup. Put the rustup Cargo proxy first on `PATH`
+and check that `cargo +1.96.0 --version` succeeds.
 
 ```bash
+export EDICT_REPO=/path/to/compiler
+export ECHO_REPO=/path/to/echo
+export RUST_TOOLCHAIN=1.96.0
 node --experimental-strip-types edict/jim/verify.mts
 npm run check
 ```

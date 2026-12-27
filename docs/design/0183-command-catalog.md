@@ -98,6 +98,9 @@ an event and has an empty key list.
 For edits, send the current projection basis with the next sequence number.
 The receipt identifies the edit. Its prior text head is distinct from the
 projection basis. Repeat also links to the retained change's receipt.
+[Macro recording and replay](0187-semantic-macros.md) add Ctrl-D, Ctrl-T,
+Ctrl-R and @ to the inventory. Ctrl-R records the resolved change. The
+script report identifies the recorded receipts and each playback outcome.
 Opening a file yields a projection, help and version print startup output,
 and quitting ends the terminal session. No command offers a preview.
 

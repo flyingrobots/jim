@@ -11,6 +11,12 @@ const STAGES = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
 export const WITNESS = 'jim-observer-replay';
 export const DIGEST = z.string().regex(/^[0-9a-f]{64}$/);
 
+export const SOURCE = 'edict/jim/src/Jim.edict';
+
+export function sourceSha256() {
+  return createHash('sha256').update(readFileSync(SOURCE)).digest('hex');
+}
+
 export function packagesSha256() {
   const hash = createHash('sha256');
   for (const stage of STAGES) {

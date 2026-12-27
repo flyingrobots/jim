@@ -2,6 +2,22 @@
 
 This document owns how Jedit CI decides what to run. The executable rules live in `scripts/ci/` and `.github/workflows/ci.yml`; when this page and those files disagree, the scripts are right and this page is wrong.
 
+## Run CI for a stacked pull request
+
+A PR targeting `feature/**` falls outside the automatic CI base filter. For a
+same-repository PR, use the existing `workflow_dispatch` trigger after each push.
+
+1. Record the full commit SHA at the PR head. In **Actions → CI → Run workflow**,
+   select the PR head branch (the source branch), leave `full` enabled and run
+   the workflow. If you lack access or the head is in a fork, ask a maintainer
+   for help before proceeding.
+2. Verify that the run commit matches the current PR head SHA and that the
+   aggregate `check` job succeeded. A run on the base branch or a previous head
+   cannot verify this change.
+3. In the PR body, include the full head SHA and a direct link to the successful
+   CI run. Replace both after each new push. This evidence covers the head commit
+   only. All merge and review requirements still apply.
+
 ## Jobs
 
 `.github/workflows/ci.yml` runs these jobs:

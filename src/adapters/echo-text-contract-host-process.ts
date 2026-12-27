@@ -214,6 +214,7 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
     this.#child.stderr.on('data', (chunk: string) => {
       this.#stderr = `${this.#stderr}${chunk}`.slice(-STDERR_LIMIT);
     });
+    this.#child.stdin.on('error', (error) => this.#fail(error.message));
     this.#child.on('error', (error) => this.#fail(`Echo host process failed: ${error.message}`));
     this.#child.on('exit', (code, signal) => {
       const detail = this.#stderr.trim();
@@ -370,7 +371,7 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
       this.#pending.set(requestId, { resolve });
       this.#child.stdin.write(`${JSON.stringify({ requestId, ...request })}\n`, (error) => {
         if (error != null) {
-          this.#resolveObstructed(requestId, HOST_UNAVAILABLE_CODE, error.message);
+          this.#fail(error.message);
         }
       });
     });

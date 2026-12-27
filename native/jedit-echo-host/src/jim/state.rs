@@ -30,7 +30,8 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
         schema::seed(&initial, &hex::encode(realm), text, None, &basis).map_err(|_| INVALID)?;
     let buffer = seed.buffer_id;
     let mut graph = seed.into_store();
-    let (head, support, _, _) = schema::one_leaf(&graph, buffer).map_err(|_| INVALID)?;
+    let ids = schema::support(&graph, buffer).map_err(|_| INVALID)?;
+    let (head, support) = (ids.head, ids.root);
     let mut bytes = NORMAL.to_vec();
     bytes.extend([HOME, IDLE]);
     for field in [buffer.0, head.0, support.0, GENESIS, GENESIS, GENESIS] {
@@ -74,7 +75,7 @@ fn take(input: &mut &[u8]) -> Result<Hash> {
 }
 
 pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
-    let (head, support, sequence, text) = schema::one_leaf(graph, buffer).map_err(|_| INVALID)?;
+    let (head, support, sequence, text) = schema::projection(graph, buffer).map_err(|_| INVALID)?;
     let Some(AttachmentValue::Atom(atom)) = graph.node_attachment(&state_id()) else {
         return Err(INVALID.into());
     };

@@ -1,13 +1,9 @@
 //! Admit and evaluate the checkpoint proposition on the current realm.
 //! The frame is discarded. No node, file or terminal is published here.
 use super::{
-    b, decode_canonical_cbor_v1, encode, hash, map, release, t, Hash, Result, Session, BASIS_HEAD,
-    INVALID, V,
+    b, decode_canonical_cbor_v1, encode, map, observer::Observer, t, Hash, Result, Session,
+    BASIS_HEAD, INVALID, V,
 };
-use crate::effect_wire::Program;
-use sha2::{Digest, Sha256};
-use warp_core::edict_effects::EffectKeyDeclaration;
-
 const PACKAGE: &[u8] = include_bytes!("../../tests/fixtures/observer/DeclareCheckpoint.cbor");
 const SHA256: &str = "509912e1765a4effe2dc8d5b0b3a8bf23f884c53d6b76ff902986e5aa5deda8c";
 const COORDINATE: &str = "jedit.text.declareCheckpoint@2.declareCheckpoint";
@@ -21,47 +17,18 @@ pub(super) fn declare(session: &Session) -> Result<String> {
 }
 
 fn evaluate(session: &Session, head: Hash) -> Result<String> {
-    if hex::encode(Sha256::digest(PACKAGE)) != SHA256 {
-        return Err(INVALID.into());
-    }
     let input = encode(&map(vec![
         ("warpId", b(session.realm.fence().realm)),
         ("bufferId", b(session.buffer.0)),
         (BASIS_HEAD, b(head)),
     ]))?;
-    let host = session.realm.host();
-    let authority = hash(b"echo:operation-profile:v1\0", b"jedit.text.authority/v2");
-    let policy = release::policy(PACKAGE, COORDINATE, authority, UNITS);
-    let limits = policy.effect_host_policy().ok_or(INVALID)?;
-    let admitted = host
-        .admit_echo_operation_package(&policy, PACKAGE.to_vec())
-        .map_err(|_| INVALID)?;
-    let package = admitted.package();
-    let program = package.program().as_effect_program().ok_or(INVALID)?;
-    let profile = program.effect_profile().ok_or(INVALID)?;
-    let keys = EffectKeyDeclaration::from_canonical_bytes(profile.declaration_bytes())
-        .map_err(|_| INVALID)?
-        .select(&input)
-        .map_err(|_| INVALID)?;
-    let parent = host
-        .echo_operation_evaluation_basis_v1(session.head, Program::application(&input))
-        .map_err(|_| INVALID)?;
-    let mut frame = host
-        .effect_evaluation_frame_v1(
-            parent,
-            &keys.range_edge_types(),
-            limits.max_range_edges(),
-            package.budget_ceiling(),
-            limits.limits(),
-        )
-        .map_err(|_| INVALID)?
-        .with_footprint_law(program.footprint_law().clone())
-        .map_err(|_| INVALID)?;
-    let aperture = keys.node_aperture(limits.absent_node_type());
-    let result = frame
-        .evaluate_effect(program, &input, &aperture)
-        .map_err(|_| INVALID)?;
-    checkpoint_id(result, head)
+    let observer = Observer {
+        bytes: PACKAGE,
+        digest: SHA256,
+        coordinate: COORDINATE,
+        units: UNITS,
+    };
+    checkpoint_id(&observer.evaluate(session, &input)?, head)
 }
 
 fn checkpoint_id(result: &[u8], head: Hash) -> Result<String> {

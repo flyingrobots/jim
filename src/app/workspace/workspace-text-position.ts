@@ -1,5 +1,5 @@
 import {
-  byteOffsetFromLineColumn,
+  byteOffsetFromUtf16Offset,
   makeLineColumn,
   makeUtf16Offset,
   makeZeroBasedLineIndex,
@@ -71,8 +71,15 @@ export function byteOffsetForTextPosition(
   position: TextPosition,
 ): ByteOffset {
   const lineColumn = lineColumnForTextPosition(lines, position);
+  // Host records split only at LF. Re-parsing the joined snapshot as graph lines
+  // would treat embedded CR as a break and shift edits onto the wrong row.
+  const offset = lines.slice(FIRST_LINE, lineColumn.line.value).reduce(
+    (sum, line) => sum + line.length + LINE_FEED.length,
+    lineColumn.columnUtf16.value,
+  );
+  const utf16 = requiredCoordinate(makeUtf16Offset(offset), 'UI position is not a valid UTF-16 offset');
   return requiredCoordinate(
-    byteOffsetFromLineColumn(joinLines(lines), lineColumn),
+    byteOffsetFromUtf16Offset(joinLines(lines), utf16),
     'UI line-column does not identify a UTF-8 boundary',
   );
 }

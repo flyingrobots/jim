@@ -160,21 +160,6 @@ export function planWorkspaceTextDeleteUnderCursor(
     };
 }
 
-export function planWorkspaceTextDeleteLine(
-  editor: EditorState,
-  nextEditor: EditorState,
-): WorkspaceTextDeletePlan | WorkspaceTextUnsupportedPlan {
-  const range = currentLineRange(editor);
-  return range.startByte === range.endByte
-    ? unsupportedPlan(UNSUPPORTED_EMPTY_TRANSITION)
-    : {
-      kind: PLAN_DELETE,
-      startByte: range.startByte,
-      endByte: range.endByte,
-      cursorAfter: editorTextPosition(nextEditor),
-    };
-}
-
 export function planWorkspaceTextReplaceTransition(
   editor: EditorState,
   nextEditor: EditorState,
@@ -191,42 +176,11 @@ export function planWorkspaceTextReplaceTransition(
     };
 }
 
-export function planWorkspaceTextReplaceLine(
-  editor: EditorState,
-  nextEditor: EditorState,
-): WorkspaceTextReplacePlan | WorkspaceTextUnsupportedPlan {
-  const range = currentLineRange(editor);
-  return range.startByte === range.endByte
-    ? unsupportedPlan(UNSUPPORTED_EMPTY_TRANSITION)
-    : {
-      kind: PLAN_REPLACE,
-      startByte: range.startByte,
-      endByte: range.endByte,
-      insertText: '',
-      cursorAfter: editorTextPosition(nextEditor),
-    };
-}
-
 function editorTextPosition(editor: EditorState): TextPosition {
   return {
     row: editor.cursorRow,
     column: editor.cursorCol,
   };
-}
-
-function currentLineRange(editor: EditorState): WorkspaceTextRange {
-  const row = Math.max(0, Math.min(editor.cursorRow, Math.max(0, editor.lines.length - 1)));
-  const line = editor.lines[row] ?? '';
-  return {
-    startByte: byteOffsetForTextPosition(editor.lines, { row, column: 0 }),
-    endByte: byteOffsetForTextPosition(editor.lines, lineEndPosition(editor, row, line)),
-  };
-}
-
-function lineEndPosition(editor: EditorState, row: number, line: string): TextPosition {
-  return row < editor.lines.length - 1
-    ? { row: row + 1, column: 0 }
-    : { row, column: line.length };
 }
 
 function workspaceTextTransition(
@@ -329,11 +283,6 @@ interface WorkspaceTextTransition {
   readonly endByte: ByteOffset;
   readonly insertText: string;
   readonly cursorAfter: TextPosition;
-}
-
-interface WorkspaceTextRange {
-  readonly startByte: ByteOffset;
-  readonly endByte: ByteOffset;
 }
 
 function unsupportedPlan(

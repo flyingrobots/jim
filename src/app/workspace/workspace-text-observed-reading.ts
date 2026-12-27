@@ -1,3 +1,4 @@
+import { snapshotLines } from '../editor-lines.js';
 import {
   workspaceTextReadingCoverage,
   type WorkspaceTextReadingCache,
@@ -30,6 +31,7 @@ export function readingCache(
   bufferId: string,
   reading: WorkspaceTextObservedReading,
 ): WorkspaceTextReadingCache {
+  const lines = cacheLines(reading);
   const returnedLineCount = reading.lines.length;
   const startLine = readingStartLine(reading);
   const totalLineCount = reading.totalLineCount ?? Math.max(reading.lineCount, startLine + returnedLineCount);
@@ -39,9 +41,9 @@ export function readingCache(
     bufferId,
     readingId: reading.readingId,
     textBasis: reading.textBasis,
-    projection: validatedProjection(reading),
+    projection: validatedProjection(reading, lines),
     materialization: reading.materialization,
-    lines: reading.lines.map((line) => line.text),
+    lines,
     coverage: workspaceTextReadingCoverage({
       startLine,
       returnedLineCount,
@@ -62,11 +64,29 @@ export function readingCache(
   };
 }
 
-function validatedProjection(reading: WorkspaceTextObservedReading): HotTextWindowProjection | undefined {
+// Hosts omit one trailing CR from each line record, including at a window boundary.
+// The editor rejoins lines with LF for byte positions and saves, so retain the raw CR.
+function cacheLines(reading: WorkspaceTextObservedReading): readonly string[] {
+  const lines = reading.lines.map((line) => line.text);
+  const text = reading.projection?.text;
+  if (!text?.includes('\r')) {
+    return lines;
+  }
+  const raw = snapshotLines(text);
+  if (raw.length !== lines.length || !raw.every((line, index) =>
+    line === lines[index] || line.replace(/\r$/, '') === lines[index])) {
+    throw new WorkspaceTextProjectionError();
+  }
+  return raw;
+}
+
+function validatedProjection(
+  reading: WorkspaceTextObservedReading,
+  lines: readonly string[],
+): HotTextWindowProjection | undefined {
   if (reading.projection == null) {
     return undefined;
   }
-  const lines = reading.lines.map((line) => line.text);
   if (!workspaceTextProjectionMatchesLines(reading.projection, lines)
     || !jeditTextWindowMaterializationProvenanceMatchesProjection(
       reading.materialization,

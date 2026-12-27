@@ -15,7 +15,7 @@ import {
   isNormalModeHistoryKey,
   plannedWorkspaceCommandEventForQueuedEdit,
 } from './workspace-history-commands.js';
-import { EditorModes, PendingNormals, type EditorMode } from './editor/mode.js';
+import { EditorModes, type EditorMode } from './editor/mode.js';
 import { EditorKeys } from './editor/key.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
@@ -40,9 +40,7 @@ import {
 } from './workspace-text-authority.js';
 import { workspaceCausalGutterBasisHeadId } from './workspace-causal-gutter-basis.js';
 import {
-  planWorkspaceTextDeleteLine,
   planWorkspaceTextDeleteUnderCursor,
-  planWorkspaceTextReplaceLine,
   planWorkspaceTextReplaceTransition,
   WorkspaceTextEditPlanKinds,
   type WorkspaceTextDeletePlan,
@@ -141,8 +139,7 @@ function productionNormalModeLocalEdit(
   if (hasPendingProductionTextProposal(model.textAuthority)) {
     return [model, []];
   }
-  const plan = normalModeLinePlan(msg, editor, moved)
-    ?? normalModeTransitionPlan(editor, moved);
+  const plan = normalModeTransitionPlan(editor, moved);
   const queuedModel = {
     ...model,
     editor: editorWithQueuedVimState(editor, moved),
@@ -176,22 +173,6 @@ function editorWithQueuedVimState(
     marks: moved.marks,
     lastSearch: moved.lastSearch,
   };
-}
-
-function normalModeLinePlan(
-  msg: KeyMsg,
-  editor: NonNullable<WorkspaceModel['editor']>,
-  moved: NonNullable<WorkspaceModel['editor']>,
-): WorkspaceTextNormalPlan | undefined {
-  if (msg.ctrl || msg.alt || msg.shift) {
-    return undefined;
-  }
-  if (editor.pendingNormal === PendingNormals.Delete && msg.key === EditorKeys.D) {
-    return planWorkspaceTextDeleteLine(editor, moved);
-  }
-  return editor.pendingNormal === PendingNormals.Change && msg.key === EditorKeys.C
-    ? planWorkspaceTextReplaceLine(editor, moved)
-    : undefined;
 }
 
 function normalModeTransitionPlan(
@@ -294,6 +275,7 @@ function updateProductionTextView(
   if (
     model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened || model.textAuthority.cache == null
     || editor.scrollRow === model.editor?.scrollRow
+    || hasPendingProductionTextProposal(model.textAuthority)
   ) {
     return [nextModel, []];
   }

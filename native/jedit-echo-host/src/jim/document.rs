@@ -22,6 +22,7 @@ const MISSING: &str = "missing-export-record";
 const IMPORT: &str = "missing-import";
 const STORAGE: &str = "document-storage";
 const OUTPUT: &str = "export-failed";
+const UNAVAILABLE: &str = "ExportGuaranteeUnavailable";
 const MAX_RECORD: usize = 4096;
 
 /// A host witness for a successful export, separate from the editor's decision.
@@ -74,6 +75,22 @@ fn record(realm: Hash, value: Option<&Checkpoint>) -> Result<Vec<u8>> {
     let mut bytes = serde_json::to_vec(&(realm, value)).map_err(|_| INVALID)?;
     bytes.extend(Sha256::digest(&bytes));
     Ok(bytes)
+}
+
+fn exclusive(
+    path: &Path,
+    bytes: &[u8],
+    create: impl FnOnce(&Path, &[u8]) -> std::io::Result<()>,
+) -> Result<()> {
+    use std::io::ErrorKind;
+    create(path, bytes).map_err(|error| match error.kind() {
+        ErrorKind::AlreadyExists | ErrorKind::Unsupported => UNAVAILABLE,
+        _ => OUTPUT,
+    })?;
+    if read(path, bytes.len(), OUTPUT, OUTPUT)? != bytes {
+        return Err(OUTPUT.into());
+    }
+    Ok(())
 }
 
 impl Document {
@@ -170,7 +187,9 @@ impl Document {
     /// A failed record write can leave a file. Recovery never retries publication.
     ///
     /// # Errors
-    /// Refuses stale bases, existing destinations, failed admission and I/O errors.
+    /// Returns `ExportGuaranteeUnavailable` for occupied names or unsupported
+    /// exclusive creation. Refuses stale bases, failed admission, I/O errors
+    /// and changed bytes at read-back. Later changes remain possible.
     pub fn export(&mut self, basis: &str, target: &Path) -> Result<Checkpoint> {
         let pending = self.prepare_postcard(basis)?;
         self.publish_snapshot(&pending, target)?;
@@ -244,7 +263,48 @@ impl Document {
             .export_bytes(pending.material)
             .map_err(|_| STORAGE)?;
         let bytes = record(pending.realm, Some(&pending.saved))?;
-        publish(&destination, &frozen, false).map_err(|_| OUTPUT)?;
+        exclusive(&destination, &frozen, |path, bytes| {
+            publish(path, bytes, false)
+        })?;
         publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE.into())
+    }
+}
+
+#[cfg(test)]
+mod exclusive_tests {
+    use super::*;
+
+    #[test]
+    fn unsupported_publication_never_falls_back_to_replacement() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("copy");
+        let failure = exclusive(&path, b"L", |_, _| {
+            Err(std::io::ErrorKind::Unsupported.into())
+        });
+        assert_eq!(failure.unwrap_err(), "ExportGuaranteeUnavailable");
+        assert!(!path.try_exists().unwrap());
+    }
+
+    #[test]
+    fn changed_destination_cannot_confirm_a_save() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("copy");
+        let result = exclusive(&path, b"L", |destination, bytes| {
+            publish(destination, bytes, false)?;
+            fs::write(destination, b"X")
+        });
+        assert_eq!(result.unwrap_err(), "export-failed");
+        assert_eq!(fs::read(path).unwrap(), b"X");
+    }
+
+    #[test]
+    fn matching_read_back_alone_can_hide_a_lost_update() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("copy");
+        fs::write(&path, b"B").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"B");
+        fs::write(&path, b"X").unwrap();
+        publish(&path, b"L", true).unwrap();
+        assert_eq!(fs::read(path).unwrap(), b"L");
     }
 }

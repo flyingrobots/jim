@@ -6,11 +6,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { REPO_ROOT } from './dist-helpers.mjs';
 
-const QUALITY_GATE_SCRIPT = path.join(process.cwd(), 'scripts', 'quality-gate.mjs');
+const QUALITY_GATE_SCRIPT = path.join(REPO_ROOT, 'scripts', 'quality-gate.mjs');
 
 test('quality gate holds the current baseline without regression', () => {
   const result = spawnSync(process.execPath, [QUALITY_GATE_SCRIPT, '--json'], {
-    cwd: process.cwd(),
+    cwd: REPO_ROOT,
     encoding: 'utf8',
   });
 

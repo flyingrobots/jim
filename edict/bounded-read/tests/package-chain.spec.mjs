@@ -47,7 +47,10 @@ async function fixture() {
  * Git variables that change which objects or settings a chain run sees. A
  * fixture must not inherit them from the ambient shell or CI.
  */
-const AMBIENT_GIT = ["GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS"];
+const AMBIENT_GIT = [
+  "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
+];
 
 function cleanEnvironment(extra = {}) {
   const env = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull, GIT_CONFIG_NOSYSTEM: "1", ...extra };
@@ -63,7 +66,11 @@ function cleanEnvironment(extra = {}) {
  */
 async function extractProviderPackage(subject, destination) {
   const toolchain = JSON.parse(await readFile(path.join(subject.root, SHARED_FILES[0]), "utf8"));
-  const archive = spawnSync("git", ["-C", process.env.ECHO_REPO, "archive", "--format=tar", toolchain.echo.commit, "--", "schemas/edict-provider/package/v1"], { env: cleanEnvironment({ GIT_NO_REPLACE_OBJECTS: "1" }), maxBuffer: 1 << 26 });
+  const archive = spawnSync(
+    "git",
+    ["-C", process.env.ECHO_REPO, "archive", "--format=tar", toolchain.echo.commit, "--", "schemas/edict-provider/package/v1"],
+    { env: cleanEnvironment({ GIT_NO_REPLACE_OBJECTS: "1" }), maxBuffer: 1 << 26 },
+  );
   assert.equal(archive.status, 0, `git archive failed: ${archive.stderr}`);
   await mkdir(destination, { recursive: true });
   const untar = spawnSync("tar", ["-x", "--strip-components=4", "-C", destination], { input: archive.stdout });

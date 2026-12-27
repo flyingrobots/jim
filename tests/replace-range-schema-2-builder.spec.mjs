@@ -2,6 +2,7 @@
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 // The schema-2 fixture builder refuses a row whose hand-written expectation
 // disagrees with the specification model, so a typo in a row cannot be frozen.
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -117,7 +118,7 @@ test('a competing check is accepted only when removing the deciding check reache
 
 test('the committed artifact is exactly what the rows render', () => {
   // Oracle class 5 (change detection): any diff is reviewed, never re-blessed in bulk.
-  const root = process.cwd();
+  const root = REPO_ROOT;
   const rendered = renderArtifact(root);
   assert.equal(readFileSync(path.join(root, ARTIFACT_PATH), 'utf8'), rendered);
   assert.equal(readFileSync(path.join(root, ARTIFACT_PATH.replace(/\.json$/, '.sha256')), 'utf8'),

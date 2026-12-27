@@ -23,7 +23,7 @@ import {
   workspaceTextAuthorityWithCheckpoint,
   workspaceTextAuthorityWithObstruction,
 } from './workspace-text-authority.js';
-import { workspaceTextAuthorityWithUnobservedBasis } from './workspace-text-unobserved-basis.js';
+import { admittedRecoveryMode, workspaceTextAuthorityWithUnobservedBasis } from './workspace-text-unobserved-basis.js';
 import {
   WorkspaceTextResultKinds, type WorkspaceTextAppliedResult, type WorkspaceTextObstructedResult, type WorkspaceTextOpenedResult,
 } from './workspace-text-results.js';
@@ -295,6 +295,7 @@ function applyTextEditObstruction(
       ...workspaceTextAuthorityWithAppliedJeditCommandReceipt(
         authority, msg.requestId, admission.receiptId, undefined, { causalTransition: admission.causalTransition },
       ),
+      pendingEditorMode: msg.requestId === authority.pendingClientSeq ? authority.pendingEditorMode : undefined,
       lastObstruction: msg.result.issue,
     }, admission);
   const obstructed = { ...model, textAuthority };
@@ -407,7 +408,7 @@ function applyTextReadResult(
     return [model, []];
   }
   const textAuthority = workspaceTextAuthorityWithCache(authority, msg.result.cache);
-  const editor = editorAfterTextEdit(model, textAuthority, owed?.cursorAfter);
+  const editor = editorAfterTextEdit(model, textAuthority, owed?.cursorAfter, admittedRecoveryMode(authority));
   return [{ ...model, textAuthority, editor }, []];
 }
 

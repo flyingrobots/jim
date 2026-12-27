@@ -11,6 +11,7 @@ import {
 import {
   byteOffsetForTextPosition,
   editableLineLength,
+  enclosingScalarRange,
   nextByteOffset,
   positionAfterInsertedText,
   previousByteOffset,
@@ -232,12 +233,13 @@ function diffTransition(
   if (prefixLength === endIndex && suffixLength === after.length - prefixLength) {
     return undefined;
   }
-  const start = textPositionAtIndex(editor.lines, prefixLength);
-  const end = textPositionAtIndex(editor.lines, endIndex);
+  const range = enclosingScalarRange(before, prefixLength, endIndex);
+  const start = textPositionAtIndex(editor.lines, range.start);
+  const end = textPositionAtIndex(editor.lines, range.end);
   return {
     startByte: byteOffsetForTextPosition(editor.lines, start),
     endByte: byteOffsetForTextPosition(editor.lines, end),
-    insertText: after.slice(prefixLength, after.length - suffixLength),
+    insertText: after.slice(range.start, after.length - (before.length - range.end)),
     cursorAfter: editorTextPosition(nextEditor),
   };
 }

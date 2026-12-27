@@ -1,6 +1,5 @@
-import { enclosingScalarRange } from './workspace-text-position.js';
-import type { EditorState, RegisterKind, RegisterState, VimRepeatTargetState } from './editor/model.js';
-import { RegisterKinds } from './editor/model.js';
+import { editableLineLength, enclosingScalarRange, nextUtf16Boundary } from './workspace-text-position.js';
+import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState, type VimRepeatTargetState } from './editor/model.js';
 import { EditorModes } from './editor/mode.js';
 import { PastePlacements } from './editor/key.js';
 import {
@@ -34,10 +33,7 @@ import {
   type VimTextRange,
   vimMotionBasisDigest,
 } from './vim-motion-resolver.js';
-import {
-  resolveVimTextObject,
-  type VimResolvedTextObject,
-} from './vim-text-object-resolver.js';
+import { resolveVimTextObject, type VimResolvedTextObject } from './vim-text-object-resolver.js';
 
 export interface VimExecutionOptions {
   readonly recordRepeat?: boolean;
@@ -214,11 +210,17 @@ function applyDeleteChar(
   syntax: VimChordSyntax,
   options: VimExecutionOptions,
 ): EditorState {
-  const start = cursorIndex(editor);
-  const count = Math.max(1, syntax.count ?? 1);
+  const line = editor.lines[editor.cursorRow] ?? REGISTER_TEXT_EMPTY;
+  const limit = editableLineLength(editor.lines, editor.cursorRow);
+  let column = editor.cursorCol;
+  for (let left = Math.max(1, syntax.count ?? 1); left > 0 && column < limit; left -= 1) {
+    column = nextUtf16Boundary(line, column);
+  }
+  if (column === editor.cursorCol) return editor;
+  const rowStart = lineStartTextIndex(editor.lines, editor.cursorRow);
   const target = {
     basisDigest: basisDigest(editor),
-    range: { start, end: start + count },
+    range: { start: rowStart + editor.cursorCol, end: rowStart + column },
     shape: VimResolvedTargetShapes.Charwise,
   };
   const next = applyDeleteRange(editor, syntax, target);

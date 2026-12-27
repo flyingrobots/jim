@@ -20,24 +20,26 @@ async function withNativeSession(filePath, hostLines, run) {
   }
 }
 
-test('native burst followed by Ctrl-S exports Hello Jim once and a fresh host imports those bytes', async t => {
-  const { loadEditorFile, saveEditorFile } = await importDist('adapters', 'editor-file.js');
-  const directory = mkdtempSync(join(tmpdir(), 'jedit-burst-file-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const filePath = join(directory, 'notes.md');
-  await withNativeSession(filePath, [''], async app => {
-    await app.key('i');
-    const [first] = await app.key('H');
-    for (const key of 'ello Jim') assert.deepEqual(await app.key(key), []);
-    assert.deepEqual(await app.key('s', { ctrl: true }), []);
-    assert.deepEqual(app.savedFiles, []);
-    await applyWorkspaceMessage(app, await first());
-    assert.deepEqual(app.model.editor.lines, ['Hello Jim']);
-    assert.deepEqual(app.savedFiles, [{ filePath, lines: ['Hello Jim'] }]);
-    saveEditorFile(filePath, app.savedFiles[0].lines);
+for (const text of ['x', 'Hello Jim']) {
+  test(`Ctrl-S exports ${text} once and a fresh native host imports those bytes`, async t => {
+    const { loadEditorFile, saveEditorFile } = await importDist('adapters', 'editor-file.js');
+    const directory = mkdtempSync(join(tmpdir(), 'jedit-burst-file-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const filePath = join(directory, 'notes.md');
+    await withNativeSession(filePath, [''], async app => {
+      await app.key('i');
+      const [first] = await app.key(text[0]);
+      for (const key of text.slice(1)) assert.deepEqual(await app.key(key), []);
+      assert.deepEqual(await app.key('s', { ctrl: true }), []);
+      assert.deepEqual(app.savedFiles, []);
+      await applyWorkspaceMessage(app, await first());
+      assert.deepEqual(app.model.editor.lines, [text]);
+      assert.deepEqual(app.savedFiles, [{ filePath, lines: [text] }]);
+      saveEditorFile(filePath, app.savedFiles[0].lines);
+    });
+    assert.deepEqual(readFileSync(filePath), Buffer.from(text));
+    await withNativeSession(filePath, loadEditorFile(filePath).lines, async app => {
+      assert.deepEqual(app.model.editor.lines, [text]);
+    });
   });
-  assert.deepEqual(readFileSync(filePath), Buffer.from('Hello Jim'));
-  await withNativeSession(filePath, loadEditorFile(filePath).lines, async app => {
-    assert.deepEqual(app.model.editor.lines, ['Hello Jim']);
-  });
-});
+}

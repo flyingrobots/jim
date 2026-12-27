@@ -1,6 +1,7 @@
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { FocusPanes } from '../../ports/workspace-focus.js';
-import { insertModeActive } from './editor-state.js';
+import { EditorModes } from './editor/mode.js';
+import { ViewModes } from './view-mode.js';
 import { WorkspaceInputMessageTypes, WorkspaceMessageTypes } from './msg.js';
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceKeys } from './workspace-key.js';
@@ -18,9 +19,16 @@ export interface QueuedInput {
 
 type Dispatch = (message: WorkspaceRuntimeMsg, model: WorkspaceModel) => WorkspaceRuntimeResult;
 
+function acceptsInsertInput(model: WorkspaceModel): boolean {
+  if (!model.editor || model.viewMode !== ViewModes.Source) return false;
+  const authority = model.textAuthority;
+  return model.editor.mode === EditorModes.Insert
+    || (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.pendingEditorMode === EditorModes.Insert);
+}
+
 function mayQueue(key: KeyMsg, model: WorkspaceModel): boolean {
-  if (!insertModeActive(model) || model.quitConfirmOpen || model.settingsOpen) return false;
-  if (key.ctrl || key.alt) return model.queuedInput != null && isSave(key);
+  if (model.focusPane !== FocusPanes.Editor || !acceptsInsertInput(model) || model.quitConfirmOpen || model.settingsOpen) return false;
+  if (key.ctrl || key.alt) return isSave(key);
   return true;
 }
 
@@ -84,7 +92,7 @@ export function updateWithQueuedInput(
 function matchesBuffer(input: QueuedInput, model: WorkspaceModel): boolean {
   const authority = model.textAuthority;
   return authority.kind === WorkspaceTextAuthorityKinds.Opened && input.bufferId === authority.bufferId
-    && insertModeActive({ ...model, focusPane: FocusPanes.Editor }) && input.requestId === model.textRequestId;
+    && acceptsInsertInput(model) && input.requestId === model.textRequestId;
 }
 
 function settleInput(

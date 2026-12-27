@@ -81,3 +81,20 @@ test('Left after the first pending insertion moves from its settled cursor', asy
   await applyWorkspaceMessage(app, await first());
   assert.deepEqual(app.model.editor.lines, ['ba']);
 });
+
+for (const [command, expected] of [
+  ['cw', ['hidef']],
+  ['cc', ['hi']],
+  ['o', ['abc def', 'hi']],
+]) {
+  test(`typing before ${command} settles uses its pending insert mode`, async () => {
+    const app = await open(['abc def']);
+    for (const key of command.slice(0, -1)) await app.key(key);
+    const [first] = await app.key(command.at(-1));
+    await app.key('h');
+    await app.key('i');
+    await applyWorkspaceMessage(app, await first());
+    assert.deepEqual(app.model.editor.lines, expected);
+    assert.equal(app.model.queuedInput, undefined);
+  });
+}

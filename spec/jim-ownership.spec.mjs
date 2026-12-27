@@ -36,12 +36,14 @@ function inspectAuthority(node) {
   }
 }
 
-function inspectTerminal(text) {
+function inspectTerminal(text, adapter) {
   const file = ts.createSourceFile('terminal.ts', text, ts.ScriptTarget.Latest, true);
   function visit(node) {
     inspectAuthority(node);
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      if (node.moduleSpecifier) assert.ok(dependencies.has(node.moduleSpecifier.text), 'external command path');
+      const selectsMode = adapter === 'terminal' || adapter === 'host-process';
+      const fileMode = selectsMode && ts.isImportDeclaration(node) && node.moduleSpecifier.text === './jim-file-mode.js';
+      if (node.moduleSpecifier && !fileMode) assert.ok(dependencies.has(node.moduleSpecifier.text), 'external command path');
     }
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.text === 'require')) {
       assert.ok(dependencies.has(node.arguments[0]?.text), 'dynamic fallback');
@@ -87,7 +89,7 @@ test('direct-file input has no command interpreter or workspace fallback', () =>
   const main = source('src/main.ts');
   assert.ok(main.includes('await runJim('));
   inspectTerminal(main);
-  for (const adapter of ['terminal', 'wire', 'host-process']) inspectTerminal(source('src/adapters/jim-' + adapter + '.ts'));
+  for (const adapter of ['terminal', 'wire', 'host-process']) inspectTerminal(source('src/adapters/jim-' + adapter + '.ts'), adapter);
 });
 
 test('native direct-file admission forwards the key to the pinned observer without a planner', () => {
@@ -113,6 +115,9 @@ for (const [name, inspect, mutation, reason] of [
   ['operation tag', inspectTerminal, "send({ kind: 'replace' })", /terminal command selection/u],
   ['direct operation', inspectTerminal, 'host.replaceRange(edit)', /terminal command selection/u],
   ['static import', inspectTerminal, "import { select } from './planner.js'", /external command path/u],
+  ['file mode in wire', text => inspectTerminal(text, 'wire'), "import './jim-file-mode.js'", /external command path/u],
+  ['dynamic file mode', text => inspectTerminal(text, 'terminal'), "await import('./jim-file-mode.js')", /dynamic fallback/u],
+  ['reexported file mode', text => inspectTerminal(text, 'terminal'), "export * from './jim-file-mode.js'", /external command path/u],
   ['dynamic import', inspectTerminal, "await import('./main-workspace.js')", /dynamic fallback/u],
   ['host override', inspectTerminal, "spawn(process.env.JEDIT_ECHO_HOST_BIN)", /host override/u],
   ['fake transport', inspectTerminal, "const host = fakeHost()", /independent authority/u],

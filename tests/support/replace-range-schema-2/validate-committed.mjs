@@ -4,6 +4,7 @@
 // the artifact's own facts and edges and must satisfy the rope law, carry the
 // retained text outcome, share what the row says it shares, and propose exactly
 // the effects Echo's canonical order requires.
+import { isDeepStrictEqual } from 'node:util';
 import { decode as cborDecode } from 'cbor-x';
 import { attachmentDigest, compareBytes, hex, slotEdgeId, unhex } from './content-address-v1.mts';
 import { shapeOk } from './validate-basis.mjs';
@@ -172,11 +173,28 @@ function checkReach(row, state, basisHeadId) {
   }
 }
 
+// The retained invocation supplies byte coordinates independently of the
+// generator. Schema-2 graph checks below establish both head identities.
+function checkEditFacts(row, source) {
+  const { startByte, endByte, replacementUtf8Hex } = source;
+  const span = {
+    basisHeadId: row.invocation.basisHeadId, nextHeadId: row.expected.headAfter.id,
+    startByte: String(startByte), endByte: String(endByte),
+    insertedByteLength: String(unhex(replacementUtf8Hex).length),
+  };
+  const rewrite = { bufferId: row.invocation.bufferId, ...span };
+  const diff = { rewriteRowId: row.id, ...span, deletedByteLength: String(endByte - startByte) };
+  if (!isDeepStrictEqual(row.expected.rewrite, rewrite)) fail(`${row.id} rewrite differs`);
+  if (!isDeepStrictEqual(row.expected.diff, diff)) fail(`${row.id} diff differs`);
+}
+
 export function checkCommitted(artifact, oracle) {
-  const retained = new Map(oracle.cases.map((entry) => [entry.id, entry.terminal]));
+  const retained = new Map(oracle.cases.map((entry) => [entry.id, entry]));
   for (const row of [...artifact.rows, ...artifact.additions]) {
     if (row.expected.posture !== 'committed') continue;
-    const terminal = retained.get(row.id);
+    const source = retained.get(row.id);
+    if (source) checkEditFacts(row, source.invocation);
+    const terminal = source?.terminal;
     if (terminal !== undefined && terminal.result.materializedTextUtf8Hex !== row.text.afterHex) {
       fail(`${row.id} text differs from the retained outcome`);
     }

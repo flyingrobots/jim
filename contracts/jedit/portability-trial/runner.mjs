@@ -113,6 +113,7 @@ function execute(job, kind, input) {
     input: JSON.stringify(input) + '\n',
     env: {
       TRIAL_EVIDENCE_DIR: evidence,
+      TRIAL_PORTABLE_DIGEST: selection.portable.digest,
       TRIAL_RECIPE: join(root, 'support/portable/operation.json'),
       TRIAL_RECIPE_SHA256: selection.portable.artifacts['operation.json'].slice('sha256:'.length),
     },

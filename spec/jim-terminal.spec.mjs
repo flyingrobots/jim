@@ -164,6 +164,9 @@ test('macro projection validates both transitions and displays progress', () => 
     evidence: { ...evidence, edit: { ...evidence.edit, priorHead: middle, head }, order: 4, receipt: head, attempt: head },
     script: { ...script, posture: 'complete', applied: 2, transitions: [a, b], reading: head } };
   assert.deepEqual(decodeReply(JSON.stringify(result), previous), result);
+  const stop = { entry: 1, priorHead: head, head, attempt: basis, receipt: basis, reason: 'no-ascii-byte' };
+  const restart = { ...result, requestId: 4, script: { ...script, reading: head, posture: 'obstructed', obstructed: stop } };
+  assert.deepEqual(decodeReply(JSON.stringify(restart), result), restart);
   assert.match(renderReply(result, 100), /Macro a1.*2 applied/u);
   const forged = { ...result, script: { ...result.script, posture: "recording" } };
   assert.throws(() => decodeReply(JSON.stringify(forged), previous));
@@ -182,9 +185,32 @@ test('only the retained first transition can recover a second-entry stop', () =>
   const stop = { entry: 2, priorHead: head, head, attempt: head, receipt: head, reason: 'not-ascii-letter' };
   const next = { ...previous, requestId: 3, script: { ...script, posture: 'obstructed', obstructed: stop } };
   assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
-  for (const altered of [{ transitions: [{ ...first, receipt: head }] }, { recorded: [head, basis] },
+  const reset = { applied: 0, transitions: [], obstructed: { ...stop, entry: 1 } };
+  const lost = { ...next, script: { ...next.script, ...reset } };
+  assert.throws(() => decodeReply(JSON.stringify(lost), previous));
+  const ready = { ...previous, script: { ...script, posture: 'ready', applied: 0, transitions: [] } };
+  assert.deepEqual(decodeReply(JSON.stringify(lost), ready), lost);
+  const replaced = { ...lost, requestId: 4, script: { ...lost.script, obstructed: { ...reset.obstructed, receipt: settled.basis } } };
+  assert.throws(() => decodeReply(JSON.stringify(replaced), lost));
+  for (const altered of [reset, { transitions: [{ ...first, receipt: head }] }, { recorded: [head, basis] },
     { obstructed: { ...stop, receipt: settled.basis } }]) {
     const forged = { ...next, requestId: 4, script: { ...next.script, ...altered } };
     assert.throws(() => decodeReply(JSON.stringify(forged), next));
   }
+});
+
+test('a new second-entry stop must belong to the selected script', () => {
+  const priorHead = evidence.edit.head;
+  const head = 'd'.repeat(64);
+  const first = { entry: 1, priorHead, head, attempt: head, receipt: head };
+  const script = { register: 'a1', posture: 'ready', macroId: basis, recorded: [basis, priorHead],
+    applied: 0, transitions: [], reading: priorHead, obstructed: null };
+  const previous = { ...settled, script };
+  const stop = { entry: 2, priorHead: head, head, attempt: basis, receipt: basis, reason: 'not-ascii-letter' };
+  const next = { ...previous, requestId: 3, basis: head, sequence: 2,
+    evidence: { ...evidence, edit: { ...evidence.edit, priorHead, head }, order: 3, receipt: head, attempt: head },
+    script: { ...script, posture: 'obstructed', applied: 1, transitions: [first], reading: head, obstructed: stop } };
+  assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
+  const switched = { ...next, script: { ...next.script, macroId: head } };
+  assert.throws(() => decodeReply(JSON.stringify(switched), previous));
 });

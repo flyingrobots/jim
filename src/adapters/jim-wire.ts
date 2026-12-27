@@ -201,19 +201,23 @@ function validScript(report: z.infer<typeof Script>, proof: Proof): boolean {
 }
 
 function followsStop(previous: JimProjection, next: JimProjection): boolean {
-  if (previous.basis === next.basis) return sameReading(previous, next);
-  return next.script?.obstructed?.entry === PAIR && validEvidence(next, previous);
-}
-
-function sameReading(previous: JimProjection, next: JimProjection): boolean {
   const prior = previous.script;
   const script = next.script;
   if (!prior || !script || !sameScript(prior, script)) return false;
-  if (script.applied && !retainedPrefix(prior, script)) return false;
+  if (previous.basis !== next.basis) {
+    return startsPlayback(prior, script) && validEvidence(next, previous);
+  }
+  if (!retainedPrefix(prior, script)) return false;
   return isDeepStrictEqual(next, { ...previous, requestId: next.requestId, script });
 }
 
+function startsPlayback(prior: z.infer<typeof Script>, script: z.infer<typeof Script>): boolean {
+  return !prior.obstructed && prior.applied !== 1 && script.obstructed?.entry === PAIR;
+}
+
 function retainedPrefix(prior: z.infer<typeof Script>, script: z.infer<typeof Script>): boolean {
+  // A completed run can start over and stop before its first write.
+  if (prior.applied === PAIR && script.applied === 0) return true;
   return isDeepStrictEqual(prior.transitions, script.transitions) &&
     (!prior.obstructed || isDeepStrictEqual(prior.obstructed, script.obstructed));
 }

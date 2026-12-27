@@ -1,5 +1,6 @@
 // Whether a shard assignment is a complete unique partition of the discovered
 // specs into non-empty known shards (#517).
+import { REPO_ROOT } from './repo-root.mjs';
 import { TEST_SHARD_NAMES, discoverSpecFiles, specsByShard } from './test-shards.mjs';
 
 /**
@@ -32,6 +33,6 @@ export function shardPartitionProblems(discovered, shardNames, grouped) {
 }
 
 /** The partition problems of the repository's own shards under `rootDirectory`. */
-export function repositoryShardProblems(rootDirectory = process.cwd()) {
+export function repositoryShardProblems(rootDirectory = REPO_ROOT) {
   return shardPartitionProblems(discoverSpecFiles(rootDirectory), TEST_SHARD_NAMES, specsByShard(rootDirectory));
 }

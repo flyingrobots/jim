@@ -1,3 +1,4 @@
+import { REPO_ROOT } from './repo-root.mjs';
 import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -72,17 +73,17 @@ export const TEST_SHARD_NAMES = Object.freeze([
   TEST_SHARDS.WorkspaceUi,
 ]);
 
-export function discoverSpecFiles(rootDirectory = process.cwd()) {
+export function discoverSpecFiles(rootDirectory = REPO_ROOT) {
   return SPEC_ROOTS.flatMap((root) => discoverSpecsInDirectory(path.join(rootDirectory, root), rootDirectory))
     .sort(compareRepoPaths);
 }
 
-export function specsForShard(shardName, rootDirectory = process.cwd()) {
+export function specsForShard(shardName, rootDirectory = REPO_ROOT) {
   assertKnownShard(shardName);
   return discoverSpecFiles(rootDirectory).filter((specPath) => testShardForSpec(specPath) === shardName);
 }
 
-export function specsByShard(rootDirectory = process.cwd()) {
+export function specsByShard(rootDirectory = REPO_ROOT) {
   const grouped = new Map(TEST_SHARD_NAMES.map((shardName) => [shardName, []]));
   for (const specPath of discoverSpecFiles(rootDirectory)) {
     grouped.get(testShardForSpec(specPath)).push(specPath);

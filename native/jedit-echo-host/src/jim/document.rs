@@ -1,8 +1,6 @@
 //! Native Save As boundary. The caller supplies a private, trusted realm directory.
 //! File publication precedes the saved record. Neither effect rewrites the rope.
-use super::{
-    checkpoint, Hash, Projection, Result, Session, MAX_LEAF_BYTES, REALM_IMAGE, STALE_BASIS,
-};
+use super::{checkpoint, Hash, Projection, Result, Session, REALM_IMAGE, STALE_BASIS};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -99,7 +97,7 @@ impl Document {
     /// # Errors
     /// Refuses oversized seeds, occupied directories and failed initialization.
     pub fn create(dir: &Path, initial_text: &str) -> Result<Self> {
-        if initial_text.len() > MAX_LEAF_BYTES {
+        if crate::rope::split_import(initial_text).is_none() {
             return Err("file-too-large".into());
         }
         fs::create_dir(dir).map_err(|_| STORAGE)?;
@@ -124,7 +122,12 @@ impl Document {
     /// Missing or damaged import, WAL or export evidence refuses recovery.
     pub fn reopen(dir: &Path) -> Result<Self> {
         let dir = dir.canonicalize().map_err(|_| STORAGE)?;
-        let bytes = read(&dir.join(ORIGIN), MAX_LEAF_BYTES, IMPORT, "invalid-import")?;
+        let bytes = read(
+            &dir.join(ORIGIN),
+            crate::rope::MAX_IMPORT_BYTES,
+            IMPORT,
+            "invalid-import",
+        )?;
         let seed = std::str::from_utf8(&bytes).map_err(|_| "invalid-import")?;
         if !dir.join(REALM_IMAGE).is_file() {
             return Err("missing-realm".into());

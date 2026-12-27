@@ -11,6 +11,7 @@ import { canonicalArtifactDigest } from '../replace-range/tests/verification-evi
 const rope = join(import.meta.dirname, '../replace-range/rope');
 const fixtures = join(import.meta.dirname, '../../native/jedit-echo-host/tests/fixtures/observer');
 const applications = [
+  ['BranchWindow', 'branchWindow'],
   ['TextWindow', 'textWindow'],
   ['CreateBuffer', 'createBuffer'],
   ['DeclareCheckpoint', 'declareCheckpoint'],

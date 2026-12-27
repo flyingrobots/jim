@@ -3,6 +3,7 @@
   "objects": [
     {
       "kind": "mesh",
+      "mesh": "bunny",
       "radius": 1.45,
       "footprintRadius": 1.45,
       "height": 2.35,

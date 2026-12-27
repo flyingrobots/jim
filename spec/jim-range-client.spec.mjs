@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { channel } from 'node:diagnostics_channel';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +29,7 @@ const first = { kind: 'edit', start: 0, end: 1, evidence };
 const rest = { kind: 'import', start: 1, end: 6, sourceStart: 1, sourceEnd: 6, sourceHead: edit.priorHead };
 const gap = { kind: 'unavailable', start: 1, end: 6, reason: 'history-unavailable' };
 const answer = {
+  proof: { posture: 'none' },
   requestId: 3, kind: 'range', bufferId: digest('9'), basis: view.basis,
   head: edit.head, start: 0, end: 6, coverage: 'complete', fragments: [first, rest],
 };
@@ -96,6 +99,7 @@ async function editOnce(host, initial) {
   ]);
   assert.deepEqual([changed, untouched, stale, split, past].map(reply => reply.requestId), [3, 4, 5, 6, 7]);
   assert.deepEqual([stale.code, split.code, past.code], ['stale-basis', 'invalid-range', 'invalid-range']);
+  assert.deepEqual(changed.proof, { posture: 'none' });
   assert.deepEqual(changed.fragments, [
     { kind: 'edit', start: 0, end: 1, evidence: applied.evidence },
     { kind: 'import', start: 1, end: 3, sourceHead: applied.evidence.edit.priorHead, sourceStart: 1, sourceEnd: 3 },
@@ -138,4 +142,98 @@ test('the real session explains equal spans after restart and keeps queries and 
     assert.equal(missing.coverage, 'unavailable');
     assert.deepEqual(missing.fragments, [{ ...gap, start: 3 }]);
   });
+});
+
+test('range proof labels preserve reported posture independently of coverage', () => {
+  for (const posture of ['descriptor-only', 'verified', 'unverified']) {
+    for (const system of ['Verkle/IPA', 'ZK', 'DID', 'UCAN']) {
+      const proof = { posture, system };
+      assert.deepEqual(decode({ ...answer, proof }).proof, proof);
+    }
+  }
+});
+
+test('a range requires an explicit consistent proof slot', () => {
+  for (const proof of [
+    undefined, null, { posture: 'none', system: 'DID' }, { posture: 'verified' },
+    { posture: 'unverified' }, { posture: 'descriptor-only' },
+    { posture: 'verified', system: 'other' }, { posture: 'pending', system: 'ZK' },
+  ]) assert.throws(() => decode({ ...answer, proof }), TypeError);
+});
+
+test('live structure expires across edits even when parsing completes late', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-structure-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  await session(dir, async (host, initial) => {
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(reading => {
+      started.resolve(reading);
+      return parser.promise;
+    });
+    const input = await started.promise;
+    assert.deepEqual(input, { text: 'aéAé', basis: initial.basis, sequence: 0, requestId: 1 });
+    assert.ok(Object.isFrozen(input));
+    const key = { key: '~', modifiers: 0, composing: false };
+    const edited = await host.exchange(keyRequest(initial, key), initial);
+    assert.equal(edited.text, 'AéAé');
+    const fresh = await host.projectStructure(async reading => reading.text.indexOf('A'));
+    parser.resolve(2);
+    assert.equal((await pending).current(), undefined);
+    assert.deepEqual(fresh.current(), {
+      reading: { text: 'AéAé', basis: edited.basis, sequence: 1, requestId: 2 }, value: 0,
+    });
+    const restored = await host.exchange(keyRequest(edited, key), edited);
+    assert.equal(restored.text, initial.text);
+    assert.equal(fresh.current(), undefined);
+    assert.equal((await pending).current(), undefined);
+    const afterRestore = await host.projectStructure(async reading => reading.text.length);
+    assert.equal(afterRestore.current().value, initial.text.length);
+    await host.close();
+    assert.equal(afterRestore.current(), undefined);
+  });
+});
+
+test('an idle host exit retires completed, pending and future structural readings', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-idle-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  const children = channel('child_process');
+  const spawned = [];
+  const record = event => spawned.push(event.process);
+  children.subscribe(record);
+  const run = session(dir, async host => {
+    assert.equal(spawned.length, 1);
+    const [child] = spawned;
+    const completed = await host.projectStructure(async reading => reading.text);
+    assert.equal(completed.current().value, 'aéAé');
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(() => {
+      started.resolve();
+      return parser.promise;
+    });
+    await started.promise;
+    const exited = once(child, 'exit');
+    child.kill();
+    await exited;
+    parser.resolve('late');
+    const late = await pending;
+    const inputs = [];
+    await host.projectStructure(async reading => inputs.push(reading.text));
+    assert.deepEqual({ completed: completed.current(), late: late.current(), inputs }, {
+      completed: undefined, late: undefined, inputs: [],
+    });
+  });
+  children.unsubscribe(record);
+  await run;
 });

@@ -10,6 +10,7 @@ pub struct Range {
     head: String,
     start: usize,
     end: usize,
+    proof: Proof,
     coverage: Coverage,
     fragments: Vec<Fragment>,
 }
@@ -48,6 +49,13 @@ enum Fragment {
     },
 }
 
+// The host has no proof provider. Coverage never implies verification.
+#[derive(Serialize)]
+#[serde(tag = "posture", rename_all = "kebab-case")]
+enum Proof {
+    None,
+}
+
 impl Session {
     /// Explain a nonempty byte interval using at most one retained transition.
     ///
@@ -69,6 +77,7 @@ impl Session {
             head,
             start,
             end,
+            proof: Proof::None,
             coverage: Coverage::Complete,
             fragments: Vec::new(),
         };

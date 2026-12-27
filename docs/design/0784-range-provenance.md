@@ -110,6 +110,8 @@ Offsets count encoded bytes in logical order regardless of display direction.
 
 ## Agent Inspectability / Explainability Posture
 
+See [proof posture](0180-proof-posture.md) for the independent proof field.
+
 Include the observed head, queried bounds, backing identities and coverage
 so callers can reject a stale response.
 

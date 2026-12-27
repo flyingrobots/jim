@@ -39,7 +39,7 @@ pub(crate) struct Program {
     pub units: u64,
 }
 impl Program {
-    fn application(input: &[u8]) -> EchoOperationApplicationBasisV1 {
+    pub(crate) fn application(input: &[u8]) -> EchoOperationApplicationBasisV1 {
         EchoOperationApplicationBasisV1::new(
             hash(
                 b"echo:operation-profile:v1\0",

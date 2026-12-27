@@ -57,6 +57,16 @@ supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.
 Discovery cannot dispatch a command, choose an operation or admit an edit.
 
+The [native file preview](design/0190-host-previews.md) checks host proposals
+outside command dispatch. A caller supplies confirmation and a trusted host
+executor. Its receipts describe external effects only. Echo receives no text
+operation from this API.
+
+Jedit owns [buffer and mode reports](design/0186-buffer-mode-reports.md).
+It combines recorded Jim readings with the discovery catalog offline.
+Caller labels identify recordings locally. They cannot establish Echo
+buffer identity, persistence or export status.
+
 The examples below describe the target beyond those commands. In particular,
 `dw`, export, shared editing and the general release lifecycle remain design
 requirements. The [implementation map](#what-exists-today-and-where-it-diverges-from-the-target)
@@ -857,6 +867,17 @@ Those packages cover creation and reading on empty and single-leaf ropes
 and a checkpoint proposition about a canonical head. Checkpoint declaration
 remains outside the terminal command set.
 
+The native [Document](../native/jedit-echo-host/src/jim/document.rs)
+retains the original import beside the Echo realm. The host evaluates
+the pinned DeclareCheckpoint package at the verified head and discards
+the evaluation frame. Only after publishing the exact bytes to a new
+path and syncing the directory does the host replace the saved record.
+The record binds the proposition, realm, head, basis, byte digest and
+available terminal receipt. Its checksum detects accidental damage in
+trusted local storage. Recovery neither reads nor rewrites the destination.
+A file can outlive an interrupted save without becoming a saved checkpoint.
+The editor WAL remains the authority for edits.
+
 | Jim SDK capability | Move into Ambyte | Keep behind ports |
 | --- | --- | --- |
 | CreateBuffer | Validate frozen import bytes, identity and import anchors | File selection and byte acquisition |
@@ -926,6 +947,13 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
+The [register witness](data-model.md#register-history) retains up to
+eight entries for its caller. Jim still determines each settled register
+and Echo supplies the receipt. A current-range yank copies only verified
+text into caller memory. It cannot change the settled register, alter
+the repeat recipe or acquire a receipt. The terminal protocol and
+observer release remain unchanged.
+
 The [range reader](../native/jedit-echo-host/src/jim/range.rs) checks the
 same observation before attributing bytes. It can prove an import at
 genesis or translate through the first committed prefix edit. After further
@@ -939,6 +967,7 @@ the [compiled position law](../edict/anchors/Transform.edict) without
 effects. The consumer retains the placement descriptor. Its identity
 confers no grant. The read adds no WAL entry, command or observer stage.
 [DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
+[DX-0137](design/0137-causal-marks.md) defines character marks on that law.
 
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local
@@ -963,6 +992,74 @@ genesis, incompatible release or busy lease obstructs opening. Replay cost
 grows with retained history. There is no compaction, hot upgrade, file export
 or multi-writer claim. The broader protocol, including durable pending
 operators and the illustrative `dw` example, remains a target.
+
+The native session can [retain file material](data-model.md#retained-file-material)
+under the same local lease. The host adapter identifies observations.
+Jim clients hold distinct references for comparison, reload recovery
+and export retry. Preparing these inputs neither advances Echo's graph
+nor accepts a host basis. Missing comparison material obstructs only
+operations that depend on it. The terminal has no new settlement command.
+This implements the retention portion of
+[DL-0159](design/0159-edict-rope-representation.md#retained-material).
+
+## Graph-backed rope compaction policy
+
+This target resolves the HT-0149 deferral in
+[PR #205](https://github.com/flyingrobots/jim/pull/205).
+[DX-0207](design/0207-rope-compaction.md) gives the design cases.
+The native session still keeps history. This policy authorizes no deletion.
+
+Before compacting, enumerate the live heads, promised recovery frontiers,
+historical ranges covered by `:why`, pending operations and retained file
+roles in DL-0159. Follow their references transitively across checkpoints,
+branches and storage tiers. Keep shared evidence until the last obligation
+ends. If coverage or reachability is uncertain, keep the material.
+
+| Material | What must survive | What can be compacted |
+| --- | --- | --- |
+| Materialized projections | The basis and inputs needed to reproduce text, range mappings and provenance | Rebuildable flattened text, indexes and rendered views |
+| Structural maintenance | Committed splits, joins and rotations needed for replay, stable identities or range lineage | Derived balancing caches and intermediate layouts with no remaining dependency |
+| Rewrite and diff facts | Ordered committed edits, before and after references, affected spans, causal links, decisions and witnessed diffs | Duplicate encodings and display diffs reproducible from retained inputs |
+| Checkpoints | A validated starting state for each promised frontier and its complete ordered committed suffix | Redundant snapshots and covered log copies only after equivalent recovery and separate audit coverage are verified |
+| Blobs | Exact bytes and resolvable references for every retained dependency, including displaced or deleted text | Duplicate copies after verified retrieval, or unreferenced bytes after all obligations expire |
+
+For a cold move, copy the bytes, persist the identity-to-location mapping
+and verify a read through that mapping against the original length and
+digest. Publish the mapping durably before retiring a hot copy. Restart
+must find a verified copy on either side of the switch. Recheck live
+references before reclamation. A digest or a retention contract identifier
+cannot stand in for bytes.
+
+For the same worldline, head and range, `:why` must trace the same ordered
+causes and receipt references after compaction. Follow maintenance links
+back to the responsible rewrite. A rotation alone never becomes the author
+of text. Resolve cold dependencies before claiming a complete answer.
+Report an explicit gap with the affected basis and missing reference for
+unavailable or inconsistent evidence. Distinguish history outside declared
+coverage from a failed lookup inside it. Neither means “no edit”.
+Block dependent replay across a gap while preserving independent reads.
+
+### Echo evidence required by Jim
+
+These are target requirements from
+[Echo #896](https://github.com/flyingrobots/echo/issues/896).
+The linked revision documents the minima independently of Jim's runtime pin.
+
+- A [tick receipt](https://github.com/flyingrobots/echo/blob/fb335863b4c9c1e9f5e36e95502e4f8dff789ddd/docs/spec/warp-core.md#minimum-retention-for-a-tick-receipt)
+  preserves transaction identity, ordered decisions, blockers, digest and
+  available attribution and binding. Verify the binding before attributing
+  a decision to a commit. Replay also requires the basis and patch.
+- For a [braid shell](https://github.com/flyingrobots/echo/blob/fb335863b4c9c1e9f5e36e95502e4f8dff789ddd/docs/architecture/participant-history-as-a-braid.md#minimum-retention-for-a-braid-shell),
+  retain the settlement coordinate, worldline, comparison basis, ordered
+  members and verdicts, policy, outcome, posture, witness and digest.
+  Keep validation records and any referenced plural parent. Checking the
+  judgment alone cannot reconstruct source edits.
+- For [WAL recovery](https://github.com/flyingrobots/echo/blob/fb335863b4c9c1e9f5e36e95502e4f8dff789ddd/docs/topics/WAL.md#minimum-retention-for-wal-material),
+  retain submission, decision, patch and receipt links to each worldline
+  alongside the basis, suffix and bytes above. Preserve pending submissions
+  separately, exclude uncommitted tails and never reapply decided work.
+
+Retention grants no additional disclosure, transport or admission rights.
 
 ## The active observer is a durable protocol
 
@@ -1198,6 +1295,17 @@ Optional Graft intelligence may lag. Jedit withholds syntax decorations, folds,
 or structural selections whose basis does not match the rendered buffer head.
 It does not mix `Graft@H0` with text from `H1` merely because both caches are
 locally available.
+
+The [direct client](design/0362-graft-reading.md) supplies a frozen snapshot
+of the validated text, basis, sequence and request ID to an injected provider.
+Read the result through `current()` at use time. A new projection, an obstructed
+edit or session closure retires the snapshot. Equal text does not restore it.
+The terminal does not install a parser.
+
+The direct client selects a [file mode](design/0360-filetype.md) from the
+resolved path at open. Terminal paint and the second argument to the structural
+provider share that frozen selection. Unrecognized extensions use plain text.
+The selection has no role in edit settlement or reading freshness.
 
 | Available projection state | Rendering rule |
 | --- | --- |

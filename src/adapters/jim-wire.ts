@@ -27,16 +27,19 @@ const Evidence = z.strictObject({
   order: Counter.positive(),
 });
 
+const Reading = z.object({
+  requestId: Counter.positive(), text: Text, basis: Digest, sequence: Counter,
+});
+export const StructuralReading = Reading.readonly();
+export type StructuralReading = z.infer<typeof StructuralReading>;
+
 const Projection = z.strictObject({
-  requestId: Counter.positive(),
+  ...Reading.shape,
   kind: z.literal(PROJECTION),
-  text: Text,
   cursor: Counter,
   mode: z.literal('normal'),
   register: Text,
   pending: Text,
-  basis: Digest,
-  sequence: Counter,
   evidence: Evidence.nullable(),
 });
 
@@ -122,7 +125,13 @@ const Fragment = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal(EDIT), ...Interval, evidence: Evidence }),
   z.strictObject({ kind: z.literal(UNAVAILABLE), ...Interval, reason: z.literal('history-unavailable') }),
 ]);
+const ProofSystem = z.enum(['Verkle/IPA', 'ZK', 'DID', 'UCAN']);
+const Proof = z.discriminatedUnion('posture', [
+  z.strictObject({ posture: z.literal('none') }),
+  z.strictObject({ posture: z.enum(['descriptor-only', 'verified', 'unverified']), system: ProofSystem }),
+]);
 const Range = z.strictObject({
+  proof: Proof,
   requestId: Counter.positive(), kind: z.literal(RANGE), bufferId: Digest, basis: Digest, head: Digest,
   ...Interval, coverage: z.enum([COMPLETE, PARTIAL, UNAVAILABLE]), fragments: z.array(Fragment).min(1).max(LEAF_BYTES),
 });

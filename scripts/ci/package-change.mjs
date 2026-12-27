@@ -16,20 +16,20 @@ const DEPENDENCY_MAP_NAMES = Object.freeze([
   'peerDependencies',
 ]);
 
-export function classifyPackageChange(baseRef, headRef, paths, cwd = process.cwd()) {
+export function classifyPackageChange(baseRef, headRef, paths, cwd = process.cwd(), env = process.env) {
   const packagePaths = paths.map(normalizeRepoPath).filter(isPackagePath);
   if (packagePaths.length === 0) {
     return PACKAGE_CHANGE_KINDS.Full;
   }
 
-  return packagePaths.every((pathName) => isBijouOnlyJsonChange(baseRef, headRef, pathName, cwd))
+  return packagePaths.every((pathName) => isBijouOnlyJsonChange(baseRef, headRef, pathName, { cwd, env }))
     ? PACKAGE_CHANGE_KINDS.BijouOnly
     : PACKAGE_CHANGE_KINDS.Full;
 }
 
-function isBijouOnlyJsonChange(baseRef, headRef, pathName, cwd) {
-  const baseJson = readJsonAtRef(baseRef, pathName, cwd);
-  const headJson = readJsonAtRef(headRef, pathName, cwd);
+function isBijouOnlyJsonChange(baseRef, headRef, pathName, gitOptions) {
+  const baseJson = readJsonAtRef(baseRef, pathName, gitOptions);
+  const headJson = readJsonAtRef(headRef, pathName, gitOptions);
   if (baseJson == null || headJson == null) {
     return false;
   }
@@ -43,9 +43,9 @@ function isBijouOnlyJsonChange(baseRef, headRef, pathName, cwd) {
   return false;
 }
 
-function readJsonAtRef(refName, pathName, cwd) {
+function readJsonAtRef(refName, pathName, gitOptions) {
   const result = spawnSync('git', ['show', `${refName}:${pathName}`], {
-    cwd,
+    ...gitOptions,
     encoding: 'utf8',
   });
   if (result.status !== 0) {

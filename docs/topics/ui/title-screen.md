@@ -104,6 +104,12 @@ allocation bytes and events. Postures stay plain strings, because the
 `--json` report carries them as these values. `spec/title-scene-profile-cli.spec.mjs` pins this, including
 Braille temporal sampling and these postures.
 
+## VISOR witness scope
+
+Use the offline CPU preview for the graphical witness. Keep scene inputs,
+terminal projection and observed output separate so downstream consumers
+can tell which claims the existing fixture supports.
+
 ## Implementation Map
 
 | File | Responsibility |

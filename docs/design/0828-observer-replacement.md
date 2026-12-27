@@ -179,4 +179,22 @@ opening an older realm. Keep the original realm intact on failure.
 
 ## Retrospective
 
-Pending the process and compiler witnesses.
+[Jim.edict](https://github.com/flyingrobots/jim/blob/82b47b3550f4881168982313329aacef0b86b074/edict/jim/src/Jim.edict)
+now decides both the literal tilde and Shift with the grave key. It retains
+separate exclusive ends so deletion and replacement have different spans.
+The static projection bound grew by one byte because a slice keeps its
+input bound. The checked result still fits one 4096-byte leaf. All six
+programs matched a fresh build with the pinned compiler.
+
+The [process test](https://github.com/flyingrobots/jim/blob/82b47b3550f4881168982313329aacef0b86b074/spec/jim-echo-process.spec.mjs)
+first received a key obstruction. It now recovers two equal substrings
+after restart, including the span, register and original receipt. Duplicate,
+stale and partial UTF-8 events leave committed evidence unchanged.
+The [terminal test](https://github.com/flyingrobots/jim/blob/82b47b3550f4881168982313329aacef0b86b074/spec/jim-echo-terminal.spec.mjs)
+also confirmed the original file stays unchanged.
+
+The [two-binary check](https://github.com/flyingrobots/jim/blob/82b47b3550f4881168982313329aacef0b86b074/edict/jim/check-upgrade.mts)
+confirmed that the new release refuses the previous log without changing
+its bytes. The earlier host then recovered the same receipt. There is no
+migration. [Jim #784](https://github.com/flyingrobots/jim/issues/784) still
+needs to trace these spans across receipts to answer a range query.

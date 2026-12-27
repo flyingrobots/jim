@@ -176,3 +176,58 @@ function pressureSample() {
     rayIntersectionCount: 1,
   };
 }
+
+const invalidCacheSizes = [
+  [-1, -1],
+  [-1, 0],
+  [1, -1],
+  [0.5, 1],
+  [1, 0.1],
+  [NaN, 1],
+  [1, Infinity],
+  [Number.MAX_SAFE_INTEGER, 1],
+];
+const cacheError = { name: "RangeError", message: /Braille cache/ };
+
+for (const [width, height] of invalidCacheSizes) {
+  const size = `${width} by ${height}`;
+
+  test(`Braille cache rejects creation at ${size}`, async () => {
+    const api = await importDist("ui", "averaging-braille-canvas.js");
+    assert.throws(() => api.createBrailleSampleCache(width, height), cacheError);
+  });
+
+  test(`Braille cache preserves warm samples on rejected resize to ${size}`, async () => {
+    const api = await importDist("ui", "averaging-braille-canvas.js");
+    const sampleCache = api.createBrailleSampleCache(1, 1);
+    api.averagingBrailleCanvas(1, 1, litSample, 0, { sampleCache });
+    const { samples } = sampleCache;
+
+    assert.throws(
+      () => api.averagingBrailleCanvas(width, height, litSample, 0, { sampleCache }),
+      cacheError,
+    );
+    assert.equal(sampleCache.width, 1);
+    assert.equal(sampleCache.height, 1);
+    assert.equal(sampleCache.samples, samples);
+    assert.deepEqual(samples[0], litSample());
+  });
+}
+
+test("Braille cache rejects the first cell count requiring 2^32 samples", async () => {
+  const api = await importDist("ui", "averaging-braille-canvas.js");
+  assert.throws(() => api.createBrailleSampleCache(2 ** 29, 1), cacheError);
+});
+
+test("Braille cache empties on a zero axis and repopulates on resize", async () => {
+  const api = await importDist("ui", "averaging-braille-canvas.js");
+  const sampleCache = api.createBrailleSampleCache(0, 2);
+  assert.equal(sampleCache.samples.length, 0);
+  api.averagingBrailleCanvas(1, 1, litSample, 0, { sampleCache });
+  assert.equal(sampleCache.samples.length, 8);
+  api.averagingBrailleCanvas(2, 0, litSample, 0, { sampleCache });
+  assert.deepEqual(sampleCache, { width: 2, height: 0, samples: [] });
+  api.averagingBrailleCanvas(2, 1, litSample, 0, { sampleCache });
+  assert.equal(sampleCache.samples.length, 16);
+  assert.deepEqual(sampleCache.samples[15], litSample());
+});

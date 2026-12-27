@@ -14,7 +14,7 @@ const { keyRequest, openRequest } = await importDist('adapters', 'jim-wire.js');
 test('the catalog covers the reviewed production decision package', () => {
   const bytes = readFileSync('edict/jim/packages/decide.cbor');
   assert.equal(createHash('sha256').update(bytes).digest('hex'),
-    'cd6af7d8957115bc637c3b9f88bc490ec7e0d348b9c516264c283f761d906601');
+    '54256126e9e50fa96b3e7d19fc87a28825a833bfd2b542c91abd7223f9861bff');
 });
 
 test('every non-script edit spelling has its documented register and replay behavior through the real Jim session', async t => {

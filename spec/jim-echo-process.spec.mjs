@@ -259,3 +259,47 @@ test('dot recomputes case and a later deletion replaces its intent without split
   assert.equal(refused.code, 'key-obstructed');
   assert.deepEqual(run(dir, seed)[0], { ...erased, requestId: 1 });
 });
+
+test('recorded Jim script stops on a fresh non-letter and keeps its prefix across processes', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'ab1' };
+  const [initial] = run(dir, seed);
+  const record = (view, glyph) => ({ ...key(view), key: glyph, modifiers: 4 });
+  const [, first] = run(dir, seed, record(initial, 'd'));
+  check(first, 'b1', 'a', 1);
+  const [, second] = run(dir, seed, record(first, 't'));
+  check(second, 'B1', 'b', 2);
+  const play = { ...key(second), key: '@' };
+  const [, stopped] = run(dir, seed, play);
+  check(stopped, '1', 'B', 3);
+  const report = stopped.script;
+  assert.deepEqual(report.recorded, [first.evidence.receipt, second.evidence.receipt]);
+  assert.equal(report.macroId, first.evidence.attempt);
+  assert.equal(report.applied, 1);
+  assert.equal(report.transitions[0].receipt, stopped.evidence.receipt);
+  assert.equal(report.transitions[0].priorHead, second.evidence.edit.head);
+  assert.equal(report.reading, stopped.evidence.edit.head);
+  assert.equal(report.obstructed.entry, 2);
+  assert.equal(report.obstructed.reason, "not-ascii-letter");
+  assert.equal(report.posture, "obstructed");
+  assert.equal(report.obstructed.head, report.reading);
+  assert.match(report.obstructed.receipt, digest);
+  const [reopened, duplicate] = run(dir, seed, play);
+  assert.deepEqual(reopened, { ...stopped, requestId: 1 });
+  assert.deepEqual(duplicate, stopped);
+});
+
+test('replay stops before a non-ASCII toggle and reopens the committed erase', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'abé' };
+  const [initial] = run(dir, seed);
+  const [, first] = run(dir, seed, { ...key(initial), key: 'd', modifiers: 4 });
+  const [, second] = run(dir, seed, { ...key(first), key: 't', modifiers: 4 });
+  check(second, 'Bé', 'b', 2);
+  const [, stopped] = run(dir, seed, { ...key(second), key: '@' });
+  check(stopped, 'é', 'B', 3);
+  assert.equal(stopped.script.applied, 1);
+  assert.equal(stopped.script.obstructed.entry, 2);
+  assert.equal(stopped.script.obstructed.reason, 'no-ascii-byte');
+  assert.deepEqual(run(dir, seed), [{ ...stopped, requestId: 1 }]);
+});

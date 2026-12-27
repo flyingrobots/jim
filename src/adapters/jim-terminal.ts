@@ -68,7 +68,15 @@ export function renderReply(reply: DisplayReply, columns?: number, selection?: F
   const why = reply.why ? line(summary(reply.why)) : '';
   if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
   const status = `${reply.mode}  ${TEXT_AUTHORITY}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
-  return paintPrefix(line(reply.text), selection) + line(status) + why;
+  return paintPrefix(line(reply.text), selection) + line(status) + why + macroLine(reply, line);
+}
+
+function macroLine(reply: JimProjection, line: (text: string) => string): string {
+  const report = reply.script;
+  if (!report) return '';
+  const summary = line('Macro ' + report.register + '  ' + report.recorded.length + ' recorded  ' + report.applied + ' applied');
+  const stop = report.obstructed;
+  return stop ? summary + line('stopped at entry ' + stop.entry + ' ' + stop.reason) : summary;
 }
 
 function display(reply: DisplayReply, selection?: FileMode) {

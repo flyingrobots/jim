@@ -30,7 +30,8 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
         schema::seed(&initial, &hex::encode(realm), text, None, &basis).map_err(|_| INVALID)?;
     let buffer = seed.buffer_id;
     let mut graph = seed.into_store();
-    let (head, support, _, _) = schema::one_leaf(&graph, buffer).map_err(|_| INVALID)?;
+    let ids = schema::support(&graph, buffer).map_err(|_| INVALID)?;
+    let (head, support) = (ids.head, ids.root);
     let mut bytes = NORMAL.to_vec();
     bytes.extend([HOME, IDLE]);
     for field in [buffer.0, head.0, support.0, GENESIS, GENESIS, GENESIS] {
@@ -53,6 +54,8 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
 
 pub(super) struct Snapshot {
     pub edit: Option<Edit>,
+    pub script: Vec<u8>,
+    pub progress: Vec<u8>,
     pub retained: Vec<u8>,
     pub head: Hash,
     pub support: Hash,
@@ -74,7 +77,7 @@ fn take(input: &mut &[u8]) -> Result<Hash> {
 }
 
 pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
-    let (head, support, sequence, text) = schema::one_leaf(graph, buffer).map_err(|_| INVALID)?;
+    let (head, support, sequence, text) = schema::projection(graph, buffer).map_err(|_| INVALID)?;
     let Some(AttachmentValue::Atom(atom)) = graph.node_attachment(&state_id()) else {
         return Err(INVALID.into());
     };
@@ -99,6 +102,20 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         head.0,
         &text,
     )?;
+    const RECORD: usize = 67;
+    const PAIR: usize = 132;
+    let (retained, tail) = if sequence == 0 {
+        (retained, &[][..])
+    } else {
+        retained.split_at_checked(RECORD).ok_or(INVALID)?
+    };
+    let (script, progress) = match tail.len() {
+        0 | RECORD => (tail, &[][..]),
+        _ => tail.split_at_checked(PAIR).ok_or(INVALID)?,
+    };
+    if !matches!(progress, [] | [1 | 2, ..] if progress.is_empty() || progress.len() == 65) {
+        return Err(INVALID.into());
+    }
     let observation = encode(&map(vec![
         ("state", b(&atom.bytes)),
         ("text", b(&text)),
@@ -107,6 +124,8 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         ("sequence", V::Integer(sequence.into())),
     ]))?;
     Ok(Snapshot {
+        script: script.to_vec(),
+        progress: progress.to_vec(),
         mode: std::str::from_utf8(mode).map_err(|_| INVALID)?.to_owned(),
         cursor: *cursor,
         pending: String::new(),

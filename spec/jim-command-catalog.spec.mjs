@@ -23,7 +23,7 @@ test('the witness emits one stable JSON inventory without opening a buffer', asy
   assert.deepEqual(JimCommandCatalog.parse(value), jimCommandCatalog());
   assert.equal(value.schemaVersion, 'jim.commands/v1');
   assert.deepEqual(value.commands.map(d => d.id), [
-    'erase', 'help', 'open', 'quit', 'repeat', 'toggle-case', 'version',
+    'erase', 'help', 'open', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case', 'version',
   ]);
   for (const command of value.commands) {
     assert.deepEqual(Object.keys(command).sort(), [
@@ -83,6 +83,9 @@ test('all advertised launch aliases and the terminal exit reach their production
   assert.equal(jeditStartupCliAction(['FILE']), null);
   assert.deepEqual(byId.quit.names, ['Ctrl-C']);
   assert.equal(normalizeKey(Buffer.from([3])), null);
+  for (const [id, byte] of [['record-erase', 4], ['record-repeat', 18], ['record-toggle', 20], ['replay', 64]]) {
+    assert.deepEqual(byId[id].keyForms, [normalizeKey(Buffer.from([byte]))]);
+  }
   assert.deepEqual(byId.repeat.keyForms, [normalizeKey(Buffer.from('.'))]);
   assert.deepEqual(byId.erase.keyForms, [normalizeKey(Buffer.from('x'))]);
   assert.deepEqual(byId['toggle-case'].keyForms, [normalizeKey(Buffer.from('~')),

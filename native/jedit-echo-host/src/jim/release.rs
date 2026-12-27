@@ -33,9 +33,9 @@ fn pin(bytes: &[u8]) -> (Hash, Vec<u8>) {
 }
 
 // The compiler's tariff/3 bounds, checked as one fixed release.
-const SEQUENCE_UNITS: u64 = 361_394 + 957_008 + 301_814 + 51_704_557_740 + 178_033;
-const RESOLVE_UNITS: u64 = 31_797;
-const SHA256: &str = "e36f8932ebda9f9bb07b42f87c7df2445f985b8de44a2b8daf808855e8f25a99";
+const SEQUENCE_UNITS: u64 = 397_120 + 964_888 + 343_677 + 51_709_510_981 + 277_244;
+const RESOLVE_UNITS: u64 = 33_570;
+const SHA256: &str = "27ddc13db2c936804117ad43202f2b46504b59df4805bdda624e82b07b1d84d0";
 
 fn verify() -> Result<()> {
     use sha2::{Digest, Sha256};
@@ -95,15 +95,24 @@ pub(super) fn admit(
     head: WriterHeadKey,
     state: WorldlineState,
 ) -> Result<(Genesis, Release)> {
+    verify()?;
+    admit_sequence(realm, head, state, STAGES, SEQUENCE_UNITS)
+}
+
+fn admit_sequence(
+    realm: Hash,
+    head: WriterHeadKey,
+    state: WorldlineState,
+    stages: [&[u8]; 4],
+    total: u64,
+) -> Result<(Genesis, Release)> {
     let root = state.root();
     let graph = state.store(&root.warp_id).ok_or(INVALID)?.clone();
     let engine = EngineBuilder::new(graph, root.local_id).build();
     let host = TrustedRuntimeHost::new(WorldlineRuntime::new(), engine).map_err(|_| INVALID)?;
     let authority = hash(b"echo:operation-profile:v1\0", b"jedit.text.authority/v2");
-    verify()?;
-    let total = SEQUENCE_UNITS;
     let sequence = policy(ENTRY, "jim.application@1.request", authority, total)
-        .with_effect_sequence(STAGES.map(pin))
+        .with_effect_sequence(stages.map(pin))
         .map_err(|_| RELEASE_ERROR)?;
     let candidate = host
         .admit_echo_operation_package(&sequence, ENTRY.to_vec())
@@ -136,3 +145,6 @@ pub(super) fn admit(
         release,
     ))
 }
+
+#[cfg(test)]
+mod obstruction;

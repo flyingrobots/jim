@@ -10,6 +10,7 @@ const here = import.meta.dirname;
 const rope = join(here, '../replace-range/rope');
 const packages = join(here, 'packages');
 const stages = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
+const proof = ['selectToggle', 'checkToggle', 'reportStop'];
 type Build = (cwd: string, field: string) => void;
 
 function checkedPackage(cwd: string) {
@@ -36,7 +37,7 @@ export function verifyJim(echo: string, build: Build) {
   try {
     stageLawpack(cwd, echo);
     build(cwd, 'lawpack');
-    for (const stage of stages) {
+    for (const stage of [...stages, ...proof]) {
       stageApplication(cwd, stage);
       build(cwd, 'application');
       const bytes = checkedPackage(cwd);
@@ -60,6 +61,9 @@ function operation(path: string) {
 function program(stage: string) {
   const [shared, ...intents] = readFileSync(join(here, 'src/Jim.edict'), 'utf8').split('\nintent ');
   assert.ok(shared, 'Jim source header missing');
+  const [types, ...entries] = readFileSync(join(here, 'src/Obstruction.edict'), 'utf8').split('\nintent ');
+  const extra = proof.includes(stage);
+  if (extra) intents.push(...entries);
   const entry = intents.find(body => body.startsWith(stage + '('));
   assert.ok(entry, 'missing Jim intent ' + stage);
   const read = operation(join(here, '../observer/src/TextWindow.edict'));
@@ -68,7 +72,19 @@ function program(stage: string) {
   const header = stage === 'apply' || stage === 'decide' ? shared : shared
     .replace(/^use module jedit\.text\.(closure|plan|proposal)@.*\n/gm, '')
     .replace(/type Pair = [\s\S]+?(?=type Outcome = )/, '');
-  return header + '\nintent ' + entry.replace('  // Include TextWindow', read).replace('  // Include ReplaceRange', replace);
+  const decision = intents.find(body => body.startsWith('decide('));
+  assert.ok(decision);
+  const start = decision.indexOf('  let canonical:');
+  const end = decision.indexOf('  // Terminals');
+  assert.ok(start >= 0 && end > start, 'missing Jim decision guards');
+  const current = decision.slice(start, end);
+  const body = entry.replace('  // Include current state', current.trimEnd());
+  const source = header + (extra ? types : '') + '\nintent ';
+  const writes = replace.indexOf('  require p.code != plan.headMalformed()');
+  assert.ok(writes > 0);
+  return source + body.replace('  // Include TextWindow', read)
+    .replace('  // Include ReplaceRange reads', replace.slice(0, writes))
+    .replace('    // Include ReplaceRange writes', replace.slice(writes));
 }
 
 function stageApplication(cwd: string, stage: string) {

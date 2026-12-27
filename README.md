@@ -48,7 +48,11 @@ Press `x` to remove the first ASCII byte. If the first byte is an ASCII
 letter, press `~` to switch its case. Press `.` to repeat the last successful change,
 even after reopening the file. Wait for each reply. All three commands
 stay at byte zero and keep the displaced byte in the register.
-Ctrl-C exits. Reopen the
+To record two changes in register a, press Ctrl-D for deletion, Ctrl-T for
+case toggle or Ctrl-R for the resolved repeat. Wait for the reply after
+each key. Press @ to play both changes on the current text. The footer
+shows the number applied and the first blocked entry. The next recording
+starts a new pair. Ctrl-C exits. Reopen the
 unchanged source from the same package root to recover the edit. **The file on
 disk stays unchanged.** Direct file mode always stores file data and
 edits under `.jedit/jim` in the process working directory. For this npm

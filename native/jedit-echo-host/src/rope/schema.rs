@@ -1,5 +1,5 @@
 //! Adapter for the canonical schema-2 graph consumed by authored operations.
-mod one_leaf;
+mod reading;
 use super::{buffer_node_id, MAX_LEAF_BYTES};
 use crate::error::{HostError, HostResult};
 use serde::Serialize;
@@ -11,7 +11,7 @@ pub(crate) enum ImportHostBasis {
 use echo_edict_canonical::{
     decode_canonical_cbor_v1 as decode, encode_canonical_cbor_v1 as encode, CanonicalValueV1 as V,
 };
-pub(crate) use one_leaf::one_leaf;
+pub(crate) use reading::{projection, support};
 
 use std::collections::BTreeMap;
 use warp_core::{
@@ -49,7 +49,20 @@ pub(crate) struct Seed {
     nodes: BTreeMap<NodeId, (TypeId, AtomPayload)>,
     edges: BTreeMap<EdgeId, EdgeRecord>,
 }
+const BRANCH_HEIGHT: u64 = 2;
 impl Seed {
+    fn leaf(&mut self, value: &str) -> HostResult<NodeId> {
+        let breaks = u64::try_from(value.matches('\n').count()).map_err(|_| bad())?;
+        self.put(
+            "Leaf",
+            fields(vec![
+                ("bytes", V::Bytes(value.as_bytes().to_vec())),
+                ("lineBreaks", uint(breaks)),
+            ])?,
+            &[],
+        )
+    }
+
     fn put(&mut self, kind: &str, bytes: Vec<u8>, links: &[(&str, NodeId)]) -> HostResult<NodeId> {
         let outgoing: Vec<_> = links
             .iter()
@@ -128,22 +141,27 @@ pub(crate) fn seed(
     )?;
     let mut links = vec![("anchor", anchor)];
 
-    if initial.len() > MAX_LEAF_BYTES {
-        return Err(bad());
-    }
+    let (left, right) = super::split_import(initial).ok_or_else(bad)?;
     let length = u64::try_from(initial.len()).map_err(|_| bad())?;
     let breaks = u64::try_from(initial.matches('\n').count()).map_err(|_| bad())?;
     let line_count = breaks.checked_add(1).ok_or_else(bad)?;
-    if !initial.is_empty() {
-        let leaf = plan.put(
-            "Leaf",
-            fields(vec![
-                ("bytes", V::Bytes(initial.as_bytes().to_vec())),
-                ("lineBreaks", uint(breaks)),
-            ])?,
-            &[],
-        )?;
-        links.push(("root", leaf));
+    if !left.is_empty() {
+        let first = plan.leaf(left)?;
+        let root = if right.is_empty() {
+            first
+        } else {
+            let second = plan.leaf(right)?;
+            plan.put(
+                "Branch",
+                fields(vec![
+                    ("height", uint(BRANCH_HEIGHT)),
+                    ("byteLength", uint(length)),
+                    ("lineBreaks", uint(breaks)),
+                ])?,
+                &[("left", first), ("right", second)],
+            )?
+        };
+        links.push(("root", root));
     }
 
     let head_id = plan.put(
@@ -197,16 +215,6 @@ fn number(value: &V, key: &str) -> HostResult<u64> {
         return Err(bad());
     };
     u64::try_from(*n).map_err(|_| bad())
-}
-fn link(source: &GraphStore, id: NodeId, key: &str) -> HostResult<NodeId> {
-    child(source, id, key).ok_or_else(bad)
-}
-
-fn child(source: &GraphStore, id: NodeId, key: &str) -> Option<NodeId> {
-    source
-        .edges_from(&id)
-        .find(|e| e.ty == edge(key))
-        .map(|e| e.to)
 }
 #[cfg(test)]
 mod tests {

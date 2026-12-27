@@ -132,6 +132,12 @@ current projection basis to `Session::anchor` with a consumer and a
 left-biased point, right-biased point or nonempty half-open interval.
 All coordinates count bytes at UTF-8 scalar boundaries.
 
+For a [character mark](design/0137-causal-marks.md), call
+`Session::mark(&basis, offset)` at the first byte of a UTF-8 scalar.
+`Consumer::Mark` requires an interval covering exactly that scalar.
+Use the resolved interval start as the destination. If the character
+was consumed, report `Swallowed` and leave the cursor alone.
+
 Keep `Anchor::id()` independently of `Anchor::bytes()`. The version-one
 descriptor uses compact JSON in declaration order. It records Echo's
 realm, buffer and head ids, the consumer and the location. The placement

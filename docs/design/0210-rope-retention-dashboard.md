@@ -139,7 +139,9 @@ eviction cancel new evidence. Separate rows preserve the cause.
 
 ## Decision
 
-Propose separate logical charges and physical occupancy for human review.
+Report logical charges separately from physical occupancy. Give retained
+evidence and rebuildable cache independent budgets. For each overrun,
+identify the first edit that exceeded the budget.
 
 ## Implementation Slices
 
@@ -195,7 +197,7 @@ Net changes alone can hide simultaneous additions and removals.
 
 ## Follow-On Debt
 
-This proposal defines no storage lifecycle changes.
+The dashboard does not change how Jim stores or deletes evidence.
 
 ## Retrospective
 

@@ -69,10 +69,9 @@ compiler's command order. Provider, verifier and runtime remain unreached.
 That diagnostic is an undigested-import refusal, not a successful lookup or a
 compiler diagnostic proving the absence of every possible version-2 lawpack.
 The selected application configuration and retained publication provide only
-`jedit.text@1`. This checkout has no version-2 authoring/publication input to
-supply. Consequently the version-2 dependency requirement remains unresolved;
-neither the earlier parser errors nor the small import probe establishes a
-usable whole-draft lawpack closure. No version substitution is made.
+`jedit.text@1`. The current [rope lawpack](../../replace-range/rope/edict.lawpack.json)
+authors `jedit.text@2`. The probe did not select it, so this run leaves the
+whole draft’s version-2 dependency unresolved.
 
 ## Ownership and next boundary
 

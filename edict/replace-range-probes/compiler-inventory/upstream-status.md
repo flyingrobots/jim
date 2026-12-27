@@ -65,7 +65,8 @@ The requested version-2 lawpack closure remains unresolved under Jedit #296.
 
 ## Measured boundary of each shape
 
-This table joins the six measured groups. Every row is bound to Amblicit
+The producer offers seven groups. The six groups measured here each include
+the cases from the separate `controls` group. Every row is bound to Amblicit
 `66bf6bac369f67e32ddaee099c3198bd30f885a1` and Echo
 `089c849f766d5331835e7d10148a378cdb1237d5`; both were still their remote main
 heads on 2026-11-10, and every issue below was still open. Each group's page
@@ -90,7 +91,7 @@ names its report hash, compiler binary and provider manifest.
 | Draft Reference | None | Parse: nested read-expression `else`, line 55 | Jedit #296; reads under Echo #926 |
 | Draft Rope | None | Parse: recursive variant `depth`, line 24 | Jedit #296; Amblicit #262 |
 | Draft ReplaceRange | None | Parse: enum declaration, line 49 | Jedit #296; Amblicit #261 |
-| Small intent importing `jedit.text@2` | Core | Target: `UndigestedCoreImport` | Jedit #296; no version-2 lawpack input exists |
+| Small intent importing `jedit.text@2` | Core | Target: `UndigestedCoreImport` | Jedit #296 (probe supplied only version 1) |
 | One `create` effect through a standalone effect lawpack | Verifier, as the fixed create-if-absent intrinsic | None; its runtime is unmeasured | Positive control for the effect family |
 | Two `create` effects in one intent | Target | Provider lowerer: `UnsupportedSemantics`, one Core body node | Echo #947 |
 | `create` inside an `if` arm | Core | Target: `UnsupportedCoreNode` `branch` | Echo #947 |
@@ -133,12 +134,12 @@ issues or change dependency edges.
   current drafts use, yet none is a recorded blocker. Either the drafts are
   rewritten onto the measured iterative shapes within #296, or those edges are
   missing. Which holds is unresolved.
-- **No `jedit.text@2` authoring lawpack exists to publish.** Owner: Jedit
-  #296, which owns the draft's version-2 application contract. The drafts
-  import it and this checkout has nothing to supply; the reproducer is
-  `missing-draft-lawpack.edict` in draft report
-  `40d6808fff828559f5100bbde8d76cd9f64ee007ca1b535117e71da6e826a76a`. #296
-  does not yet name the lawpack input as a deliverable.
+- **The draft probe supplied only version 1.** The `missing-draft-lawpack.edict`
+  case in report
+  `40d6808fff828559f5100bbde8d76cd9f64ee007ca1b535117e71da6e826a76a`
+  left the version-2 import unresolved under Jedit #296. The current
+  [rope lawpack](../../replace-range/rope/edict.lawpack.json) authors
+  `jedit.text@2`. The report did not test that input.
 - **Where the rope's effects are declared.** Owner: Jedit #296 for authoring,
   Echo #947 and #684 for the provider path. `jedit.text@1`'s single adapter
   cannot add a second operation profile for Echo's compiler-produced path, and

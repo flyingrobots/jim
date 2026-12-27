@@ -165,3 +165,18 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', li
     assert.deepEqual(replies, frame === 1 ? [] : [initial]);
   });
 }
+
+test('a literal tilde changes case through the CLI and reopens without exporting', async t => {
+  const cwd = workspace(t);
+  const file = join(cwd, 'two-equal');
+  writeFileSync(file, 'aA');
+  const result = await terminal(cwd, file, ['~', ctrlC]);
+  assert.equal(result.status, 0, JSON.stringify(result.replies));
+  const [initial, applied] = result.replies;
+  assert.equal(initial.text, 'aA');
+  assert.equal(applied.text, 'AA');
+  assert.equal(applied.register, 'a');
+  assert.equal(applied.evidence.edit.resultEnd, 1);
+  assert.equal(readFileSync(file, 'utf8'), 'aA');
+  assert.deepEqual(await terminal(cwd, file), { status: 0, replies: [{ ...applied, requestId: 1 }] });
+});

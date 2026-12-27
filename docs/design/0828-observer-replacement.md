@@ -145,7 +145,7 @@ Use option B. The case toggle preserves byte length.
 
 ## Implementation Slices
 
-- [ ] Prove the event and recovery with the real process, then update the
+- [x] Prove the event and recovery with the real process, then update the
   verified programs, projection boundary, release pins and user guidance.
 
 ## Tests To Write First

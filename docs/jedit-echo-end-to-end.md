@@ -28,6 +28,22 @@ state and compares the recovered projection and receipt.
 pinned checkouts and verifies the compiler and runtime inputs. For the
 release evidence format see [CI](method/ci.md#verify-authority-evidence).
 
+## Verify refusal of older recovery logs
+
+For the case-toggle release, build the previous host at
+[the observer-only base](https://github.com/flyingrobots/jim/commit/a6644634c4cde741c91d28705c32a9ca76cb53ba)
+in a separate checkout. Set `PREVIOUS_HOST` to that executable's absolute
+path and build this checkout as above. The following check uses a temporary
+realm with synthetic text.
+
+```sh
+node edict/jim/check-upgrade.mts "${PREVIOUS_HOST:?set the previous host path}" native/jedit-echo-host/target/debug/jedit-echo-host
+```
+
+The previous host commits a deletion. The new host must refuse the old
+release and preserve the log bytes. The previous host must then recover
+the exact committed projection and receipt.
+
 ## Independent proofs
 
 The [bounded-read tests](../edict/bounded-read/tests/package-chain.mjs)

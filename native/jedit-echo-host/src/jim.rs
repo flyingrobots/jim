@@ -49,9 +49,27 @@ pub struct Projection {
     pub evidence: Option<Evidence>,
 }
 
+/// One edit recovered from the same state atom as the register and reading.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Edit {
+    /// Original TextWindow head.
+    pub prior_head: String,
+    /// Resulting committed head.
+    pub head: String,
+    /// Shared byte offset in both heads.
+    pub start: u8,
+    /// Exclusive end in the original head.
+    pub prior_end: u8,
+    /// Exclusive end in the resulting head.
+    pub result_end: u8,
+}
+
 /// Echo terminal and reading evidence, all identities in lowercase hex.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Evidence {
+    /// Byte range and heads bound by the committed observation.
+    pub edit: Edit,
     /// Canonical event identity under this realm.
     pub attempt: String,
     /// Echo's exact sequence admission policy.
@@ -209,6 +227,7 @@ impl Session {
                 return Err(INVALID.into());
             }
             Some(Evidence {
+                edit: view.edit.ok_or(INVALID)?,
                 attempt: hex::encode(view.attempt),
                 release: hex::encode(self.release.id),
                 reading: hex::encode(view.reading),

@@ -49,6 +49,7 @@ export function normalizeKey(bytes: Buffer): PhysicalKey | null {
   return { key: shifted ? input.toLowerCase() : input, modifiers: shifted ? SHIFT : 0, composing: false };
 }
 
+const TEXT_AUTHORITY = 'graph rope';
 const DOT = '.';
 const KEY_REFUSAL = 'key-obstructed';
 const RESOLVED = 'resolved';
@@ -104,7 +105,7 @@ export function renderReply(reply: DisplayReply, columns?: number, selection?: F
   const line = (text: string) => clipToWidth(text.replace(UNSAFE, '�'), columns) + '\n';
   const why = reply.why ? line(summary(reply.why)) : '';
   if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
-  const status = `${reply.mode}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
+  const status = `${reply.mode}  ${TEXT_AUTHORITY}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
   return paintPrefix(line(reply.text), selection) + line(status) + why;
 }
 

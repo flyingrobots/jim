@@ -15,6 +15,7 @@ even though the file still contains its original bytes.
 
 The native Rust API can also export a copy to a new path and recover
 the saved head after later edits. See [native export](docs/design/0836-native-export.md).
+The [diagnostics design](docs/design/0188-diagnostics.md) covers native host checks and anchor navigation.
 
 ## Distribution
 

@@ -168,8 +168,9 @@ intent decide(input: Reading) returns Order
   let directToggle = (event.key == b"~" && direct) || (recording && event.key == b"t")
     || (event.key == b"\x60" && event.modifiers == 1u64);
   let repeat = (event.key == b"." && direct) || (recording && event.key == b"r");
-  let motion = direct && event.key == b"l" && event.sequence == 1u64 && len(state) == 200u64
-    && 1u64 < len(input.bytes) && at(input.bytes, 1u64) < 128u8;
+  let asciiLimit = 128u8;
+  let motion = direct && event.key == b"l" && event.sequence == 1u64 && len(state) == initialLength()
+    && 1u64 < len(input.bytes) && at(input.bytes, 1u64) < asciiLimit;
   require (motion || directErase || directToggle || repeat || replay) && !event.composing else text.NoOp({ check: b"unsupported-key" });
   require !event.selected || (direct && directToggle && len(event.script) == 0u64)
     else text.NoOp({ check: b"selection-policy" });
@@ -200,7 +201,6 @@ intent decide(input: Reading) returns Order
   // transport copy before using it for the 4201-byte replacement input.
   require !event.selected || (data == input.bytes && left < gapStart && gapStart < right && right < len(data))
     else text.RangeOrderInvalid({ check: b"selection" });
-  let asciiLimit = 128u8;
   let ascii = 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit;
   require event.selected || replay || ascii else text.NoOp({ check: b"no-ascii-byte" });
   let head: closure.NodeRow = { atomBytes: input.headAtom, atomType: ids.headAtomType(), nodeId: event.basisHeadId,

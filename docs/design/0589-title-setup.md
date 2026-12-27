@@ -44,11 +44,12 @@ A later request receives the old error without calling setup.
 
 ## Scope
 
-The cache in spec/title-screen-helpers.mjs and its regression test.
+The title loader and the shared compiler promise it awaits in
+spec/dist-helpers.mjs. Both caches must permit the next setup attempt.
 
 ## Non-Goals
 
-Leave the build cache, Node module cache and frozen renderer alone.
+Leave the Node module cache, prebuilt mode and frozen renderer alone.
 
 ## User Experience / Product Shape
 
@@ -96,11 +97,13 @@ This retains successful reuse and lets callers decide when to retry.
 
 ## Decision
 
-Use option B. Keep the rejection handler on the shared promise.
+Use option B in both caches. Only clear the failed compiler attempt if it
+still owns the cache. A synchronous build may already have replaced it.
 
 ## Implementation Slices
 
 - [x] Prove the failure and fix retry while preserving sharing.
+- [x] Retry a failed compiler in either caller order and retain a newer synchronous success.
 
 ## Tests To Write First
 
@@ -133,3 +136,9 @@ None introduced.
 With the original caching behavior, the control passed and both retry cases failed.
 Clearing on rejection passed all three cases and ten repeated runs. The optics
 and director specs also passed with the compiled modules.
+
+A shared compiler failure exposed a second rejected promise. Clearing the
+title loader alone replayed that failure in both caller orders. Clearing
+the compiler promise unconditionally discarded a newer synchronous success
+and forced a third build. With the identity check, all six helper cases
+passed across ten runs.

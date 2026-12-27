@@ -138,14 +138,18 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         support: support.0,
         sequence,
         attempt,
-        reading: hash(
-            b"jim:text-window-basis:v1\0",
-            &[buffer.0, prior_head, prior_support].concat(),
-        ),
+        reading: window_basis(buffer, prior_head, prior_support),
         observation: hash(b"echo:effect-observation:v1\0", &observation),
         text: String::from_utf8(text).map_err(|_| INVALID)?,
         register,
         retained: retained.to_vec(),
         edit,
     })
+}
+
+pub(super) fn window_basis(buffer: NodeId, head: Hash, support: Hash) -> Hash {
+    hash(
+        b"jim:text-window-basis:v1\0",
+        &[buffer.0, head, support].concat(),
+    )
 }

@@ -53,7 +53,7 @@ fn budget() -> EchoOperationBudgetV1 {
     EchoOperationBudgetV1::new(STEPS, IO_BYTES, IO_BYTES)
 }
 
-fn policy(
+pub(super) fn policy(
     bytes: &[u8],
     coordinate: &str,
     authority: Hash,

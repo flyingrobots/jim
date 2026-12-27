@@ -13,6 +13,9 @@ sends a physical key to a verified program running in Echo and displays
 the committed result. You can reopen the original file and see the edit
 even though the file still contains its original bytes.
 
+The native Rust API can also export a copy to a new path and recover
+the saved head after later edits. See [native export](docs/design/0836-native-export.md).
+
 ## Distribution
 
 Build from source in a trusted checkout. Jim is an experimental observer

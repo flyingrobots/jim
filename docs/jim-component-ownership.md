@@ -57,6 +57,11 @@ supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.
 Discovery cannot dispatch a command, choose an operation or admit an edit.
 
+The [native file preview](design/0190-host-previews.md) checks host proposals
+outside command dispatch. A caller supplies confirmation and a trusted host
+executor. Its receipts describe external effects only. Echo receives no text
+operation from this API.
+
 The examples below describe the target beyond those commands. In particular,
 `dw`, export, shared editing and the general release lifecycle remain design
 requirements. The [implementation map](#what-exists-today-and-where-it-diverges-from-the-target)

@@ -98,7 +98,7 @@ Keep the preview and results together at the host boundary.
 
 ## Implementation Slices
 
-- [ ] Prove preview, admission and receipts through the native API.
+- [x] Prove preview, admission and receipts through the native API.
 
 ## Tests To Write First
 
@@ -128,4 +128,7 @@ None identified.
 
 ## Retrospective
 
-Pending implementation.
+Six integration cases passed after the initial missing API failure.
+A real directory creation supplied the effect witness. The other operation
+kinds were previewed only. Source checks compare size and modification time
+plus device and inode on Unix. These observations cannot prove byte identity.

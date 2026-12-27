@@ -4,8 +4,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
-export { REPO_ROOT, discoverRepoRoot } from '../scripts/ci/repo-root.mjs';
+import { checkout } from '../scripts/ci/git-checkout.mjs';
+
+// Direct execution diagnoses the launch directory. Imported specs need their own checkout's artifacts.
+export const { REPO_ROOT, discoverRepoRoot } = checkout(import.meta.main ? process.cwd() : import.meta.dirname);
 
 const PREBUILT_DIST_ENV = 'JEDIT_DIST_PREBUILT';
 const PREBUILT_DIST_ENABLED = '1';

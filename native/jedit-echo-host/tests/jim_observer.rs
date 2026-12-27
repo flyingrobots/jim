@@ -70,7 +70,9 @@ fn leaf_boundary_preserves_the_remainder_without_unicode_splitting() {
     let remainder = "é".repeat(2047) + "\n";
     let full = format!("a{remainder}");
     assert_eq!(full.len(), 4096);
-    assert!(matches!(Session::open(dir.path(),&format!("{full}b")),Err(e) if e=="file-too-large"));
+    assert!(
+        matches!(Session::open(dir.path(),&format!("{full}{full}b")),Err(e) if e=="file-too-large")
+    );
     let mut live = Session::open(dir.path(), &full).unwrap();
     let initial = live.projection().unwrap();
     let view = live.key(1, &initial.basis, "x", 0, false).unwrap();

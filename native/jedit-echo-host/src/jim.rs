@@ -6,12 +6,14 @@ mod checkpoint;
 pub mod diagnostics;
 pub mod document;
 pub mod material;
+mod observer;
 mod range;
 pub mod registers;
 pub use range::Range;
 mod release;
 mod state;
 pub mod trace;
+mod window;
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -205,7 +207,7 @@ impl Session {
     /// Refuses oversized input, incompatible genesis, unavailable storage,
     /// conflicting ownership, invalid packages and incomplete recovery.
     pub fn open(dir: &Path, initial_text: &str) -> Result<Self> {
-        if initial_text.len() > MAX_LEAF_BYTES {
+        if crate::rope::split_import(initial_text).is_none() {
             return Err("file-too-large".into());
         }
         fs::create_dir_all(dir).map_err(|_| STORAGE)?;
@@ -239,16 +241,7 @@ impl Session {
     }
 
     fn snapshot(&self) -> Result<state::Snapshot> {
-        let world = self
-            .realm
-            .host()
-            .runtime()
-            .worldlines()
-            .get(&self.head.worldline_id)
-            .ok_or(INVALID)?
-            .state();
-        let graph = world.store(&world.root().warp_id).ok_or(INVALID)?;
-        state::snapshot(graph, self.buffer)
+        state::snapshot(self.window_graph()?, self.buffer)
     }
 
     /// Reconstruct and authenticate the committed observation, including after replay.

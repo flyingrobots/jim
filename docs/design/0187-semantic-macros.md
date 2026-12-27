@@ -1,0 +1,180 @@
+---
+title: "DX-0187 - Replay a semantic macro"
+legend: "DX"
+lane: "design"
+issue: "https://github.com/flyingrobots/jim/issues/187"
+status: "active"
+owners:
+  - "@flyingrobots"
+created: "2026-12-26"
+updated: "2026-12-26"
+---
+
+# DX-0187 - Replay a semantic macro
+
+## Linked Issue
+
+[Jim #187](https://github.com/flyingrobots/jim/issues/187)
+
+## Decision Summary
+
+Record admitted changes in Jim. Replay each entry against a fresh reading
+and report exactly where the first refusal stopped the script.
+
+## Sponsored Human
+
+A writer wants to remove a prefix and toggle the next letter repeatedly.
+
+## Sponsored Agent
+
+A reviewer needs to distinguish completed changes from a refused entry
+after a restart.
+
+## Hill
+
+Illustrative case with a two-entry recording. Delete the first byte of
+`ab1`, then toggle the new first letter. The text reads `B1`. Reopen and
+replay. Deleting `B` succeeds. Toggling `1` fails. The report identifies
+one committed deletion and a refusal at the second entry.
+
+## Current Truth
+
+[Jim's decision](../../edict/jim/src/Jim.edict) chooses deletion, case
+toggle or [dot-repeat](0299-semantic-repeat.md). Its settled state
+retains a single repeat policy. The [package verifier](../../edict/jim/build.mts)
+checks the compiled bytes of each observer stage.
+
+## Problem
+
+The last change alone loses the preceding deletion. Storing replacement
+bytes would also change the next letter to the recorded letter.
+
+## Scope
+
+Use the admitted single-character policies at cursor zero. A recorded dot
+contributes its resolved operation. Neither policy needs raw input.
+
+## Non-Goals
+
+Insertion, arbitrary key fallback, nested playback and multi-site preview
+are outside the direct-file command set.
+
+## User Experience / Product Shape
+
+### User Journey
+
+Record two changes in a named register. Invoke the script from that
+register and inspect the resulting text and progress.
+
+### Wide UI Mockup
+
+The existing terminal shows the resulting buffer. No new pane is planned.
+
+### Narrow UI Mockup
+
+The same projection fits a narrow terminal.
+
+### Accessibility Considerations
+
+Keyboard commands and structured outcomes convey the whole operation.
+
+## Runtime / API Contract
+
+Jim selects each policy from committed script state. For each entry,
+request a current TextWindow and submit the Jim-owned change through
+the existing lawpack. Only a settled change advances the replay cursor.
+The first typed obstruction ends playback. Preserve the committed prefix.
+
+## Lower Modes
+
+The line protocol carries the same canonical events. TypeScript transports
+events and displays results without choosing operations or advancing Jim.
+
+## Data / State Model
+
+Bind register, format version, source context and ordered entries to a
+recording identity. Each entry names its admitted policy and source
+attempt. Reconstruct progress from checked state and Echo terminals.
+Reject a transported record that disagrees with its retained evidence.
+Duplicate delivery must leave the applied count unchanged.
+
+## Accessibility Posture
+
+The report exposes progress and refusal independently of terminal styling.
+
+## Localization / Directionality Posture
+
+No new display strings are planned. Entry order follows settlement order.
+
+## Agent Inspectability / Explainability Posture
+
+Expose the script identity, applied count, ordered state transitions,
+receipt IDs, final reading ID and posture, and any obstructed entry
+with its typed reason.
+
+## Linked Invariants
+
+Preserve [direct file settlement](../jim-component-ownership.md#direct-file-settlement).
+Echo authenticates outcomes. Jim alone decides what a step means.
+
+## Design Alternatives Considered
+
+### Option A — Store keys
+
+A compact recording would depend on later keyboard mappings.
+
+### Option B — Store settled policies
+
+Policies retain the writer's action across changing text. Each step costs
+a fresh reading and needs its own evidence.
+
+## Decision
+
+Use settled policies so that the next toggle operates on the current letter.
+
+## Implementation Slices
+
+- [ ] Record admitted policies and recover the script after restart.
+- [ ] Replay against current readings and expose the first obstruction.
+
+## Tests To Write First
+
+- [ ] Record deletion and toggle, reopen and replay on different letters.
+- [ ] Exercise the hill through the native protocol and verify the receipt chain.
+- [ ] Reject mismatched evidence and verify duplicate replay delivery.
+
+## Acceptance Criteria
+
+- [ ] Jim records, authenticates and executes the script across restart.
+- [ ] The report matches each settled step and the first refused entry.
+- [ ] The terminal and protocol preserve Jim's authority.
+- [ ] Regenerated packages, ownership documentation and changelog agree.
+
+## Validation Plan
+
+With the pinned compiler and Echo checkouts, run the package verifier
+and the repository checks.
+
+```bash
+node --experimental-strip-types edict/jim/verify.mts
+npm run check
+```
+
+## Playback / Witness
+
+Compare the hill with `abc`. Recording yields `Bc`. Replay should leave
+`C` with two distinct successful receipts. Reopen and compare the report.
+
+## Risks
+
+A process may stop between entries. Bind each transition to the script
+and position so reopening can distinguish an admitted prefix from an
+unstarted replay.
+
+## Follow-On Debt
+
+No separate work proposed.
+
+## Retrospective
+
+Implementation and runtime evidence are pending.

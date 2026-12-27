@@ -95,7 +95,7 @@ export function keyToText(msg: KeyMsg): string | undefined {
     return SPACE_TEXT;
   }
 
-  if (msg.key.length !== SINGLE_CHARACTER_KEY_LENGTH) {
+  if (!isSingleScalar(msg.key)) {
     return undefined;
   }
 
@@ -104,4 +104,8 @@ export function keyToText(msg: KeyMsg): string | undefined {
   }
 
   return msg.key;
+}
+
+function isSingleScalar(key: string): boolean {
+  return key.isWellFormed() && Array.from(key).length === SINGLE_CHARACTER_KEY_LENGTH;
 }

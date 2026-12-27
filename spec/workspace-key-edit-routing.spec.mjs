@@ -45,3 +45,13 @@ test('normal dw still submits a deletion through Echo', async () => {
   assert.equal(request.startByte.value, 0);
   assert.equal(request.endByte.value, 3);
 });
+
+test('insert mode sends one astral scalar as one edit', async () => {
+  const request = await submittedEdit(['🙂'], 'Insert', 'insertText');
+  assert.equal(request.insertText, '🙂');
+});
+
+test('key conversion refuses isolated surrogate halves and named keys', async () => {
+  const { keyToText } = await importDist('app', 'workspace', 'workspace-key.js');
+  for (const key of ['\uD83D', '\uDE42', 'left']) assert.equal(keyToText({ key }), undefined);
+});

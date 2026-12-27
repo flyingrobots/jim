@@ -1,4 +1,4 @@
-import { nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
+import { editableLineLength, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import type { VimMotionName } from './vim-grammar-vocabulary.js';
 import {
   vimMatchingPairMotionDestination,
@@ -245,6 +245,9 @@ function linePrimitiveDestination(
   if (strategy.primitiveKind === PRIMITIVE_LINE_DOWN || strategy.primitiveKind === PRIMITIVE_LINE_UP) {
     return lineMotionDestination(editor, strategy, count);
   }
+  if (strategy.primitiveKind === PRIMITIVE_LINE_END) {
+    return lineEndTextIndex(editor, lastCountedRow(editor, count));
+  }
   return lineBoundaryPrimitiveDestination(editor, strategy);
 }
 
@@ -257,9 +260,6 @@ function lineBoundaryPrimitiveDestination(
   }
   if (strategy.primitiveKind === PRIMITIVE_FIRST_NON_WHITESPACE) {
     return firstNonWhitespaceIndex(editor);
-  }
-  if (strategy.primitiveKind === PRIMITIVE_LINE_END) {
-    return lineEndTextIndex(editor);
   }
   return undefined;
 }
@@ -309,7 +309,7 @@ function motionTargetRange(
   }
   return charwiseMotionRange(
     cursor,
-    rangeEndForMotion(editor, strategy, destination),
+    rangeEndForMotion(editor, strategy, destination, count),
   );
 }
 
@@ -317,7 +317,13 @@ function rangeEndForMotion(
   editor: EditorState,
   strategy: VimMotionStrategy,
   destination: number,
+  count: number,
 ): number {
+  // On an empty row the cursor points at the separator, which is outside the operator range.
+  if (strategy.kind === KIND_PRIMITIVE && strategy.primitiveKind === PRIMITIVE_LINE_END
+    && editableLineLength(editor.lines, lastCountedRow(editor, count)) === FIRST_INDEX) {
+    return destination;
+  }
   if (strategy.rangePolicy === RANGE_INCLUDE_LINE_BREAK) {
     return nextUtf16Boundary(editorText(editor), destination);
   }
@@ -384,9 +390,9 @@ function firstNonWhitespaceIndex(editor: EditorState): number {
   return lineStartTextIndex(editor.lines, editor.cursorRow) + leadingWhitespace(line).length;
 }
 
-function lineEndTextIndex(editor: EditorState): number {
-  const line = editor.lines[editor.cursorRow] ?? '';
-  return lineStartTextIndex(editor.lines, editor.cursorRow) + clampNormalCol(line.length, line);
+function lineEndTextIndex(editor: EditorState, row: number): number {
+  const line = editor.lines[row] ?? '';
+  return lineStartTextIndex(editor.lines, row) + previousUtf16Boundary(line, editableLineLength(editor.lines, row));
 }
 
 function fileBottomRow(editor: EditorState, count: number): number {

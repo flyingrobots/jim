@@ -58,7 +58,9 @@ const NORMAL_MODE = EditorModes.Normal;
 const INSERT_MODE = EditorModes.Insert;
 const RECORD_REPEAT_DEFAULT = true;
 const REGISTER_UNNAMED = '"';
+const REGISTER_BLACK_HOLE = '_';
 const REGISTER_TEXT_EMPTY = '';
+const LINE_FEED = '\n';
 export function applyVimChordSyntaxToEditor(
   editor: EditorState,
   syntax: VimChordSyntax,
@@ -266,7 +268,7 @@ function applyDeleteRange(
     mode: NORMAL_MODE,
     register: register.kind,
   });
-  return withRegisters(next, syntax.register, register);
+  return withRegisters(editor, next, syntax.register, register);
 }
 
 function applyChangeRange(
@@ -282,7 +284,7 @@ function applyChangeRange(
     mode: INSERT_MODE,
     register: register.kind,
   });
-  return withRegisters(next, syntax.register, register);
+  return withRegisters(editor, next, syntax.register, register);
 }
 
 function applyYankRange(
@@ -294,7 +296,7 @@ function applyYankRange(
   const range = start === end ? target.range : enclosingScalarRange(editorText(editor), start, end);
   const register = registerFromRange(editor, { ...target, range }, VimOperatorNames.Yank);
   const next = yankTextRange(editor, range.start, range.end, register.kind);
-  return withRegisters(next, syntax.register, register);
+  return withRegisters(editor, next, syntax.register, register);
 }
 
 function applyPutOperator(
@@ -367,10 +369,14 @@ function registerFromRange(
 }
 
 function withRegisters(
+  previous: EditorState,
   editor: EditorState,
   name: string | undefined,
   register: RegisterState,
 ): EditorState {
+  if (name === REGISTER_BLACK_HOLE) {
+    return { ...editor, register: previous.register, registers: previous.registers };
+  }
   const registers = {
     ...(editor.registers ?? {}),
     [REGISTER_UNNAMED]: register,
@@ -457,8 +463,11 @@ function mutationRangeForTarget(
     return target.range;
   }
   const text = editorText(editor);
-  return target.range.end >= text.length && target.range.start > 0
-    ? { start: target.range.start - lineSeparatorAt(text, target.range.start).length, end: target.range.end }
+  const { start, end } = target.range;
+  // A terminated row owns its newline. The empty row after it has no separator of its own.
+  const terminated = end > start && text.endsWith(LINE_FEED, end);
+  return end === text.length && start > 0 && !terminated
+    ? { start: start - lineSeparatorAt(text, start).length, end }
     : target.range;
 }
 

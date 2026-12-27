@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import * as echo from '../web-demo/vendor/echo/warp_wasm.js';
+import { importDist } from './workspace-helpers.mjs';
+import { openedHarness } from './workspace-text-boundaries-fixtures.mjs';
+
+echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_bg.wasm', import.meta.url)) });
+
+async function runKeys(text, keys) {
+  const { createWorkspaceProductionTextSession } = await importDist('adapters', 'workspace-production-text-session.js');
+  const { createEchoWasmHost } = await importDist('adapters', 'web', 'echo-wasm-host.js');
+  const edits = [];
+  const host = createEchoWasmHost(echo, (_, result) => edits.push(result));
+  const productionTextSession = createWorkspaceProductionTextSession(host);
+  const harness = await openedHarness({ hostLines: text.split('\n'), productionTextSession });
+  for (const key of keys) {
+    await harness.runAll(await harness.key(key, { shift: key !== key.toLowerCase() }));
+  }
+  return { editor: harness.model.editor, edits };
+}
+
+for (const separator of ['\n', '\r\n']) {
+  for (const [keys, rows, expected, removed] of [
+    ['jdd', ['abc', 'def', ''], ['abc', ''], ['def']],
+    ['j2dd', ['abc', 'def', 'ghi', ''], ['abc', ''], ['def', 'ghi']],
+    ['jdd', ['abc', '', ''], ['abc', ''], ['']],
+    ['Gdd', ['abc', ''], ['abc'], ['']],
+    ['jdd', ['abc', 'def'], ['abc'], ['def']],
+  ]) {
+    const text = rows.join(separator);
+    test(`${keys} consumes one separator per deleted row in ${JSON.stringify(text)}`, async () => {
+      const { editor, edits } = await runKeys(text, keys);
+      assert.deepEqual(edits, [expected.join(separator)]);
+      assert.equal(editor.register.text, removed.join(separator));
+      assert.equal(editor.register.lineSeparator, separator);
+    });
+  }
+}
+
+test('a put after a black-hole deletion still uses the earlier yank', async () => {
+  const { editor, edits } = await runKeys('abc', 'yll"_xp');
+  assert.deepEqual(edits, ['ac', 'aca']);
+  assert.equal(editor.register.text, 'a');
+  assert.equal(editor.registers._, undefined);
+});
+
+for (const [keys, expected, mode] of [
+  ['x', 'ac\r\ndef', 'normal'],
+  ['dd', 'def', 'normal'],
+  ['cc', '\r\ndef', 'insert'],
+  ['yy', 'abc\r\ndef', 'normal'],
+]) {
+  test(`black-hole ${keys} preserves both named and unnamed registers`, async () => {
+    const { editor } = await runKeys('abc\r\ndef', '"ayll"_' + keys);
+    assert.equal(editor.lines.join('\n'), expected);
+    assert.equal(editor.mode, mode);
+    assert.equal(editor.register.text, 'a');
+    assert.deepEqual(editor.registers, { a: editor.register, '"': editor.register });
+  });
+}
+
+test('black-hole deletion leaves an initially empty register empty', async () => {
+  const { editor, edits } = await runKeys('abc', '"_x');
+  assert.deepEqual(edits, ['bc']);
+  assert.equal(editor.register, undefined);
+  assert.equal(editor.registers, undefined);
+});

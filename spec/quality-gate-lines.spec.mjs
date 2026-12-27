@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,10 +11,11 @@ const reviewed = 'tests/reviewed.mjs';
 const reviewedLimit = limit + 1;
 const files = ['src/source.ts', 'spec/example.mjs', 'tests/example.mjs'];
 
-function runGate(context, fixtures) {
+const exampleBaseline = { maxLines: { [reviewed]: reviewedLimit }, forbiddenTypeKeywords: {} };
+
+function runGate(context, fixtures, baseline = exampleBaseline) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'jim-lines-'));
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const baseline = { maxLines: { [reviewed]: reviewedLimit }, forbiddenTypeKeywords: {} };
   writeFileSync(path.join(cwd, 'quality-baseline.json'), JSON.stringify(baseline));
   for (const [file, text] of fixtures) {
     mkdirSync(path.join(cwd, path.dirname(file)), { recursive: true });
@@ -25,6 +26,20 @@ function runGate(context, fixtures) {
   assert.equal(result.stderr, '');
   return { status: result.status, report: JSON.parse(result.stdout) };
 }
+
+test('each reviewed file rejects one more physical line', (context) => {
+  const baseline = JSON.parse(readFileSync('quality-baseline.json', 'utf8'));
+  const paths = Object.keys(baseline.maxLines).sort();
+  if (paths.length === 0) return;
+  const fixtures = paths.map((file) => {
+    const body = readFileSync(file, 'utf8');
+    return [file, body + (body.endsWith('\n') ? '\n' : '\n\n')];
+  });
+  const { status, report } = runGate(context, fixtures, baseline);
+  const rejected = report.regressions.filter(({ rule }) => rule === 'max-lines');
+  assert.deepEqual(rejected.map(({ file }) => file).sort(), paths, JSON.stringify({ status, report }));
+  assert.equal(status, 1);
+});
 
 for (const [name, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
   const body = Array(limit).fill('// line').join(eol);

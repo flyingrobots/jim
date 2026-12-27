@@ -34,19 +34,19 @@ Save a 500-line file with either newline convention and pass the size check.
 
 ## Current Truth
 
-Both file loops count split segments. A terminal LF adds an empty segment.
+Both file loops count physical lines. The old split counted a terminal LF's empty segment.
 
 ## Problem
 
-The gate can report 501 lines for a file with 500 lines.
+The old gate could report 501 lines for a file with 500 lines.
 
 ## Scope
 
-Apply one count to source, spec and test files.
+Apply one count to source, spec and test files. Convert reviewed limits to physical lines.
 
 ## Non-Goals
 
-Keep thresholds, reviewed exceptions and syntax checks unchanged.
+Keep the 500-line default, the reviewed paths and the syntax checks unchanged.
 
 ## User Experience / Product Shape
 
@@ -76,7 +76,8 @@ Text and JSON report the same measured count.
 
 ## Data / State Model
 
-Read existing baseline entries by path.
+Each reviewed file ends in LF. Subtract the former empty segment from each
+baseline entry so the same physical size remains the maximum.
 
 ## Accessibility Posture
 
@@ -140,4 +141,6 @@ No additional work identified.
 
 Four of six boundary cases failed before the fix. All six passed afterward.
 The three reviewed files measured one line shorter without a source change.
-Their reviewed limits remain unchanged under #573.
+With the old limits, all three copies passed after gaining a blank line.
+The gate now rejects that growth at 537, 817 and 518 lines respectively for
+graph-rope-contract, title-scene and title-screen.

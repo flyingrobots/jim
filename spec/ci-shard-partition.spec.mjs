@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { cleanGitEnv, git } from './git-fixture-helpers.mjs';
 import { shardPartitionProblems } from '../scripts/ci/shard-partition.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,13 +33,20 @@ test('an empty shard, a duplicated assignment and an orphaned spec are each repo
 });
 
 // The partition check runs before any profile phase (build included) launches.
-test('the profile runner launches no phase when the partition is incomplete', () => {
-  const fixture = mkdtempSync(path.join(tmpdir(), 'jedit-shards-'));
-  const init = spawnSync('git', ['init', '--quiet'], { cwd: fixture, encoding: 'utf8' });
-  assert.equal(init.status, 0, init.stderr);
+test('the profile runner launches no phase when the partition is incomplete', t => {
+  const scratch = mkdtempSync(path.join(tmpdir(), 'jedit-shards-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const fixture = path.join(scratch, 'fixture');
+  mkdirSync(fixture);
+  const foreignGit = path.join(scratch, '.git');
+  t.mock.property(process, 'env', cleanGitEnv({ GIT_DIR: foreignGit, GIT_WORK_TREE: scratch }));
+  git(fixture, 'init', '--quiet');
+  assert.equal(existsSync(foreignGit), false, 'fixture initialization wrote to the inherited GIT_DIR');
   mkdirSync(path.join(fixture, 'spec'));
   writeFileSync(path.join(fixture, 'spec', 'lonely.spec.mjs'), '');
-  const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/ci/profile-check.mjs')], { cwd: fixture, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/ci/profile-check.mjs')], {
+    cwd: fixture, encoding: 'utf8', env: cleanGitEnv(),
+  });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /empty test shard: /);
   assert.doesNotMatch(result.stdout, /"phases"/);

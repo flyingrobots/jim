@@ -120,7 +120,8 @@ intent decide(input: Reading) returns Order
   let toggle = (event.key == b"~" && event.modifiers == 0u64)
     || (event.key == b"\x60" && event.modifiers == 1u64);
   require (erase || toggle) && !event.composing else text.NoOp({ check: b"unsupported-key" });
-  require 0u64 < len(input.bytes) && at(input.bytes, 0u64) < 128u8 else text.NoOp({ check: b"no-ascii-byte" });
+  let asciiLimit = 128u8;
+  require 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit else text.NoOp({ check: b"no-ascii-byte" });
   let head: closure.NodeRow = { atomBytes: input.headAtom, atomType: ids.headAtomType(), nodeId: event.basisHeadId,
     nodeType: ids.headType(), left: event.supportId, right: event.supportId };
   let leaf: closure.NodeRow = { atomBytes: input.leafAtom, atomType: ids.leafAtomType(), nodeId: event.supportId,
@@ -131,13 +132,19 @@ intent decide(input: Reading) returns Order
   let startByte = 0u64;
   let endByte = 1u64;
   let first = if 0u64 < len(input.bytes) then octets.widen(at(input.bytes, 0u64)) else 0u64;
-  let upper = 65u64 <= first && first <= 90u64;
-  let lower = 97u64 <= first && first <= 122u64;
-  require erase || upper || lower else text.NoOp({ check: b"not-ascii-letter" });
+  let asciiUpperA = 65u64;
+  let asciiUpperZ = 90u64;
+  let asciiLowerA = 97u64;
+  let asciiLowerZ = 122u64;
+  let asciiCaseOffset = 32u64;
+  let upper = asciiUpperA <= first && first <= asciiUpperZ;
+  let lower = asciiLowerA <= first && first <= asciiLowerZ;
+  let lowercase = checkedAdd(first, asciiCaseOffset);
+  require erase || (upper && isSome(lowercase)) || lower else text.NoOp({ check: b"not-ascii-letter" });
   // The compiler requires the exact lower bound for unsigned subtraction.
   let replacement: Bytes<max=1> = if erase then b""
-    else if 32u64 <= first && 97u64 <= first then octets.octet(first - 32u64)
-    else if first <= 90u64 then octets.octet(first + 32u64) else b"";
+    else if asciiCaseOffset <= first && asciiLowerA <= first then octets.octet(first - asciiCaseOffset)
+    else if upper && isSome(lowercase) then octets.octet(unwrap(lowercase)) else b"";
   return { event, startByte, endByte, replacement, schedule };
 }
 

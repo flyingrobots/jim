@@ -894,7 +894,7 @@ schedule boundary. The build binds the existing TextWindow and ReplaceRange
 effect bodies into the reading and child envelopes.
 
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,282,623
+share a semantic ceiling of 51,706,282,669
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,

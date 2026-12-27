@@ -478,7 +478,7 @@ function currentLineRange(editor: EditorState): VimTextRange {
 }
 
 function currentLineEndIndex(editor: EditorState): number {
-  return lineStartTextIndex(editor.lines, editor.cursorRow) + (editor.lines[editor.cursorRow] ?? REGISTER_TEXT_EMPTY).length;
+  return lineStartTextIndex(editor.lines, editor.cursorRow) + editableLineLength(editor.lines, editor.cursorRow);
 }
 
 function basisDigest(editor: EditorState): string {

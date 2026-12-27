@@ -72,3 +72,12 @@ test('a count too large to materialize cannot submit a partial put', async () =>
   assert.deepEqual(edits, []);
   assert.deepEqual(editor.lines, ['abc']);
 });
+
+for (const command of ['D', 'C']) {
+  test(command + ' copies only the editable suffix before CRLF', async () => {
+    const text = 'abc\r\ndef\r\nghi';
+    const { editor, edits } = await putLines(text, command === 'D' ? 'Dp' : 'C');
+    assert.equal(editor.register.text, 'abc');
+    assert.deepEqual(edits, command === 'D' ? ['\r\ndef\r\nghi', text] : ['\r\ndef\r\nghi']);
+  });
+}

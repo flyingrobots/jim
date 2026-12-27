@@ -35,6 +35,9 @@ function readSetReasons(expected, observation, bounds) {
 
 function committedReasons(expected, observation) {
   const reasons = [];
+  for (const fact of ['rewrite', 'diff']) {
+    if (!same(observation[fact], expected[fact])) reasons.push(`${fact} differs`);
+  }
   if (observation.textAfterHex === undefined) reasons.push('no text outcome');
   if (!same(observation.effects, expected.effects)) reasons.push('effects differ from the normalized proposal');
   if (!same(observation.writeSet, expected.writeSet)) reasons.push('write set differs');
@@ -91,6 +94,6 @@ export function exactObservation(row) {
       readSet: expected.readSet, writeSet: { nodes: [], atoms: [], edges: [], edgeRanges: [] }, patch: 'none' };
   }
   return { ...common, textAfterHex: row.text.afterHex, effects: expected.effects, readSet: expected.readSet,
-    writeSet: expected.writeSet,
+    rewrite: expected.rewrite, diff: expected.diff, writeSet: expected.writeSet,
     headAfterId: expected.headAfter.id, reachableFromBuffer: expected.reachability.fromBufferAfter };
 }

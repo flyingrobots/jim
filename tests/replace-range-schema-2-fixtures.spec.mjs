@@ -435,3 +435,26 @@ test('an addition inserting more than the envelope expects a classified envelope
     assert.notEqual(entry.expected.typedOutcome, 'ResourceLimitExceeded', `${entry.id} is retained and inside the envelope`);
   }
 });
+
+for (const entry of artifact.rows.filter((item) => item.expected.posture === 'committed')) {
+  for (const fact of ['rewrite', 'diff']) {
+    test(`${entry.id} requires ${fact} even with exact text and effects`, () => {
+      const observation = exactObservation(entry);
+      delete observation[fact];
+      assert.ok(unmetReasons(entry, observation).some((reason) => reason.includes(fact)));
+    });
+
+    test(`${entry.id} validates each ${fact} field independently`, () => {
+      const expected = entry.expected[fact];
+      assert.ok(expected);
+      for (const key of Object.keys(expected)) {
+        const damaged = structuredClone(entry);
+        damaged.expected[fact][key] = 'wrong';
+        assert.throws(() => checkCommitted({ rows: [damaged], additions: [] }, oracle), /committed/);
+        const observation = exactObservation(entry);
+        observation[fact] = damaged.expected[fact];
+        assert.ok(unmetReasons(entry, observation).some((reason) => reason.includes(fact)));
+      }
+    });
+  }
+}

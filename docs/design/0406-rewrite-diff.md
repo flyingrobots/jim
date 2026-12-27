@@ -95,7 +95,7 @@ Pin concrete values separately from the model and verify both facts structurally
 
 ## Implementation Slices
 
-- [ ] Restore and validate six fact pairs.
+- [x] Restore and validate six fact pairs.
 
 ## Tests To Write First
 

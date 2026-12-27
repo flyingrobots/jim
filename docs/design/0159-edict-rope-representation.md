@@ -1061,9 +1061,9 @@ Moved and removed representations:
   tracks it yet; #389 reports the missing owner instead of filing one.
 - **Rewrite, Diff and stored UTF-16 on committed rows.** The six retained
   committable cases also expected Rewrite/Diff facts and a stored UTF-16 length.
-  Schema 2 has neither; each committed row records both moves (Rewrite and
-  Diff facts under Follow-On Debt, UTF-16 under the derived reading). They stay
-  gaps until those surfaces exist, and no issue tracks them yet.
+  [DL-0406](0406-rewrite-diff.md) restores both logical facts as expectations
+  with schema-2 head identities. The judge requires separate observations.
+  Stored UTF-16 length remains deferred to the derived reading.
 - **Blob.** Blob slices and offsets no longer exist. Their extent and arithmetic
   coverage moves to ancestor extent claims and checked child sums, as above.
 - **Height.** The U32 height becomes a U8 codec bound. The child-consistency
@@ -1366,7 +1366,7 @@ None yet.
 
 ## Follow-On Debt
 
-- Open: Rewrite and Diff facts in schema 2.
+- [DL-0406](0406-rewrite-diff.md) specifies Rewrite and Diff evidence for the six retained commits.
 - Open: the UTF-16 derived reading and its cache.
 - Ideas: settlement offers that carry their prerequisites (#379), inspectable
   edit costs (#381).

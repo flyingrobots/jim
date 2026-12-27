@@ -1,0 +1,45 @@
+// Test release only. The request and TextWindow stages are production Jim.
+type Toggle = { event: Event, first: U64 };
+type Stop = { event: Event, reason: Bytes<max=32> };
+type Report = { attempt: Id, head: Id, support: Id, reason: Bytes<max=32> };
+
+intent selectToggle(input: Reading) returns Toggle
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  // Include current state
+  require event.key == b"~" && event.modifiers == 0u64 && !event.composing
+    else text.NoOp({ check: b"unsupported-key" });
+  let asciiLimit = 128u8;
+  require 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit
+    else text.NoOp({ check: b"no-ascii-byte" });
+  let first = if 0u64 < len(input.bytes) then octets.widen(at(input.bytes, 0u64)) else 0u64;
+  return { event, first };
+}
+
+intent checkToggle(input: Toggle) returns Stop
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  // Include current state
+  let asciiUpperA = 65u64;
+  let asciiUpperZ = 90u64;
+  let asciiLowerA = 97u64;
+  let asciiLowerZ = 122u64;
+  let upper = asciiUpperA <= input.first && input.first <= asciiUpperZ;
+  let lower = asciiLowerA <= input.first && input.first <= asciiLowerZ;
+  require !upper && !lower else text.NoOp({ check: b"toggle-applicable" });
+  let reason = b"not-ascii-letter";
+  return { event, reason };
+}
+
+intent reportStop(input: Stop) returns Report
+  profile text.jim
+  basis input.event.anchor
+  budget <= text.jimBudget
+{
+  // Include current state
+  return { attempt: event.attempt, head: event.basisHeadId, support: event.supportId, reason: input.reason };
+}

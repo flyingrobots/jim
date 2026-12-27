@@ -126,6 +126,7 @@ const observers = new Map([
     effects: ['readAtom', 'outgoing', 'ensureNode', 'ensureEdge', 'replaceAtom', 'replaceEdge'],
     nodes: ['Head', 'Leaf', 'Branch', 'State'], edges: ['canonicalHead', 'root', 'anchor', 'left', 'right'],
   }],
+  ['branchWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
   ['textWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
   ['createBuffer', {
     effects: ['createNode', 'ensureNode', 'ensureEdge'], nodes: ['Buffer', 'Head', 'Leaf'],
@@ -209,7 +210,8 @@ export function ropeKeyTemplates(profile, observer) {
   return {
     [coordinate('readAtom')]: [key('read', 'node', 'nodeId'), key('read', 'nodeAttachment', 'nodeId')],
     [coordinate('outgoing')]: [key('read', 'node', 'nodeId'), key('read', 'node'),
-      range('canonicalHead'), range('anchor'), ...(observer ? [range('root')] : [])],
+      range('canonicalHead'), range('anchor'), ...(observer ? [range('root')] : []),
+      ...(observer === 'branchWindow' ? [range('left'), range('right')] : [])],
     [coordinate('createNode')]: [key('write', 'node', 'nodeId'), key('write', 'nodeAttachment', 'nodeId')],
     [coordinate('ensureNode')]: [key('write', 'node'), key('write', 'nodeAttachment')],
     [coordinate('ensureEdge')]: [key('read', 'node'), key('write', 'edge'), key('write', 'outgoingRange')],
@@ -308,7 +310,8 @@ export function ropeLawpack({ closure = true, keys = true, observer = undefined,
               ? { maxEdgeScans: 64, maxClosureNodes: envelope.maxClosureNodes,
                 maxClosureDepth: envelope.maxTreeHeight + 1, closureSelector: 'select' }
               : { maxEdgeScans: 64, maxClosureNodes: 0, maxClosureDepth: 0 },
-            maxInputBytes: 65536, maxResultBytes: observer === 'jim' ? 16384 : observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
+            maxInputBytes: 65536,
+            maxResultBytes: observer === 'jim' || observer === 'branchWindow' ? 16384 : observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
             budgetCeiling: { steps: EFFECT_STEP_CEILING, readBytes: 4194304, writeBytes: 4194304 },
             authorityProfile: 'jedit.text.authority/v2',
           } },

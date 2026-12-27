@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -14,18 +14,18 @@ const edit = { op: 'edit', id: 'change', basis: 0, start: 6, end: 11, hex: '4a69
 const read = { op: 'read', basis: 1, start: 0, end: 9 };
 const compatibility = ['--compatibility'];
 
-function run(steps, flags = [], bound = limits) {
+function run(steps, flags = [], bound = limits, env = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'echo-trial-evidence-'));
   try {
-    return invoke(root, steps, flags, bound);
+    return invoke(root, steps, flags, bound, env);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-function invoke(root, steps, flags, bound) {
+function invoke(root, steps, flags, bound, env) {
   const child = spawnSync(process.execPath, [runner, ...flags], {
-    env: { ...process.env, TRIAL_EVIDENCE_DIR: root },
+    env: { ...env, TRIAL_EVIDENCE_DIR: root },
     encoding: 'utf8',
     input: JSON.stringify({ profile, limits: bound, steps }) + '\n',
     timeout: 30000,
@@ -66,5 +66,48 @@ test('an unsupported invocation cannot escape through the compatibility host', (
     const { outputs, evidence } = run([request], compatibility);
     assert.deepEqual(outputs, [{ tag: 'Unsupported' }]);
     assert.equal(evidence[0].requests, 0);
+  }
+});
+
+const build = fileURLToPath(new URL('../portable-build/', import.meta.url));
+const lock = JSON.parse(readFileSync(path.join(build, 'portable.lock.json')));
+const selected = {
+  TRIAL_PORTABLE_DIGEST: lock.digest,
+  TRIAL_RECIPE: path.join(build, 'operation.json'),
+  TRIAL_RECIPE_SHA256: lock.artifacts['operation.json'].slice('sha256:'.length),
+};
+
+test('the journal release reports the missing atomic Echo binding before import', () => {
+  const { outputs, evidence } = run([initial, edit], [], limits, selected);
+  assert.deepEqual(outputs, [{ tag: 'Unsupported' }]);
+  assert.deepEqual(evidence, [{
+    profile, reason: 'missing-live-authority-head-and-verdict-settlement', requests: 0,
+    portable: lock.digest, core: lock.artifacts['core.cbor'], executable: null,
+  }]);
+});
+
+test('another portable release cannot reuse the journal recipe', () => {
+  const env = { ...selected, TRIAL_PORTABLE_DIGEST: lock.artifacts['operation.json'] };
+  const { evidence } = run([initial, edit], [], limits, env);
+  assert.deepEqual(evidence, [{ profile, reason: 'portable-release-mismatch', requests: 0 }]);
+});
+
+test('substituted recipe bytes cannot identify the checked edit', () => {
+  const env = { ...selected, TRIAL_RECIPE: path.join(build, 'shape.json') };
+  const { evidence } = run([initial, edit], [], limits, env);
+  assert.deepEqual(evidence, [{ profile, reason: 'portable-artifact-mismatch', requests: 0 }]);
+});
+
+test('the recipe alone cannot stand in for the retained Core', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'echo-substitution-'));
+  try {
+    const operation = path.join(root, 'operation.json');
+    copyFileSync(selected.TRIAL_RECIPE, operation);
+    copyFileSync(operation, path.join(root, 'core.cbor'));
+    const env = { ...selected, TRIAL_RECIPE: operation };
+    const { evidence } = run([initial, edit], [], limits, env);
+    assert.deepEqual(evidence, [{ profile, reason: 'portable-artifact-mismatch', requests: 0 }]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

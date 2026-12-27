@@ -21,7 +21,12 @@ fn erasePolicy() -> Bytes<exact=1> { return b"\x01"; }
 fn togglePolicy() -> Bytes<exact=1> { return b"\x02"; }
 fn recordOffset() -> U64 { return 204u64; }
 fn committedLength() -> U64 { return 271u64; }
+// Register a, version one. Each admitted entry carries its policy,
+// source attempt and source head. Progress retains the first replay attempt.
+type Script = Bytes<max=132>;
+type Progress = Bytes<max=65>;
 type Event = {
+  script: Script, progress: Progress,
   retained: RepeatRecord,
   anchor: Id, release: Id, attempt: Id, warpId: Id, bufferId: Id, basisHeadId: Id, supportId: Id, stateId: Id,
   sequence: U64, key: Bytes<max=32>, modifiers: U64, composing: Bool, source: Bytes<max=16>, principal: Bytes<max=16>,
@@ -31,10 +36,11 @@ type Reading = { event: Event, headAtom: text.Atom, leafAtom: text.Atom, bytes: 
 type Pair = { nodes: List<closure.NodeRow, max=2>, edges: List<closure.EdgeRow, max=1>, occurrences: List<closure.Occurrence, max=1> };
 type Schedule = { version: U64, rows: Pair, witness: closure.Witness };
 type Order = {
+  stop: Bool,
   program: RepeatRecord,
   event: Event, startByte: U64, endByte: U64, replacement: Bytes<max=1>, schedule: Schedule,
 };
-type Outcome = { program: RepeatRecord, event: Event, headId: Id, supportId: Id, sequence: U64, original: text.Atom, byteLength: U64, replacement: Bytes<max=1>, span: Bytes<max=3> };
+type Outcome = { stop: Bool, program: RepeatRecord, event: Event, headId: Id, supportId: Id, sequence: U64, original: text.Atom, byteLength: U64, replacement: Bytes<max=1>, span: Bytes<max=3> };
 // slice retains the static atom bound (4352). A prefix adds at most one.
 // settle checks the actual leaf length and the operation result.
 type Projection = { state: text.Atom, text: Bytes<max=4353>, headId: Id, supportId: Id, sequence: U64 };
@@ -50,8 +56,14 @@ fn stateType() -> Id {
 fn normal(buffer: Id, head: Id, support: Id) -> Bytes<max=104> {
   return b"normal\x00\x00" + buffer + head + support;
 }
+fn scriptEnd(event: Event) -> U64 {
+  return default(checkedAdd(default(checkedAdd(committedLength(), len(event.script)), 0u64), len(event.progress)), 0u64);
+}
 fn matches(event: Event, state: text.Atom) -> Bool {
-  return (len(state) == 200u64 || len(state) == committedLength()) && 104u64 <= len(state)
+  return (len(state) == 200u64 || len(state) == scriptEnd(event))
+    && (len(state) == 200u64 && len(event.script) == 0u64 && len(event.progress) == 0u64
+      || committedLength() <= len(state) && slice(state, committedLength(), len(state)) == event.script + event.progress)
+    && 104u64 <= len(state)
     && slice(state, 0u64, 104u64) == normal(event.bufferId, event.basisHeadId, event.supportId);
 }
 
@@ -127,24 +139,35 @@ intent decide(input: Reading) returns Order
   require matches(event, state) else text.BasisNotCanonical({ check: b"state" });
   // Terminals send the literal glyph. A physical event may instead carry
   // Shift and the unshifted grave key.
-  let directErase = event.key == b"x" && event.modifiers == 0u64;
-  let directToggle = (event.key == b"~" && event.modifiers == 0u64)
+  let recording = event.modifiers == 4u64;
+  let replay = event.key == b"@" && event.modifiers == 0u64;
+  let direct = event.modifiers == 0u64;
+  let directErase = (event.key == b"x" && direct) || (recording && event.key == b"d");
+  let directToggle = (event.key == b"~" && direct) || (recording && event.key == b"t")
     || (event.key == b"\x60" && event.modifiers == 1u64);
-  let repeat = event.key == b"." && event.modifiers == 0u64;
-  require (directErase || directToggle || repeat) && !event.composing else text.NoOp({ check: b"unsupported-key" });
+  let repeat = (event.key == b"." && direct) || (recording && event.key == b"r");
+  require (directErase || directToggle || repeat || replay) && !event.composing else text.NoOp({ check: b"unsupported-key" });
   let offset = recordOffset();
   let stored = event.retained;
-  let valid = len(state) == committedLength() && offset <= len(state)
-    && slice(state, offset, len(state)) == stored;
+  let valid = committedLength() <= len(state) && offset <= committedLength()
+    && slice(state, offset, committedLength()) == stored;
   let policy = if 1u64 <= len(stored) then slice(stored, 0u64, 1u64) else b"";
   require !repeat || (valid && (policy == erasePolicy() || policy == togglePolicy()))
     else text.NoOp({ check: b"missing-repeat" });
-  let action: RepeatIntent = { erase: if repeat then policy == erasePolicy() else directErase };
+  let next = 0u64 < len(event.progress) && at(event.progress, 0u64) == 1u8;
+  let index = if next then 67u64 else 2u64;
+  require !replay || (len(event.script) == 132u64 && 2u64 <= len(event.script)
+    && slice(event.script, 0u64, 2u64) == b"a1") else text.NoOp({ check: b"missing-script" });
+  let op = if index < len(event.script) then at(event.script, index) else 0u8;
+  require !replay || op == 1u8 || op == 2u8 else text.FactMalformed({ check: b"script-entry" });
+  let action: RepeatIntent = { erase: if replay then op == 1u8 else if repeat then policy == erasePolicy() else directErase };
   let erase = action.erase;
   let tag = if erase then erasePolicy() else togglePolicy();
-  let program = if repeat then stored else tag + event.attempt + event.basisHeadId + event.key + octets.octet(event.modifiers);
+  let glyph = event.key;
+  let program = if repeat then stored else tag + event.attempt + event.basisHeadId + glyph + octets.octet(event.modifiers);
   let asciiLimit = 128u8;
-  require 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit else text.NoOp({ check: b"no-ascii-byte" });
+  let ascii = 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit;
+  require replay || ascii else text.NoOp({ check: b"no-ascii-byte" });
   let head: closure.NodeRow = { atomBytes: input.headAtom, atomType: ids.headAtomType(), nodeId: event.basisHeadId,
     nodeType: ids.headType(), left: event.supportId, right: event.supportId };
   let leaf: closure.NodeRow = { atomBytes: input.leafAtom, atomType: ids.leafAtomType(), nodeId: event.supportId,
@@ -163,12 +186,13 @@ intent decide(input: Reading) returns Order
   let upper = asciiUpperA <= first && first <= asciiUpperZ;
   let lower = asciiLowerA <= first && first <= asciiLowerZ;
   let lowercase = checkedAdd(first, asciiCaseOffset);
-  require erase || (upper && isSome(lowercase)) || lower else text.NoOp({ check: b"not-ascii-letter" });
+  let stop = !ascii || (!erase && !upper && !lower);
+  require replay || erase || (upper && isSome(lowercase)) || lower else text.NoOp({ check: b"not-ascii-letter" });
   // The compiler requires the exact lower bound for unsigned subtraction.
-  let replacement: Bytes<max=1> = if erase then b""
+  let replacement: Bytes<max=1> = if stop || erase then b""
     else if asciiCaseOffset <= first && asciiLowerA <= first then octets.octet(first - asciiCaseOffset)
     else if upper && isSome(lowercase) then octets.octet(unwrap(lowercase)) else b"";
-  return { event, startByte, endByte, replacement, schedule, program };
+  return { stop, event, startByte, endByte, replacement, schedule, program };
 }
 
 intent apply(input: Order) returns Outcome
@@ -176,11 +200,20 @@ intent apply(input: Order) returns Outcome
   basis input.event.anchor
   budget <= text.jimBudget
 {
-  // Include ReplaceRange
-  let original = codec.leafFact(closure.rowOf(input.schedule.rows, 1u64).atomBytes).fact.bytes;
-  let supportId = if p.rooted then p.rootId else headId;
+  // Include ReplaceRange reads
+  if !input.stop {
+    // Include ReplaceRange writes
+  }
+  let resultAtom = codec.headAtom(p.head);
+  let proposed = if p.rooted then ids.rootedHeadId(input.event.warpId, resultAtom, p.rootId, anchor)
+    else ids.emptyHeadId(input.event.warpId, resultAtom, anchor);
+  let headId = if input.stop then input.event.basisHeadId else proposed;
+  let sequence = input.event.sequence;
+  let byteLength = p.head.byteLength;
+  let original = if input.event.basisHeadId == input.event.supportId then b"" else codec.leafFact(closure.rowOf(input.schedule.rows, 1u64).atomBytes).fact.bytes;
+  let supportId = if input.stop then input.event.supportId else if p.rooted then p.rootId else headId;
   let span = octets.octet(input.startByte) + octets.octet(input.endByte) + octets.octet(len(input.replacement));
-  return { program: input.program, event: input.event, headId, supportId, sequence, original, byteLength, replacement: input.replacement, span };
+  return { stop: input.stop, program: input.program, event: input.event, headId, supportId, sequence, original, byteLength, replacement: input.replacement, span };
 }
 
 intent settle(input: Outcome) returns Projection
@@ -210,13 +243,30 @@ intent settle(input: Outcome) returns Projection
   require len(data) <= 4096u64 else text.FactMalformed({ check: b"leaf-limit" });
   let remaining = if 1u64 <= len(data)
     then input.replacement + slice(data, 1u64, len(data)) else b"";
-  require len(register) == 1u64 && len(remaining) == input.byteLength else text.FactMalformed({ check: b"outcome" });
-  let state = normal(event.bufferId, input.headId, input.supportId) + event.basisHeadId + event.supportId + event.attempt + register + input.span + input.program;
-  require len(state) == committedLength() else text.FactMalformed({ check: b"repeat-record" });
-  let expectedAtomDigest = echo.attachmentValueDigest(stateType(), prior);
-  let updated: text.Written = text.replaceAtom({ warpId: event.warpId, nodeId: event.stateId,
-    expectedAtomDigest, atomType: stateType(), atomBytes: state });
-  return { state, text: remaining, headId: input.headId, supportId: input.supportId, sequence: input.sequence };
+  require input.stop || (len(register) == 1u64 && len(remaining) == input.byteLength) else text.FactMalformed({ check: b"outcome" });
+  let replay = event.key == b"@";
+  let recording = event.modifiers == 4u64;
+  let first = len(event.script) == 67u64;
+  let prefix = if first then event.script else b"a1";
+  let tag = if 0u64 < len(input.program) then octets.octet(octets.widen(at(input.program, 0u64))) else b"";
+  let script = if recording then prefix + tag + event.attempt + event.basisHeadId else event.script;
+  let next = 0u64 < len(event.progress) && at(event.progress, 0u64) == 1u8;
+  let start = if next && 1u64 <= len(event.progress) then slice(event.progress, 1u64, len(event.progress)) else event.attempt + event.basisHeadId;
+  let status = if next then 2u64 else 1u64;
+  let progress = if replay then octets.octet(status) + start else b"";
+  let changed = normal(event.bufferId, input.headId, input.supportId) + event.basisHeadId + event.supportId + event.attempt + register + input.span + input.program;
+  require (input.stop || len(changed) == committedLength()) && len(script) <= 132u64 && len(progress) <= 65u64 else text.FactMalformed({ check: b"repeat-record" });
+  let state = changed + script + progress;
+  if !input.stop {
+    let expectedAtomDigest = echo.attachmentValueDigest(stateType(), prior);
+    let updated: text.Written = text.replaceAtom({ warpId: event.warpId, nodeId: event.stateId,
+      expectedAtomDigest, atomType: stateType(), atomBytes: state });
+  }
+  let ascii = 0u64 < len(data) && at(data, 0u64) < 128u8;
+  let reason = if ascii then b"not-ascii-letter" else b"no-ascii-byte";
+  let observed = if input.stop then reason + event.attempt else state;
+  let output = if input.stop then data else remaining;
+  return { state: observed, text: output, headId: input.headId, supportId: input.supportId, sequence: input.sequence };
 }
 
 intent resolve(input: Event) returns Resolution
@@ -242,7 +292,7 @@ intent resolve(input: Event) returns Resolution
   let current = if 0u64 < listLen(canonical) then listAt(canonical, 0u64).toId else input.basisHeadId;
   require current != input.basisHeadId else text.BasisNotCanonical({ check: b"conflict" });
   let prefix = b"normal\x00\x00" + input.bufferId + current;
-  require len(state) == committedLength() && len(prefix) <= len(state) && slice(state, 0u64, len(prefix)) == prefix
+  require committedLength() <= len(state) && len(prefix) <= len(state) && slice(state, 0u64, len(prefix)) == prefix
     else text.FactMalformed({ check: b"conflict-state" });
   let disposition = b"stale-basis";
   return { outcome: input.anchor, expected: input.basisHeadId, current, disposition };

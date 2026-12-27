@@ -445,7 +445,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | The terminal clips output to the available width |
 | Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | The Rust session seeds a bounded graph, binds events, recovers the realm and checks projections |
 | `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements normal-mode `x`, `~` and `.` |
-| `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers initial empty and single-leaf ropes, basis-bound windows and checkpoint propositions. |
+| `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers empty, single-leaf and two-leaf windows at a canonical head and checkpoint propositions. |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
 | `JimRelease` | Immutable executable application composition | Complete transitive package, standard-library, schema, codec, entry-point, instruction-set, execution-profile, verifier, effect-protocol, migration, and command-relevant provider closure | Ambient “latest package” lookup or reinterpretation of historical events | The local session binds pinned programs. General activation and migration remain targets |
 | Ambyte | Language, compiler, package builder, and verifier boundary | Parsing, typing, authority closure, Core IR, Target IR lowering, canonical package construction, independent verification | Running Jim, choosing events, or committing graph state | Compiles the observer and text programs |
@@ -488,9 +488,16 @@ path-copies only the touched region, reuses untouched subtree identities,
 records the rewrite and diff, and advances the buffer's canonical head in the
 same Echo Tick that settles the completed Jim command.
 
-The direct-file session accepts an empty buffer or one leaf. Rust creates
-the initial graph and checks committed facts when projecting the result.
-The verified observer obtains a bounded reading, derives the schedule and
+Native `Session::open` and `Document::create` admit an empty buffer, one leaf
+or a branch of two leaves. Rust cuts at the last UTF-8 boundary through
+byte 4096 and refuses a remainder over 4096 bytes. A full projection still
+materializes the text. For bounded reads, pass the canonical head returned
+by `Session::window_head` to `Session::window` with a half-open byte range
+and a byte budget. Echo evaluates TextWindow or [BranchWindow](../edict/observer/src/BranchWindow.edict)
+in a disposable frame. The branch operation authenticates both children,
+then joins only the requested slices. Either missing child refuses the
+whole reading. No key or receipt is published. Editing remains single-leaf.
+For an edit the verified observer obtains a bounded reading, derives the schedule and
 invokes the authored replacement. Independent tests exercise larger rope
 rewrites. Those tests do not expand the terminal's import limit.
 
@@ -866,7 +873,7 @@ The table describes the target Ambyte lawpack boundaries. Echo tests
 exercise the authored rope rewrite and the [three observer packages](design/0173-observer-lawpacks.md).
 Those packages cover creation and reading on empty and single-leaf ropes
 and a checkpoint proposition about a canonical head. Checkpoint declaration
-remains outside the terminal command set.
+remains outside the terminal command set. [DX-913](design/DX-913.md) adds a separate two-leaf reading package.
 
 The native [Document](../native/jedit-echo-host/src/jim/document.rs)
 retains the original import beside the Echo realm. The host evaluates
@@ -936,8 +943,28 @@ new reading and outcome. A restart reconstructs both links from the
 verified observation and the realm's terminal records. An earlier release
 cannot supply this state layout and must reopen its own logs.
 
+The [two-entry macro](design/0187-semantic-macros.md) extends the
+committed repeat record with a versioned register (a1). Jim records each
+resolved policy with its source attempt and reading head. The first attempt
+identifies the recording. The host supplies the retained bytes. Jim checks
+them against the state atom and selects the next policy. For each playback
+step the host submits the same physical event against a fresh projection.
+Jim reads the current window, plans the change and guards the writes. The
+first applied step retains its attempt and prior head. The second retains
+that prefix and finishes the pair. Redelivery after interruption can
+continue the retained prefix.
+
+On a blocked entry Jim skips both text and state writes. Its observation
+binds the refusal reason, attempt, text, head and support to the attempted sequence.
+The host derives the playback attempt from the verified basis and checks
+that observation against the Echo terminal. The report links applied
+transitions and the first obstruction to receipts. Its reading field
+identifies the final head. A subsequent edit starts a new projection.
+This release changes the admission identity. Earlier logs still require
+the release that admitted them.
+
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,355,989
+share a semantic ceiling of 51,711,493,888
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,
@@ -1032,6 +1059,7 @@ This implements the retention portion of
 This target resolves the HT-0149 deferral in
 [PR #205](https://github.com/flyingrobots/jim/pull/205).
 [DX-0207](design/0207-rope-compaction.md) gives the design cases.
+[DX-0210](design/0210-rope-retention-dashboard.md) defines how to measure these obligations.
 The native session still keeps history. This policy authorizes no deletion.
 
 Before compacting, enumerate the live heads, promised recovery frontiers,

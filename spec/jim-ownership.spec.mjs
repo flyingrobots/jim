@@ -5,10 +5,10 @@ import test from 'node:test';
 import ts from 'typescript';
 
 const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const rust = path => source('native/jedit-echo-host/src/' + path)
-  .split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/gu, '');
+const rustSource = path => source('native/jedit-echo-host/src/' + path).replace(/\/\/[^\n]*/gu, '');
+const rust = path => rustSource(path).split('#[cfg(test)]')[0];
 const stages = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
-const release = rust('jim/release.rs');
+const release = rustSource('jim/release.rs');
 const packages = stages.map(name => readFileSync(new URL('../edict/jim/packages/' + name + '.cbor', import.meta.url)));
 
 // Guard every import at the terminal entry point.
@@ -80,7 +80,10 @@ function inspectRelease(text, bytes) {
   assert.match(compact, /ifhex::encode\(hash\.finalize\(\)\)!=SHA256\{returnErr\(/u, 'reject bad pin');
   assert.match(compact, /EchoOperationAdmissionPolicy::exact\(echo_operation_package_id_v1\(bytes\)\.as_hash\(\),/u, 'exact package identity');
   const admit = compact.slice(compact.indexOf('fnadmit('));
-  assert.match(admit, /verify\(\)\?;.*?policy\(ENTRY,.*?\.with_effect_sequence\(STAGES\.map\(pin\)\)/u, 'verified stage chain');
+  assert.match(admit, /\{verify\(\)\?;admit_sequence\(realm,head,state,STAGES,SEQUENCE_UNITS\)\}fnadmit_sequence\(/u, 'verified stage chain');
+  assert.match(admit, /policy\(ENTRY,"jim\.application@1\.request",authority,total\)\.with_effect_sequence\(stages\.map\(pin\)\)/u,
+    'admitted stage chain');
+  assert.match(admit, /#\[cfg\(test\)\]modobstruction;/u, 'test-only obstruction release');
   assert.match(admit, /admit_echo_operation_package\(&sequence,ENTRY\.to_vec\(\)\)/u, 'admitted entry bytes');
   assert.match(admit, /admit_echo_operation_package\(&terminal,RESOLVE\.to_vec\(\)\)/u, 'admitted resolver bytes');
 }
@@ -143,7 +146,9 @@ for (const [name, before, after, reason] of [
   ['incomplete digest', '.chain(STAGES)', '', /complete digest input/u],
   ['ignored mismatch', '!= SHA256', '== SHA256', /reject bad pin/u],
   ['unbound policy', 'EchoOperationAdmissionPolicy::exact', 'EchoOperationAdmissionPolicy::new', /exact package identity/u],
-  ['changed stages', 'STAGES.map(pin)', 'stages', /verified stage chain/u],
+  ['changed stages', 'state, STAGES, SEQUENCE_UNITS', 'state, caller, SEQUENCE_UNITS', /verified stage chain/u],
+  ['changed effect pins', 'stages.map(pin)', 'caller', /admitted stage chain/u],
+  ['production obstruction release', '#[cfg(test)]', '', /test-only obstruction release/u],
   ['caller entry', 'ENTRY.to_vec()', 'caller', /admitted entry bytes/u],
   ['caller resolver', 'RESOLVE.to_vec()', 'caller', /admitted resolver bytes/u],
 ]) {

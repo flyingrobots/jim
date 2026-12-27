@@ -365,7 +365,7 @@ test("huge word counts stop at the boundary and nonfinite counts are rejected", 
     assert.equal(move("x", 0, "wordBackward", count), 0);
     assert.equal(move("a b c", 4, "WORDBackward", count), 0);
     assert.equal(move("a b c", 0, "wordForward", count), 5);
-    assert.equal(move("a b c", 0, "WORDForward", count), 4);
+    assert.equal(move("a b c", 0, "WORDForward", count), 5);
     assert.equal(move("abc", 0, "wordEnd", count), 2);
     assert.equal(move("abc", 0, "WORDEnd", count), 2);
     for (const invalid of [Infinity, -Infinity, NaN]) {

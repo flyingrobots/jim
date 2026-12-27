@@ -28,6 +28,8 @@ import {
   vimCaseTransformForOperator,
 } from './vim-editor-operators.js';
 import {
+  currentLineRange,
+  lastCountedRow,
   resolveVimMotion,
   type VimResolvedMotion,
   type VimResolvedTargetShape,
@@ -171,7 +173,7 @@ function applyStandaloneOperator(
   options: VimExecutionOptions,
 ): EditorState {
   if (syntax.operator === VimOperatorNames.DeleteToLineEnd) {
-    const target = lineEndTarget(editor);
+    const target = lineEndTarget(editor, syntax.count);
     return withRepeat(
       applyDeleteRange(editor, syntax, target),
       syntax,
@@ -180,7 +182,7 @@ function applyStandaloneOperator(
     );
   }
   if (syntax.operator === VimOperatorNames.ChangeToLineEnd) {
-    const target = lineEndTarget(editor);
+    const target = lineEndTarget(editor, syntax.count);
     return withRepeat(
       applyChangeRange(editor, syntax, target),
       syntax,
@@ -189,7 +191,7 @@ function applyStandaloneOperator(
     );
   }
   if (syntax.operator === VimOperatorNames.YankLine) {
-    return applyYankRange(editor, syntax, currentLineTarget(editor));
+    return applyYankRange(editor, syntax, currentLineTarget(editor, syntax.count));
   }
   if (syntax.operator === VimOperatorNames.JoinWithSpace || syntax.operator === VimOperatorNames.JoinNoSpace) {
     return withRepeat(
@@ -327,20 +329,21 @@ function targetFromTextObject(resolved: VimResolvedTextObject): VimOperatorTarge
   };
 }
 
-function currentLineTarget(editor: EditorState): VimOperatorTarget {
+function currentLineTarget(editor: EditorState, count: number | undefined): VimOperatorTarget {
   return {
     basisDigest: basisDigest(editor),
-    range: currentLineRange(editor),
+    range: currentLineRange(editor, count),
     shape: VimResolvedTargetShapes.Linewise,
   };
 }
 
-function lineEndTarget(editor: EditorState): VimOperatorTarget {
+function lineEndTarget(editor: EditorState, count: number | undefined): VimOperatorTarget {
+  const row = lastCountedRow(editor, count);
   return {
     basisDigest: basisDigest(editor),
     range: {
       start: cursorIndex(editor),
-      end: currentLineEndIndex(editor),
+      end: lineStartTextIndex(editor.lines, row) + editableLineLength(editor.lines, row),
     },
     shape: VimResolvedTargetShapes.Charwise,
   };
@@ -461,16 +464,6 @@ function mutationRangeForTarget(
 
 function cursorIndex(editor: EditorState): number {
   return lineStartTextIndex(editor.lines, editor.cursorRow) + editor.cursorCol;
-}
-
-function currentLineRange(editor: EditorState): VimTextRange {
-  const start = lineStartTextIndex(editor.lines, editor.cursorRow);
-  const end = start + (editor.lines[editor.cursorRow] ?? REGISTER_TEXT_EMPTY).length;
-  return { start, end };
-}
-
-function currentLineEndIndex(editor: EditorState): number {
-  return lineStartTextIndex(editor.lines, editor.cursorRow) + editableLineLength(editor.lines, editor.cursorRow);
 }
 
 function basisDigest(editor: EditorState): string {

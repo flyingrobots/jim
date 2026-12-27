@@ -319,15 +319,18 @@ function rangeEndForMotion(
   destination: number,
 ): number {
   if (strategy.rangePolicy === RANGE_INCLUDE_LINE_BREAK) {
-    return Math.min(editorText(editor).length, destination + LINE_BREAK_LENGTH);
+    return nextUtf16Boundary(editorText(editor), destination);
   }
   return destination;
 }
 
-function currentLineRange(editor: EditorState, count: number): VimTextRange {
+export function lastCountedRow(editor: EditorState, count: number | undefined): number {
   const row = boundedRow(editor.lines, editor.cursorRow);
-  const lastRow = boundedRow(editor.lines, row + count - LINE_BREAK_LENGTH);
-  return rowsRange(editor, row, lastRow);
+  return boundedRow(editor.lines, row + normalizedMotionCount(count) - LINE_BREAK_LENGTH);
+}
+
+export function currentLineRange(editor: EditorState, count: number | undefined): VimTextRange {
+  return rowsRange(editor, editor.cursorRow, lastCountedRow(editor, count));
 }
 
 function linewiseMotionRange(editor: EditorState, destination: number): VimTextRange {

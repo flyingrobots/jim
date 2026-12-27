@@ -1,3 +1,4 @@
+import { clampUtf16Boundary, nextUtf16Boundary } from './workspace-text-position.js';
 import {
   nextWordStartIndex,
   previousWordStartIndex,
@@ -48,7 +49,7 @@ function nextWordMotionIndex(
     return previousWordStartIndex(text, index);
   }
   if (motion === MOTION_WORD_END) {
-    return wordEndIndex(text, index);
+    return nextEnd(text, index, wordEndIndex);
   }
   return nextBigWordMotionIndex(text, index, motion);
 }
@@ -65,9 +66,14 @@ function nextBigWordMotionIndex(
     return previousBigWordStartIndex(text, index);
   }
   if (motion === MOTION_WORD_BIG_END) {
-    return bigWordEndIndex(text, index);
+    return nextEnd(text, index, bigWordEndIndex);
   }
   return undefined;
+}
+
+function nextEnd(text: string, index: number, findEnd: (text: string, start: number) => number): number {
+  const start = nextUtf16Boundary(text, index);
+  return clampUtf16Boundary(text, findEnd(text, start));
 }
 
 function nextBigWordStartIndex(text: string, index: number): number {
@@ -79,7 +85,7 @@ function nextBigWordStartIndex(text: string, index: number): number {
   cursor = isWhitespaceTextChar(text[cursor])
     ? skipWhitespaceForward(text, cursor)
     : skipWhitespaceForward(text, skipNonWhitespaceForward(text, cursor));
-  return boundedTextIndex(text, cursor);
+  return cursor;
 }
 
 function previousBigWordStartIndex(text: string, index: number): number {

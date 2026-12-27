@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import * as echo from '../web-demo/vendor/echo/warp_wasm.js';
+import { importDist } from './workspace-helpers.mjs';
+import { openedHarness } from './workspace-text-boundaries-fixtures.mjs';
+
+echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_bg.wasm', import.meta.url)) });
+
+async function runKeys(text, keys) {
+  const { createWorkspaceProductionTextSession } = await importDist('adapters', 'workspace-production-text-session.js');
+  const { createEchoWasmHost } = await importDist('adapters', 'web', 'echo-wasm-host.js');
+  const edits = [];
+  const host = createEchoWasmHost(echo, (_, result) => edits.push(result));
+  const productionTextSession = createWorkspaceProductionTextSession(host);
+  const harness = await openedHarness({ hostLines: text.split('\n'), productionTextSession });
+  for (const key of keys) {
+    await harness.runAll(await harness.key(key, { shift: key !== key.toLowerCase() }));
+  }
+  return { editor: harness.model.editor, edits };
+}
+
+for (const [keys, text, expected, copied, separator] of [
+  ['YGp', 'abc\r\ndef', 'abc\r\ndef\r\nabc', 'abc', '\r\n'],
+  ['2Yp', 'a\nb\nc', 'a\na\nb\nb\nc', 'a\nb', '\n'],
+  ['l2YGp', 'é🙂\r\nb\r\nc', 'é🙂\r\nb\r\nc\r\né🙂\r\nb', 'é🙂\r\nb', '\r\n'],
+  ['j999999999YGp', 'a\r\nb\r\nc', 'a\r\nb\r\nc\r\nb\r\nc', 'b\r\nc', '\r\n'],
+]) {
+  test(`${keys} copies whole rows and restores their separator on put`, async () => {
+    const { editor, edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, [expected]);
+    assert.equal(editor.register.text, copied);
+    assert.equal(editor.register.lineSeparator, separator);
+  });
+}
+
+for (const [keys, text, expected, copied, mode, column] of [
+  ['2D', 'abc\ndef\nghi', '\nghi', 'abc\ndef', 'normal', 0],
+  ['2C', 'abc\ndef\nghi', '\nghi', 'abc\ndef', 'insert', 0],
+  ['l2D', '🙂abc\r\né\r\nz', '🙂\r\nz', 'abc\r\né', 'normal', 0],
+  ['l2C', '🙂abc\r\né\r\nz', '🙂\r\nz', 'abc\r\né', 'insert', 2],
+  ['jl9D', 'a\r\nbc\r\nd', 'a\r\nb', 'c\r\nd', 'normal', 0],
+  ['jl9C', 'a\r\nbc\r\nd', 'a\r\nb', 'c\r\nd', 'insert', 1],
+]) {
+  test(`${keys} starts at the cursor and ends at the last selected content column`, async () => {
+    const { editor, edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, [expected]);
+    assert.equal(editor.register.text, copied);
+    assert.equal(editor.mode, mode);
+    assert.equal(editor.cursorCol, column);
+  });
+}
+
+test('dot repeats a counted D at the next row', async () => {
+  const { edits } = await runKeys('a\nb\nc\nd\ne', '2Dj.');
+  assert.deepEqual(edits, ['\nc\nd\ne', '\n\ne']);
+});
+
+test('dot repeats a counted C and restores Insert mode', async () => {
+  const { editor, edits } = await runKeys('a\r\nb\r\nc\r\nd\r\ne', ['2', 'C', 'escape', 'j', '.']);
+  assert.deepEqual(edits, ['\r\nc\r\nd\r\ne', '\r\n\r\ne']);
+  assert.equal(editor.mode, 'insert');
+  assert.equal(editor.cursorRow, 1);
+  assert.equal(editor.cursorCol, 0);
+});

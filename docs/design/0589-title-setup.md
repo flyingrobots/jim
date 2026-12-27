@@ -100,7 +100,7 @@ Use option B. Keep the rejection handler on the shared promise.
 
 ## Implementation Slices
 
-- [ ] Prove the failure and fix retry while preserving sharing.
+- [x] Prove the failure and fix retry while preserving sharing.
 
 ## Tests To Write First
 
@@ -130,4 +130,6 @@ None introduced.
 
 ## Retrospective
 
-Pending verification.
+With the original caching behavior, the control passed and both retry cases failed.
+Clearing on rejection passed all three cases and ten repeated runs. The optics
+and director specs also passed with the compiled modules.

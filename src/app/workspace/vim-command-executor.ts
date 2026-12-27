@@ -193,7 +193,7 @@ function applyStandaloneOperator(
   }
   if (syntax.operator === VimOperatorNames.JoinWithSpace || syntax.operator === VimOperatorNames.JoinNoSpace) {
     return withRepeat(
-      applyVimJoinCurrentLine(editor, syntax.operator === VimOperatorNames.JoinWithSpace ? 'spaced' : 'compact'),
+      applyVimJoinCurrentLine(editor, syntax.operator === VimOperatorNames.JoinWithSpace ? 'spaced' : 'compact', syntax.count),
       syntax,
       options,
       repeatFactsForBasis(editor),

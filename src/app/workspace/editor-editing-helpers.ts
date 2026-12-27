@@ -1,4 +1,5 @@
 import { clampUtf16Boundary, editableLineLength, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
+import { snapshotLines } from '../editor-lines.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingOperators, type PendingOperator } from './editor/mode.js';
@@ -7,7 +8,7 @@ import type { EditorState } from './editor/model.js';
 import { RegisterKinds } from './editor/model.js';
 import {
   clampNormalCol, currentLine, editorText, yankTextRange, deleteTextRange,
-  commitMutation, deleteForward, leadingWhitespace, lineStartTextIndex,
+  commitMutation, deleteForward, leadingWhitespace, lineSeparatorAt, lineStartTextIndex,
   nextWordStartIndex, normalPositionAtOrBeforeIndex, normalTextIndex, previousWordStartIndex, wordEndIndex,
 } from './editor-editing-core.js';
 
@@ -188,31 +189,23 @@ export function enterInsertAtFirstNonWhitespace(editor: EditorState): EditorStat
 }
 
 export function openLineBelow(editor: EditorState): EditorState {
-  const nextLines = [
-    ...editor.lines.slice(0, editor.cursorRow + 1),
-    '',
-    ...editor.lines.slice(editor.cursorRow + 1),
-  ];
-
-  return commitMutation(editor, {
-    lines: nextLines,
-    cursorRow: editor.cursorRow + 1,
-    cursorCol: 0,
-    mode: INSERT_MODE,
-    pendingNormal: undefined,
-  });
+  return openLineAt(editor, editor.cursorRow + 1);
 }
 
 export function openLineAbove(editor: EditorState): EditorState {
-  const nextLines = [
-    ...editor.lines.slice(0, editor.cursorRow),
-    '',
-    ...editor.lines.slice(editor.cursorRow),
-  ];
+  return openLineAt(editor, editor.cursorRow);
+}
 
+function openLineAt(editor: EditorState, row: number): EditorState {
+  const text = editorText(editor);
+  const startIndex = lineStartTextIndex(editor.lines, row);
+  // Copy the separator at this boundary, borrowing the nearest one at either end.
+  const boundary = Math.min(Math.max(1, row), editor.lines.length - 1);
+  const separator = lineSeparatorAt(text, lineStartTextIndex(editor.lines, boundary));
   return commitMutation(editor, {
-    lines: nextLines,
-    cursorRow: editor.cursorRow,
+    lines: snapshotLines(text.slice(0, startIndex) + separator + text.slice(startIndex)),
+    lastOperatorRange: { startIndex, endIndex: startIndex },
+    cursorRow: row,
     cursorCol: 0,
     mode: INSERT_MODE,
     pendingNormal: undefined,

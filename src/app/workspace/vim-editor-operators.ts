@@ -1,3 +1,4 @@
+import { editableLineLength } from './workspace-text-position.js';
 import { snapshotLines } from '../editor-lines.js';
 import type { EditorState } from './editor/model.js';
 import { EditorModes } from './editor/mode.js';
@@ -36,7 +37,7 @@ interface VimMarkCommand {
 const EMPTY_TEXT = '';
 const FIRST_INDEX = 0;
 const LINE_BREAK_LENGTH = 1;
-const JOINED_LINE_SKIP = 2;
+const MIN_JOIN_LINES = 2;
 const NORMAL_MODE = EditorModes.Normal;
 const INSERT_MODE = EditorModes.Insert;
 const SINGLE_SPACE = ' ';
@@ -129,23 +130,36 @@ export function applyVimModeSwitch(
 export function applyVimJoinCurrentLine(
   editor: EditorState,
   spacing: VimJoinSpacing,
+  count = MIN_JOIN_LINES,
 ): EditorState {
-  if (editor.cursorRow >= editor.lines.length - LINE_BREAK_LENGTH) {
+  const { lines, cursorRow } = editor;
+  const end = Math.min(lines.length, cursorRow + Math.max(MIN_JOIN_LINES, count));
+  if (end - cursorRow < MIN_JOIN_LINES) {
     return editor;
   }
 
-  const current = editor.lines[editor.cursorRow] ?? EMPTY_TEXT;
-  const next = editor.lines[editor.cursorRow + LINE_BREAK_LENGTH] ?? EMPTY_TEXT;
-  const joined = joinedLineText(current, next, spacing);
+  const lastRow = end - LINE_BREAK_LENGTH;
+  const parts: string[] = [];
+  for (let row = cursorRow; row < lastRow; row += 1) {
+    const content = (lines[row] ?? EMPTY_TEXT).slice(FIRST_INDEX, editableLineLength(lines, row));
+    parts.push(content);
+  }
+  const current = joinPrefix(parts, spacing);
+  const next = lines[lastRow] ?? EMPTY_TEXT;
+  const boundary = editableLineLength(lines, lastRow);
+  const joined = joinedLineText(current, next.slice(FIRST_INDEX, boundary), spacing);
   return commitMutation(editor, {
-    lines: [
-      ...editor.lines.slice(FIRST_INDEX, editor.cursorRow),
-      joined,
-      ...editor.lines.slice(editor.cursorRow + JOINED_LINE_SKIP),
-    ],
+    lines: [...lines.slice(FIRST_INDEX, cursorRow), joined + next.slice(boundary), ...lines.slice(end)],
     cursorCol: clampNormalCol(joinCursorColumn(current, spacing), joined),
     mode: NORMAL_MODE,
   });
+}
+
+function joinPrefix(parts: readonly string[], spacing: VimJoinSpacing): string {
+  if (spacing !== VIM_JOIN_SPACED) return parts.join(EMPTY_TEXT);
+  return parts.map((part, index) => index === FIRST_INDEX ? part.trimEnd() : part.trim())
+    .filter(part => part.length > EMPTY_TEXT.length)
+    .join(SINGLE_SPACE);
 }
 
 export function setVimMark(

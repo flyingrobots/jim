@@ -336,7 +336,7 @@ function countedParagraphEndRow(
   count: number,
 ): number {
   let endRow = firstEndRow;
-  for (let step = DEFAULT_COUNT; step < count; step += INNER_OFFSET) {
+  for (let step = DEFAULT_COUNT; step < count && endRow < lines.length; step += INNER_OFFSET) {
     while (endRow < lines.length && blankLine(lines[endRow])) {
       endRow += INNER_OFFSET;
     }

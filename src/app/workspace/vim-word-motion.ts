@@ -21,11 +21,15 @@ export function vimWordMotionDestination(
   motion: VimMotionName,
   count: number,
 ): number | undefined {
+  if (!Number.isFinite(count)) {
+    return undefined;
+  }
+  const limit = Math.min(count, text.length + DEFAULT_STEP);
   let index = startIndex;
-  for (let step = FIRST_INDEX; step < count; step += DEFAULT_STEP) {
+  for (let step = FIRST_INDEX; step < limit; step += DEFAULT_STEP) {
     const next = nextWordMotionIndex(text, index, motion);
-    if (next == null) {
-      return undefined;
+    if (next == null || next === index) {
+      return next;
     }
     index = next;
   }

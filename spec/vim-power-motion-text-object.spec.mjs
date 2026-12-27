@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import {
   importDist,
@@ -352,3 +353,54 @@ test("vim quoted text objects ignore escaped delimiters", async () => {
   assert.equal("obstruction" in innerQuote, false);
   assert.deepEqual(innerQuote.targetRange, { start: 15, end: 22 });
 });
+
+test("huge word counts stop at the boundary and nonfinite counts are rejected", async () => {
+  await importDist("app", "workspace", "vim-word-motion.js");
+  // A regression blocks the event loop, so enforce the deadline outside the process doing the motion.
+  const moduleUrl = new URL("../dist/app/workspace/vim-word-motion.js", import.meta.url);
+  const exercise = `
+    import assert from "node:assert/strict";
+    import { vimWordMotionDestination as move } from ${JSON.stringify(moduleUrl.href)};
+    const count = 9_999_999_999_999;
+    assert.equal(move("x", 0, "wordBackward", count), 0);
+    assert.equal(move("a b c", 4, "WORDBackward", count), 0);
+    assert.equal(move("a b c", 0, "wordForward", count), 5);
+    assert.equal(move("a b c", 0, "WORDForward", count), 4);
+    assert.equal(move("abc", 0, "wordEnd", count), 2);
+    assert.equal(move("abc", 0, "WORDEnd", count), 2);
+    for (const invalid of [Infinity, -Infinity, NaN]) {
+      assert.equal(move("abc", 0, "wordForward", invalid), undefined);
+    }
+  `;
+  const result = spawnSync(process.execPath, ["--input-type=module", "--eval", exercise], {
+    timeout: 3000, killSignal: "SIGKILL", encoding: "utf8",
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const [name, check] of [
+  ["paragraph", 'assert.equal(paragraph(["x"], 0, 0, "paragraphForward", count), 1)'],
+  ["paragraph object", 'assert.equal(object({ editor, scope: "inner", target: "paragraph", count }).targetRange.end, 1)'],
+  ["search", 'assert.equal(search("aaa", 0, "nextSearch", count, prior).destination, count % 3)'],
+]) {
+  test("large counts stay bounded for " + name, async () => {
+    await importDist("app", "workspace", "vim-paragraph-motion.js");
+    const root = new URL("../dist/app/workspace/", import.meta.url);
+    const exercise = `
+      import assert from "node:assert/strict";
+      import { vimParagraphMotionDestination as paragraph } from "${root}vim-paragraph-motion.js";
+      import { resolveVimTextObject as object } from "${root}vim-text-object-resolver.js";
+      import { vimSearchMotionDestination as search } from "${root}vim-search-motion.js";
+      const editor = { lines: ["x"], cursorRow: 0, cursorCol: 0 };
+      const prior = { direction: "forward", pattern: "a" };
+      const count = 9_999_999_999_998;
+      ${check};
+    `;
+    const result = spawnSync(process.execPath, ["--input-type=module", "--eval", exercise], {
+      timeout: 3000, killSignal: "SIGKILL", encoding: "utf8",
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+  });
+}

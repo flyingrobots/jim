@@ -44,7 +44,7 @@ function paragraphDestinationRow(
 ): number {
   let row = boundedRow(lines, startRow);
   let column = startColumn;
-  for (let step = FIRST_INDEX; step < count; step += ROW_STEP) {
+  for (let step = FIRST_INDEX; step < count && step <= lines.length; step += ROW_STEP) {
     if (motion === MOTION_PARAGRAPH_FORWARD) {
       row = nextParagraphStartRow(lines, row);
     } else {

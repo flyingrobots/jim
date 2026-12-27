@@ -75,17 +75,16 @@ function countedSearchDestination(request: {
     return undefined;
   }
 
-  let cursor = request.cursorIndex;
-  let selected: LiteralSearchMatch | undefined;
-  for (let step = FIRST_INDEX; step < request.count; step += NEXT_INDEX) {
-    selected = request.direction === DIRECTION_FORWARD
-      ? nextForwardMatch(request.matches, cursor)
-      : nextBackwardMatch(request.matches, cursor);
-    if (selected == null) {
-      return undefined;
-    }
-    cursor = selected.start;
-  }
+  if (!Number.isSafeInteger(request.count)) return undefined;
+  const forward = request.direction === DIRECTION_FORWARD;
+  const first = forward
+    ? nextForwardMatch(request.matches, request.cursorIndex)
+    : nextBackwardMatch(request.matches, request.cursorIndex);
+  if (!first) return undefined;
+  const length = request.matches.length;
+  const offset = (request.count - DEFAULT_COUNT) % length;
+  const index = first.matchOrdinal - NEXT_INDEX + (forward ? offset : -offset);
+  const selected = request.matches[(index + length) % length];
 
   return selected == null
     ? undefined

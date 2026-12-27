@@ -36,7 +36,7 @@ test('opening distinguishes unavailable file posture from clean or exported', ()
 
 test('normal adds edit commands alongside terminal quit and explains startup exclusions', () => {
   const mode = report(opening).mode;
-  const enabled = ['erase', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case'];
+  const enabled = ['erase', 'move-right', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case'];
   assert.equal(mode.name, 'normal');
   assert.deepEqual(mode.enabled.map(command => command.id), enabled);
   assert.deepEqual(mode.delta, {

@@ -1,3 +1,4 @@
+import { clampUtf16Boundary, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingOperators, type PendingOperator } from './editor/mode.js';
@@ -146,7 +147,7 @@ export function enterNormalMode(editor: EditorState): EditorState {
     };
   }
 
-  const nextCol = Math.max(0, Math.min(editor.cursorCol - 1, line.length - 1));
+  const nextCol = previousUtf16Boundary(line, editor.cursorCol);
   return {
     ...editor,
     mode: NORMAL_MODE,
@@ -157,7 +158,7 @@ export function enterNormalMode(editor: EditorState): EditorState {
 
 export function enterInsertAfterCursor(editor: EditorState): EditorState {
   const line = currentLine(editor);
-  const nextCol = line.length === 0 ? 0 : Math.min(editor.cursorCol + 1, line.length);
+  const nextCol = nextUtf16Boundary(line, editor.cursorCol);
   return {
     ...editor,
     mode: INSERT_MODE,
@@ -270,7 +271,7 @@ export function moveCursorLeftInsert(editor: EditorState): EditorState {
   if (editor.cursorCol > 0) {
     return {
       ...editor,
-      cursorCol: editor.cursorCol - 1,
+      cursorCol: previousUtf16Boundary(currentLine(editor), editor.cursorCol),
       pendingNormal: undefined,
     };
   }
@@ -293,7 +294,7 @@ export function moveCursorRightInsert(editor: EditorState): EditorState {
   if (editor.cursorCol < line.length) {
     return {
       ...editor,
-      cursorCol: editor.cursorCol + 1,
+      cursorCol: nextUtf16Boundary(line, editor.cursorCol),
       pendingNormal: undefined,
     };
   }
@@ -316,7 +317,7 @@ export function moveCursorVerticalInsert(editor: EditorState, delta: number): Ed
   return {
     ...editor,
     cursorRow: nextRow,
-    cursorCol: Math.min(editor.cursorCol, nextLine.length),
+    cursorCol: clampUtf16Boundary(nextLine, editor.cursorCol),
     pendingNormal: undefined,
   };
 }
@@ -324,17 +325,16 @@ export function moveCursorVerticalInsert(editor: EditorState, delta: number): Ed
 export function moveCursorLeftNormal(editor: EditorState): EditorState {
   return {
     ...editor,
-    cursorCol: Math.max(0, editor.cursorCol - 1),
+    cursorCol: previousUtf16Boundary(currentLine(editor), editor.cursorCol),
     pendingNormal: undefined,
   };
 }
 
 export function moveCursorRightNormal(editor: EditorState): EditorState {
   const line = currentLine(editor);
-  const maxCol = line.length === 0 ? 0 : line.length - 1;
   return {
     ...editor,
-    cursorCol: Math.min(maxCol, editor.cursorCol + 1),
+    cursorCol: clampNormalCol(nextUtf16Boundary(line, editor.cursorCol), line),
     pendingNormal: undefined,
   };
 }
@@ -362,7 +362,7 @@ export function moveCursorToLineEnd(editor: EditorState): EditorState {
   const line = currentLine(editor);
   return {
     ...editor,
-    cursorCol: line.length === 0 ? 0 : line.length - 1,
+    cursorCol: previousUtf16Boundary(line, line.length),
     pendingNormal: undefined,
   };
 }

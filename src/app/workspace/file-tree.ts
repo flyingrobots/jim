@@ -19,7 +19,7 @@ import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
 import type { ProductionTextSession } from './production-text-session.js';
 import { createWorkspaceTextOpenCmd, defaultWorkspaceTextAperture } from './workspace-text-commands.js';
-import { pendingWorkspaceTextOpen } from './workspace-text-authority.js';
+import { pendingWorkspaceTextOpen, hasPendingProductionTextProposal } from './workspace-text-authority.js';
 import { EMPTY_FILE_SEARCH, fileSearchState, fileSearchWithInput, moveFileSearchSelection, selectedFileSearchEntry } from './file-search.js';
 import {
   WorkspaceKeys,
@@ -142,6 +142,11 @@ function openEditorEntry(
   nowMs: () => number,
   deps: UpdateTreeFromKeyDeps,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  // Edit results settle against the active authority. Keep it active until
+  // Echo replies, including when the selected destination is already cached.
+  if (hasPendingProductionTextProposal(model.textAuthority)) {
+    return [model, []];
+  }
   const atMs = nowMs();
   const withCurrentBuffer = syncActiveWorkspaceBufferRecord(model);
   const existingBuffer = findWorkspaceBufferRecordByPath(withCurrentBuffer, path);

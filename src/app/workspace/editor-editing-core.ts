@@ -1,5 +1,5 @@
 export { keyToText } from './workspace-key.js';
-import { enclosingScalarRange } from './workspace-text-position.js';
+import { clampUtf16Boundary, enclosingScalarRange } from './workspace-text-position.js';
 import { joinLines, normalizeLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind } from './editor/model.js';
@@ -260,7 +260,7 @@ export function normalPositionAtOrBeforeIndex(lines: readonly string[], index: n
   const line = lines[position.row] ?? '';
   return {
     row: position.row,
-    col: line.length === 0 ? 0 : Math.min(position.col, line.length - 1),
+    col: clampNormalCol(position.col, line),
   };
 }
 
@@ -361,5 +361,5 @@ export function clampNormalCol(cursorCol: number, line: string): number {
   if (line.length === 0) {
     return 0;
   }
-  return Math.max(0, Math.min(cursorCol, line.length - 1));
+  return clampUtf16Boundary(line, Math.min(cursorCol, line.length - 1));
 }

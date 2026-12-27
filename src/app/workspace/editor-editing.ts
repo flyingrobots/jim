@@ -1,3 +1,4 @@
+import { clampUtf16Boundary } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingNormals, PendingOperators as PENDING_OPERATOR, type PendingNormal, type PendingOperator } from './editor/mode.js';
@@ -51,7 +52,6 @@ const MODIFIER_ACTIVE = '1';
 const MODIFIER_INACTIVE = '0';
 const PREVIEW_MIN_SCROLL_ROW = 0;
 const PREVIEW_SCROLL_STEP = 1;
-const NORMAL_CURSOR_CLAMP_SENTINEL = Number.MAX_SAFE_INTEGER;
 const VIM_PENDING_KIND = VimChordSyntaxKinds['Pending'];
 const VIM_COMPLETE_KIND = VimChordSyntaxKinds['Complete'];
 
@@ -165,14 +165,14 @@ export function ensureEditorVisible(editor: EditorState, width: number, height: 
 export function normalizeEditor(editor: EditorState): EditorState {
   const row = clampIndex(editor.cursorRow, editor.lines.length);
   const line = editor.lines[row] ?? '';
-  const maxCol = editor.mode === INSERT_MODE
-    ? line.length
-    : clampNormalCol(NORMAL_CURSOR_CLAMP_SENTINEL, line);
+  const cursorCol = editor.mode === INSERT_MODE
+    ? clampUtf16Boundary(line, editor.cursorCol)
+    : clampNormalCol(editor.cursorCol, line);
 
   return {
     ...editor,
     cursorRow: row,
-    cursorCol: Math.max(0, Math.min(editor.cursorCol, maxCol)),
+    cursorCol,
   };
 }
 

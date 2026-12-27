@@ -33,7 +33,7 @@ import {
 } from './workspace-text-commands.js';
 import {
   WorkspaceTextAuthorityKinds,
-  WorkspaceTextIntentStatuses,
+  hasPendingProductionTextProposal,
   WorkspaceTextPendingCommandKinds,
   workspaceTextAuthorityWithPendingEdit,
   type WorkspaceTextPendingCommandKind,
@@ -138,7 +138,7 @@ function productionNormalModeLocalEdit(
   if (moved.lines === editor.lines) {
     return undefined;
   }
-  if (hasPendingProductionTextProposal(model)) {
+  if (hasPendingProductionTextProposal(model.textAuthority)) {
     return [model, []];
   }
   const plan = normalModeLinePlan(msg, editor, moved)
@@ -250,7 +250,7 @@ function productionInsertMutation(
   if (proposal == null) {
     return undefined;
   }
-  if (hasPendingProductionTextProposal(model)) {
+  if (hasPendingProductionTextProposal(model.textAuthority)) {
     return [model, []];
   }
   return proposal.plan.kind === WorkspaceTextEditPlanKinds.Unsupported
@@ -459,14 +459,6 @@ interface QueuedTextProvenance {
   readonly pendingCommandKind?: WorkspaceTextPendingCommandKind;
   readonly commandEventEditor?: NonNullable<WorkspaceModel['editor']>;
   readonly pendingEditorMode?: EditorMode;
-}
-
-function hasPendingProductionTextProposal(model: WorkspaceModel): boolean {
-  if (model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened) {
-    return false;
-  }
-  return model.textAuthority.pendingIntentStatus === WorkspaceTextIntentStatuses.Predicted
-    || model.textAuthority.pendingIntentStatus === WorkspaceTextIntentStatuses.Submitted;
 }
 
 type ProductionTextEditRequest =

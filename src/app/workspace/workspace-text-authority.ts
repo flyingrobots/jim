@@ -57,10 +57,8 @@ export const WorkspaceTextHostBasisKinds = Object.freeze({
   Missing: HOST_BASIS_MISSING,
 } as const);
 
-export type WorkspaceTextAuthorityKind =
-  typeof WorkspaceTextAuthorityKinds[keyof typeof WorkspaceTextAuthorityKinds];
-export type WorkspaceTextHostBasisKind =
-  typeof WorkspaceTextHostBasisKinds[keyof typeof WorkspaceTextHostBasisKinds];
+export type WorkspaceTextAuthorityKind = typeof WorkspaceTextAuthorityKinds[keyof typeof WorkspaceTextAuthorityKinds];
+export type WorkspaceTextHostBasisKind = typeof WorkspaceTextHostBasisKinds[keyof typeof WorkspaceTextHostBasisKinds];
 
 export {
   WorkspaceTextIntentStatuses,
@@ -170,11 +168,14 @@ export type WorkspaceTextAuthority =
   | WorkspaceTextAuthorityOpened
   | WorkspaceTextAuthorityObstructed;
 
+export function hasPendingProductionTextProposal(authority: WorkspaceTextAuthority): boolean {
+  if (authority.kind !== AUTHORITY_OPENED) return false;
+  const status = authority.pendingIntentStatus;
+  return status === WorkspaceTextIntentStatuses.Predicted || status === WorkspaceTextIntentStatuses.Submitted;
+}
+
 export function createWorkspaceTextAuthority(profile: TextRuntimeProfile): WorkspaceTextAuthorityNone {
-  return {
-    kind: AUTHORITY_NONE,
-    profile,
-  };
+  return { kind: AUTHORITY_NONE, profile };
 }
 
 export function pendingWorkspaceTextOpen(

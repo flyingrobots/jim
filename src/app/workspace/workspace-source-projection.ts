@@ -81,6 +81,10 @@ export function sourceWindowForWorkspaceModel(model: WorkspaceModel) {
     return undefined;
   }
   const projected = projectedSourceWindow(model.textAuthority);
+  if (projected != null && canReadingReplaceWholeEditor(model.textAuthority.cache)) {
+    // The display editor already has these lines. Let the viewer slice them at scrollRow.
+    return undefined;
+  }
   return projected ?? {
     startLine: model.editor?.scrollRow ?? 0,
     lineCount: 0,

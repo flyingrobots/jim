@@ -120,7 +120,13 @@ export function enclosingScalarRange(text: string, start: number, end: number) {
   };
 }
 
-function nextUtf16Boundary(line: string, column: number): number {
+/** Snap a projected column inside a scalar to the start of that scalar. */
+export function clampUtf16Boundary(line: string, column: number): number {
+  const clamped = Math.max(FIRST_COLUMN, Math.min(column, line.length));
+  return enclosingScalarRange(line, clamped, clamped).start;
+}
+
+export function nextUtf16Boundary(line: string, column: number): number {
   const clamped = Math.max(FIRST_COLUMN, Math.min(column, line.length));
   if (clamped >= line.length) {
     return line.length;
@@ -130,7 +136,7 @@ function nextUtf16Boundary(line: string, column: number): number {
     : clamped + 1;
 }
 
-function previousUtf16Boundary(line: string, column: number): number {
+export function previousUtf16Boundary(line: string, column: number): number {
   const clamped = Math.max(FIRST_COLUMN, Math.min(column, line.length));
   if (clamped <= FIRST_COLUMN) {
     return FIRST_COLUMN;

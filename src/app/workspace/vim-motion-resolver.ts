@@ -1,3 +1,4 @@
+import { nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import type { VimMotionName } from './vim-grammar-vocabulary.js';
 import {
   vimMatchingPairMotionDestination,
@@ -218,13 +219,19 @@ function characterPrimitiveDestination(
   strategy: VimPrimitiveMotionStrategy,
   count: number,
 ): number | undefined {
-  if (strategy.primitiveKind === PRIMITIVE_CHAR_LEFT) {
-    return Math.max(lineStartTextIndex(editor.lines, editor.cursorRow), normalTextIndex(editor) - count);
+  const kind = strategy.primitiveKind;
+  if (kind !== PRIMITIVE_CHAR_LEFT && kind !== PRIMITIVE_CHAR_RIGHT) {
+    return undefined;
   }
-  if (strategy.primitiveKind === PRIMITIVE_CHAR_RIGHT) {
-    return Math.min(lineEndTextIndex(editor), normalTextIndex(editor) + count);
+  const step = kind === PRIMITIVE_CHAR_LEFT ? previousUtf16Boundary : nextUtf16Boundary;
+  const line = editor.lines[editor.cursorRow] ?? '';
+  let column = clampNormalCol(editor.cursorCol, line);
+  for (let remaining = count; remaining > 0; remaining -= 1) {
+    const next = step(line, column);
+    if (next === column) break;
+    column = next;
   }
-  return undefined;
+  return lineStartTextIndex(editor.lines, editor.cursorRow) + clampNormalCol(column, line);
 }
 
 function linePrimitiveDestination(
@@ -376,7 +383,7 @@ function firstNonWhitespaceIndex(editor: EditorState): number {
 
 function lineEndTextIndex(editor: EditorState): number {
   const line = editor.lines[editor.cursorRow] ?? '';
-  return lineStartTextIndex(editor.lines, editor.cursorRow) + Math.max(FIRST_INDEX, line.length - LINE_BREAK_LENGTH);
+  return lineStartTextIndex(editor.lines, editor.cursorRow) + clampNormalCol(line.length, line);
 }
 
 function fileBottomRow(editor: EditorState, count: number): number {

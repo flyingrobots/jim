@@ -52,6 +52,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GIT_NO_REPLACE_OBJECTS: '1'
@@ -59,12 +60,32 @@ jobs:
           set -euo pipefail
           : "${HEAD_REF:?missing PR branch}" "${PR_NUMBER:?missing PR number}"
           parents=$(git rev-list --parents -n 1 HEAD)
-          if [[ $parents != "$GITHUB_SHA $BASE_SHA $HEAD_SHA" ]]; then
-            echo 'The proposed merge does not match the event base and head.' >&2
+          read -r integration parent topic extra <<< "$parents"
+          if [[ $integration != "$GITHUB_SHA" || -z $parent || -z $topic || $topic != "$HEAD_SHA" || -n $extra ]]; then
+            echo 'Expected the proposed two-parent merge with the event head.' >&2
             exit 1
           fi
-          args=(check --base "$BASE_SHA" --candidate "$GITHUB_SHA" --pr "$PR_NUMBER" --head-ref "$HEAD_REF")
           checker=../base/scripts/changelog_sections.py
+          if [[ $parent != "$BASE_SHA" ]]; then
+            if [[ $BASE_REF != TRAIN || $PR_NUMBER == 771 || ! $BASE_SHA =~ ^[0-9a-f]{40}$ ]]; then
+              echo 'Unexpected event base mismatch.' >&2
+              exit 1
+            fi
+            # The fetched tip may already be newer than this proposed merge.
+            on_first_parent_path() {
+              git rev-list --first-parent "$1" | grep -Fx -- "$2" >/dev/null
+            }
+            if ! on_first_parent_path refs/remotes/origin/TRAIN "$parent" ||
+              ! on_first_parent_path "$parent" "$BASE_SHA"; then
+              echo "Cannot verify the event base and merge parent on TRAIN." >&2
+              exit 1
+            fi
+            trusted=$(mktemp -d "$RUNNER_TEMP/changelog.XXXXXXXX")
+            git --attr-source="$parent" --work-tree="$trusted" restore --source="$parent" --worktree -- scripts/
+            checker=$trusted/scripts/changelog_sections.py
+            BASE_SHA=$parent
+          fi
+          args=(check --base "$BASE_SHA" --candidate "$GITHUB_SHA" --pr "$PR_NUMBER" --head-ref "$HEAD_REF")
           if [[ $PR_NUMBER == 771 ]]; then
             CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
             export CHANGED_FILES

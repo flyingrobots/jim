@@ -87,6 +87,30 @@ last basis. Missing coverage prevents an all-clear.
 Use the [compaction policy](../jim-component-ownership.md#graph-backed-rope-compaction-policy)
 to classify dependencies before counting them.
 
+Count each retained record once by canonical identity across all roots.
+Report newly retained and released identities separately. A move between
+tiers changes occupancy but adds no logical evidence.
+
+| Row | Source and charge |
+| --- | --- |
+| Current text | Byte length of the selected head's logical sequence. Reference only. |
+| Authoritative blobs | Sum exact payload lengths by retained blob identity, including displaced bytes. For inline leaves use the leaf record and its byte field. A reference adds no second payload. |
+| Rope nodes | Count retained leaf and branch records by type in the graph. Charge encoded node bytes excluding inline payload to metadata. |
+| Rewrite and diff | Count distinct committed rewrite and witnessed diff records by kind in the audit graph. Charge their encoded record bytes once. Derived display diffs belong to cache. |
+| Checkpoints | Count validated checkpoint manifests by recovery frontier. Charge manifest bytes once across frontiers. Referenced records stay in their own rows. Show suffix coverage separately. |
+| Materialized cache | Sum resident allocations by allocation identity in the cache registry. Include rebuildable flattened views and indexes. Report peak separately from current bytes. |
+| Cold posture | Join the durable location map to verified reads by identity. Show hot only, both, verified cold only and unresolved counts and logical bytes. Report physical copy bytes per tier separately. |
+
+For records serving several roles, charge the stored record type once
+and list the other roles as references. Show unclassified bytes and
+mark coverage incomplete. A failed read leaves an obligation outstanding.
+Use known expected length where available and mark missing lengths unknown.
+
+Compare each measured value with its own inclusive limit in the selected
+profile. Show unit, scope and interval (per commit or resident at sample).
+Label absent limits unbudgeted and missing measurements unknown. Preserve
+known overruns even with partial coverage. No verdict permits deletion.
+
 ## Accessibility Posture
 
 Read the row name, signed change, limit and verdict together. Preserve
@@ -120,7 +144,7 @@ Propose separate logical charges and physical occupancy for human review.
 ## Implementation Slices
 
 - [x] Specify scope, comparison and failure presentation.
-- [ ] Map counters and calibrate the witnesses.
+- [x] Map counters and calibrate the witnesses.
 
 ## Tests To Write First
 
@@ -134,12 +158,36 @@ and detect a snapshot even when total occupancy stays flat.
 
 ## Validation Plan
 
-Replay the recorded native measurements and walk shared and missing
+Compare the recorded native endpoints and walk shared and missing
 storage cases. No executable check depends on documentation.
 
 ## Playback / Witness
 
 Use the 32 fixed-length substitutions from #243 as the control.
+
+### Recorded control
+
+The recorded endpoints give 131,072 B of added payload and 6,770 B of
+other atom growth. The 2,097,280 B of projected text measure cumulative
+work. Cache residency remains unknown. Endpoint arithmetic alone cannot
+establish a per-edit bound.
+
+### Playback cases
+
+1. For the append-only #243 fixture compare each Tick to the preceding
+   store. Allow at most 4,096 B each for leaf growth and other atom
+   growth per substitution. These limits apply only to this fixture.
+   A 4,096 B leaf and 237 B of metadata pass independently.
+2. At edit 1 charge 65,540 B of payload while evicting 65,540 B of
+   cache. Combined change is zero. Require a payload overrun of
+   61,444 B. Repeat with the charge in metadata at edit 32. Require the
+   same overrun there even if all earlier metadata charges were zero.
+   A full copy every edit would cost 32 × 65,540 B in that row.
+3. Reference one 4,096 B blob from two checkpoints. Verify a cold copy
+   while retaining its hot copy. Expect one logical charge and two
+   physical copies. Retire the hot copy in the model, then fail cold
+   retrieval. Expect unresolved evidence of 4,096 B and incomplete
+   recovery for both checkpoints.
 
 ## Risks
 
@@ -151,4 +199,8 @@ This proposal defines no storage lifecycle changes.
 
 ## Retrospective
 
-Pending witness calibration.
+The arithmetic checks exposed both missed overruns under a combined
+total. Separate comparisons caught both. The saved #243 negative control
+grew from 65,540 to 135,176 payload bytes in one edit, which also fails.
+These are design checks using selected prior measurements and synthetic
+cases. No new native run or storage instrumentation was involved.

@@ -80,7 +80,7 @@ Change the wire protocol to describe a choice of backends.
 Choose A because every accepted projection uses the same host.
 
 ## Implementation Slices
-- [ ] Verify the projection footer and exercise default startup.
+- [x] Verify the projection footer and exercise default startup.
 
 ## Tests To Write First
 Check initial and edited frames and exclude refusals.
@@ -101,4 +101,7 @@ A second backend would require explicit host identification.
 None introduced.
 
 ## Retrospective
-Pending validation.
+The new frame assertion failed on the missing label. All 53 focused tests then passed.
+With the snapshot override unset, npm start displayed Zebra and the graph rope footer.
+Pressing x displayed ebra and register Z. The file still contained Zebra.
+Piped startup returned a sequence-zero projection with a basis and no extra fields.

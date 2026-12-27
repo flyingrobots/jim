@@ -1,13 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { countForbiddenSyntax, splitPhysicalLines } from './quality-gate/syntax-counts.mjs';
+import { countForbiddenSyntax, maxSourceLineLength, splitPhysicalLines } from './quality-gate/syntax-counts.mjs';
 
 const ROOT = process.cwd();
 const SOURCE_ROOT = path.join(ROOT, 'src');
-// Specs were invisible to the ratchet, so oversized ones grew unchecked -- the
-// largest reached four times the doctrine limit without ever reporting. Only
-// max-lines applies here; the other rules encode TypeScript-specific doctrine.
+// JavaScript specs share the file and line length limits with TypeScript sources.
 const SPEC_ROOTS = [path.join(ROOT, 'spec'), path.join(ROOT, 'tests')];
 const BASELINE_PATH = path.join(ROOT, 'quality-baseline.json');
 const MAX_LINES_PER_FILE = 500;
@@ -158,16 +156,7 @@ function main() {
       debt,
       improvements,
     });
-    recordCountRule({
-      relativePath,
-      rule: 'max-line-length-160',
-      actual: counts.maxSourceLineLength,
-      allowed: baseline.maxLineLength?.[relativePath] ?? MAX_SOURCE_LINE_LENGTH,
-      cleanLimit: MAX_SOURCE_LINE_LENGTH,
-      regressions,
-      debt,
-      improvements,
-    });
+    checkLineLength(relativePath, counts.maxSourceLineLength, baseline, regressions, debt, improvements);
     recordCountRule({
       relativePath,
       rule: 'no-magic-comparison-literal',
@@ -182,7 +171,9 @@ function main() {
 
   for (const specPath of collectSpecFiles()) {
     const relativeSpecPath = toRepoPath(specPath);
-    const specLineCount = physicalLineCount(fs.readFileSync(specPath, 'utf8'));
+    const sourceText = fs.readFileSync(specPath, 'utf8');
+    checkLineLength(relativeSpecPath, maxSourceLineLength(sourceText), baseline, regressions, debt, improvements);
+    const specLineCount = physicalLineCount(sourceText);
     checkMaxLines(relativeSpecPath, specLineCount, baseline, regressions, debt, improvements);
   }
 
@@ -219,6 +210,19 @@ function main() {
   }
 
   process.exitCode = result.ok ? 0 : 1;
+}
+
+function checkLineLength(relativePath, actual, baseline, regressions, debt, improvements) {
+  recordCountRule({
+    relativePath,
+    rule: 'max-line-length-160',
+    actual,
+    allowed: baseline.maxLineLength?.[relativePath] ?? MAX_SOURCE_LINE_LENGTH,
+    cleanLimit: MAX_SOURCE_LINE_LENGTH,
+    regressions,
+    debt,
+    improvements,
+  });
 }
 
 function recordCountRule(options) {

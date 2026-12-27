@@ -1,0 +1,200 @@
+//! Native Save As boundary. The caller supplies a private, trusted realm directory.
+//! File publication precedes the saved record. Neither effect rewrites the rope.
+use super::{
+    checkpoint, Hash, Projection, Result, Session, MAX_LEAF_BYTES, REALM_IMAGE, STALE_BASIS,
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+use tempfile::NamedTempFile;
+
+const ORIGIN: &str = "origin";
+const SAVED: &str = "saved";
+const INVALID: &str = "invalid-export-record";
+const MISSING: &str = "missing-export-record";
+const IMPORT: &str = "missing-import";
+const STORAGE: &str = "document-storage";
+const OUTPUT: &str = "export-failed";
+const MAX_RECORD: usize = 4096;
+
+/// A host witness for a successful export, separate from the editor's decision.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Checkpoint {
+    /// Canonical rope head at publication.
+    pub head: String,
+    /// Verified projection identity.
+    pub basis: String,
+    /// Content address returned by the admitted checkpoint law.
+    pub checkpoint_id: String,
+    /// SHA-256 of the exact exported bytes.
+    pub digest: String,
+    realm: Hash,
+    terminal: Option<(Hash, Hash)>,
+}
+
+/// A single leased editor with independently retained import material.
+pub struct Document {
+    dir: PathBuf,
+    session: Session,
+}
+
+fn read(path: &Path, limit: usize, missing: &str, invalid: &str) -> Result<Vec<u8>> {
+    let file = File::open(path).map_err(|_| missing)?;
+    let mut bytes = Vec::new();
+    file.take(u64::try_from(limit.saturating_add(1)).map_err(|_| invalid)?)
+        .read_to_end(&mut bytes)
+        .map_err(|_| invalid)?;
+    if bytes.len() > limit {
+        return Err(invalid.into());
+    }
+    Ok(bytes)
+}
+
+fn publish(path: &Path, bytes: &[u8], replace: bool) -> std::io::Result<()> {
+    let parent = path.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
+    let mut temp = NamedTempFile::new_in(parent)?;
+    temp.write_all(bytes)?;
+    temp.as_file().sync_all()?;
+    if replace {
+        temp.persist(path)?;
+    } else {
+        temp.persist_noclobber(path)?;
+    }
+    File::open(parent)?.sync_all()
+}
+
+fn record(value: Option<&Checkpoint>) -> Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec(&value).map_err(|_| INVALID)?;
+    bytes.extend(Sha256::digest(&bytes));
+    Ok(bytes)
+}
+
+impl Document {
+    /// Initialize a fresh realm. Existing directories are never repurposed.
+    ///
+    /// # Errors
+    /// Refuses oversized seeds, occupied directories and failed initialization.
+    pub fn create(dir: &Path, initial_text: &str) -> Result<Self> {
+        if initial_text.len() > MAX_LEAF_BYTES {
+            return Err("file-too-large".into());
+        }
+        fs::create_dir(dir).map_err(|_| STORAGE)?;
+        let dir = dir.canonicalize().map_err(|_| STORAGE)?;
+        publish(&dir.join(ORIGIN), initial_text.as_bytes(), false).map_err(|_| STORAGE)?;
+        publish(&dir.join(SAVED), &record(None)?, false).map_err(|_| STORAGE)?;
+        let session = Session::open(&dir, initial_text)?;
+        File::open(dir.parent().ok_or(STORAGE)?)
+            .and_then(|parent| parent.sync_all())
+            .map_err(|_| STORAGE)?;
+        Ok(Self { dir, session })
+    }
+
+    /// Recover only from original material and the durable realm.
+    ///
+    /// # Errors
+    /// Missing or damaged import, WAL or export evidence refuses recovery.
+    pub fn reopen(dir: &Path) -> Result<Self> {
+        let dir = dir.canonicalize().map_err(|_| STORAGE)?;
+        let bytes = read(&dir.join(ORIGIN), MAX_LEAF_BYTES, IMPORT, "invalid-import")?;
+        let seed = std::str::from_utf8(&bytes).map_err(|_| "invalid-import")?;
+        if !dir.join(REALM_IMAGE).is_file() {
+            return Err("missing-realm".into());
+        }
+        let session = Session::open(&dir, seed)?;
+        let doc = Self { dir, session };
+        doc.checkpoint()?;
+        Ok(doc)
+    }
+
+    /// Inspect the live editor without granting replacement of its realm.
+    pub fn session(&self) -> &Session {
+        &self.session
+    }
+
+    /// Submit an editor event through normal fenced admission.
+    ///
+    /// # Errors
+    /// Returns the session's admission or storage error.
+    pub fn key(
+        &mut self,
+        sequence: u64,
+        basis: &str,
+        key: &str,
+        modifiers: u8,
+        composing: bool,
+    ) -> Result<Projection> {
+        self.session.key(sequence, basis, key, modifiers, composing)
+    }
+
+    /// Read the latest successful export, including after later edits.
+    ///
+    /// # Errors
+    /// Refuses missing, corrupt or foreign receipts.
+    pub fn checkpoint(&self) -> Result<Option<Checkpoint>> {
+        let bytes = read(&self.dir.join(SAVED), MAX_RECORD, MISSING, INVALID)?;
+        let (body, checksum) = bytes
+            .split_at_checked(bytes.len().checked_sub(32).ok_or(INVALID)?)
+            .ok_or(INVALID)?;
+        if Sha256::digest(body)[..] != *checksum {
+            return Err(INVALID.into());
+        }
+        let saved: Option<Checkpoint> = serde_json::from_slice(body).map_err(|_| INVALID)?;
+        if let Some(value) = &saved {
+            if value.realm != self.session.realm.fence().realm {
+                return Err(INVALID.into());
+            }
+            if let Some((attempt, receipt)) = value.terminal {
+                let terminal = self.session.realm.terminal(attempt).ok_or(INVALID)?;
+                if receipt != terminal.identity {
+                    return Err(INVALID.into());
+                }
+            }
+        }
+        Ok(saved)
+    }
+
+    /// Publish a new file outside the realm, then durably replace the save witness.
+    /// A failed record write can leave a file. Recovery never retries publication.
+    ///
+    /// # Errors
+    /// Refuses stale bases, existing destinations, failed admission and I/O errors.
+    pub fn export(&mut self, basis: &str, target: &Path) -> Result<Checkpoint> {
+        let view = self.session.projection()?;
+        if basis != view.basis {
+            return Err(STALE_BASIS.into());
+        }
+        self.checkpoint()?;
+        let parent = target
+            .parent()
+            .ok_or(OUTPUT)?
+            .canonicalize()
+            .map_err(|_| OUTPUT)?;
+        if parent.starts_with(&self.dir) {
+            return Err(OUTPUT.into());
+        }
+        let destination = parent.join(target.file_name().ok_or(OUTPUT)?);
+        let state = self.session.snapshot()?;
+        let terminal = self
+            .session
+            .realm
+            .terminal(state.attempt)
+            .map(|t| (state.attempt, t.identity));
+        let saved = Checkpoint {
+            head: hex::encode(state.head),
+            basis: view.basis,
+            checkpoint_id: checkpoint::declare(&self.session)?,
+            digest: hex::encode(Sha256::digest(view.text.as_bytes())),
+            realm: self.session.realm.fence().realm,
+            terminal,
+        };
+        let bytes = record(Some(&saved))?;
+        publish(&destination, view.text.as_bytes(), false).map_err(|_| OUTPUT)?;
+        publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE)?;
+        Ok(saved)
+    }
+}

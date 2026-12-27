@@ -110,7 +110,7 @@ Use the second option. The directory is trusted local storage.
 
 ## Implementation Slices
 
-- [ ] Verify export and recovery in the native host.
+- [x] Verify export and recovery in the native host.
 
 ## Tests To Write First
 
@@ -138,4 +138,4 @@ Process interruption playback belongs to #251.
 
 ## Retrospective
 
-Pending local verification.
+The native suite reproduced a stale request and a failed write. After a later edit, reopening recovered the saved head without recreating the removed export. The admitted proposition left the WAL unchanged.

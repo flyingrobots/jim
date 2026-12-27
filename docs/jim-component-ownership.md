@@ -852,6 +852,17 @@ Those packages cover creation and reading on empty and single-leaf ropes
 and a checkpoint proposition about a canonical head. Checkpoint declaration
 remains outside the terminal command set.
 
+The native [Document](../native/jedit-echo-host/src/jim/document.rs)
+retains the original import beside the Echo realm. The host evaluates
+the pinned DeclareCheckpoint package at the verified head and discards
+the evaluation frame. Only after publishing the exact bytes to a new
+path and syncing the directory does the host replace the saved record.
+The record binds the proposition, realm, head, basis, byte digest and
+available terminal receipt. Its checksum detects accidental damage in
+trusted local storage. Recovery neither reads nor rewrites the destination.
+A file can outlive an interrupted save without becoming a saved checkpoint.
+The editor WAL remains the authority for edits.
+
 | Jim SDK capability | Move into Ambyte | Keep behind ports |
 | --- | --- | --- |
 | CreateBuffer | Validate frozen import bytes, identity and import anchors | File selection and byte acquisition |

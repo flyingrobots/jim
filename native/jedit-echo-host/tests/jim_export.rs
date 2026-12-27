@@ -1,0 +1,73 @@
+//! Exercise real file effects and an independently recovered Echo realm.
+use jedit_echo_host::jim::document::Document;
+use sha2::{Digest, Sha256};
+use std::fs;
+use tempfile::tempdir;
+
+#[test]
+fn saved_head_survives_later_edits_and_never_replays_an_export() {
+    let root = tempdir().unwrap();
+    let dir = root.path().join("realm");
+    let target = root.path().join("copy");
+    let mut doc = Document::create(&dir, "aBéb").unwrap();
+    let initial = doc.session().projection().unwrap();
+    let edited = doc.key(1, &initial.basis, "x", 0, false).unwrap();
+    assert_eq!(
+        doc.export(&initial.basis, &target).unwrap_err(),
+        "stale-basis"
+    );
+    assert!(!target.exists());
+    assert_eq!(doc.checkpoint().unwrap(), None);
+    let saved = doc.export(&edited.basis, &target).unwrap();
+    assert_eq!(fs::read(&target).unwrap(), "Béb".as_bytes());
+    assert_eq!(saved.digest, hex::encode(Sha256::digest("Béb")));
+    assert_eq!(saved.head, edited.evidence.as_ref().unwrap().edit.head);
+    assert_eq!(saved.basis, edited.basis);
+    assert_eq!(saved.checkpoint_id.len(), 64);
+    assert_eq!(doc.session().projection().unwrap(), edited);
+    let later = doc.key(2, &edited.basis, "x", 0, false).unwrap();
+    assert!(doc.export(&later.basis, &target).is_err());
+    assert_eq!(fs::read(&target).unwrap(), "Béb".as_bytes());
+    drop(doc);
+    fs::remove_file(&target).unwrap();
+    let reopened = Document::reopen(&dir).unwrap();
+    assert_eq!(reopened.session().projection().unwrap(), later);
+    assert_eq!(reopened.checkpoint().unwrap(), Some(saved));
+    assert!(!target.exists());
+}
+
+#[test]
+fn failed_publication_does_not_declare_a_save() {
+    let root = tempdir().unwrap();
+    let dir = root.path().join("realm");
+    let mut doc = Document::create(&dir, "ab").unwrap();
+    let view = doc.session().projection().unwrap();
+    assert!(doc.export(&view.basis, &dir.join("hidden")).is_err());
+    assert!(!dir.join("hidden").exists());
+    assert!(doc.export(&view.basis, root.path()).is_err());
+    drop(doc);
+    assert_eq!(Document::reopen(&dir).unwrap().checkpoint().unwrap(), None);
+}
+
+#[test]
+fn damaged_or_missing_receipts_are_distinct_from_never_saved() {
+    let root = tempdir().unwrap();
+    let dir = root.path().join("realm");
+    let mut doc = Document::create(&dir, "").unwrap();
+    let view = doc.session().projection().unwrap();
+    doc.export(&view.basis, &root.path().join("empty")).unwrap();
+    drop(doc);
+    let receipt = dir.join("saved");
+    fs::write(&receipt, b"x").unwrap();
+    assert_eq!(
+        Document::reopen(&dir).err().unwrap(),
+        "invalid-export-record"
+    );
+    fs::remove_file(receipt).unwrap();
+    assert_eq!(
+        Document::reopen(&dir).err().unwrap(),
+        "missing-export-record"
+    );
+    fs::remove_file(dir.join("origin")).unwrap();
+    assert_eq!(Document::reopen(&dir).err().unwrap(), "missing-import");
+}

@@ -16,6 +16,8 @@ function history(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'moving-train-'));
   t.after(() => rmSync(root, { recursive: true }));
   const cwd = join(root, 'candidate');
+  // An enclosing package must not decide how Node loads the extracted validator.
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'commonjs' }));
   const env = {
     PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: '1', RUNNER_TEMP: root,
     GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'ci@example.invalid',
@@ -33,15 +35,15 @@ function history(t: TestContext) {
   put('.changelog/format-v1', '1\n');
   const base = commit('event');
   const head = commit('topic', base);
-  for (const module of ['sections', 'git', 'history', 'legacy']) {
-    const path = 'scripts/changelog_' + module + '.py';
+  for (const module of ['sections', 'git', 'history', 'legacy', 'markdown']) {
+    const path = 'scripts/changelog_' + module + '.mts';
     copyFileSync(new URL('../' + path, import.meta.url), join(cwd, path));
   }
   put('.changelog/fragments/811.md', 'Earlier integration.');
   const parent = commit('integration', base);
   const tip = commit('later', parent);
   git('update-ref', train, tip);
-  put('scripts/changelog_sections.py', '');
+  put('scripts/changelog_sections.mts', '');
   put('.changelog/fragments/812.md', 'This integration.');
   const merge = commit('proposal', parent, head);
   function run(sha = merge, overrides = {}) {

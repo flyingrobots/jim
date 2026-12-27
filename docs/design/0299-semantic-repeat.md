@@ -162,4 +162,16 @@ their original release.
 
 ## Retrospective
 
-Pending the process witness.
+Both deletion and toggle returned `key-obstructed` on dot before the change.
+The [process witness](https://github.com/flyingrobots/jim/blob/7c75b7f9eabf597f1304b442081c9f7fe094436f/spec/jim-echo-process.spec.mjs)
+now resolves a fresh target, rejects a stale basis, preserves the source
+across duplicate delivery and refuses to split a non-ASCII character.
+The [terminal test](https://github.com/flyingrobots/jim/blob/7c75b7f9eabf597f1304b442081c9f7fe094436f/spec/jim-echo-terminal.spec.mjs)
+restores a toggle after restart and verifies a later deletion establishes
+a new source. The unchanged file is still the import.
+
+All six pinned programs reproduced byte for byte. The wire decoder
+refuses conflicting source identities. A two-binary check with the
+case-toggle release confirmed refusal and byte-preserving recovery.
+The retained program represents only the two admitted policies.
+Introducing a motion, a count or another register requires a new policy.

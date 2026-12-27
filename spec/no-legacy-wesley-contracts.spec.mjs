@@ -1,9 +1,9 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-const REPO_ROOT = process.cwd();
 const RETIRED_WESLEY_SURFACES = [
   'contracts/jedit/rope.graphql',
   'contracts/jedit/structural-history.graphql',

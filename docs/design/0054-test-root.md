@@ -99,7 +99,7 @@ Use option B.
 
 ## Implementation Slices
 
-- [ ] Share discovery and verify nested launches.
+- [x] Share discovery and verify nested launches.
 
 ## Tests To Write First
 
@@ -127,4 +127,6 @@ None identified.
 
 ## Retrospective
 
-Pending validation.
+Nested runs passed 117 tests. The fixture generator uses its module directory
+to respect the isolated import contract. Temporary partition fixtures initialize
+a Git checkout so the runner reaches the partition check.

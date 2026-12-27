@@ -34,6 +34,8 @@ test('an empty shard, a duplicated assignment and an orphaned spec are each repo
 // The partition check runs before any profile phase (build included) launches.
 test('the profile runner launches no phase when the partition is incomplete', () => {
   const fixture = mkdtempSync(path.join(tmpdir(), 'jedit-shards-'));
+  const init = spawnSync('git', ['init', '--quiet'], { cwd: fixture, encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
   mkdirSync(path.join(fixture, 'spec'));
   writeFileSync(path.join(fixture, 'spec', 'lonely.spec.mjs'), '');
   const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/ci/profile-check.mjs')], { cwd: fixture, encoding: 'utf8' });

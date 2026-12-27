@@ -3,11 +3,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { REPO_ROOT } from "./dist-helpers.mjs";
 import test from "node:test";
 
-const SPEC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = discoverRepoRoot(SPEC_DIR);
 const RECORD_SCRIPT = "scripts/title-scene-record.mjs";
 const SPHERE_SCENE = "sphere.jedit-scene";
 const RECORD_WIDTH = "32";
@@ -122,15 +120,6 @@ function ensureDistBuiltSync() {
     encoding: "utf8",
   });
   assert.equal(build.status, 0, build.stderr || build.stdout);
-}
-
-function discoverRepoRoot(cwd) {
-  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  return result.stdout.trim();
 }
 
 function assertRgb(value) {

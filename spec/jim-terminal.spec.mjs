@@ -118,3 +118,16 @@ test('a new receipt must continue the previous edit head', () => {
   next.evidence.edit = { ...evidence.edit, priorHead: evidence.edit.head, head: 'f'.repeat(64) };
   assert.deepEqual(decodeReply(JSON.stringify(next), settled), next);
 });
+
+test('the session rejects a foreign or self-referential repeat source', () => {
+  const repeat = { attempt: evidence.attempt, receipt: evidence.receipt, head: evidence.edit.priorHead };
+  const next = { ...settled, requestId: 3, basis: 'd'.repeat(64), sequence: 2, evidence: {
+    ...evidence, order: 3, attempt: 'e'.repeat(64), receipt: 'f'.repeat(64), repeat,
+    edit: { ...evidence.edit, priorHead: evidence.edit.head, head: 'd'.repeat(64) },
+  } };
+  assert.deepEqual(decodeReply(JSON.stringify(next), settled), next);
+  for (const change of [{ receipt: next.evidence.receipt }, { attempt: next.evidence.attempt }, { head: next.evidence.edit.head }]) {
+    const forged = { ...next, evidence: { ...next.evidence, repeat: { ...repeat, ...change } } };
+    assert.throws(() => decodeReply(JSON.stringify(forged), settled), /reply/u);
+  }
+});

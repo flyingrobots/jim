@@ -429,7 +429,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Jedit product shell | Compose the application, adapters, UI surfaces, and package/bootstrap lifecycle | Product configuration, ports, panes, panels, lenses, process wiring | Jim's final command semantics or text authority | The CLI opens one file and starts the terminal adapter |
 | Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | The terminal clips output to the available width |
 | Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | The Rust session seeds a bounded graph, binds events, recovers the realm and checks projections |
-| `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements normal-mode `x` and `~` |
+| `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements normal-mode `x`, `~` and `.` |
 | `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers initial empty and single-leaf ropes, basis-bound windows and checkpoint propositions. |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
 | `JimRelease` | Immutable executable application composition | Complete transitive package, standard-library, schema, codec, entry-point, instruction-set, execution-profile, verifier, effect-protocol, migration, and command-relevant provider closure | Ambient “latest package” lookup or reinterpretation of historical events | The local session binds pinned programs. General activation and migration remain targets |
@@ -730,7 +730,7 @@ Follow the production route through these boundaries.
 | What input arrived? | [Terminal adapter](../src/adapters/jim-terminal.ts) imports one file and normalizes physical keys | Ctrl-C exits locally. Ambiguous input cannot become a command. |
 | Which history applies? | [Process adapter](../src/adapters/jim-host-process.ts) selects the local realm directory using the resolved file path | The same path under a different working directory can select a different history. |
 | Who owns the session? | [Native entry point](../native/jedit-echo-host/src/main.rs) requires `--jim`. [Session](../native/jedit-echo-host/src/jim.rs) binds the local terminal and recovers the realm | A busy lease obstructs opening. |
-| What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only `x` and `~` can edit. The stale proposal resolver runs separately. |
+| What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only `x`, `~` and `.` can edit. The stale proposal resolver runs separately. |
 | What reaches the screen? | The session reconstructs the committed projection and the terminal renders it | Display state grants no write authority. |
 
 [Native process tests](../native/jedit-echo-host/tests/jim_observer.rs)
@@ -884,7 +884,7 @@ production route. The direct-file session has one local terminal principal,
 one normal-mode cursor at zero and one active buffer. The application checks
 the mode, cursor, pending-action slot and buffer in the state atom. It asks
 for the full one-leaf TextWindow, checks its authenticated head and support,
-and chooses a one-byte deletion only for an unmodified `x` when the first
+and chooses a direct one-byte deletion for an unmodified `x` when the first
 byte is ASCII. [DX-0828](design/0828-observer-replacement.md) adds a case
 toggle at the same cursor. The literal tilde and Shift with the grave key
 request the same change. Jim checks for an ASCII letter, replaces that byte
@@ -893,8 +893,24 @@ reading and depends on the leaf representation. Broader motions still need a tex
 schedule boundary. The build binds the existing TextWindow and ReplaceRange
 effect bodies into the reading and child envelopes.
 
+[Dot-repeat](design/0299-semantic-repeat.md) retains one of two closed
+policies. Both address the current character at cursor zero, with count
+one and the unnamed register. Deletion emits no bytes. Case toggle derives
+one byte from the fresh letter. The 67-byte record follows the 204-byte
+settled prefix. Its first byte encodes the policy. The next two 32-byte
+fields name the original attempt and reading head. The final key and
+modifier bytes are provenance only. Jim compares the transported record
+with the current state fact before using it. Only an admitted change can
+establish a new source. A dot preserves it. A refusal cannot replace it.
+
+For a repeated change, `evidence.repeat` names the source attempt, its
+Echo receipt and the head it read. The enclosing evidence identifies the
+new reading and outcome. A restart reconstructs both links from the
+verified observation and the realm's terminal records. An earlier release
+cannot supply this state layout and must reopen its own logs.
+
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,282,669
+share a semantic ceiling of 51,706,355,989
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,
@@ -928,7 +944,7 @@ sequence policy. The grant additionally binds the terminal resolver and
 realm. The reading digest names the prior buffer, head and support. Receipt
 is the terminal identity and order is the serialization coordinate.
 
-The resolver has a separate 30,910-unit budget. A stale private proposal
+The resolver has a separate 31,797-unit budget. A stale private proposal
 leaves the winning state intact. The resolver verifies the current state
 and returns the rejected outcome identity and expected and current heads
 with a stale-basis disposition. Its separate Tick closes the losing attempt

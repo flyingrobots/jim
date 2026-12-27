@@ -8,13 +8,16 @@ const OPEN = 'open';
 const KEY = 'key';
 const PROJECTION = 'projection';
 const FIRST_REQUEST = 1;
+const MIN_REPEAT_SEQUENCE = 2;
 const Counter = z.int().nonnegative();
 const Digest = z.string().regex(/^[0-9a-f]{64}$/u);
 const Text = z.string().refine(value => value.isWellFormed() && Buffer.byteLength(value) <= LEAF_BYTES);
 const Edit = z.strictObject({
   priorHead: Digest, head: Digest, start: z.literal(0), priorEnd: z.literal(1), resultEnd: z.literal([0, 1]),
 }).refine(span => span.priorHead !== span.head);
+const RepeatSource = z.strictObject({ attempt: Digest, receipt: Digest, head: Digest });
 const Evidence = z.strictObject({
+  repeat: RepeatSource.optional(),
   edit: Edit,
   attempt: Digest,
   release: Digest,
@@ -72,9 +75,30 @@ export function decodeReply(line: string, previous?: JimProjection, expected = p
 function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
   if (value.cursor > Buffer.byteLength(value.text)) return false;
   if (value.sequence === 0) return previous == null && value.evidence == null;
+  return validChange(value, previous);
+}
+
+function validChange(value: JimProjection, previous?: JimProjection): boolean {
   if (value.evidence == null || value.evidence.order < value.sequence) return false;
+  if (!validRepeat(value.evidence, value.sequence, previous)) return false;
   if (previous == null) return true;
   return follows(previous, value, value.evidence);
+}
+
+type Proof = z.infer<typeof Evidence>;
+
+function validRepeat(current: Proof, sequence: number, previous?: JimProjection): boolean {
+  const source = current.repeat;
+  const prior = previous?.evidence;
+  if (source == null) return true;
+  if (sequence < MIN_REPEAT_SEQUENCE || source.attempt === current.attempt || source.receipt === current.receipt) return false;
+  if (prior == null) return true;
+  return matchesSource(source, prior);
+}
+
+function matchesSource(source: z.infer<typeof RepeatSource>, prior: Proof): boolean {
+  if (prior.repeat != null) return isDeepStrictEqual(source, prior.repeat);
+  return source.attempt === prior.attempt && source.receipt === prior.receipt && source.head === prior.edit.priorHead;
 }
 
 function follows(previous: JimProjection, next: JimProjection, proof: z.infer<typeof Evidence>): boolean {

@@ -170,3 +170,9 @@ test('T2 rejects independent text in every non-open authority variant', () => {
     assert.throws(() => auditTerminal(extra), /draft/);
   }
 });
+
+test('T2 rejects document storage inside queued input', () => {
+  const extra = mutate(terminal, 'app/workspace/workspace-input-queue',
+    'interface QueuedInput {', ' readonly shadow: string;');
+  assert.throws(() => auditTerminal(extra), /shadow/);
+});

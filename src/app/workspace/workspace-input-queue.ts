@@ -1,10 +1,8 @@
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { insertModeActive } from './editor-state.js';
-import { EditorKeys } from './editor/key.js';
 import { WorkspaceInputMessageTypes, WorkspaceMessageTypes } from './msg.js';
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceKeys } from './workspace-key.js';
-import { insertTextFromKey } from './workspace-production-edit-proposal.js';
 import type { WorkspaceRuntimeMsg, WorkspaceRuntimeResult } from './workspace-runtime-dependencies.js';
 import {
   hasPendingProductionTextProposal, WorkspaceTextAuthorityKinds, WorkspaceTextIntentStatuses,
@@ -22,16 +20,11 @@ type Dispatch = (message: WorkspaceRuntimeMsg, model: WorkspaceModel) => Workspa
 function mayQueue(key: KeyMsg, model: WorkspaceModel): boolean {
   if (!insertModeActive(model) || model.quitConfirmOpen || model.settingsOpen) return false;
   if (key.ctrl || key.alt) return model.queuedInput != null && isSave(key);
-  return model.queuedInput != null || isEditKey(key, model);
+  return true;
 }
 
 function isSave(key: KeyMsg): boolean {
   return key.ctrl && !key.alt && key.key === WorkspaceKeys.S;
-}
-
-function isEditKey(key: KeyMsg, model: WorkspaceModel): boolean {
-  return insertTextFromKey(key, model) != null
-    || key.key === EditorKeys.Backspace || key.key === EditorKeys.Delete || key.key === EditorKeys.Escape;
 }
 
 function pendingInput(model: WorkspaceModel, keys: readonly KeyMsg[]): QueuedInput | undefined {

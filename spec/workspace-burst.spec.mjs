@@ -71,3 +71,13 @@ test('a missed read waits for its admitted head before replaying queued input', 
   assert.deepEqual(app.model.editor.lines, ['xy']);
   assert.equal(app.model.queuedInput, undefined);
 });
+
+test('Left after the first pending insertion moves from its settled cursor', async () => {
+  const app = await open(['']);
+  await app.key('i');
+  const [first] = await app.key('a');
+  await app.key('left');
+  await app.key('b');
+  await applyWorkspaceMessage(app, await first());
+  assert.deepEqual(app.model.editor.lines, ['ba']);
+});

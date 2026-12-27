@@ -89,6 +89,7 @@ export function auditHost(read) {
 
 const projections = {
   model: 'WorkspaceModel',
+  'workspace-input-queue': 'QueuedInput',
   'editor/model': 'EditorState',
   'workspace-buffer-registry': 'WorkspaceBufferRecord',
   'workspace-text-authority': 'WorkspaceTextAuthorityOpened',
@@ -104,7 +105,13 @@ function declaration(file, predicate, name) {
 // Review additions to persistent projections by slot and type. A readonly
 // binding can still contain writable state or hold a replacement document.
 const slots = {
+  QueuedInput: {
+    'string': 'bufferId recoveryHead',
+    'number': 'requestId',
+    'readonly KeyMsg[]': 'keys',
+  },
   WorkspaceModel: {
+    'QueuedInput': 'queuedInput',
     'I18nPort': 'i18n',
     'string': 'workspaceRoot workspaceSearchRoot cwd activeBufferId gitRoot',
     'readonly FileEntry[]': 'entries',

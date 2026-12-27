@@ -20,9 +20,11 @@ through a standalone effect lawpack published beside the basis.
 [Upstream reconciliation](upstream-status.md) distinguishes landed prerequisites
 from broader open requirements and joins the groups into one
 [boundary table](upstream-status.md#measured-boundary-of-each-shape).
-This remains a bounded subset of
-[DL-0162](../../../docs/design/0162-iterative-rope-capability-inventory.md);
-the requested version-2 lawpack closure remains part of that cycle.
+
+Read each result through the last stage it reached. A published package alone
+cannot establish runtime behavior. The [draft probes](draft-closures.md)
+supply the source modules, but the selected lawpack is `jedit.text@1`.
+These probes leave the `jedit.text@2` dependency unresolved.
 
 Run inside the admitted guarded Docker worker, with copied sources, the pinned
 Node/Rust toolchain, installed Jedit dependencies, and clean selected Amblicit

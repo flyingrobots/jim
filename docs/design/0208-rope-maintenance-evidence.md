@@ -83,10 +83,16 @@ replacement bytes yield NoOp with no writes or facts. Otherwise form the
 logical result from prefix, insertion and suffix. Express all maintenance
 against this result, even when construction fuses the operations.
 
-1. Path-copy a single affected leaf if its
+1. For a zero-width insertion at an existing seam, select the leaf on the
+   left, or the first leaf at the start of a nonempty rope. If the selected
+   leaf cannot absorb the insertion, use a separate insertion run. Never
+   switch to the right neighbor for a path copy. For an empty rope start
+   with the insertion run alone. Path-copy a single affected leaf if its
    new length is 1–4096 bytes. Otherwise cut at interior edit boundaries, discard
    removed pieces and split oversized replacement runs recursively at the
-   midpoint rounded down to a UTF-8 scalar boundary. Omit empty pieces.
+   midpoint rounded down to a UTF-8 scalar boundary. Record the parent
+   split first, then exhaust its left subtree before its right subtree.
+   Visit separate runs in result order. Omit empty pieces.
    The empty rope has no leaf. A nonempty leaf holds 1–4096 bytes, targeting
    4096 for capacity. This supersedes HT-0149's 1024-byte interior floor.
 2. Treat changed adjacency (including a new leaf beside an old one) as a new seam.
@@ -200,6 +206,8 @@ Illustrative manual cases, with byte lengths in decimal.
 
 | Input | Expected result |
 | --- | --- |
+| Insert one ASCII byte between two 4095-byte leaves | Path-copy the left leaf. Final lengths are 4096 and 4095. No maintenance facts. |
+| Insert 16384 ASCII bytes into empty text | Split ordinal 0 covers [0,16384) at 8192. Ordinal 1 covers [0,8192) at relative offset 4096. Ordinal 2 covers [8192,16384) at relative offset 4096. Four full leaves remain. Reject a replay with the latter ordinals exchanged. |
 | Insert 4097 ASCII bytes into empty text | Split at 2048. The 2049-byte remainder cannot merge back. |
 | Delete a whole middle leaf between two 2048-byte leaves | Merge at 2048. Both surviving halves retain their old causes. |
 | Left pivot over A, B, C with B and C equal length but different bytes | Accept ordered A, B, C. Reject A, C, B even with equal LF counts. |

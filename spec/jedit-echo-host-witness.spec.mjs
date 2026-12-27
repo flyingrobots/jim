@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 import test from 'node:test';
 
 const SCRIPT_PATH = path.resolve('scripts/jedit-echo-host-witness.mjs');
@@ -26,7 +27,12 @@ test('Echo host witness proves a committed Jim key and identical recovery', () =
   assert.equal(report.patch.code, 'invalid-protocol-request');
   assert.equal(report.noDispatcher, true);
 });
-test('Echo host witness fails closed when the native host is unavailable', () => {
+test('Echo host witness fails closed when the native host is unavailable', t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'jim-binary-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const other = path.join(dir, 'other-host');
+  copyFileSync('native/jedit-echo-host/target/debug/jedit-echo-host', other);
+  assert.notEqual(runWitness({ JEDIT_ECHO_HOST_BIN: other }).status, 0);
   const result = runWitness({
     JEDIT_ECHO_HOST_BIN: path.resolve('missing-jedit-echo-host'),
   });

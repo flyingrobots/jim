@@ -1,5 +1,6 @@
 import '../scripts/ci/native-proof.spec.ts';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -123,6 +124,10 @@ test('the versioned manifest and the count summary describe the same runner resu
   assert.ok(shard.witnesses.every(witness => witness.outcome === 'passed'));
   assert.equal(manifest.testTotals.passed, 3);
   assert.match(f.result.stdout, /Node tests.*3 passed.*0 failed.*0 skipped/);
+  const jim = readFileSync('edict/jim/src/Jim.edict');
+  const pins = JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8'));
+  assert.equal(manifest.inputs.sourceSha256, createHash('sha256').update(jim).digest('hex'));
+  assert.equal(manifest.inputs.verifierSha256, pins.echo.provider.verifier.sha256);
   assert.equal(nativeGate.native.packagesSha256, manifest.inputs.packagesSha256);
   assert.equal(nativeGate.native.committed.release, manifest.inputs.release);
   assert.deepEqual(nativeGate.native.committed, nativeGate.native.recovered);
@@ -143,6 +148,8 @@ test('verification refuses foreign builds, wrong plans, absent witnesses and ext
     m => { m.build.commit = '0'.repeat(40); },
     m => { m.build.attempt = '1'; },
     m => { m.inputs.packagesSha256 = '0'.repeat(64); },
+    m => { m.inputs.sourceSha256 = '0'.repeat(64); },
+    m => { m.inputs.verifierSha256 = '0'.repeat(64); },
     m => m.gates.pop(),
     m => m.gates.push(m.gates[0]),
     m => m.gates[0].witnesses.pop(),

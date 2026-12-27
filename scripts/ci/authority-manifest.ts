@@ -7,10 +7,11 @@ import {
   identity, NATIVE, noCounts, Observation, SHA, SHARDS,
 } from './authority-observation.ts';
 
-import { packagesSha256, RELEASE } from './native-trace.ts';
+import { packagesSha256, RELEASE, sourceSha256 } from './native-trace.ts';
 
 const VERSION = 'jim.authority-evidence/v2';
 const Inputs = z.strictObject({
+  sourceSha256: DIGEST, verifierSha256: DIGEST,
   packagesSha256: DIGEST, release: DIGEST, echoCommit: SHA, edictCommit: SHA,
   edictPackage: z.string().regex(/^sha256:[0-9a-f]{64}$/),
 });
@@ -27,6 +28,7 @@ function inputs() {
   const lock = JSON.parse(readFileSync('edict/replace-range/edict.build-lock.json', 'utf8'));
   const toolchain = JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8'));
   return Inputs.parse({
+    sourceSha256: sourceSha256(), verifierSha256: toolchain.echo.provider.verifier.sha256,
     packagesSha256: packagesSha256(), release: RELEASE,
     echoCommit: toolchain.echo.commit,
     edictCommit: toolchain.edict.commit,

@@ -28,14 +28,14 @@ selects Node test shards, the job publishes `jim-authority-evidence-<attempt>`.
 The artifact contains `authority.json` and its JSON Schema
 `authority.schema.json`. The [manifest collector](../../scripts/ci/authority-manifest.ts)
 generates that schema from the same runtime definitions it uses to verify
-the file. The [design](../design/0283-authority-evidence.md) records the
-decision to use runner events.
+the file. Counts come from runner events.
 
 ### What the manifest proves
 
 `jim.authority-evidence/v2` identifies the Git commit that CI checked out.
 On pull requests that is normally the proposed merge commit. The build
-also records the workflow run and attempt. Each planned gate records its
+also records the workflow run and attempt. Inputs identify the pinned
+compiler and runtime revisions, Jim source and verifier component digests. Each planned gate records its
 command, outcome, counts and required witnesses. The summary uses
 `testTotals` from the saved manifest. These are Node test counts across
 the selected shards. The standalone native witness has a separate result.

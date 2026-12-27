@@ -1,41 +1,34 @@
 # Architecture
 
-`jedit` is a terminal-first editor with strict hexagonal boundaries.
+Jim is a terminal editor with one production route. The terminal opens a
+single file and sends physical keys to the verified observer. The observer
+chooses the edit. Echo settles it and the terminal renders the result.
 
 The broader project doctrine is written down in
 [docs/design/project-invariants.md](docs/design/project-invariants.md).
 
 ## Layer Rules
 
-- `src/domain`
-  Runtime truth only. Entities, value objects, invariants, domain services.
-  No Node APIs, no Bijou, no MCP SDK, no filesystem calls, no JSON parsing.
+- [The launcher](src/main.ts) handles startup information and delegates editing
+  to [the terminal adapter](src/adapters/jim-terminal.ts). The adapter imports
+  a regular UTF-8 file of at most 4,096 bytes, normalizes input and renders
+  projections or typed refusals. Bijou handles display width.
+- [The process adapter](src/adapters/jim-host-process.ts) selects the local
+  realm directory and starts [the native host](native/jedit-echo-host/src/main.rs)
+  with `--jim`. [The wire adapter](src/adapters/jim-wire.ts) validates replies.
+  Keep JSON, terminal bytes, paths and process management at this boundary.
+- [The native observer adapter](native/jedit-echo-host/src/jim.rs) opens or
+  recovers the realm, binds input to the observed basis and checks the
+  projection against committed evidence. Rust initializes the one-leaf
+  representation and supplies no alternate edit planner.
+- [Jim.edict](edict/jim/src/Jim.edict) defines the command decision and
+  composes the text operation. Ambyte compiles the release programs.
+  Echo admits, executes and records them. Only the verified programs can
+  advance editor state in response to a key.
 
-- `src/app`
-  Use cases and orchestration over domain types.
-  Depends on domain plus ports, never on concrete adapters.
-
-- `src/ports`
-  Interfaces for external capabilities.
-  Ports describe typed runtime contracts. They do not decode raw payloads.
-
-- `src/adapters`
-  Concrete implementations for the filesystem, the native Echo host process, Graft, Bijou integration, and other process boundaries.
-  Raw strings, JSON, bytes, terminal events, and host payloads are decoded here and re-encoded here.
-
-- `src/ui`
-  Presentation and input mapping.
-  UI translates Bijou events into app commands and renders app state into surfaces.
-  UI does not own business rules.
-
-- Generated contract packages
-  The current compatibility corridor is authored in GraphQL, compiled to Rust
-  bindings and contract-host helpers by Echo's Wesley extension, and registered
-  with Echo by Jim's trusted native host. This is migration evidence, not the
-  target application boundary. The target is Jim-authored Ambyte source compiled
-  through Ambyte's public application-build boundary into a verified generic
-  Echo package. Generated clients are codecs and transport stubs; they may not
-  contain Jim's command interpretation or operation-selection logic.
+The [cutover decision](docs/design/0298-observer-cutover.md) makes this
+route exclusive. No workspace launcher, browser editor, generated operation
+dispatcher or native command fallback participates in production.
 
 ## Target Ownership
 
@@ -87,23 +80,21 @@ application behavior from either one. Handwritten TypeScript codecs, admission
 logic, receipts, local executors, metadata-only descriptors, and handwritten
 packages are forbidden substitutes.
 
-The current narrow production corridor is:
+For the supported normal-mode `x` command, the current route is
 
 ```text
-Jim command
--> typed process port
--> trusted native Echo host
--> Wesley-generated EINT binding and registered package
--> Echo-owned WAL admission and scheduler tick
--> witnessed Jim graph-rope facts and opaque Echo receipt
--> basis-pinned bounded observation
+physical key and observed basis
+-> terminal and process adapters
+-> native --jim session in a local Echo realm
+-> verified Jim decision over a bounded TextWindow
+-> ReplaceRange and Jim continuation in one successful Tick
+-> checked projection from committed facts
 ```
 
-Only buffer creation, single-range replace/insert/delete, checkpoint
-declaration, and bounded text-window observation use this compatibility
-corridor. Save/export, multi-range editing, range explanation, causal gutter
-readings, and undo/redo still fail closed. Do not widen this path or mistake it
-for the target.
+[Direct file settlement](docs/jim-component-ownership.md#direct-file-settlement)
+defines the ASCII restriction, stale-basis resolution and restart boundary.
+The file supplies the initial bytes. Edits persist in the realm and leave
+that file unchanged. Unsupported input cannot select another editor.
 
 At the target boundary, Jedit normalizes physical input into one canonical
 event envelope with stable event, source, ordering, normalized-input, and
@@ -129,9 +120,8 @@ terminal bytes
 -> Jedit renders one declared causal view basis
 ```
 
-The GraphQL/Wesley package is a deliberately narrow compatibility path until
-the active-observer corridor replaces it. Do not restore the deleted Node-host
-Wesley projections, local runtime, or local storage authority.
+The longer sequence describes the target for richer commands. Independent
+proofs of text operations and bounded reads confer no production entry point.
 
 ## Identity Doctrine (Locked)
 
@@ -152,18 +142,16 @@ That policy must be represented in binding metadata so behavior survives reopen.
 
 ## Dependency Rule
 
-Dependencies point inward:
-
-- UI -> app
-- adapters -> ports
-- app -> domain and ports
-- domain -> nothing external
-
-Concrete adapters are injected into app services. No hidden singleton reach-through for new code.
+Follow strict hexagonal architecture. Dependencies point inward.
+Keep transport and presentation behind typed
+ports, inject concrete adapters at composition time and keep application
+law independent of terminal, filesystem and process APIs. A new adapter
+must submit the same event and display the same settled evidence.
 
 ## Editor Vocabulary
 
-These words are not interchangeable:
+The target UI uses the following vocabulary. The running terminal shows a
+single buffer and its status. Panels and lenses describe future surfaces.
 
 - Buffer
   An open document and its editing state. In the long-term design, a buffer
@@ -182,13 +170,13 @@ These words are not interchangeable:
   An alternate view over the active buffer. A lens does not create a second
   buffer. Preview, diff, and similar read models belong here.
 
-## UX Invariants
+## Target UX invariants
 
 - The default layout is one main editor pane with minimal chrome.
 - The header has one job: identify what the main pane is showing.
 - The footer’s line 1 is owned by the focused surface and may show mode, chord
   state, prompt state, or local interaction hints.
-- The footer’s line 2 is reserved for slower workspace and buffer truth.
+- Reserve a second footer line for buffer and session status.
 - Hidden panels do not consume space, focus, or attention.
 - `tab` cycles focus only across visible interactive panes.
 - Panel visibility is explicit. A panel-opening chord should also close that
@@ -201,7 +189,8 @@ These words are not interchangeable:
 
 ## Graft Integration Posture
 
-Graft is a major adapter for `jedit`, but it is not the editor kernel.
+Graft is a proposed source of structural projections. The direct-file
+terminal has no Graft dependency.
 
 What Graft should own:
 
@@ -244,8 +233,7 @@ Why the boundary exists:
 The intended stack is:
 
 - `Jim.edict` owns editing interaction and buffer lifecycle over causal text
-  frontiers; today TypeScript and the native host hold this as compatibility
-  authority
+  frontiers
 - Graft provides structural intelligence and parser-backed projections
 - Echo owns generic admission, scheduling, graph state, receipts, and
   recovery; it hosts the rope as application law, not as a built-in text engine
@@ -253,13 +241,9 @@ The intended stack is:
 - filesystem remains a working projection boundary
 - Git remains an ecosystem projection and compatibility export
 
-`jedit` should therefore compose Echo and Graft directly. A future Graft
-implementation may use Echo internally, but `jedit` should not have to route
-canonical editor truth through Graft to reach its own causal substrate.
-
-The transport used to reach Graft is not architectural truth. The current
-direct Graft API session (`src/adapters/graft-api-session.ts`) is an
-implementation detail, not a long-term ownership claim.
+A future Graft integration should consume a bounded reading directly.
+Removing its cache or changing its transport must leave the editor's
+causal history intact.
 
 ## Testing Rule
 

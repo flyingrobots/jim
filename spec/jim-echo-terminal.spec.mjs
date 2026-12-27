@@ -1,3 +1,4 @@
+import { isolatedCli } from './jim-install.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -23,7 +24,7 @@ function workspace(t) {
 // or obstruction so a successful exit cannot be attributed to EOF.
 async function terminal(cwd, file, keys = []) {
   const child = spawn(process.execPath, [cli, file], {
-    cwd, env: { JEDIT_ECHO_HOST_BIN: host }, timeout, killSignal: 'SIGKILL',
+    cwd, env: { JEDIT_ECHO_HOST_BIN: join(cwd, 'nonexistent') }, timeout, killSignal: 'SIGKILL',
   });
   const replies = [];
   let stderr = '';
@@ -144,8 +145,8 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', li
     writeFileSync(marker, '');
     const watcher = watch(marker);
     t.after(() => watcher.close());
-    const child = spawn(process.execPath, [cli, 'one'], {
-      cwd, env: { JEDIT_ECHO_HOST_BIN: binary }, timeout: 5000, killSignal: 'SIGKILL',
+    const child = spawn(process.execPath, [isolatedCli(t, binary), 'one'], {
+      cwd, env: { JEDIT_ECHO_HOST_BIN: process.execPath }, timeout: 5000, killSignal: 'SIGKILL',
     });
     let interrupted = false;
     watcher.on('change', () => {

@@ -17,9 +17,25 @@ const dependencies = new Set([
   './adapters/jedit-startup-cli.js', './jim-wire.js', './jim-host-process.js', './adapters/jim-terminal.js',
 ]);
 
+function inspectAuthority(node) {
+  if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) {
+    assert.notEqual(node.text, 'JEDIT_ECHO_HOST_BIN', 'host override');
+    assert.doesNotMatch(node.text, /^(?:fakeHost|mockTransport|localText|shadowBuffer|textAuthority)$/iu, 'independent authority');
+  }
+  if (ts.isBinaryExpression(node) && ts.isAssignmentOperator(node.operatorToken.kind)) {
+    assert.doesNotMatch(node.left.getText(), /(?:\.|\[['"])(?:text|receipt|evidence|basis|register)\b/u, 'optimistic mutation');
+  }
+  if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+    const schema = new Map([['text', 'Text'], ['receipt', 'Digest'], ['evidence', 'Evidence.nullable()']]);
+    const expected = schema.get(node.name.text);
+    if (expected) assert.equal(node.initializer?.getText(), expected, 'synthetic projection');
+  }
+}
+
 function inspectTerminal(text) {
   const file = ts.createSourceFile('terminal.ts', text, ts.ScriptTarget.Latest, true);
   function visit(node) {
+    inspectAuthority(node);
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier) assert.ok(dependencies.has(node.moduleSpecifier.text), 'external command path');
     }
@@ -37,6 +53,7 @@ function inspectTerminal(text) {
 }
 
 function inspectNative(text) {
+  assert.doesNotMatch(text, /planner_callback|install_callback|invoke_callback/iu, 'native callback');
   assert.doesNotMatch(text, /["']x["']|replace_?range|delete_?char|plan_?edit|plan_replace|MutationPlan|edit_?schedule|start_?byte|insert_?text/iu,
     'native command planning');
   assert.doesNotMatch(text, /JeditEchoHost|HostRequest|::authored|::contract|::host::|fallback/iu, 'legacy fallback');
@@ -91,6 +108,13 @@ for (const [name, inspect, mutation, reason] of [
   ['direct operation', inspectTerminal, 'host.replaceRange(edit)', /terminal command selection/u],
   ['static import', inspectTerminal, "import { select } from './planner.js'", /external command path/u],
   ['dynamic import', inspectTerminal, "await import('./main-workspace.js')", /dynamic fallback/u],
+  ['host override', inspectTerminal, "spawn(process.env.JEDIT_ECHO_HOST_BIN)", /host override/u],
+  ['fake transport', inspectTerminal, "const host = fakeHost()", /independent authority/u],
+  ['local text', inspectTerminal, "let localText = reply.text", /independent authority/u],
+  ['optimistic edit', inspectTerminal, "reply.text = next", /optimistic mutation/u],
+  ['synthetic reply', inspectTerminal, "display({ ...reply, text: predicted })", /synthetic projection/u],
+  ['manufactured receipt', inspectTerminal, "return { receipt: generateReceipt() }", /synthetic projection/u],
+  ['native callback', inspectNative, "install_planner_callback(callback)", /native callback/u],
   ['native key', inspectNative, 'if event.key == "x" { plan(); }', /native command planning/u],
   ['native range', inspectNative, 'let edit = ReplaceRange::new(range);', /native command planning/u],
   ['native planner', inspectNative, 'rope::plan_replace(input)?', /native command planning/u],

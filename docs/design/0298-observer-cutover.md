@@ -132,7 +132,7 @@ Use option B. Restore future capabilities only via the observer.
 - [x] Prove and remove the terminal and browser fallback paths.
 - [x] Remove the native compatibility dispatch and generated runtime.
 - [x] Bind Gate E and the authority manifest to an observed command and replay.
-- [ ] Verify clean builds and update current capability statements.
+- [x] Verify clean builds and update current capability statements.
 
 ## Tests To Write First
 
@@ -166,4 +166,13 @@ observer proof. Browser qualification remains separately tracked in #781.
 
 ## Retrospective
 
-Pending executable evidence.
+Clean installation and compilation passed. The missing-file test first
+reached a workspace. It now returns a usage obstruction without creating
+state. The terminal ignores a caller-selected binary. The build removes
+stale browser assets. The native host refuses the old dispatcher.
+
+The integrated Node suite passed 639 tests. The isolated W9 chain passed
+23 checks. Gate E rebuilt the observer from pinned checkouts and recovered
+the same text, register and receipt after refusing both bypass frames.
+The source and verifier digest checks extend that witness. Wider editing
+commands, browser editing and file export remain outside this slice.

@@ -278,13 +278,11 @@ effects, the witnessed read set and derivation. It does not yet observe the
 text after an edit, reachability or the committed write set: those need a
 committed Tick.
 
-Tick, WAL, receipt and recovery evidence is not reachable on the public
-host. `EffectPackageHost` ends at derivation, and Echo still exports its
-Tick, WAL and recovery types (`TrustedRuntimeHost`, `TrustedRuntimeWal`,
-`TrustedRuntimeWalRecovery`) only with the internal `native_rule_bootstrap`
-feature. The planned harness commits one edit per Tick (so echo#837 and
-echo#819 do not apply), records the receipt, reopens the WAL in a fresh
-host, and compares the recovered state with the pre-restart state.
+The independent `native/jedit-echo-host/tests/replace_range_tick.rs`
+harness uses Echo's public `trusted_runtime` feature to compare committed
+edits with a model and recover them after restart. The v1 oracle remains
+frozen at Jim commit `5faa0b79`. The lawpack check validates its published
+digest without compiling the retired planner.
 
 `rope/runtime/` is the test-only runtime consumer on Echo's public
 `EffectPackageHost` (`trusted_runtime` only). Its smoke test runs Echo's
@@ -415,7 +413,7 @@ boundary witness is not a substitute for that evidence.
 
 ## Moving to new Echo and Ambyte commits
 
-`scripts/deps/echo-edict-relock.mjs` moves Jedit to the Echo and Ambyte commits checked out in two clean checkouts. It first runs Echo's `scripts/component-promotion-status.sh` on the Echo commit (echo#1338) and refuses a commit whose provider components are `pending` or that has no such script (#472): pin the promotion merge commit, or a later `current` one, instead. It then regenerates everything derived from them: the host's and conformance runtime's Echo pins, the host's Wesley contract bindings, the ReplaceRange oracle, this lawpack's oracle digests and target-adapter profile and IR references, the vendored `jedit-text` publication and the source's import digest, the toolchain lock, the build and executable-subject locks, and the schema-2 fixture artifact with its sidecar and the retained-oracle pin `RETAINED_ORACLE_SHA256` in `tests/replace-range-schema-2-fixtures.spec.mjs` (#409). It refuses the relock if the regenerated oracle's 40 cases no longer match `RETAINED_CASES_SHA256`. It then runs `tests/build.sh`. Run it with the Node, npm, and Rust releases this toolchain lock pins:
+`scripts/deps/echo-edict-relock.mjs` moves Jedit to the Echo and Ambyte commits checked out in two clean checkouts. It first runs Echo's `scripts/component-promotion-status.sh` on the Echo commit (echo#1338) and refuses a commit whose provider components are `pending` or that has no such script (#472): pin the promotion merge commit, or a later `current` one, instead. It then regenerates everything derived from them: the host's and conformance runtime's Echo pins, the ReplaceRange schema and codec vectors, this lawpack's oracle digests and target-adapter profile and IR references, the vendored `jedit-text` publication and the source's import digest, the toolchain lock, the build and executable-subject locks, and the schema-2 fixture artifact with its sidecar and the retained-oracle pin `RETAINED_ORACLE_SHA256` in `tests/replace-range-schema-2-fixtures.spec.mjs` (#409). It refuses the relock if the frozen oracle's 40 cases no longer match `RETAINED_CASES_SHA256`. It then runs `tests/build.sh`. Run it with the Node, npm, and Rust releases this toolchain lock pins:
 
 ```bash
 node scripts/deps/echo-edict-relock.mjs --echo-repo /path/to/echo --edict-repo /path/to/edict

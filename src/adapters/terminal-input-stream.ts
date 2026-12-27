@@ -34,7 +34,8 @@ function terminalTokenLength(raw: string): number | undefined {
   if (raw === ESCAPE) return undefined;
   if (raw.startsWith(CSI_START)) return csiTokenLength(raw);
   if (raw.startsWith(SS3_START)) return raw.length >= 3 ? 3 : undefined;
-  return Array.from(raw)[0]?.length;
+  const [first] = raw;
+  return first?.length;
 }
 
 function csiTokenLength(raw: string): number | undefined {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { importDist } from './workspace-helpers.mjs';
@@ -33,4 +34,25 @@ test('control keys inside an unfinished CSI prefix are delivered on their own', 
   input.accept('\u0003');
   assert.deepEqual(tokens, ['\u001b[', '\u0003']);
   input.dispose();
+});
+
+test('a large paste delivers each scalar and the following control key without stalling', async () => {
+  await importDist('adapters', 'terminal-input-stream.js');
+  const url = new URL('../dist/adapters/terminal-input-stream.js', import.meta.url);
+  const exercise = `
+    import assert from 'node:assert/strict';
+    import { terminalInputStream } from ${JSON.stringify(url.href)};
+    const tokens = [];
+    const input = terminalInputStream(token => tokens.push(token));
+    const text = 'a🙂'.repeat(40_000) + '\\u0003';
+    input.accept(text);
+    input.dispose();
+    assert.deepEqual(tokens, [...text]);
+  `;
+  // A synchronous stall prevents an in-process timeout from firing.
+  const result = spawnSync(process.execPath, ['--input-type=module', '--eval', exercise], {
+    timeout: 3000, killSignal: 'SIGKILL', encoding: 'utf8',
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
 });

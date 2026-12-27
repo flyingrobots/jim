@@ -18,6 +18,9 @@ import { contentEdgeId, contentNodeId, hex, slotEdgeId } from './support/replace
 import { branch, buffer, claims, ExpectCommitted, ExpectObstructed, head, invoke, leaf, RowSpec }
   from './support/replace-range-schema-2/row-spec.mts';
 
+import { NewBranch, NewLeaf } from './support/replace-range-schema-2/rope-build.mts';
+import { StoredNode } from './support/replace-range-schema-2/rope-reader.mts';
+
 function render(row) {
   const basis = new Basis(row.buffers);
   const model = new ReplaceRangeModel(basis.graph, resolveInvocation(row, basis));
@@ -230,4 +233,51 @@ test('expansion reads every edge type and both child records before rejecting an
   for (const from of ranges) counts.set(from, (counts.get(from) ?? 0) + 1);
   assert.ok([...counts.values()].some((count) => count === 6), 'some node had all six edge types read');
   assert.ok([...counts.values()].every((count) => count === 6 || count === 1), JSON.stringify([...counts.values()]));
+});
+
+function debugShape(node) {
+  if (node instanceof StoredNode) return { stored: hex(node.id) };
+  if (node instanceof NewLeaf) return { fresh: node.bytes };
+  assert.ok(node instanceof NewBranch);
+  return [debugShape(node.left), debugShape(node.right)];
+}
+
+function rebuild(builder, node) {
+  if (builder.isLeaf(node)) return new NewLeaf(builder.leafBytes(node).slice());
+  const [left, right] = builder.children(node);
+  return new NewBranch(rebuild(builder, left), rebuild(builder, right));
+}
+
+class ObservedReplacement extends ReplaceRangeModel {
+  construct(root, located) {
+    this.before = root;
+    this.after = super.construct(root, located);
+    return this.after;
+  }
+}
+
+test('narrow replacement retains stored subtrees on both sides of the edited leaf', () => {
+  // Eight distinct leaves. Changing f to X copies only the path right, left, right.
+  const original = 'abcdefgh';
+  const edited = 'abcdeXgh';
+  const start = BigInt(original.indexOf('f'));
+  const tree = balanced([...original], -1, { next: 0 });
+  const row = new RowSpec({ id: 'path-copy', mapping: 'addition', obligation: 'stored sibling identity' },
+    [buffer('path-copy', head(tree))], invoke(start, start + 1n, 'X'),
+    new ExpectCommitted([utf8(original), utf8(edited)], Array(original.length).fill(1)));
+  const basis = new Basis(row.buffers);
+  const model = new ObservedReplacement(basis.graph, resolveInvocation(row, basis));
+  model.replace();
+
+  const [abcd, efgh] = model.builder.children(model.before);
+  const [ef, gh] = model.builder.children(efgh);
+  const [e] = model.builder.children(ef);
+  const expected = [{ stored: hex(abcd.id) }, [[{ stored: hex(e.id) }, { fresh: utf8('X') }], { stored: hex(gh.id) }]];
+  assert.deepEqual(model.collect(model.after), utf8(edited));
+  assert.deepEqual(debugShape(model.after), expected);
+
+  // Same bytes and branching, but every node is fresh even if interning would recover the IDs.
+  const rebuilt = rebuild(model.builder, model.after);
+  assert.deepEqual(model.collect(rebuilt), utf8(edited));
+  assert.notDeepEqual(debugShape(rebuilt), expected);
 });

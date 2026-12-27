@@ -69,6 +69,7 @@ function refusal(view: View, code: string): string {
 
 function describeSource(view: View) {
   const prior = view.evidence;
+  if (prior?.edit.second) return { basis: view.basis, sourceReceipt: null, intent: null };
   const sourceReceipt = prior?.repeat?.receipt ?? prior?.receipt ?? null;
   const intent = prior && (prior.edit.resultEnd === prior.edit.start ? ERASE : TOGGLE);
   return { basis: view.basis, sourceReceipt, intent };

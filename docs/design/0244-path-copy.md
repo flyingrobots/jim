@@ -79,7 +79,7 @@ Stored references remain visible before interning.
 Use option B.
 
 ## Implementation Slices
-- [ ] Exercise reuse and reject a full rebuild.
+- [x] Exercise reuse and reject a full rebuild.
 
 ## Tests To Write First
 Replace one interior byte and compare with a same-shape fresh tree.
@@ -100,4 +100,4 @@ Rotations can change valid sibling positions. Choose a height-preserving edit.
 None identified.
 
 ## Retrospective
-Pending validation.
+Rebuilding all eight leaves preserved the bytes and failed the identity comparison. Normal construction retained the abcd and gh branches and the e leaf. Both schema-2 suites passed (45 tests).

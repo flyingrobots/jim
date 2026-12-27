@@ -1,9 +1,12 @@
 // The behavior cases now run against Echo's pure evaluator in jim/anchors/tests.rs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { decode } from 'cbor-x';
+import { stageHostPackages } from '../edict/bounded-read/tests/stage-host-packages.mts';
 
 test('the anchor implementation is a bounded pure package with its own coordinate', () => {
   const law = decode(readFileSync('edict/anchors/transform.cbor'));
@@ -21,5 +24,15 @@ test('the client still compiles and passes the quality gate without the TypeScri
     const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr || result.stdout);
+  }
+});
+
+test('the W9 scratch host receives the pinned anchor law alongside the observer packages', async t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'jim-w9-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  await stageHostPackages(process.cwd(), scratch);
+  for (const asset of ['jim/packages/observe.cbor', 'anchors/transform.cbor', 'anchors/transform.sha256']) {
+    const source = join('edict', asset);
+    assert.deepEqual(readFileSync(join(scratch, source)), readFileSync(source));
   }
 });

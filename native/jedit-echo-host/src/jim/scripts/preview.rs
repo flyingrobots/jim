@@ -6,6 +6,14 @@ use warp_core::edict_pure;
 const PACKAGE: &[u8] = include_bytes!("../../../../../edict/jim/packages/preview.cbor");
 const PIN: &str = include_str!("../../../../../edict/jim/packages/preview.sha256");
 const MISSING: u64 = 256;
+const NO_REFUSAL: usize = 0;
+const NO_ASCII_BYTE: usize = 1;
+const NOT_ASCII_LETTER: usize = 2;
+const EMPTY_PREFIX: usize = 0;
+const FIRST_PREFIX: usize = 1;
+const FULL_PREFIX: usize = 2;
+const MISSING_BYTE_REASON: &str = "no-ascii-byte";
+const NON_LETTER_REASON: &str = "not-ascii-letter";
 const LIMITS: edict_pure::EvaluationLimits = edict_pure::EvaluationLimits {
     max_package_bytes: 64 * 1024,
     max_input_bytes: 512,
@@ -92,9 +100,9 @@ fn forecast(view: &Snapshot) -> Result<(usize, Option<PredictedStop>)> {
     };
     let prefix = field("prefix")?;
     let reason = match (prefix, field("reason")?) {
-        (2, 0) => return Ok((prefix, None)),
-        (0 | 1, 1) => "no-ascii-byte",
-        (0 | 1, 2) => "not-ascii-letter",
+        (FULL_PREFIX, NO_REFUSAL) => return Ok((prefix, None)),
+        (EMPTY_PREFIX | FIRST_PREFIX, NO_ASCII_BYTE) => MISSING_BYTE_REASON,
+        (EMPTY_PREFIX | FIRST_PREFIX, NOT_ASCII_LETTER) => NON_LETTER_REASON,
         _ => return Err(INVALID.into()),
     };
     let entry = prefix.checked_add(1).ok_or(INVALID)?;

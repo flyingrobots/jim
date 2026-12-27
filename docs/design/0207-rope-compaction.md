@@ -92,13 +92,13 @@ latest snapshot loses prior decisions even when the bytes match.
 
 ## Decision
 
-Use the [component ownership policy](../jim-component-ownership.md)
+Use the [component ownership policy](../jim-component-ownership.md#graph-backed-rope-compaction-policy)
 to decide which copies can leave hot storage.
 
 ## Implementation Slices
 
 - [x] Define the design and the counterexample.
-- [ ] Record the retention policy and review the cases below.
+- [x] Record the retention policy and review the cases below.
 
 ## Tests To Write First
 
@@ -133,4 +133,7 @@ this decision.
 
 ## Retrospective
 
-Pending policy review.
+Manual review found that a state-only checkpoint loses the second edit's
+identity. The policy keeps both edits and their receipt links. A missing
+blob leaves a gap, and a derived braid shell still needs its plural parent.
+These are design conclusions. No collector ran.

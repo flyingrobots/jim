@@ -435,3 +435,22 @@ test('every tracked spec ceiling matches a file that still exists', () => {
 
   assert.deepEqual(missing, []);
 });
+
+for (const root of ['spec', 'tests']) {
+  test(`quality gate accepts 160 columns and rejects 161 in nested ${root} files`, (t) => {
+    const cwd = mkdtempSync(path.join(tmpdir(), 'jedit-spec-width-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    mkdirSync(path.join(cwd, root, 'nested'), { recursive: true });
+    const file = `${root}/nested/width.spec.mjs`;
+    const limit = 160;
+    const line = '//'.padEnd(limit, 'x');
+
+    for (const suffix of ['', 'x']) {
+      writeFileSync(path.join(cwd, file), `// first\r\n${line}${suffix}\r\n`);
+      const result = spawnSync(process.execPath, [QUALITY_GATE_SCRIPT, '--json'], { cwd, encoding: 'utf8' });
+      const expected = suffix ? [{ file, rule: 'max-line-length-160', actual: 161, allowed: limit }] : [];
+      assert.deepEqual(JSON.parse(result.stdout).regressions, expected);
+      assert.equal(result.status, suffix ? 1 : 0, result.stderr);
+    }
+  });
+}

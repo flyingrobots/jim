@@ -90,7 +90,7 @@ Reuse the existing 160-column contract requested in #400.
 
 ## Implementation Slices
 
-- [ ] Exercise the CLI, enforce width and wrap existing lines.
+- [x] Exercise the CLI, enforce width and wrap existing lines.
 
 ## Tests To Write First
 
@@ -118,4 +118,4 @@ None planned.
 
 ## Retrospective
 
-Pending validation.
+Both nested 161-column fixtures passed incorrectly before the change. The gate then flagged three repository specs. After wrapping, all 58 focused tests passed and quality reported no regressions.

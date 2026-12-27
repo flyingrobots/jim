@@ -15,6 +15,12 @@ updated: "2026-12-27"
 
 [Bind portable ReplaceRange to an admitted Echo application package](https://github.com/flyingrobots/jim/issues/769)
 
+[Selection checks](https://github.com/flyingrobots/jim/issues/916) cover
+the release, recipe and Core bytes. A failed check must leave the submission
+count at zero. A matching decision still requires a live binding before
+import. [Echo #1851](https://github.com/flyingrobots/echo/issues/1851) tracks
+the grant check required upstream.
+
 ## Decision Summary
 
 Require evidence that Echo settles the journal's checked decision before enabling the trial. Keep the portable release unchanged.

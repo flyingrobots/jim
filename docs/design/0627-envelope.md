@@ -112,7 +112,7 @@ Use option B.
 
 ## Implementation Slices
 
-- [ ] Replay, verify and publish measurements.
+- [x] Replay, verify and publish measurements.
 
 ## Tests To Write First
 
@@ -140,4 +140,6 @@ Reassess if a supported request fails admission.
 
 ## Retrospective
 
-Pending measurement.
+The two complete sequences retained leaves of at least 147 bytes. An earlier
+4,558-byte insertion failed the replacement limit. Replay resumed from the
+next recorded snapshot to avoid applying edits to a refused state.

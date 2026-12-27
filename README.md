@@ -22,13 +22,21 @@ The native [diagnostics buffer](docs/design/0188-diagnostics.md) accepts reports
 Build from source in a trusted checkout. Jim is an experimental observer
 with two editing keys. Keep using your regular editor for file changes.
 
-## Compiling
+## Running Jim
 
 ```bash
-npm ci
-npm run build
 npm run jim -- FILE
 ```
+
+Use Node.js 22.23.1, npm and Rust with Cargo. If `tsx`, `esbuild` or a direct
+runtime dependency is missing, Jim runs `npm ci --include=dev` with
+install scripts disabled before building Echo. This replaces `node_modules`
+from the lockfile and may need network access. Subsequent launches reuse the
+installed packages. `npm start -- FILE` uses the same launcher.
+
+Jim checks for package manifests and skips version comparisons. After a
+lockfile change, run `npm ci --include=dev --ignore-scripts` to refresh the
+installed versions.
 
 To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).

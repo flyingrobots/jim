@@ -14,7 +14,7 @@ const { keyRequest, openRequest } = await importDist('adapters', 'jim-wire.js');
 test('the catalog covers the reviewed production decision package', () => {
   const bytes = readFileSync('edict/jim/packages/decide.cbor');
   assert.equal(createHash('sha256').update(bytes).digest('hex'),
-    '54256126e9e50fa96b3e7d19fc87a28825a833bfd2b542c91abd7223f9861bff');
+    '1ab91864338a83d192eeace27512e586eb8788d2c7b03b4acf7867ea98638330');
 });
 
 test('every non-script edit spelling has its documented register and replay behavior through the real Jim session', async t => {
@@ -79,5 +79,29 @@ test('catalog recording forms settle two replayable policies including resolved 
     } finally {
       await host.close();
     }
+  }
+});
+
+test('the catalog right step returns a motion receipt without an edit', async t => {
+  const { jimCommandCatalog } = await importDist('adapters', 'jim-command-catalog.js');
+  const motions = jimCommandCatalog().commands.filter(command => command.effectClass === 'motion');
+  assert.deepEqual(motions.map(command => command.id), ['move-right']);
+  const [step] = motions;
+  assert.deepEqual(step.keyForms, [{ key: 'l', modifiers: 0, composing: false }]);
+  assert.equal(step.proofSurface, 'motion-receipt');
+  assert.equal(step.registerEffects, 'unchanged');
+  assert.equal(step.replayPolicy, 'none');
+  const dir = mkdtempSync(join(tmpdir(), 'jim-motion-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const host = jimHost(dir);
+  try {
+    const initial = await host.exchange(openRequest('ab'));
+    const moved = await host.exchange(keyRequest(initial, step.keyForms[0]), initial);
+    assert.equal(moved.text, initial.text);
+    assert.equal(moved.cursor, 1);
+    assert.equal(moved.evidence, null);
+    assert.equal(moved.motion.order, 1);
+  } finally {
+    await host.close();
   }
 });

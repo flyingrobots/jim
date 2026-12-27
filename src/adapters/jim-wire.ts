@@ -29,9 +29,7 @@ const Edit = z.strictObject({
   return span.priorEnd === span.resultEnd && separated(span.start, span.resultEnd, second);
 });
 const RepeatSource = z.strictObject({ attempt: Digest, receipt: Digest, head: Digest });
-const Evidence = z.strictObject({
-  repeat: RepeatSource.optional(),
-  edit: Edit,
+const Terminal = z.strictObject({
   attempt: Digest,
   release: Digest,
   reading: Digest,
@@ -39,6 +37,8 @@ const Evidence = z.strictObject({
   receipt: Digest,
   order: Counter.positive(),
 });
+
+const Evidence = Terminal.extend({ repeat: RepeatSource.optional(), edit: Edit });
 
 const Reading = z.object({
   requestId: Counter.positive(), text: Text, basis: Digest, sequence: Counter,
@@ -99,6 +99,7 @@ const Projection = z.strictObject({
   register: Text,
   pending: Text,
   evidence: Evidence.nullable(),
+  motion: Terminal.optional(),
   script: Script.optional(),
 });
 
@@ -140,8 +141,21 @@ function validateReply(value: JimReply, previous: JimProjection | undefined, exp
 
 function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
   if (value.cursor > Buffer.byteLength(value.text)) return false;
+  if (value.motion) return validMotion(value, previous);
   if (value.sequence === 0) return previous == null && value.evidence == null && !value.script;
   return validChange(value, previous);
+}
+
+function validMotion(value: JimProjection, previous?: JimProjection): boolean {
+  if (value.sequence !== 1 || value.cursor !== 1 || value.evidence || value.script) return false;
+  if (value.register || value.pending || !/^[\x00-\x7f]{2}/u.test(value.text)) return false;
+  return followsGenesis(previous, value);
+}
+
+function followsGenesis(previous: JimProjection | undefined, value: JimProjection): boolean {
+  if (!previous) return true;
+  return previous.sequence === 0 && previous.cursor === 0 &&
+    previous.text === value.text && previous.basis !== value.basis;
 }
 
 function validChange(value: JimProjection, previous?: JimProjection): boolean {

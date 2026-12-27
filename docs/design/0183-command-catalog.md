@@ -95,6 +95,10 @@ data. Names are startup arguments or terminal spellings. Only host events
 appear in `keyForms`. For example, Ctrl-C exits before the host receives
 an event and has an empty key list.
 
+For [one right step](RE-923-cursor-step.md), send `l` with the initial
+projection basis. Its motion receipt leaves the register unchanged and
+does not supply a repeat source.
+
 For edits, send the current projection basis with the next sequence number.
 The receipt identifies the edit. Its prior text head is distinct from the
 projection basis. Repeat also links to the retained change's receipt.

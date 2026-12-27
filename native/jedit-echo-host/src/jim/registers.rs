@@ -149,7 +149,7 @@ impl History {
     }
 
     /// Submit the same physical input as [Session::key]. Only a fresh
-    /// committed projection adds a write. A retry keeps the same head.
+    /// committed edit adds a write. Motion advances only the basis.
     ///
     /// # Errors
     /// Refuses skipped or foreign projections, exhausted history sequence
@@ -165,7 +165,9 @@ impl History {
     ) -> Result<Projection> {
         self.next(&session.projection()?.basis)?;
         session.key_with(sequence, basis, key, modifiers, composing, |view| {
-            if view.basis != self.basis {
+            if view.motion.is_some() {
+                self.basis.clone_from(&view.basis);
+            } else if view.basis != self.basis {
                 self.settled(view, self.next(&self.basis)?)?;
             }
             Ok(())
@@ -249,6 +251,7 @@ mod tests {
             order: 1,
         };
         let view = Projection {
+            motion: None,
             script: None,
             text: "B--B".into(),
             cursor: 0,

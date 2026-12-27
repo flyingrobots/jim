@@ -168,7 +168,10 @@ intent decide(input: Reading) returns Order
   let directToggle = (event.key == b"~" && direct) || (recording && event.key == b"t")
     || (event.key == b"\x60" && event.modifiers == 1u64);
   let repeat = (event.key == b"." && direct) || (recording && event.key == b"r");
-  require (directErase || directToggle || repeat || replay) && !event.composing else text.NoOp({ check: b"unsupported-key" });
+  let asciiLimit = 128u8;
+  let motion = direct && event.key == b"l" && event.sequence == 1u64 && len(state) == initialLength()
+    && 1u64 < len(input.bytes) && at(input.bytes, 1u64) < asciiLimit;
+  require (motion || directErase || directToggle || repeat || replay) && !event.composing else text.NoOp({ check: b"unsupported-key" });
   require !event.selected || (direct && directToggle && len(event.script) == 0u64)
     else text.NoOp({ check: b"selection-policy" });
   let offset = recordOffset();
@@ -198,7 +201,6 @@ intent decide(input: Reading) returns Order
   // transport copy before using it for the 4201-byte replacement input.
   require !event.selected || (data == input.bytes && left < gapStart && gapStart < right && right < len(data))
     else text.RangeOrderInvalid({ check: b"selection" });
-  let asciiLimit = 128u8;
   let ascii = 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit;
   require event.selected || replay || ascii else text.NoOp({ check: b"no-ascii-byte" });
   let head: closure.NodeRow = { atomBytes: input.headAtom, atomType: ids.headAtomType(), nodeId: event.basisHeadId,
@@ -213,10 +215,10 @@ intent decide(input: Reading) returns Order
   let primary = toggle(input.bytes, startByte);
   let other = toggle(input.bytes, right);
   let stop = if event.selected then len(primary) != 1u64 || len(other) != 1u64
-    else !ascii || (!erase && len(primary) != 1u64);
+    else !motion && (!ascii || (!erase && len(primary) != 1u64));
   require replay || !stop else text.NoOp({ check: b"not-ascii-letter" });
   let gap = if gapStart <= gapEnd && gapEnd <= len(data) then slice(data, gapStart, gapEnd) else b"";
-  let replacement = if stop || erase then b"" else if event.selected then primary + gap + other else primary;
+  let replacement = if motion || stop || erase then b"" else if event.selected then primary + gap + other else primary;
   return { stop, event, startByte, endByte, replacement, schedule, program };
 }
 
@@ -226,17 +228,18 @@ intent apply(input: Order) returns Outcome
   budget <= text.jimBudget
 {
   // Include ReplaceRange reads
-  if !input.stop {
+  let preserve = input.stop || input.event.key == b"l";
+  if !preserve {
     // Include ReplaceRange writes
   }
   let resultAtom = codec.headAtom(p.head);
   let proposed = if p.rooted then ids.rootedHeadId(input.event.warpId, resultAtom, p.rootId, anchor)
     else ids.emptyHeadId(input.event.warpId, resultAtom, anchor);
-  let headId = if input.stop then input.event.basisHeadId else proposed;
+  let headId = if preserve then input.event.basisHeadId else proposed;
   let sequence = input.event.sequence;
   let byteLength = p.head.byteLength;
   let original = if input.event.basisHeadId == input.event.supportId then b"" else codec.leafFact(closure.rowOf(input.schedule.rows, 1u64).atomBytes).fact.bytes;
-  let supportId = if input.stop then input.event.supportId else if p.rooted then p.rootId else headId;
+  let supportId = if preserve then input.event.supportId else if p.rooted then p.rootId else headId;
   let leftEnd = default(checkedAdd(input.startByte, 1u64), 0u64);
   let span = if input.event.selected then pairedMarker() + codec.be2(input.startByte) + codec.be2(leftEnd)
     + codec.be2(input.event.rightByte) + codec.be2(input.endByte) else octets.octet(input.startByte) + octets.octet(input.endByte) + octets.octet(len(input.replacement));
@@ -265,6 +268,7 @@ intent settle(input: Outcome) returns Projection
       tooLarge(query) => text.FactMalformed({ check: b"state" }),
     };
   require matches(event, prior) && input.sequence == event.sequence else text.BasisNotCanonical({ check: b"outcome" });
+  let motion = event.key == b"l";
   let data = input.original;
   let register = if !event.selected && 0u64 < len(data) then octets.octet(octets.widen(at(data, 0u64))) else b"";
   require len(data) <= 4096u64 else text.FactMalformed({ check: b"leaf-limit" });
@@ -273,7 +277,7 @@ intent settle(input: Outcome) returns Projection
     then slice(data, 0u64, event.leftByte) + input.replacement + slice(data, end, len(data))
     else if 1u64 <= len(data)
     then input.replacement + slice(data, 1u64, len(data)) else b"";
-  require input.stop || ((event.selected || len(register) == 1u64) && len(remaining) == input.byteLength) else text.FactMalformed({ check: b"outcome" });
+  require motion || input.stop || ((event.selected || len(register) == 1u64) && len(remaining) == input.byteLength) else text.FactMalformed({ check: b"outcome" });
   let replay = event.key == b"@";
   let recording = event.modifiers == 4u64;
   let first = len(event.script) == 67u64;
@@ -285,8 +289,10 @@ intent settle(input: Outcome) returns Projection
   let status = if next then 2u64 else 1u64;
   let progress = if replay then octets.octet(status) + start else b"";
   let changed = normal(event.bufferId, input.headId, input.supportId) + event.basisHeadId + event.supportId + event.attempt + register + input.span + input.program;
-  require (input.stop || len(changed) == recordEnd(changed)) && len(script) <= 132u64 && len(progress) <= 65u64 else text.FactMalformed({ check: b"repeat-record" });
-  let state = changed + script + progress;
+  require (motion || input.stop || len(changed) == recordEnd(changed)) && len(script) <= 132u64 && len(progress) <= 65u64 else text.FactMalformed({ check: b"repeat-record" });
+  let moved = b"normal\x01\x00" + event.bufferId + input.headId + input.supportId
+    + event.basisHeadId + event.supportId + event.attempt;
+  let state = if motion then moved else changed + script + progress;
   if !input.stop {
     let expectedAtomDigest = echo.attachmentValueDigest(stateType(), prior);
     let updated: text.Written = text.replaceAtom({ warpId: event.warpId, nodeId: event.stateId,
@@ -295,7 +301,7 @@ intent settle(input: Outcome) returns Projection
   let ascii = 0u64 < len(data) && at(data, 0u64) < 128u8;
   let reason = if ascii then b"not-ascii-letter" else b"no-ascii-byte";
   let observed = if input.stop then reason + event.attempt else state;
-  let output = if input.stop then data else remaining;
+  let output = if motion || input.stop then data else remaining;
   return { state: observed, text: output, headId: input.headId, supportId: input.supportId, sequence: input.sequence };
 }
 

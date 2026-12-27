@@ -261,3 +261,17 @@ test('resumed completion preserves the recording and settled transition', () => 
     assert.throws(() => decodeReply(JSON.stringify(forged), previous), TypeError);
   }
 });
+
+test('a motion receipt advances only the cursor and reading', () => {
+  const { edit, ...motion } = evidence;
+  const moved = { ...settled, cursor: 1, evidence: null, motion };
+  assert.deepEqual(decodeReply(JSON.stringify(moved), open), moved);
+  const replay = { ...moved, requestId: 1 };
+  assert.deepEqual(decodeReply(JSON.stringify(replay)), replay);
+  for (const change of [
+    { motion: undefined }, { motion: { ...motion, edit } }, { evidence },
+    { basis }, { text: 'abc' }, { cursor: 0 }, { register: 'x' }, { sequence: 2 },
+  ]) {
+    assert.throws(() => decodeReply(JSON.stringify({ ...moved, ...change }), open));
+  }
+});

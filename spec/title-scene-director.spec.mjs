@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadTitleModules } from "./title-screen-helpers.mjs";
+import { fixedTitleRenderOptions, loadTitleModules } from "./title-screen-helpers.mjs";
 
 const EXPECTED_CAMERA_DRIFT_RATE = 0.024;
 const BASE_CAMERA_ANGLE = 0.25;
@@ -110,5 +110,46 @@ test("title-scene director timeline rejects invalid cue data", async () => {
         },
       }),
     RangeError,
+  );
+});
+
+test("consumer writes cannot delay the title in later frames", async () => {
+  const { title, titleDirector, themes } = await loadTitleModules();
+  const timeline = titleDirector.TITLE_SCENE_DEFAULT_DIRECTOR_TIMELINE;
+  const width = 96;
+  const height = 28;
+  const theme = themes.availableJeditThemes()[0];
+  const render = () => title.renderTitleScreen(
+    width,
+    height,
+    TITLE_APPEAR_SECONDS,
+    theme,
+    fixedTitleRenderOptions(),
+  );
+  const original = Buffer.from(render().buffer);
+  const delayed = TITLE_APPEAR_SECONDS + 1;
+  const changed = Reflect.set(timeline.titleLogo, "appearAtSeconds", delayed);
+  try {
+    assert.ok(original.equals(render().buffer), "title frame changed");
+    assert.equal(changed, false);
+    assert.ok(Object.isFrozen(timeline));
+    for (const cue of Object.values(timeline)) {
+      assert.ok(Object.isFrozen(cue));
+    }
+  } finally {
+    if (changed) timeline.titleLogo.appearAtSeconds = TITLE_APPEAR_SECONDS;
+  }
+});
+
+test("validation leaves caller-authored title cues editable", async () => {
+  const { titleDirector } = await loadTitleModules();
+  const authored = structuredClone(
+    titleDirector.TITLE_SCENE_DEFAULT_DIRECTOR_TIMELINE,
+  );
+  const timeline = titleDirector.validateTitleSceneDirectorTimeline(authored);
+  authored.titleLogo.appearAtSeconds = SHEEN_MIDPOINT_SECONDS;
+  assert.equal(
+    titleDirector.titleSceneCueOpacity(TITLE_APPEAR_SECONDS, timeline.titleLogo),
+    0,
   );
 });

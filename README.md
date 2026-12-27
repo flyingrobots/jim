@@ -55,6 +55,7 @@ There is no workspace launcher or browser editor.
 ## Documentation
 
 - [Guide](GUIDE.md) walks through a repeatable terminal session.
+- [Command catalog design](docs/design/0183-command-catalog.md) defines the command discovery boundary.
 - [Architecture](ARCHITECTURE.md) defines the layer boundaries.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.

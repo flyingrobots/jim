@@ -36,7 +36,7 @@ export const FLYINGROBOTS_LOGO_PATH = path.join(
 const FIXED_TITLE_SEED = 0.417;
 const FIXED_TITLE_CAMERA_ANGLE = 0.25;
 
-let titleModulesPromise;
+export const loadTitleModules = createTitleModuleLoader(importTitleModules);
 
 export function fixedTitleRenderOptions(extra = {}) {
   return {
@@ -46,9 +46,15 @@ export function fixedTitleRenderOptions(extra = {}) {
   };
 }
 
-export function loadTitleModules() {
-  titleModulesPromise ??= importTitleModules();
-  return titleModulesPromise;
+export function createTitleModuleLoader(setup) {
+  let titleModulesPromise;
+  return function loadTitleModules() {
+    titleModulesPromise ??= setup().catch((error) => {
+      titleModulesPromise = undefined;
+      throw error;
+    });
+    return titleModulesPromise;
+  };
 }
 
 export function cells(surface) {

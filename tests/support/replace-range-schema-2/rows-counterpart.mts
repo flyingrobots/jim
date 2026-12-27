@@ -7,7 +7,7 @@ import { blake3 } from './blake3.mts';
 import { CborBytes, CborMap, CborUint, encodeCbor } from './canonical-cbor.mts';
 import type { CborValue } from './canonical-cbor.mts';
 import { repeat, utf8 } from './fixture-basis.mts';
-import { branch, buffer, claims, ExpectObstructed, head, invoke, leaf, MovedObligation, RowSpec }
+import { branch, buffer, claims, ExpectObstructed, head, invoke, leaf, MovedObligation, RowSpec, Utf16Obligation }
   from './row-spec.mts';
 import { U64_MAX } from './schema-2-facts.mts';
 
@@ -121,10 +121,8 @@ export const COUNTERPART_ROWS: readonly RowSpec[] = [
     'Stored UTF-16 metric is removed; resolve derived-reading versus operation coverage explicitly',
     'Schema 2 stores no UTF-16 metric, so the operation does no UTF-16 arithmetic. Its operation-level '
     + 'counterpart is that a leaf atom still carrying utf16Length is not the closed record and is rejected. The '
-    + 'checked UTF-16 arithmetic moves to the derived reading and stays a gap there.',
-  [new MovedObligation('utf16-derived-reading',
-    'Checked UTF-16 length of a derived reading cached by subtree identity and conversion version',
-    'DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet')]),
+    + 'checked UTF-16 arithmetic moves to the derived reading and is exercised there.',
+  [new Utf16Obligation('Checked UTF-16 length of a derived reading cached by subtree identity and conversion version')]),
   [buffer('rope-utf16-length-overflow', head(leaf('a', { atom: leafAtomWithUtf16() })))],
   invoke(0n, 0n, 'x'),
   new ExpectObstructed('FactMalformed', 'closure-validation')),

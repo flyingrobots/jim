@@ -123,4 +123,7 @@ Execution remains with #296.
 
 ## Retrospective
 
-Pending fixture verification.
+[The fixture spec](https://github.com/flyingrobots/jim/blob/9c5c42d36d42d1f4d023a9549e09adf7a3476331/tests/replace-range-schema-2-fixtures.spec.mjs#L439)
+failed all 24 new cases before implementation. All 69 builder and fixture tests
+then passed. The validator reads byte spans from the frozen invocation and
+checks schema-2 head IDs separately. Execution evidence remains outside this cycle.

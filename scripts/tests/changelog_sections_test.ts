@@ -71,3 +71,14 @@ test('historical body checks distinguish missing, empty and invalid text', () =>
   assert.equal(checkMessage(extract(fixture('none'))),null);
   assert.equal(checkMessage(extract(fixture('list'))),null);
 });
+
+test('legacy separators apply to headings, lists, fences and mixed omissions', () => {
+  for (const space of ['\u0085', '\u001c', '\u001d', '\u001e', '\u001f', '\u2003']) {
+    assert.deepEqual(extract('##' + space + 'Changelog\nItem\n##' + space + 'End'), { kind:'entry', text:'Item' });
+    assert.throws(() => parseFragment('###' + space + 'Title'), /heading/);
+    assert.throws(() => parseFragment('none: why\n' + space + '-' + space + 'item'), /entries after/);
+    assert.throws(() => parseFragment('Item\n' + space + 'none: why'), /mixed omission/);
+    assert.equal(parseFragment('~~~\ncode\n~~~' + space).kind, 'entry');
+    assert.deepEqual(renderEntry(9, '-' + space + 'Item'), ['-' + space + '(#9) Item']);
+  }
+});

@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-const list = /^((?:[-*+]|\p{Nd}+[.)])\s+)(.*)$/su;
-const omission = /^none:\s*(.*)$/is;
+// Python str.isspace includes the four information separators in addition to Unicode White_Space.
+const space = /[\p{White_Space}\x1c-\x1f]/u;
+const leading = new RegExp('^' + space.source + '+', 'u');
+const trimStart = (text: string) => text.replace(leading, '');
+function trimEnd(text: string) {
+  let end = text.length;
+  while (end && space.test(text[end - 1])) end--;
+  return text.slice(0, end);
+}
+const trimMarkdown = (text: string) => trimStart(trimEnd(text));
+
+const list = new RegExp('^((?:[-*+]|\\p{Nd}+[.)])' + space.source + '+)(.*)$', 'su');
+const omission = new RegExp('^none:' + space.source + '*(.*)$', 'isu');
+const heading = new RegExp('^ {0,3}#{1,6}' + space.source, 'u');
+const sectionHeading = new RegExp('^##' + space.source + '+changelog' + space.source + '*$', 'iu');
+const nextHeading = new RegExp('^#{1,2}' + space.source, 'u');
 const entry = 'entry';
 const omitted = 'none';
 const empty = {kind:'empty',text:''};
@@ -31,7 +45,7 @@ function scan(lines: string[]) {
     marked.push({ text, outside:!opens, nested, closing:false });
     if (opens) {
       const fence = opener[2];
-      closer = new RegExp('^ {0,' + (nested ? nestedMargin : margin) + '}' + fence[0] + '{' + fence.length + ',}\\s*$');
+      closer = new RegExp('^ {0,' + (nested ? nestedMargin : margin) + '}' + fence[0] + '{' + fence.length + ',}' + space.source + '*$', 'u');
     }
   }
   return { marked, unfinished:Boolean(closer) };
@@ -39,15 +53,15 @@ function scan(lines: string[]) {
 
 function classify(lines: string[]) {
   const { marked, unfinished } = scan(lines);
-  const text = strip(lines.map(line => line.trimEnd()).join('\n')).replace(/\n{3,}/g,'\n\n');
-  if (!text.trim()) return empty;
+  const text = strip(lines.map(trimEnd).join('\n')).replace(/\n{3,}/g,'\n\n');
+  if (!trimMarkdown(text)) return empty;
   if (unfinished) return malformed('an unclosed code fence');
   if (text.includes('<!--')) return malformed('an unterminated \x60<!--\x60 comment');
-  if (marked.some(line => line.outside && /^ {0,3}#{1,6}\s/.test(line.text))) return malformed('a heading inside the section');
-  const match = omission.exec(text.trim());
+  if (marked.some(line => line.outside && heading.test(line.text))) return malformed('a heading inside the section');
+  const match = omission.exec(trimMarkdown(text));
   if (!match) return { kind:entry, text };
-  const reason = match[1].trim();
-  if (reason.includes('\n\n') || reason.split('\n').some(line => list.test(line.trimStart()) || omission.test(line.trimStart()))) {
+  const reason = trimMarkdown(match[1]);
+  if (reason.includes('\n\n') || reason.split('\n').some(line => list.test(trimStart(line)) || omission.test(trimStart(line)))) {
     return malformed('entries after \x60none:\x60');
   }
   return reason ? {kind:omitted,text:reason} : empty;
@@ -56,9 +70,9 @@ function classify(lines: string[]) {
 export function extract(body: string) {
   const lines = clean(body);
   const { marked } = scan(lines);
-  const start = marked.findIndex(line => line.outside && /^##\s+changelog\s*$/i.test(line.text));
+  const start = marked.findIndex(line => line.outside && sectionHeading.test(line.text));
   if (start < 0) return missing;
-  const end = marked.findIndex((line,i) => i > start && line.outside && /^#{1,2}\s/.test(line.text));
+  const end = marked.findIndex((line,i) => i > start && line.outside && nextHeading.test(line.text));
   return classify(lines.slice(start+1,end < 0 ? undefined : end));
 }
 
@@ -67,7 +81,7 @@ export function parseFragment(raw: string) {
   const lines = clean(raw);
   const section = classify(lines);
   if (section.kind !== entry && section.kind !== omitted) throw Error(section.kind + ' fragment ' + section.text);
-  if (section.kind === entry && scan(lines).marked.some(line => line.outside && omission.test(line.text.trim()))) {
+  if (section.kind === entry && scan(lines).marked.some(line => line.outside && omission.test(trimMarkdown(line.text)))) {
     throw Error('mixed omission and public entry');
   }
   return section;
@@ -78,7 +92,7 @@ function blocks(text: string) {
   if (unfinished) throw Error('unclosed code fence in entry');
   const result: Line[][] = [[]];
   for (const line of marked) {
-    if (line.outside && !line.text.trim()) result.push([]);
+    if (line.outside && !trimMarkdown(line.text)) result.push([]);
     else result[result.length-1].push(line);
   }
   return result.filter(block => block.length);
@@ -143,7 +157,7 @@ export function insertRelease(original: string, section: string) {
   const prefix = lines.slice(0,index+1).join('\n') + '\n';
   const body = strip(lines.slice(index+1,next < 0 ? undefined : next).join('\n'));
   if (existing >= 0) {
-    if (lines[index].trimEnd() !== heading.trimEnd()) throw Error('Conflicting release date: pass its --date');
+    if (trimEnd(lines[index]) !== trimEnd(heading)) throw Error('Conflicting release date: pass its --date');
     if (!entries || body === entries || body.startsWith(entries + '\n')) return changelog;
     return prefix + '\n' + entries + '\n' + changelog.slice(prefix.length);
   }

@@ -107,3 +107,25 @@ test('release dates and fragment identities survive normalization without roundi
   assert.ok(result.stderr.includes('"pr": ' + id));
   release(1,old,end,'--date','2026-02-29');
 });
+
+for (const boundary of ['\u0085', '\u001c', '\u001d', '\u001e', '\u001f']) {
+  for (const prefix of ['', 'none: ']) {
+    test('reject blank record ' + JSON.stringify(prefix) + ' with code point ' + boundary.codePointAt(0), t => {
+      const { pin, commit, check, release } = fixture(t);
+      const end = commit(pin, { [note]: prefix + boundary });
+      release(1, pin, end);
+      check(1, pin, end, '9');
+    });
+  }
+}
+
+test('nonblank records retain interior separators and trim trailing whitespace', t => {
+  const { pin, commit, check, release } = fixture(t);
+  const text = 'One\u0085two';
+  const entry = commit(pin, { [note]: text + '\u001f' });
+  const omission = commit(pin, { [note]: '\u001cnone:\u0085why\u001d' });
+  check(0, pin, entry, '9');
+  check(0, pin, omission, '9');
+  assert.equal(release(0, pin, entry).stdout, '## [1] - 2026-12-20\n\n- (#9) ' + text + '\n');
+  assert.equal(release(0, pin, omission).stdout, '## [1] - 2026-12-20\n');
+});

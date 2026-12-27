@@ -17,10 +17,26 @@ test('title-scene paths are frozen without the unfreeze label', () => {
   assert.match(verdict.reason, /title-unfreeze/);
 });
 
+const titlePorts = ['src/ports/title-scene-loader.ts', 'src/ports/title-mesh.ts'];
+
+for (const port of titlePorts) {
+  for (const allowTitleChanges of [false, true]) {
+    test(`freeze reports ${port} with allowTitleChanges=${allowTitleChanges}`, () => {
+      const verdict = evaluateFrozenPaths([port], { allowTitleChanges });
+
+      assert.equal(verdict.allowed, allowTitleChanges);
+      assert.deepEqual(verdict.frozenPaths, [port]);
+    });
+  }
+}
+
 test('every title path root is covered by the freeze', () => {
   const frozenExamples = [
     'src/ui/title-scene-ray-acceleration.ts',
+    ...titlePorts,
     'src/ui/bunny.obj',
+    'src/ui/stanford_dragon_res4.obj',
+    'src/ui/utah_teapot.obj',
     'src/app/title-camera-fps.ts',
     'src/app/workspace/title-scene-performance-governor.ts',
     'src/adapters/title-scene-loader.ts',
@@ -46,7 +62,12 @@ test('the unfreeze label allows title-scene changes through', () => {
 
 test('non-title changes are never frozen', () => {
   const verdict = evaluateFrozenPaths(
-    ['src/domain/graph-rope-types.ts', 'docs/method/ci.md', 'src/ui/theme-builder.ts'],
+    [
+      'src/domain/graph-rope-types.ts',
+      'docs/method/ci.md',
+      'src/ui/theme-builder.ts',
+      'src/ports/hash.ts',
+    ],
     { allowTitleChanges: false },
   );
 

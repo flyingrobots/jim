@@ -87,3 +87,60 @@ fn diagnostic_rows_count_cr_lf_and_crlf_as_single_breaks() {
         assert_eq!(locations, expected, "{source:?}");
     }
 }
+
+#[test]
+fn quickfix_replaces_only_the_diagnosed_scalar_in_a_copy() {
+    let root = tempdir().unwrap();
+    let session = Session::open(root.path(), "aéb").unwrap();
+    let run = HostCheck::new("/usr/bin/printf", ["buf:1:2:accent"], root.path(), "buf")
+        .run(&session)
+        .unwrap();
+    let fix = run.diagnostics[0].preview(&session, "e").unwrap();
+    assert_eq!(fix.basis(), run.basis);
+    assert_eq!(fix.text(), "aeb");
+    assert_eq!(fix.apply(&session).unwrap(), "aeb");
+    assert_eq!(session.projection().unwrap().text, "aéb");
+}
+
+#[test]
+fn moved_diagnostic_still_jumps_but_refuses_both_quickfix_stages() {
+    let root = tempdir().unwrap();
+    let mut session = Session::open(root.path(), "aéb").unwrap();
+    let run = HostCheck::new("/usr/bin/printf", ["buf:1:2:accent"], root.path(), "buf")
+        .run(&session)
+        .unwrap();
+    let report = &run.diagnostics[0];
+    let fix = report.preview(&session, "e").unwrap();
+    let edited = session.key(1, &run.basis, "x", 0, false).unwrap();
+    assert_eq!(
+        report.jump(&session).unwrap().location,
+        Location::Interval(0, 2)
+    );
+    assert_eq!(fix.apply(&session), Err(AnchorError::StaleBasis));
+    assert!(matches!(
+        report.preview(&session, "e"),
+        Err(AnchorError::StaleBasis)
+    ));
+    assert_eq!(session.projection().unwrap().basis, edited.basis);
+}
+
+#[test]
+fn swapping_public_navigation_anchors_cannot_redirect_a_correction() {
+    let root = tempdir().unwrap();
+    let session = Session::open(root.path(), "ab").unwrap();
+    let mut run = HostCheck::new(
+        "/usr/bin/printf",
+        ["buf:1:1:first\nbuf:1:2:second"],
+        root.path(),
+        "buf",
+    )
+    .run(&session)
+    .unwrap();
+    let second = run.diagnostics.pop().unwrap();
+    let mut first = run.diagnostics.pop().unwrap();
+    first.anchor = second.anchor;
+    assert!(matches!(
+        first.preview(&session, "c"),
+        Err(AnchorError::InvalidRecord)
+    ));
+}

@@ -131,7 +131,7 @@ Use option B. Restore future capabilities only via the observer.
 
 - [x] Prove and remove the terminal and browser fallback paths.
 - [x] Remove the native compatibility dispatch and generated runtime.
-- [ ] Bind Gate E and the authority manifest to an observed command and replay.
+- [x] Bind Gate E and the authority manifest to an observed command and replay.
 - [ ] Verify clean builds and update current capability statements.
 
 ## Tests To Write First

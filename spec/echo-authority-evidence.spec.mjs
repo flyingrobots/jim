@@ -41,16 +41,12 @@ test('the live native observation binds only opaque execution evidence to this c
   const raw = JSON.parse(result.stdout);
   const part = f.read('native');
   assert.equal(part.build.commit, commit);
-  assert.equal(part.gate.native.packageArtifactHash, raw.packageArtifactHash);
-  assert.equal(part.gate.native.operation, raw.operation);
-  assert.equal(part.gate.native.corridor, raw.corridor);
-  assert.equal(part.gate.native.checkpointReceiptId, raw.checkpointReceiptId);
-  for (const key of ['replacePackageSha256', 'replaceCommitId', 'replaceTipCommitHash', 'replaceStateRoot']) {
-    assert.equal(part.gate.native[key], raw[key]);
-    assert.match(part.gate.native[key], /^[0-9a-f]{64}$/);
-  }
-  assert.match(part.gate.native.replaceTickDigest, /^[0-9a-f]{64}$/);
-  for (const value of [raw.text, raw.replaceTickId, f.dir]) assert.ok(!JSON.stringify(part).includes(value));
+  assert.equal(part.gate.native.packagesSha256, raw.packagesSha256);
+  assert.equal(part.gate.native.initialBasis, raw.initial.basis);
+  assert.deepEqual(part.gate.native.committed, { basis: raw.committed.basis, ...raw.committed.evidence });
+  assert.deepEqual(part.gate.native.recovered, part.gate.native.committed);
+  assert.ok(!JSON.stringify(part).includes(f.dir));
+  assert.doesNotMatch(JSON.stringify(part), /"(text|register|message)"\s*:/);
 });
 
 test('an unavailable host records a failed required witness without its diagnostic', t => {
@@ -87,12 +83,27 @@ function collect(f, plan = {}) {
   return f.run([cli, 'collect', f.parts, path.join(f.dir, 'manifest')], plan);
 }
 
-function successful(t) {
+// Each tampering case gets independent files from one genuine pair of
+// observations. Keep only immutable bytes across test directories.
+let observations;
+function observed(t) {
   const f = fixture(t);
-  const nativeResult = f.witness();
-  assert.equal(nativeResult.status, 0, nativeResult.stderr);
-  const shard = f.shard();
-  assert.equal(shard.status, 0, shard.stderr);
+  if (!observations) {
+    const nativeResult = f.witness();
+    assert.equal(nativeResult.status, 0, nativeResult.stderr);
+    const shard = f.shard();
+    assert.equal(shard.status, 0, shard.stderr);
+    observations = Object.freeze({
+      native: readFileSync(f.file('native'), 'utf8'),
+      'echo-authority': readFileSync(f.file('echo-authority'), 'utf8'),
+    });
+  }
+  for (const [name, bytes] of Object.entries(observations)) writeFileSync(f.file(name), bytes);
+  return f;
+}
+
+function successful(t) {
+  const f = observed(t);
   const result = collect(f);
   assert.equal(result.status, 0, result.stderr);
   return { ...f, result, manifest: JSON.parse(readFileSync(path.join(f.dir, 'manifest'), 'utf8')) };
@@ -103,8 +114,8 @@ test('the versioned manifest and the count summary describe the same runner resu
   const { manifest } = f;
   const schema = f.run([cli, 'schema']);
   assert.equal(schema.status, 0, schema.stderr);
-  assert.equal(JSON.parse(schema.stdout).properties.schema.const, 'jim.authority-evidence/v1');
-  assert.equal(manifest.schema, 'jim.authority-evidence/v1');
+  assert.equal(JSON.parse(schema.stdout).properties.schema.const, 'jim.authority-evidence/v2');
+  assert.equal(manifest.schema, 'jim.authority-evidence/v2');
   assert.deepEqual(manifest.build, { commit, runId: '123', attempt: '2' });
   assert.deepEqual(manifest.gates.map(gate => gate.command), ['npm run ci:shard -- echo-authority', 'npm run release-gate:jedit-echo']);
   const [shard, nativeGate] = manifest.gates;
@@ -112,11 +123,9 @@ test('the versioned manifest and the count summary describe the same runner resu
   assert.ok(shard.witnesses.every(witness => witness.outcome === 'passed'));
   assert.equal(manifest.testTotals.passed, 3);
   assert.match(f.result.stdout, /Node tests.*3 passed.*0 failed.*0 skipped/);
-  const rope = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
-  assert.equal(manifest.inputs.replacePackageSha256, rope.packageSha256);
-  assert.equal(nativeGate.native.replacePackageSha256, rope.packageSha256);
-  assert.equal(nativeGate.native.replaceCommitId, nativeGate.native.replaceTipCommitHash);
-  assert.equal(nativeGate.native.packageArtifactHash, manifest.inputs.wesleyPackage);
+  assert.equal(nativeGate.native.packagesSha256, manifest.inputs.packagesSha256);
+  assert.equal(nativeGate.native.committed.release, manifest.inputs.release);
+  assert.deepEqual(nativeGate.native.committed, nativeGate.native.recovered);
   const lock = JSON.parse(readFileSync('edict/replace-range/edict.build-lock.json', 'utf8'));
   assert.equal(manifest.inputs.edictPackage, lock.artifacts.executablePackage.digest);
   const verify = f.run([cli, 'verify', path.join(f.dir, 'manifest')]);
@@ -133,16 +142,16 @@ test('verification refuses foreign builds, wrong plans, absent witnesses and ext
   for (const mutate of [
     m => { m.build.commit = '0'.repeat(40); },
     m => { m.build.attempt = '1'; },
-    m => { m.inputs.wesleyPackage = '0'.repeat(64); },
+    m => { m.inputs.packagesSha256 = '0'.repeat(64); },
     m => m.gates.pop(),
     m => m.gates.push(m.gates[0]),
     m => m.gates[0].witnesses.pop(),
     m => { m.gates[0].witnesses[0].outcome = 'skipped'; },
-    m => { m.gates[1].native.replacePackageSha256 = '0'.repeat(64); },
-    m => { m.gates[1].native.replaceTipCommitHash = '0'.repeat(64); },
-    m => { m.gates[1].native.commitHash = m.gates[1].native.replaceCommitId; },
-    m => { m.gates[1].native.packageArtifactHash = '0'.repeat(64); },
-    m => { m.gates[1].native.operation = 'edict'; },
+    m => { m.gates[1].native.packagesSha256 = '0'.repeat(64); },
+    m => { m.gates[1].native.recovered.receipt = '0'.repeat(64); },
+    m => { m.gates[1].native.initialBasis = m.gates[1].native.committed.basis; },
+    m => { m.gates[1].native.committed.release = '0'.repeat(64); },
+    m => { m.gates[1].native.noDispatcher = false; },
     m => { m.gates[1].native.corridor = 'edict'; },
     m => { m.gates[1].native.secret = 'private path'; },
     m => { m.testTotals.passed += 1; },
@@ -198,9 +207,7 @@ test('the workflow carries planned observations to the aggregate and retains fai
 });
 
 test('a malformed, foreign or stale observation fails without dropping the other gate', t => {
-  const f = fixture(t);
-  assert.equal(f.witness().status, 0);
-  assert.equal(f.shard().status, 0);
+  const f = observed(t);
   const clean = f.read('echo-authority');
   for (const part of [
     '{',
@@ -217,12 +224,12 @@ test('a malformed, foreign or stale observation fails without dropping the other
   }
 });
 
-test('collection independently rejects a foreign authored package or a different observed tip', t => {
+test('collection independently rejects a foreign Jim release or inconsistent replay', t => {
   const f = successful(t);
   const part = f.read('native');
-  for (const field of ['replacePackageSha256', 'replaceTipCommitHash', 'replaceCommitId', 'packageArtifactHash']) {
+  for (const field of ['basis', 'receipt', 'observation', 'release', 'reading', 'attempt']) {
     const altered = structuredClone(part);
-    altered.gate.native[field] = '0'.repeat(64);
+    altered.gate.native.recovered[field] = '0'.repeat(64);
     writeFileSync(f.file('native'), JSON.stringify(altered));
     assert.equal(collect(f).status, 1, field);
   }

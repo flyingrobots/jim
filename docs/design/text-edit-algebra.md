@@ -100,7 +100,11 @@ whole-file snapshots forward forever.
 - `Fragment`: persistent rope fragment used as inserted material.
 - `Anchor`: logical point or interval with bias and stickiness policy.
 - `Tick`: canonical causal-history append boundary in Echo.
-- `TickReceipt`: minimal transition receipt emitted from a materialized tick.
+- A **logical receipt** describes the change from one root to the next
+  in the conceptual result of `ReplaceRange`. It carries the information
+  needed to transform anchors. It does not establish that Echo committed a tick.
+- Echo's [`TickReceipt`](https://github.com/flyingrobots/echo/blob/60bc1f2e37bf5db40111622dd5666c53329574e5/crates/warp-core/src/receipt.rs)
+  records the outcome for each candidate in a single commit attempt.
 - `EditGroup`: editor-facing grouping over one or more ticks for undo/history.
 - `Strand`: alternate head over shared ancestry.
 - `Projection`: file path, Markdown AST, preview, viewport cache, diagnostics,
@@ -158,7 +162,8 @@ boundaries can be cached lazily for UI movement.
 
 ## Minimal Text Edit Algebra
 
-The first version should stay brutally small.
+These signatures are conceptual. The `receipt` argument to `TransformAnchor`
+is the logical receipt.
 
 Logical operations:
 
@@ -210,8 +215,18 @@ The footprint for that tick-admitted rewrite should be read as:
 - dynamic at the level of concrete worldline/head/range bindings and touched
   rope instances
 
-That split is what lets `ReplaceRangeAsTick` stay honest without pretending
-the compiler already knows which rope nodes a future edit will touch.
+As a conceptual example, the [GraphQL contract](../../contracts/jedit/echo-text.graphql)
+declares `replaceRangeAsTick(input: ReplaceRangeAsTickInput!): BufferWorldline!`.
+In that model the caller supplies the buffer, basis head, byte range and inserted text.
+The concrete rope nodes depend on that head and range.
+
+The [rope edit law](../../edict/replace-range/rope/src/ReplaceRange.edict)
+defines the rewrite. The mutation name gives the caller no authority to
+commit a tick. Jim does not execute this GraphQL mutation.
+The [host protocol](../../native/jedit-echo-host/src/jim_process.rs) accepts
+physical keys with a sequence and basis. The [Jim host](../../native/jedit-echo-host/src/jim/release.rs)
+submits operation packages for admission. Echo schedules the work and
+records candidate outcomes.
 
 ## ReplaceRange
 
@@ -380,13 +395,14 @@ exercise logical spans independently of the available terminal commands.
 
 ## Suggested Runtime Shapes
 
-Illustrative only:
+Conceptual storage sketch. The receipts here track Echo commit attempts.
+The sketch does not describe the fields returned by GraphQL.
 
 ```text
 BufferWorldline
   canonicalHead -> RopeRoot
   strands -> StrandHead[]
-  receipts -> Receipt[]
+  receipts -> TickReceipt[]
 
 RopeRoot
   branch -> RopeBranch | RopeLeaf

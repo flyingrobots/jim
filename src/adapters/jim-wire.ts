@@ -27,16 +27,19 @@ const Evidence = z.strictObject({
   order: Counter.positive(),
 });
 
+const Reading = z.object({
+  requestId: Counter.positive(), text: Text, basis: Digest, sequence: Counter,
+});
+export const StructuralReading = Reading.readonly();
+export type StructuralReading = z.infer<typeof StructuralReading>;
+
 const Projection = z.strictObject({
-  requestId: Counter.positive(),
+  ...Reading.shape,
   kind: z.literal(PROJECTION),
-  text: Text,
   cursor: Counter,
   mode: z.literal('normal'),
   register: Text,
   pending: Text,
-  basis: Digest,
-  sequence: Counter,
   evidence: Evidence.nullable(),
 });
 
@@ -66,8 +69,12 @@ export function keyRequest(previous: JimProjection, event: PhysicalKey) {
 
 export function decodeReply(line: string, previous?: JimProjection, expected = previous == null ? FIRST_REQUEST : previous.requestId + 1): JimReply {
   const reply = Reply.safeParse(JSON.parse(line));
-  if (!reply.success || reply.data.requestId !== expected) throw new TypeError('Invalid Jim reply');
-  const value = reply.data;
+  if (!reply.success) throw new TypeError('Invalid Jim reply');
+  return validateReply(reply.data, previous, expected);
+}
+
+function validateReply(value: JimReply, previous: JimProjection | undefined, expected: number): JimReply {
+  if (value.requestId !== expected) throw new TypeError('Invalid Jim reply');
   if (value.kind === PROJECTION && !isSuccessor(value, previous)) throw new TypeError('Stale Jim reply');
   return value;
 }
@@ -190,4 +197,56 @@ function validImport(part: Extract<Fragment, { kind: typeof IMPORT }>, view: Jim
   if (part.start < prior.edit.resultEnd) return false;
   return view.sequence === 1 && part.sourceHead === prior.edit.priorHead &&
     part.sourceStart === part.start + prior.edit.priorEnd - prior.edit.resultEnd;
+}
+
+const KEY_REFUSAL = 'key-obstructed';
+const RESOLVED = 'resolved';
+const BLOCKED = 'blocked';
+const ERASE = 'erase';
+const TOGGLE = 'toggle-case';
+const MISSING_SOURCE = 'missing-source';
+const EMPTY_BUFFER = 'empty-buffer';
+const UNRESOLVED = 'target-unresolved';
+
+function refusal(view: JimProjection, code: string): string {
+  if (code !== KEY_REFUSAL) return code;
+  if (!view.evidence) return MISSING_SOURCE;
+  return view.text.length === 0 ? EMPTY_BUFFER : UNRESOLVED;
+}
+
+function describeSource(view: JimProjection) {
+  const prior = view.evidence;
+  const sourceReceipt = prior?.repeat?.receipt ?? prior?.receipt ?? null;
+  const intent = prior && (prior.edit.resultEnd === prior.edit.start ? ERASE : TOGGLE);
+  return { basis: view.basis, sourceReceipt, intent };
+}
+
+// Describe the two span shapes admitted by this release after settlement.
+// A refusal has no new receipt and cannot disclose a private Edict check.
+export function explainDot(view: JimProjection, result: JimReply) {
+  const prior = view.evidence;
+  const source = describeSource(view);
+  if (result.kind === OBSTRUCTED) {
+    return { ...source, outcome: BLOCKED, target: null, reason: refusal(view, result.code) };
+  }
+  const proof = result.evidence;
+  if (!prior || !proof?.repeat || proof.repeat.receipt !== source.sourceReceipt ||
+      proof.edit.resultEnd !== prior.edit.resultEnd) throw new TypeError('Inconsistent repeat evidence');
+  const target = { start: proof.edit.start, end: proof.edit.priorEnd };
+  return { ...source, outcome: RESOLVED, target };
+}
+
+// Only terminal recordings carry display metadata. Native frames always use the strict Reply above.
+const DisplayFields = { why: z.json().optional() };
+const RecordedReply = z.discriminatedUnion('kind', [
+  Projection.extend(DisplayFields), Obstruction.extend(DisplayFields),
+]);
+
+export function decodeRecordedReply(line: string, previous: JimProjection | undefined, expected: number): JimReply {
+  const { why, ...frame } = RecordedReply.parse(JSON.parse(line));
+  const reply = validateReply(frame, previous, expected);
+  if (why !== undefined && (!previous || !isDeepStrictEqual(why, explainDot(previous, reply)))) {
+    throw new TypeError('Invalid recorded repeat explanation');
+  }
+  return reply;
 }

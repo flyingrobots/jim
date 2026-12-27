@@ -1,7 +1,7 @@
 import { clipToWidth } from '@flyingrobots/bijou';
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import { jimHost } from './jim-host-process.js';
-import { LEAF_BYTES, OBSTRUCTED, keyRequest, openRequest, type JimReply, type PhysicalKey } from './jim-wire.js';
+import { LEAF_BYTES, OBSTRUCTED, explainDot, keyRequest, openRequest, type JimProjection, type JimReply, type PhysicalKey } from './jim-wire.js';
 
 const SHIFT = 1;
 const CONTROL = 4;
@@ -48,17 +48,28 @@ export function normalizeKey(bytes: Buffer): PhysicalKey | null {
   return { key: shifted ? input.toLowerCase() : input, modifiers: shifted ? SHIFT : 0, composing: false };
 }
 
-export function renderReply(reply: JimReply, columns?: number): string {
+const DOT = '.';
+type Explanation = ReturnType<typeof explainDot>;
+type DisplayReply = JimReply & { why?: Explanation };
+
+function summary(why: Explanation): string {
+  const label = why.intent ? 'Repeat ' + why.intent : 'Repeat';
+  const detail = why.target ? `at bytes [${why.target.start},${why.target.end})` : why.reason;
+  return `${label} ${why.outcome} ${detail}  basis ${why.basis}`;
+}
+
+export function renderReply(reply: DisplayReply, columns?: number): string {
   if (columns == null) {
     return JSON.stringify(reply).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
   }
   const line = (text: string) => clipToWidth(text.replace(UNSAFE, '�'), columns) + '\n';
-  if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`);
+  const why = reply.why ? line(summary(reply.why)) : '';
+  if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
   const status = `${reply.mode}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
-  return line(reply.text) + line(status);
+  return line(reply.text) + line(status) + why;
 }
 
-function display(reply: JimReply) {
+function display(reply: DisplayReply) {
   const output = process.stdout;
   output.write(renderReply(reply, output.isTTY ? output.columns || DEFAULT_COLUMNS : undefined));
 }
@@ -74,8 +85,9 @@ async function deliver(host: Session, initialText: string, input: ReadableStream
     if (done) break;
     const key = normalizeKey(bytes);
     if (key == null) break;
-    reply = await host.exchange(keyRequest(reply, key), reply);
-    display(reply);
+    const previous: JimProjection = reply;
+    reply = await host.exchange(keyRequest(previous, key), previous);
+    display(key.key === DOT ? { ...reply, why: explainDot(previous, reply) } : reply);
     if (reply.kind === OBSTRUCTED) return FAILURE;
   }
   return SUCCESS;

@@ -36,14 +36,15 @@ test('opening distinguishes unavailable file posture from clean or exported', ()
 
 test('normal adds edit commands alongside terminal quit and explains startup exclusions', () => {
   const mode = report(opening).mode;
+  const enabled = ['erase', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case'];
   assert.equal(mode.name, 'normal');
-  assert.deepEqual(mode.enabled.map(command => command.id), ['erase', 'quit', 'repeat', 'toggle-case']);
+  assert.deepEqual(mode.enabled.map(command => command.id), enabled);
   assert.deepEqual(mode.delta, {
-    from: 'startup', added: ['erase', 'quit', 'repeat', 'toggle-case'], removed: ['help', 'open', 'version'],
+    from: 'startup', added: enabled, removed: ['help', 'open', 'version'],
   });
   assert.deepEqual(mode.unsupported, mode.delta.removed.map(id => ({ id, reason: 'startup only' })));
   assert.deepEqual(mode.providers, { syntax: null, structural: null });
-  assert.deepEqual(mode.features, { added: ['erase', 'repeat', 'toggle-case'], upgraded: [] });
+  assert.deepEqual(mode.features, { added: enabled.filter(id => id !== 'quit'), upgraded: [] });
 });
 
 test('an obstruction preserves the last successful basis and receipt', () => {

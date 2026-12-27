@@ -19,6 +19,7 @@ const CONTRACT_SPEC_PATTERNS = Object.freeze([
 ]);
 const ECHO_SPEC_PATTERNS = Object.freeze([
   'echo',
+  'jim-range-client',
   'hot-buffer',
   'hot-text',
   'installed-jedit',

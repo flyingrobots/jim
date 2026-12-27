@@ -25,7 +25,8 @@ export function renderArtifact(root: string): string {
 }
 
 function main(): void {
-  const root = process.cwd();
+  // Fixture tooling permits only local modules and Node builtins.
+  const root = path.resolve(import.meta.dirname, '../../..');
   const mode = process.argv[2];
   const rendered = renderArtifact(root);
   const artifactPath = path.join(root, ARTIFACT_PATH);

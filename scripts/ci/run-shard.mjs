@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { REPO_ROOT } from './repo-root.mjs';
 import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
@@ -45,7 +46,7 @@ const reporters = JIM_SHARD_FILE ? [
 ] : [];
 const startedAt = performance.now();
 const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG, ...reporters, ...specs], {
-  cwd: process.cwd(),
+  cwd: REPO_ROOT,
   env: { ...testEnvironment, JIM_SHARD_EVIDENCE: shardName },
   stdio: 'inherit',
 });

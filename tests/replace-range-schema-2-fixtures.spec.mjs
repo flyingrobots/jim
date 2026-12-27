@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import { createHash } from 'node:crypto';
 // SPDX-License-Identifier: Apache-2.0 OR LicenseRef-MIND-UCAL-1.0
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
@@ -21,7 +22,7 @@ import { ropeReadBounds } from '../edict/replace-range/tests/rope-lawpack.mjs';
 import { checkAtoms, checkCommitted, checkIdentities, checkOracleUnchanged, checkOutcomeBindings, checkRegister }
   from './support/replace-range-schema-2/validate-artifact.mjs';
 
-const ROOT = process.cwd();
+const ROOT = REPO_ROOT;
 const ORACLE_PATH = path.join(ROOT, 'contracts/jedit/lawpacks/replace-range-v1/replace-range-v1.oracle.json');
 const ARTIFACT_PATH = path.join(ROOT,
   'contracts/jedit/acceptance/replace-range-schema-2/replace-range-schema-2.fixtures.json');

@@ -12,6 +12,7 @@ pub use range::Range;
 mod release;
 mod scripts;
 mod state;
+pub mod trace;
 pub use scripts::{ScriptReport, Transition};
 
 use crate::{

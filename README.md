@@ -72,8 +72,10 @@ arguments, local controls and editor key forms.
 For a [buffer and mode report](docs/design/0186-buffer-mode-reports.md),
 run `node scripts/jedit-buffer-mode-witness.mts --json notes < replies.jsonl`
 after `npm ci`. Supply one recorded Jim open reply followed by zero or more
-key replies, one JSON object per line, starting at request 1. Range queries
-are outside this format. Replace `notes` with a buffer label you choose.
+key replies, one JSON object per line, starting at request 1. Each successful
+key reply must advance the sequence by one and change the basis. Exact key
+retries return the previous projection, so the report rejects them even with
+a new request ID. Range queries are outside this format. Replace `notes` with a buffer label you choose.
 The label identifies the recording and carries no authority over a file.
 
 The witness prints the latest basis, retained evidence and obstruction code.

@@ -60,6 +60,12 @@ test('failed open cannot imply normal mode', () => {
   assert.equal(result.buffer.obstruction, 'blocked');
 });
 
+test('a new request ID cannot turn an exact key retry into a second edit', () => {
+  const retry = { ...edit, requestId: 3 };
+  const result = run(opening, edit, retry);
+  assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+});
+
 test('invalid streams fail closed without partial reports or raw input', () => {
   for (const frames of [[], [opening, opening], [{ ...opening, mode: 'private' }]]) {
     const result = run(...frames);

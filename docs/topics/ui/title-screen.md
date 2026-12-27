@@ -104,11 +104,46 @@ allocation bytes and events. Postures stay plain strings, because the
 `--json` report carries them as these values. `spec/title-scene-profile-cli.spec.mjs` pins this, including
 Braille temporal sampling and these postures.
 
-## VISOR witness scope
+## VISOR preview witness
 
-Use the offline CPU preview for the graphical witness. Keep scene inputs,
-terminal projection and observed output separate so downstream consumers
-can tell which claims the existing fixture supports.
+For the [VISOR proof](https://github.com/flyingrobots/visor/issues/1), use
+the offline renderer. The startup logo cannot exercise ray casting. The
+following mapping describes what a downstream consumer needs. Jim does
+not emit a Bunny profile, Bijou IR bundle or Geordi receipt here.
+
+| Consumer | Facts to carry | What to check |
+| --- | --- | --- |
+| [Bunny graphics profile](https://github.com/flyingrobots/bunny/issues/197) | Identify the scene and mesh assets, primitive geometry and transforms, materials, lights, environment, camera position and target, seed, time and ray sampling settings. Specify units, numeric bounds and hit ordering. | Can a renderer reconstruct the camera rays and select the same surface? |
+| Bijou `ui-scene-ir/1` | Reference the Bunny facet from the scene node. Preserve viewport placement and cell dimensions, theme, Braille or ASCII mode, palette and logo overlay order. | Can the terminal projection place the frame and composite the logo without interpreting mesh geometry? |
+| Geordi receipt | Bind the case and input revision to the renderer and backend, actual dimensions, ordered glyph rows and separate foreground and background comparisons against the golden case. | Which observation differed, and was it a glyph, a color channel or the frame size? |
+
+The [CPU renderer](../../../src/ui/title-screen.ts) compares object and
+environment hits for each sample. An object wins only if it is closer or
+there is no environment hit. Equal distances select the environment.
+Two misses select the background. Lighting and material shading contribute
+to sample colors before terminal cells are formed. A matching cell grid
+alone cannot establish which object was hit or recover its distance.
+
+### Inspect a frame
+
+Take `graphite-braille-logo-visible` from the
+[golden fixture](../../../spec/fixtures/title-scene-visual-witness.json).
+The [case definition](../../../spec/title-scene-visual-witness.spec.mjs)
+renders 42 columns by 14 rows at 2.25 seconds with the graphite theme.
+The [fixed options](../../../spec/title-screen-helpers.mjs) supply
+`sceneSeed = 0.417` and `camAngle = 0.25`. Use all three files from the
+same revision. The fixture stores expected output only.
+
+Compare each row of `glyphRows` verbatim, including blank Braille cells.
+For each color role, traverse cells left to right, top to bottom. Choose
+the RGB value, then the role value if RGB is absent, then `null` if both
+are absent. Apply `JSON.stringify` to the flat array and take the first
+16 hexadecimal digits of SHA-256 over its UTF-8 bytes. Expect
+`foregroundDigest = 96d459ff1b90c948` and
+`backgroundDigest = 582dcf35ab7456a5`. These prefixes check regression
+against Jim's reference surface. A Geordi backend run still needs its own
+observations. The fixture contains neither raw color arrays nor a trace
+of individual rays.
 
 ## Implementation Map
 

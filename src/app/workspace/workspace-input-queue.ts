@@ -1,4 +1,6 @@
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
+import { JEDIT_MARKDOWN_PREVIEW_TOGGLE_KEY, JEDIT_SETTINGS_TOGGLE_KEY } from '../keybindings.js';
+import { isFooterToggleKey } from '../../ui/feedback.js';
 import { FocusPanes } from '../../ports/workspace-focus.js';
 import { EditorModes } from './editor/mode.js';
 import { ViewModes } from './view-mode.js';
@@ -19,17 +21,27 @@ export interface QueuedInput {
 
 type Dispatch = (message: WorkspaceRuntimeMsg, model: WorkspaceModel) => WorkspaceRuntimeResult;
 
-function acceptsInsertInput(model: WorkspaceModel): boolean {
-  if (!model.editor || model.viewMode !== ViewModes.Source) return false;
+function sourceEditor(model: WorkspaceModel): boolean {
+  return model.editor != null && model.viewMode === ViewModes.Source;
+}
+
+function overlayOwnsInput(model: WorkspaceModel): boolean {
+  return model.quitConfirmOpen || model.settingsOpen || model.commandLine?.active || model.startupFileModalOpen;
+}
+
+function normalShortcut(key: KeyMsg, model: WorkspaceModel): boolean {
+  // An earlier queued change may enter Insert before this printable key.
+  if (model.queuedInput || model.editor?.mode !== EditorModes.Normal) return false;
   const authority = model.textAuthority;
-  return model.editor.mode === EditorModes.Insert
-    || (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.pendingEditorMode === EditorModes.Insert);
+  if (authority.kind === WorkspaceTextAuthorityKinds.Opened && authority.pendingEditorMode === EditorModes.Insert) return false;
+  return key.key === JEDIT_MARKDOWN_PREVIEW_TOGGLE_KEY || key.key === WorkspaceKeys.Q || key.key === WorkspaceKeys.Backtick || isFooterToggleKey(key);
 }
 
 function mayQueue(key: KeyMsg, model: WorkspaceModel): boolean {
-  if (model.focusPane !== FocusPanes.Editor || !acceptsInsertInput(model) || model.quitConfirmOpen || model.settingsOpen) return false;
+  if (model.focusPane !== FocusPanes.Editor || !sourceEditor(model) || overlayOwnsInput(model)) return false;
   if (key.ctrl || key.alt) return isSave(key);
-  return true;
+  if (key.key === JEDIT_SETTINGS_TOGGLE_KEY) return false;
+  return !normalShortcut(key, model);
 }
 
 function isSave(key: KeyMsg): boolean {
@@ -46,24 +58,26 @@ function pendingInput(model: WorkspaceModel, keys: readonly KeyMsg[]): QueuedInp
 
 // Queued keys belong to the editor that accepted them, even if focus has moved
 // to a drawer or a confirmation since then. Keep live input routed normally.
-function replayEditorKey(key: KeyMsg, model: WorkspaceModel, dispatch: Dispatch): WorkspaceRuntimeResult {
+function drain(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dispatch): WorkspaceRuntimeResult {
+  const [model, commands] = result;
   const { focusPane, quitConfirmOpen, settingsOpen, commandLine } = model;
   if (focusPane === FocusPanes.Editor && !quitConfirmOpen && !settingsOpen && !commandLine?.active) {
-    return dispatch(key, model);
+    return replayKeys(input, result, dispatch);
   }
-  const [next, effects] = dispatch(key, {
+  const editorContext = {
     ...model, focusPane: FocusPanes.Editor, quitConfirmOpen: false, settingsOpen: false,
     commandLine: { ...commandLine, active: false },
-  });
+  };
+  const [next, effects] = replayKeys(input, [editorContext, commands], dispatch);
   return [{ ...next, focusPane, quitConfirmOpen, settingsOpen, commandLine }, effects];
 }
 
 // Re-plan only after the host supplies the next basis. Never cache byte offsets from an earlier editor.
-function drain(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dispatch): WorkspaceRuntimeResult {
+function replayKeys(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dispatch): WorkspaceRuntimeResult {
   let current: WorkspaceModel = { ...result[0], queuedInput: undefined };
   const commands = [...result[1]];
   for (const [index, key] of input.keys.entries()) {
-    const [next, effects] = replayEditorKey(key, current, dispatch);
+    const [next, effects] = dispatch(key, current);
     commands.push(...effects);
     current = next;
     if (index + 1 < input.keys.length && hasPendingProductionTextProposal(next.textAuthority)) {
@@ -92,7 +106,7 @@ export function updateWithQueuedInput(
 function matchesBuffer(input: QueuedInput, model: WorkspaceModel): boolean {
   const authority = model.textAuthority;
   return authority.kind === WorkspaceTextAuthorityKinds.Opened && input.bufferId === authority.bufferId
-    && acceptsInsertInput(model) && input.requestId === model.textRequestId;
+    && sourceEditor(model) && input.requestId === model.textRequestId;
 }
 
 function settleInput(

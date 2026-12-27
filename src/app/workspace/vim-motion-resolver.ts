@@ -140,12 +140,16 @@ export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution
 
 export { vimMotionBasisDigest };
 
+function editableLine(lines: readonly string[], row: number): string {
+  return (lines[row] ?? '').slice(FIRST_INDEX, editableLineLength(lines, row));
+}
+
 export function cursorAtTextIndex(
   lines: readonly string[],
   index: number,
 ): VimTextCursor {
   const position = insertPositionAtIndex(lines, index);
-  const line = lines[position.row] ?? '';
+  const line = editableLine(lines, position.row);
   return {
     row: position.row,
     column: clampNormalCol(position.col, line),
@@ -224,14 +228,15 @@ function characterPrimitiveDestination(
     return undefined;
   }
   const step = kind === PRIMITIVE_CHAR_LEFT ? previousUtf16Boundary : nextUtf16Boundary;
-  const line = editor.lines[editor.cursorRow] ?? '';
+  const line = editableLine(editor.lines, editor.cursorRow);
   let column = clampNormalCol(editor.cursorCol, line);
   for (let remaining = count; remaining > 0; remaining -= 1) {
     const next = step(line, column);
     if (next === column) break;
     column = next;
   }
-  return lineStartTextIndex(editor.lines, editor.cursorRow) + clampNormalCol(column, line);
+  // The exclusive range may reach the line end. Only cursorAtTextIndex clamps it for navigation.
+  return lineStartTextIndex(editor.lines, editor.cursorRow) + column;
 }
 
 function linePrimitiveDestination(

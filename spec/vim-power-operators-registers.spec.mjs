@@ -101,8 +101,8 @@ test("vim horizontal operators stay within the current line", async () => {
     syntax.parseVimChordSyntax(["d", "l"]),
   );
 
-  assert.deepEqual(deleted.lines, ["one", "two"]);
-  assert.equal(deleted.register.text, "");
+  assert.deepEqual(deleted.lines, ["on", "two"]);
+  assert.equal(deleted.register.text, "e");
 });
 
 test("vim linewise operator motions expand to full line ranges", async () => {

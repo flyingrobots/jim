@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import * as echo from '../web-demo/vendor/echo/warp_wasm.js';
+import { importDist } from './workspace-helpers.mjs';
+import { openedHarness, applyWorkspaceMessage } from './workspace-echo-test-utils.mjs';
+import { productionTextObstruction } from './workspace-echo-app-harness.mjs';
+
+echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_bg.wasm', import.meta.url)) });
+
+async function open(hostLines = ['abc']) {
+  const { createWorkspaceProductionTextSession } = await importDist('adapters', 'workspace-production-text-session.js');
+  const { createEchoWasmHost } = await importDist('adapters', 'web', 'echo-wasm-host.js');
+  const productionTextSession = createWorkspaceProductionTextSession(createEchoWasmHost(echo));
+  return openedHarness({ hostLines, productionTextSession });
+}
+
+for (const [keys, expected, mode] of [
+  [['x'], 'c', 'normal'],
+  [['l', 'x'], 'b', 'normal'],
+  [['i', 'q', 'z'], 'qzbc', 'insert'],
+  [['i', 'z', 'escape', 'x'], 'bc', 'normal'],
+  [['c', 'w', 'z'], 'z', 'insert'],
+]) {
+  test(`rapid x then ${keys.join(' ')} uses admitted text and mode`, async () => {
+    const app = await open();
+    const [first] = await app.key('x');
+    for (const key of keys) assert.deepEqual(await app.key(key), []);
+    await applyWorkspaceMessage(app, await first());
+    assert.deepEqual(app.model.editor.lines, [expected]);
+    assert.equal(app.model.editor.mode, mode);
+    assert.equal(app.model.queuedInput, undefined);
+  });
+}
+
+test('refused Normal deletion cancels dependent input and save', async () => {
+  const app = await openedHarness({ readings: ['abc'], editObstruction: productionTextObstruction('refused') });
+  const [first] = await app.key('x');
+  await app.key('x');
+  await app.key('s', { ctrl: true });
+  assert.ok(app.model.queuedInput);
+  await applyWorkspaceMessage(app, await first());
+  assert.equal(app.calls.delete.length + app.calls.replace.length, 1);
+  assert.deepEqual(app.model.editor.lines, ['abc']);
+  assert.equal(app.model.queuedInput, undefined);
+  assert.deepEqual(app.savedFiles, []);
+});
+
+test('a drawer still owns its keys while queued Normal edits settle', async () => {
+  const app = await open();
+  const [first] = await app.key('x');
+  await app.key('x');
+  await app.key('b', { ctrl: true });
+  await app.key('/');
+  await app.key('x');
+  await applyWorkspaceMessage(app, await first());
+  assert.equal(app.model.focusPane, 'files');
+  assert.equal(app.model.fileSearch.input, 'x');
+  assert.deepEqual(app.model.editor.lines, ['c']);
+});
+
+for (const save of ['Ctrl-S', ':w']) {
+  test(`rapid ${save} after xx exports only the second admitted head`, async () => {
+    const app = await openedHarness({ readings: ['abc', 'bc', 'c'], exportText: 'c' });
+    const [first] = await app.key('x');
+    await app.key('x');
+    if (save === 'Ctrl-S') await app.key('s', { ctrl: true });
+    else for (const key of [':', 'w', 'enter']) await app.key(key);
+    assert.deepEqual(app.savedFiles, []);
+    await applyWorkspaceMessage(app, await first());
+    assert.deepEqual(app.model.editor.lines, ['c']);
+    assert.equal(app.calls.export.length, 1);
+    assert.equal(app.calls.export[0].basisHeadId, app.model.textAuthority.cache.textBasis.basisHeadId);
+    assert.deepEqual(app.savedFiles.map(file => file.lines), [['c']]);
+  });
+}
+
+test('Normal Ctrl-S requests the final WASM head even without browser snapshot support', async () => {
+  const app = await open();
+  const requested = [];
+  const session = app.productionTextSession;
+  const snapshot = session.exportSnapshot;
+  session.exportSnapshot = request => {
+    requested.push(request.basisHeadId);
+    return snapshot(request);
+  };
+  const [first] = await app.key('x');
+  await app.key('x');
+  await app.key('s', { ctrl: true });
+  await applyWorkspaceMessage(app, await first());
+  assert.deepEqual(app.model.editor.lines, ['c']);
+  assert.deepEqual(requested, [app.model.textAuthority.cache.textBasis.basisHeadId]);
+});
+
+test('Normal quit confirmation still receives live keys during a pending edit', async () => {
+  const app = await open();
+  const [first] = await app.key('x');
+  await app.key('q');
+  assert.equal(app.model.quitConfirmOpen, true);
+  await app.key('escape');
+  assert.equal(app.model.quitConfirmOpen, false);
+  await applyWorkspaceMessage(app, await first());
+  assert.deepEqual(app.model.editor.lines, ['bc']);
+});

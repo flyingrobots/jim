@@ -1,8 +1,10 @@
+import { nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import {
   classifyWordChar,
   editorText,
   lineStartTextIndex,
   WordClasses,
+  type WordClass,
 } from './editor-editing-core.js';
 import type { EditorState } from './editor/model.js';
 import type {
@@ -79,6 +81,7 @@ const TARGET_BRACKET: VimTextObjectTarget = 'bracket';
 const TARGET_BRACE: VimTextObjectTarget = 'brace';
 const TARGET_ANGLE: VimTextObjectTarget = 'angle';
 const LINE_BREAK_TEXT = '\n';
+const CRLF = '\r\n';
 const ESCAPE_CHARACTER = '\\';
 
 export function resolveVimTextObject(
@@ -133,7 +136,7 @@ function wordObjectRange(
 ): VimTextRange | undefined {
   const text = editorText(editor);
   const cursor = cursorIndex(editor);
-  const at = nearestWordIndex(text, cursor, target);
+  const at = nearestWordIndex(text, cursor);
   if (at == null) {
     return undefined;
   }
@@ -141,23 +144,21 @@ function wordObjectRange(
   return scope === SCOPE_AROUND ? aroundWordRange(text, base) : base;
 }
 
-function nearestWordIndex(
-  text: string,
-  cursor: number,
-  target: VimTextObjectTarget,
-): number | undefined {
-  if (isWordObjectChar(text[cursor], target)) {
-    return cursor;
-  }
-  for (let index = cursor + INNER_OFFSET; index < text.length; index += 1) {
-    if (isWordObjectChar(text[index], target)) {
-      return index;
-    }
-    if (/\n/.test(text[index] ?? '')) {
-      return undefined;
-    }
+function nearestWordIndex(text: string, cursor: number): number | undefined {
+  const separator = text.startsWith(CRLF, cursor) ? CRLF : LINE_BREAK_TEXT;
+  const start = text.startsWith(separator, cursor) ? cursor + separator.length : cursor;
+  for (let index = start; index < text.length; index = nextUtf16Boundary(text, index)) {
+    if (classifyWordChar(text[index]) !== WordClasses.Space) return index;
+    if (text[index] === LINE_BREAK_TEXT) break;
   }
   return undefined;
+}
+
+function wordObjectClass(text: string, index: number, target: VimTextObjectTarget): WordClass {
+  const scalar = text.slice(index, nextUtf16Boundary(text, index));
+  const kind = classifyWordChar(scalar);
+  if (kind !== WordClasses.Punct) return kind;
+  return target === WORD_BIG_TARGET || /[\p{L}\p{M}\p{N}]/u.test(scalar) ? WordClasses.Word : kind;
 }
 
 function contiguousWordRange(
@@ -165,13 +166,16 @@ function contiguousWordRange(
   index: number,
   target: VimTextObjectTarget,
 ): VimTextRange {
+  const kind = wordObjectClass(text, index, target);
   let start = index;
-  let end = index + INNER_OFFSET;
-  while (start > FIRST_INDEX && isWordObjectChar(text[start - INNER_OFFSET], target)) {
-    start -= INNER_OFFSET;
+  let end = nextUtf16Boundary(text, index);
+  while (start > FIRST_INDEX) {
+    const previous = previousUtf16Boundary(text, start);
+    if (wordObjectClass(text, previous, target) !== kind) break;
+    start = previous;
   }
-  while (end < text.length && isWordObjectChar(text[end], target)) {
-    end += INNER_OFFSET;
+  while (end < text.length && wordObjectClass(text, end, target) === kind) {
+    end = nextUtf16Boundary(text, end);
   }
   return { start, end };
 }
@@ -184,7 +188,7 @@ function countedWordRange(
 ): VimTextRange {
   let range = contiguousWordRange(text, index, target);
   for (let step = DEFAULT_COUNT; step < count; step += INNER_OFFSET) {
-    const next = nearestWordIndex(text, range.end, target);
+    const next = nearestWordIndex(text, range.end);
     if (next == null) {
       return range;
     }
@@ -426,18 +430,8 @@ function cursorIndex(editor: EditorState): number {
   return lineStartTextIndex(editor.lines, editor.cursorRow) + editor.cursorCol;
 }
 
-function isWordObjectChar(
-  char: string | undefined,
-  target: VimTextObjectTarget,
-): boolean {
-  if (target === WORD_BIG_TARGET) {
-    return char != null && !/\s/.test(char);
-  }
-  return classifyWordChar(char) === WordClasses.Word;
-}
-
 function isInlineWhitespace(char: string | undefined): boolean {
-  return char != null && char !== LINE_BREAK_TEXT && /\s/.test(char);
+  return char != null && /[^\S\r\n]/.test(char);
 }
 
 function blankLine(line: string | undefined): boolean {

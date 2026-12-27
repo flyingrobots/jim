@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { before } from "node:test";
@@ -34,8 +34,33 @@ const FIXED_RECORD_ARGS = [
 
 before(async (context) => {
   await ensureDistBuilt();
+  prepareRecorderAssets(REPO_ROOT, isPrebuiltDistEnabled());
   const mode = isPrebuiltDistEnabled() ? "prebuilt" : "compiled";
   context.diagnostic(`Recorder uses ${mode} output in ${path.join(REPO_ROOT, "dist")}`);
+});
+
+function prepareRecorderAssets(root, prebuilt) {
+  if (prebuilt) return;
+  const copied = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts/copy-assets.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(copied.status, 0, copied.stderr || copied.stdout);
+}
+
+test("the recorder refreshes stale scene copies only for compiled output", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "jedit-record-assets-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ["src", "scenes"]) {
+    symlinkSync(path.join(REPO_ROOT, dir), path.join(root, dir), "dir");
+  }
+  mkdirSync(path.join(root, "dist", "scenes"), { recursive: true });
+  const copy = path.join(root, "dist", "scenes", SPHERE_SCENE);
+  writeFileSync(copy, "stale");
+  prepareRecorderAssets(root, true);
+  assert.equal(readFileSync(copy, "utf8"), "stale");
+  prepareRecorderAssets(root, false);
+  assert.deepEqual(readFileSync(copy), readFileSync(path.join(root, "scenes", SPHERE_SCENE)));
 });
 
 test("title-scene record CLI emits deterministic JSON frames with color metadata", () => {

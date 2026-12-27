@@ -4,21 +4,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Discovered, not assumed. Treating `process.cwd()` as the repository root
-// only holds when tests are launched from the root; run from anywhere else the
-// specs silently resolve paths against the wrong tree. Asking git removes the
-// hidden harness assumption.
-export function discoverRepoRoot(fromDirectory = process.cwd()) {
-  const result = spawnSync('git', ['rev-parse', '--show-toplevel'], {
-    cwd: fromDirectory,
-    encoding: 'utf8',
-  });
-  return result.status === 0 && typeof result.stdout === 'string'
-    ? result.stdout.trim()
-    : fromDirectory;
-}
+import { checkout } from '../scripts/ci/git-checkout.mjs';
 
-export const REPO_ROOT = discoverRepoRoot(import.meta.dirname);
+// Direct execution diagnoses the launch directory. Imported specs need their own checkout's artifacts.
+export const { REPO_ROOT, discoverRepoRoot } = checkout(import.meta.main ? process.cwd() : import.meta.dirname);
 
 const PREBUILT_DIST_ENV = 'JEDIT_DIST_PREBUILT';
 const PREBUILT_DIST_ENABLED = '1';

@@ -25,6 +25,10 @@ const GLYPH_SURFACE_RENDERER_KIND = 'braille';
 const RGBA_CHANNEL_COUNT = 4;
 const OPAQUE_ALPHA = 255;
 const TRANSPARENT_INDEX = 0;
+const FIRST_COLOUR_INDEX = 1;
+const INDICES_PER_BYTE = 2;
+const HIGH_NIBBLE_POSITION = 0;
+const MISSING_PACKED_BYTE = 0;
 const FULL_OPACITY = 1;
 
 // Decoded with a plain lookup rather than Buffer.from(..., 'base64') so this
@@ -179,8 +183,10 @@ function jimLogoBounds(width: number, height: number): JimLogoBounds | undefined
   };
 }
 
-// Blank Braille cells stay transparent so the workspace surface shows through
-// rather than the logo painting an opaque rectangle.
+function isBlankGlyph(char: string): boolean {
+  return char === BRAILLE_BLANK || char === SURFACE_BLANK;
+}
+
 function blitInkOnly(
   target: Surface,
   glyphs: Surface,
@@ -190,7 +196,7 @@ function blitInkOnly(
   for (let y = 0; y < glyphs.height; y += 1) {
     for (let x = 0; x < glyphs.width; x += 1) {
       const glyph = glyphs.get(x, y);
-      if (glyph.char === BRAILLE_BLANK || glyph.char === SURFACE_BLANK) {
+      if (isBlankGlyph(glyph.char)) {
         continue;
       }
       const cell = target.get(originX + x, originY + y);
@@ -214,7 +220,7 @@ function createJimLogoFrame(): RgbaFrame {
     if (index === TRANSPARENT_INDEX) {
       continue;
     }
-    const colour = JIM_LOGO_PALETTE[index - 1];
+    const colour = JIM_LOGO_PALETTE[index - FIRST_COLOUR_INDEX];
     if (colour == null) {
       continue;
     }
@@ -231,8 +237,9 @@ function unpackIndices(count: number): Uint8Array {
   const packed = decodeBase64(JIM_LOGO_PACKED_INDICES);
   const indices = new Uint8Array(count);
   for (let i = 0; i < count; i += 1) {
-    const byte = packed[i >> 1] ?? 0;
-    indices[i] = (i % 2 === 0 ? byte >> HIGH_NIBBLE_SHIFT : byte) & LOW_NIBBLE_MASK;
+    const byte = packed[Math.floor(i / INDICES_PER_BYTE)] ?? MISSING_PACKED_BYTE;
+    const high = i % INDICES_PER_BYTE === HIGH_NIBBLE_POSITION;
+    indices[i] = (high ? byte >> HIGH_NIBBLE_SHIFT : byte) & LOW_NIBBLE_MASK;
   }
   return indices;
 }

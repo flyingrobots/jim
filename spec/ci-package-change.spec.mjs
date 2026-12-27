@@ -7,6 +7,7 @@ import test from 'node:test';
 
 import { PACKAGE_CHANGE_KINDS as kinds, planChangedShards } from '../scripts/ci/changed-shards.mjs';
 import { classifyPackageChange } from '../scripts/ci/package-change.mjs';
+import { cleanGitEnv } from './git-fixture-helpers.mjs';
 
 const manifest = 'package.json';
 const lock = 'package-lock.json';
@@ -33,6 +34,7 @@ function snapshot(cwd, files) {
 
 function check(name, before, after, expected) {
   test(name, (t) => {
+    t.mock.property(process, 'env', cleanGitEnv());
     const cwd = mkdtempSync(join(tmpdir(), 'jim-package-'));
     t.after(() => rmSync(cwd, { recursive: true }));
     execFileSync('git', ['init', '--bare', '--quiet'], { cwd });
@@ -53,3 +55,15 @@ check('mixed files', { ...base, [lock]: packages('1') }, { ...bump, [lock]: pack
 check('malformed JSON', base, { [manifest]: '{' }, kinds.Full);
 check('missing base file', {}, bump, kinds.Full);
 check('missing head file', base, {}, kinds.Full);
+
+for (const [name, expected] of [
+  [bijou + '-i18n-tools-node', kinds.BijouOnly],
+  [bijou + 'x', kinds.Full],
+  [bijou + '/node_modules/other', kinds.Full],
+  [bijou + '-tui/node_modules/other', kinds.Full],
+  [bijou + '-tui\\node_modules\\other', kinds.Full],
+  [bijou + '-', kinds.Full],
+]) {
+  const entry = version => ({ [lock]: { packages: { ['node_modules/' + name]: { version } } } });
+  check('lock-only version change at node_modules/' + name, entry('1'), entry('2'), expected);
+}

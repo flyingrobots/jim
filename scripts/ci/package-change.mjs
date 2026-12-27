@@ -7,7 +7,8 @@ export const PACKAGE_CHANGE_KINDS = Object.freeze({
   BijouOnly: 'bijou-only',
   Full: 'full',
 });
-const BIJOU_PACKAGE_PREFIX = '@flyingrobots/bijou';
+const LOCK_PACKAGE_ROOT = 'node_modules/';
+const BIJOU_PACKAGE = /^@flyingrobots\/bijou(?:-[a-z0-9]+)*$/u;
 const DEPENDENCY_MAP_NAMES = Object.freeze([
   'dependencies',
   'devDependencies',
@@ -117,11 +118,11 @@ export function isPackagePath(pathName) {
 }
 
 function isBijouLockPackagePath(pathName) {
-  return pathName.startsWith(`node_modules/${BIJOU_PACKAGE_PREFIX}`);
+  return pathName.startsWith(LOCK_PACKAGE_ROOT) && isBijouPackageName(pathName.slice(LOCK_PACKAGE_ROOT.length));
 }
 
 function isBijouPackageName(packageName) {
-  return packageName === BIJOU_PACKAGE_PREFIX || packageName.startsWith(`${BIJOU_PACKAGE_PREFIX}-`);
+  return BIJOU_PACKAGE.test(packageName);
 }
 
 function cloneJson(value) {

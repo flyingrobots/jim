@@ -48,17 +48,66 @@ export function normalizeKey(bytes: Buffer): PhysicalKey | null {
   return { key: shifted ? input.toLowerCase() : input, modifiers: shifted ? SHIFT : 0, composing: false };
 }
 
-export function renderReply(reply: JimReply, columns?: number): string {
+const DOT = '.';
+const KEY_REFUSAL = 'key-obstructed';
+const RESOLVED = 'resolved';
+const BLOCKED = 'blocked';
+const ERASE = 'erase';
+const TOGGLE = 'toggle-case';
+const MISSING_SOURCE = 'missing-source';
+const EMPTY_BUFFER = 'empty-buffer';
+const UNRESOLVED = 'target-unresolved';
+type View = Extract<JimReply, { kind: 'projection' }>;
+
+function refusal(view: View, code: string): string {
+  if (code !== KEY_REFUSAL) return code;
+  if (!view.evidence) return MISSING_SOURCE;
+  return view.text.length === 0 ? EMPTY_BUFFER : UNRESOLVED;
+}
+
+function describeSource(view: View) {
+  const prior = view.evidence;
+  const sourceReceipt = prior?.repeat?.receipt ?? prior?.receipt ?? null;
+  const intent = prior && (prior.edit.resultEnd === prior.edit.start ? ERASE : TOGGLE);
+  return { basis: view.basis, sourceReceipt, intent };
+}
+
+// Describe the two span shapes admitted by this release after settlement.
+// A refusal has no new receipt and cannot disclose a private Edict check.
+function explainDot(view: View, result: JimReply) {
+  const prior = view.evidence;
+  const source = describeSource(view);
+  if (result.kind === OBSTRUCTED) {
+    return { ...source, outcome: BLOCKED, target: null, reason: refusal(view, result.code) };
+  }
+  const proof = result.evidence;
+  if (!prior || !proof?.repeat || proof.repeat.receipt !== source.sourceReceipt ||
+      proof.edit.resultEnd !== prior.edit.resultEnd) throw new TypeError('Inconsistent repeat evidence');
+  const target = { start: proof.edit.start, end: proof.edit.priorEnd };
+  return { ...source, outcome: RESOLVED, target };
+}
+
+type Explanation = ReturnType<typeof explainDot>;
+type DisplayReply = JimReply & { why?: Explanation };
+
+function summary(why: Explanation): string {
+  const label = why.intent ? 'Repeat ' + why.intent : 'Repeat';
+  const detail = why.target ? `at bytes [${why.target.start},${why.target.end})` : why.reason;
+  return `${label} ${why.outcome} ${detail}  basis ${why.basis}`;
+}
+
+export function renderReply(reply: DisplayReply, columns?: number): string {
   if (columns == null) {
     return JSON.stringify(reply).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
   }
   const line = (text: string) => clipToWidth(text.replace(UNSAFE, '�'), columns) + '\n';
-  if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`);
+  const why = reply.why ? line(summary(reply.why)) : '';
+  if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
   const status = `${reply.mode}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
-  return line(reply.text) + line(status);
+  return line(reply.text) + line(status) + why;
 }
 
-function display(reply: JimReply) {
+function display(reply: DisplayReply) {
   const output = process.stdout;
   output.write(renderReply(reply, output.isTTY ? output.columns || DEFAULT_COLUMNS : undefined));
 }
@@ -74,8 +123,9 @@ async function deliver(host: Session, initialText: string, input: ReadableStream
     if (done) break;
     const key = normalizeKey(bytes);
     if (key == null) break;
-    reply = await host.exchange(keyRequest(reply, key), reply);
-    display(reply);
+    const previous: View = reply;
+    reply = await host.exchange(keyRequest(previous, key), previous);
+    display(key.key === DOT ? { ...reply, why: explainDot(previous, reply) } : reply);
     if (reply.kind === OBSTRUCTED) return FAILURE;
   }
   return SUCCESS;

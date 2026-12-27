@@ -26,6 +26,14 @@ Reopen the same file and press `.` once. Jim toggles the current letter
 back to `m` and the register holds `M`. Press `x`, wait for `use`, then
 press `.` again. This time Jim removes `u`, leaving `se`. A dot before
 the first successful change or at an invalid target produces a refusal.
+
+The [repeat explanation](docs/design/0136-repeat-explanation.md) shows the
+intent and the input basis. A successful dot reports the byte range on
+that basis. A blocked dot keeps the host code. With piped output, look
+under `why` for the full basis and original source receipt. An empty
+buffer and missing history are visible from the previous projection.
+Other key refusals with a source report `target-unresolved`.
+
 There is no save command. The temporary file and
 the recovery data have separate lifetimes.
 

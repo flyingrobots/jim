@@ -1,4 +1,5 @@
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
+import { FocusPanes } from '../../ports/workspace-focus.js';
 import { insertModeActive } from './editor-state.js';
 import { WorkspaceInputMessageTypes, WorkspaceMessageTypes } from './msg.js';
 import type { WorkspaceModel } from './model.js';
@@ -35,12 +36,26 @@ function pendingInput(model: WorkspaceModel, keys: readonly KeyMsg[]): QueuedInp
   return { bufferId: authority.bufferId, requestId: model.textRequestId, keys };
 }
 
+// Queued keys belong to the editor that accepted them, even if focus has moved
+// to a drawer or a confirmation since then. Keep live input routed normally.
+function replayEditorKey(key: KeyMsg, model: WorkspaceModel, dispatch: Dispatch): WorkspaceRuntimeResult {
+  const { focusPane, quitConfirmOpen, settingsOpen, commandLine } = model;
+  if (focusPane === FocusPanes.Editor && !quitConfirmOpen && !settingsOpen && !commandLine?.active) {
+    return dispatch(key, model);
+  }
+  const [next, effects] = dispatch(key, {
+    ...model, focusPane: FocusPanes.Editor, quitConfirmOpen: false, settingsOpen: false,
+    commandLine: { ...commandLine, active: false },
+  });
+  return [{ ...next, focusPane, quitConfirmOpen, settingsOpen, commandLine }, effects];
+}
+
 // Re-plan only after the host supplies the next basis. Never cache byte offsets from an earlier editor.
 function drain(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dispatch): WorkspaceRuntimeResult {
   let current: WorkspaceModel = { ...result[0], queuedInput: undefined };
   const commands = [...result[1]];
   for (const [index, key] of input.keys.entries()) {
-    const [next, effects] = dispatch(key, current);
+    const [next, effects] = replayEditorKey(key, current, dispatch);
     commands.push(...effects);
     current = next;
     if (index + 1 < input.keys.length && hasPendingProductionTextProposal(next.textAuthority)) {
@@ -69,7 +84,7 @@ export function updateWithQueuedInput(
 function matchesBuffer(input: QueuedInput, model: WorkspaceModel): boolean {
   const authority = model.textAuthority;
   return authority.kind === WorkspaceTextAuthorityKinds.Opened && input.bufferId === authority.bufferId
-    && insertModeActive(model) && input.requestId === model.textRequestId;
+    && insertModeActive({ ...model, focusPane: FocusPanes.Editor }) && input.requestId === model.textRequestId;
 }
 
 function settleInput(

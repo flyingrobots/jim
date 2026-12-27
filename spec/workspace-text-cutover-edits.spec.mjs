@@ -3,6 +3,7 @@ import test from "node:test";
 import { importDist, fakeProductionTextSession, mockDeps, mockKeyBindingContext, mockRuntime } from "./workspace-helpers.mjs";
 import {
   byteOffset,
+  testTextBasis,
   textWorkspaceModel,
   workspaceReadingCache,
   textWindowReading,
@@ -103,6 +104,7 @@ test("bounded TextEditResult preserves dirty local editor projection", async () 
       filePath: "/repo/notes.txt",
       bufferId: "buffer:notes",
       receiptId: "receipt:bounded",
+      textBasis: testTextBasis(localLines.join("\n")),
       cursorAfter: { row: 40, column: 1 },
       cache: workspaceReadingCache({
         readingId: "reading:bounded-edit",
@@ -116,10 +118,11 @@ test("bounded TextEditResult preserves dirty local editor projection", async () 
     },
   }, model);
 
-  assert.equal(editModel.textAuthority.cache.coverage, "window");
+  assert.equal(editModel.textAuthority.cache, model.textAuthority.cache);
+  assert.deepEqual(editModel.textAuthority.unobservedTextBasis.cursorAfter, { row: 40, column: 1 });
   assert.deepEqual(editModel.editor.lines, localLines);
-  assert.equal(editModel.editor.cursorRow, 40);
-  assert.equal(editModel.editor.cursorCol, 1);
+  assert.equal(editModel.editor.cursorRow, 39);
+  assert.equal(editModel.editor.cursorCol, 3);
   assert.equal(editModel.editor.dirty, true);
 });
 

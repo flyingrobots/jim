@@ -45,6 +45,7 @@ export interface WorkspaceTextAppliedResult {
   readonly filePath: string;
   readonly bufferId: string;
   readonly receiptId: string;
+  readonly textBasis: ApplyIntentResult['textBasis'];
   readonly causalTransition?: TextBufferCausalTransition;
   readonly lineChanges: WorkspaceBufferCausalLineChanges;
   readonly cache: WorkspaceTextReadingCache;

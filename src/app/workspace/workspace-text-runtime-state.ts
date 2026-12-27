@@ -157,7 +157,7 @@ function applyTextEditResult(
   }
   if (msg.result.kind === WorkspaceTextResultKinds.Obstructed) {
     return shouldIgnoreTextEditObstruction(authority, msg.requestId, model.textRequestId)
-      ? applyStaleAdmittedBasis(deps, msg.result.admission, model, authority, msg.requestId)
+      ? recoverAdmittedBasis(deps, msg.result.admission, model, authority, msg.requestId)
       : applyTextEditObstruction(deps, msg, model, authority);
   }
   if (msg.requestId !== model.textRequestId) {
@@ -222,13 +222,14 @@ function applyAppliedTextEditResult(
     return [model, []];
   }
   const admittedMode = msg.requestId === authority.pendingClientSeq ? authority.pendingEditorMode : undefined;
-  const withCache = workspaceTextAuthorityWithCache(
-    workspaceTextAuthorityWithAppliedJeditCommandReceipt(
-      authority, msg.requestId, msg.result.receiptId, undefined,
-      { causalTransition: msg.result.causalTransition, lineChanges: msg.result.lineChanges },
-    ),
-    msg.result.cache,
+  const admitted = workspaceTextAuthorityWithAppliedJeditCommandReceipt(
+    authority, msg.requestId, msg.result.receiptId, undefined,
+    { causalTransition: msg.result.causalTransition, lineChanges: msg.result.lineChanges },
   );
+  if (!canReadingReplaceWholeEditor(msg.result.cache)) {
+    return recoverAdmittedBasis(deps, msg.result, model, { ...admitted, pendingEditorMode: admittedMode }, msg.requestId);
+  }
+  const withCache = workspaceTextAuthorityWithCache(admitted, msg.result.cache);
   const withCurrentObservation = {
     ...workspaceTextAuthorityWithCurrentJeditCommandObservation(withCache),
     pendingEditorMode: undefined,
@@ -241,15 +242,15 @@ function applyAppliedTextEditResult(
   return refreshAfterEdit(deps, applied);
 }
 
-/** A stale obstruction is dropped, but the receipt's head of an admitted edit is never lost: re-read at it. */
-function applyStaleAdmittedBasis(
+/** Recover a missing or partial reading at the full byte range from the receipt. */
+function recoverAdmittedBasis(
   deps: WorkspaceRuntimeDependencies,
   admitted: WorkspaceTextObstructedResult['admission'],
   model: WorkspaceModel,
   authority: Extract<WorkspaceModel['textAuthority'], { kind: typeof WorkspaceTextAuthorityKinds.Opened }>,
-  failedRequestId: number,
+  admittedRequestId: number,
 ): WorkspaceRuntimeResult {
-  if (admitted == null || failedRequestId > model.textRequestId || model.editor == null) {
+  if (admitted == null || admittedRequestId > model.textRequestId || model.editor == null) {
     return [model, []];
   }
   const requestId = model.textRequestId + 1;

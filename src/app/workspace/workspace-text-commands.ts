@@ -268,6 +268,7 @@ async function appliedEdit(
     filePath: request.filePath,
     bufferId: request.bufferId,
     receiptId: admitted.receiptId,
+    textBasis: admitted.textBasis,
     causalTransition: admitted.causalTransition,
     lineChanges: await observeWorkspaceCausalLineChanges(request, admitted.textBasis.basisHeadId),
     cache: readingCache(request.bufferId, reading),

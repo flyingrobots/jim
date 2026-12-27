@@ -45,3 +45,30 @@ for (const [keys, remaining, copied] of [['ddP', 'b', 'a'], ['Gddp', 'a', 'b']])
     assert.equal(editor.register.text, copied);
   });
 }
+
+for (const [text, keys, expected, copied] of [
+  ['abc', 'yy3p', 'abc\nabc\nabc\nabc', 'abc'],
+  ['a\r\nb', 'yyG3P', 'a\r\na\r\na\r\na\r\nb', 'a'],
+  ['a\r\nb', 'yyG2p', 'a\r\nb\r\na\r\na', 'a'],
+  ['🙂b', 'x3p', 'b🙂🙂🙂', '🙂'],
+  ['🙂b', 'x2P', '🙂🙂b', '🙂'],
+]) {
+  test(`counted ${keys} inserts the complete payload in one edit and preserves the register`, async () => {
+    const { editor, edits } = await putLines(text, keys);
+    assert.deepEqual(edits, keys.startsWith('x') ? ['b', expected] : [expected]);
+    assert.equal(editor.lines.join('\n'), expected);
+    assert.equal(editor.register.text, copied);
+  });
+}
+
+test('dot repeats a counted put without multiplying the register', async () => {
+  const { editor, edits } = await putLines('a', 'yy2p.');
+  assert.deepEqual(edits, ['a\na\na', 'a\na\na\na\na']);
+  assert.equal(editor.register.text, 'a');
+});
+
+test('a count too large to materialize cannot submit a partial put', async () => {
+  const { editor, edits } = await putLines('abc', 'yy999999999p');
+  assert.deepEqual(edits, []);
+  assert.deepEqual(editor.lines, ['abc']);
+});

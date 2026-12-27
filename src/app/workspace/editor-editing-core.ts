@@ -45,16 +45,31 @@ export function registerPayload(text: string, start: number, end: number, kind: 
   return { kind, lineSeparator, text: terminated ? copied.slice(0, -lineSeparator.length) : copied };
 }
 
-export function pasteRegister(editor: EditorState, placement: PastePlacement): EditorState {
+// Bound expansion before allocating a string for an untrusted decimal count.
+const MAX_COUNTED_PUT_UNITS = 1_048_576;
+const SINGLE_PUT = 1;
+
+function canMaterializePut(register: RegisterState, count: number): boolean {
+  if (count === SINGLE_PUT) return true;
+  const separator = register.lineSeparator ?? LF;
+  const unitLength = register.text.length + (register.kind === RegisterKinds.Line ? separator.length : 0);
+  return Number.isSafeInteger(count) && count > SINGLE_PUT && unitLength * count <= MAX_COUNTED_PUT_UNITS;
+}
+
+function putLineUnit(register: RegisterState, index: number, lineCount: number): string {
+  const separator = register.lineSeparator ?? LF;
+  return index === lineCount ? separator + register.text : register.text + separator;
+}
+
+export function pasteRegister(editor: EditorState, placement: PastePlacement, count = SINGLE_PUT): EditorState {
   const register = editor.register;
-  if (register == null) {
+  if (register == null || !canMaterializePut(register, count)) {
     return editor;
   }
 
   if (register.kind === RegisterKinds.Line) {
     const index = placement === PastePlacements.Before ? editor.cursorRow : editor.cursorRow + 1;
-    const separator = register.lineSeparator ?? LF;
-    const inserted = index === editor.lines.length ? separator + register.text : register.text + separator;
+    const inserted = putLineUnit(register, index, editor.lines.length).repeat(count);
     const text = editorText(editor);
     const startIndex = lineStartTextIndex(editor.lines, index);
     return commitMutation(editor, {
@@ -70,9 +85,10 @@ export function pasteRegister(editor: EditorState, placement: PastePlacement): E
   const index = normalTextIndex(editor);
   const scalar = enclosingScalarRange(text, index, currentLine(editor).length === 0 ? index : index + 1);
   const insertionIndex = placement === PastePlacements.Before ? scalar.start : scalar.end;
-  const nextText = `${text.slice(0, insertionIndex)}${register.text}${text.slice(insertionIndex)}`;
+  const inserted = register.text.repeat(count);
+  const nextText = `${text.slice(0, insertionIndex)}${inserted}${text.slice(insertionIndex)}`;
   const nextLines = snapshotLines(nextText);
-  const end = insertionIndex + register.text.length;
+  const end = insertionIndex + inserted.length;
   const position = normalPositionAtOrBeforeIndex(nextLines, enclosingScalarRange(nextText, end - 1, end).start);
 
   return commitMutation(editor, {

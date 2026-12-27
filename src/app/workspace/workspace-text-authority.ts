@@ -342,6 +342,7 @@ export function workspaceTextAuthorityWithPendingEdit(
     pendingCommandKind,
     pendingCommandEvent,
     pendingIntentStatus: WorkspaceTextIntentStatuses.Predicted,
+    blockedByClientSeq: undefined,
     lastObstruction: undefined,
     lastCommandEvent: pendingCommandEvent?.event ?? authority.lastCommandEvent,
   };
@@ -351,11 +352,7 @@ export function workspaceTextAuthorityWithLastCommandEvent(
   authority: WorkspaceTextAuthorityOpened,
   lastCommandEvent: JeditCommandEvent,
 ): WorkspaceTextAuthorityOpened {
-  return {
-    ...authority,
-    pendingCommandEvent: undefined,
-    lastCommandEvent,
-  };
+  return { ...authority, pendingCommandEvent: undefined, lastCommandEvent };
 }
 
 export function workspaceTextAuthorityWithObstruction(

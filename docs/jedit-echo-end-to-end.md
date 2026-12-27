@@ -30,8 +30,8 @@ release evidence format see [CI](method/ci.md#verify-authority-evidence).
 
 ## Verify refusal of older recovery logs
 
-For the case-toggle release, build the previous host at
-[the observer-only base](https://github.com/flyingrobots/jim/commit/a6644634c4cde741c91d28705c32a9ca76cb53ba)
+For the dot-repeat release, build the previous host at
+[the case-toggle base](https://github.com/flyingrobots/jim/commit/8c975f0ec21dadded5f53abf1529c750da11c6e2)
 in a separate checkout. Set `PREVIOUS_HOST` to that executable's absolute
 path and build this checkout as above. The following check uses a temporary
 realm with synthetic text.

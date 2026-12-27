@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const PREVIOUS_RELEASE = 'b7ed4c47c7e0ce45a6a0c5c6761740d4746ff191986ac2a0c9907d629c4921fd';
+const PREVIOUS_RELEASE = '934cc3e50cdd8ef213327e7240ab33d8806221baab6fb3c61a7d952347b78221';
 const [, , previous, current] = process.argv;
 if (!previous || !current) throw Error('Expected paths to the previous and current host executables');
 const directory = mkdtempSync(join(tmpdir(), 'jim-upgrade-'));

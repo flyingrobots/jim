@@ -67,9 +67,23 @@ pub struct Edit {
     pub result_end: u8,
 }
 
+/// Terminal that established the last explicit change.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct RepeatSource {
+    /// Original attempt in this realm.
+    pub attempt: String,
+    /// Original Echo terminal identity.
+    pub receipt: String,
+    /// Head read by the original command.
+    pub head: String,
+}
+
 /// Echo terminal and reading evidence, all identities in lowercase hex.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Evidence {
+    /// Present only when repeating an earlier admitted change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<RepeatSource>,
     /// Byte range and heads bound by the committed observation.
     pub edit: Edit,
     /// Canonical event identity under this realm.
@@ -223,6 +237,27 @@ impl Session {
         self.project(self.snapshot()?)
     }
 
+    fn repeat_source(&self, view: &state::Snapshot, order: u64) -> Result<Option<RepeatSource>> {
+        let (_, record) = view.retained.split_first().ok_or(INVALID)?;
+        let (source, rest) = record.split_first_chunk::<32>().ok_or(INVALID)?;
+        let (head, provenance) = rest.split_first_chunk::<32>().ok_or(INVALID)?;
+        let [_key, _modifiers] = provenance else {
+            return Err(INVALID.into());
+        };
+        if source == &view.attempt {
+            return Ok(None);
+        }
+        let terminal = self.realm.terminal(*source).ok_or(INVALID)?;
+        if terminal.order >= order {
+            return Err(INVALID.into());
+        }
+        Ok(Some(RepeatSource {
+            attempt: hex::encode(source),
+            receipt: hex::encode(terminal.identity),
+            head: hex::encode(head),
+        }))
+    }
+
     fn project(&self, view: state::Snapshot) -> Result<Projection> {
         let evidence = if view.sequence == 0 {
             None
@@ -232,6 +267,7 @@ impl Session {
                 return Err(INVALID.into());
             }
             Some(Evidence {
+                repeat: self.repeat_source(&view, terminal.order)?,
                 edit: view.edit.ok_or(INVALID)?,
                 attempt: hex::encode(view.attempt),
                 release: hex::encode(self.release.id),
@@ -315,6 +351,7 @@ impl Session {
             (BASIS_HEAD, b(view.head)),
             ("supportId", b(view.support)),
             ("stateId", b(state::state_id().0)),
+            ("retained", b(view.retained)),
         ]);
         let input = encode(&map(fields))?;
         let invocation = self

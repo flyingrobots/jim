@@ -216,3 +216,45 @@ test('editing one of two equal imported letters leaves the other at its original
   assert.equal(forged.code, 'invalid-protocol-request');
   assert.deepEqual(recovered, { ...edited, requestId: recovered.requestId });
 });
+
+test('dot re-resolves a deletion after restart and retains the original terminal identity', t => {
+  const dir = workspace(t);
+  const dot = view => ({ ...key(view), key: '.' });
+  const [initial] = run(dir, open);
+  const [, absent, source] = run(dir, open, dot(initial), key(initial));
+  assert.equal(absent.code, 'key-obstructed');
+  check(source, 'bc', 'a', 1);
+  const [, rejected, repeated, duplicate] = run(dir, open, { ...dot(source), modifiers: 1 }, dot(source), dot(source));
+  assert.equal(rejected.code, 'key-obstructed');
+  check(repeated, 'c', 'b', 2);
+  const origin = { attempt: source.evidence.attempt, receipt: source.evidence.receipt, head: source.evidence.edit.priorHead };
+  assert.deepEqual(repeated.evidence.repeat, origin);
+  assert.equal(repeated.evidence.edit.priorHead, source.evidence.edit.head);
+  assert.notEqual(repeated.evidence.receipt, origin.receipt);
+  assert.deepEqual(duplicate, { ...repeated, requestId: duplicate.requestId });
+  const [, stale, last] = run(dir, open, dot(initial), dot(repeated));
+  assert.equal(stale.code, 'stale-basis');
+  check(last, '', 'c', 3);
+  assert.deepEqual(last.evidence.repeat, origin);
+  const [, refused] = run(dir, open, dot(last));
+  assert.equal(refused.code, 'key-obstructed');
+  assert.deepEqual(run(dir, open)[0], { ...last, requestId: 1 });
+});
+
+test('dot recomputes case and a later deletion replaces its intent without splitting UTF-8', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'aé' };
+  const [initial] = run(dir, seed);
+  const [, first] = run(dir, seed, { ...key(initial), key: String.fromCharCode(96), modifiers: 1 });
+  check(first, 'Aé', 'a', 1);
+  const [, invalid, again] = run(dir, seed, { ...key(first), key: '?' }, { ...key(first), key: '.' });
+  assert.equal(invalid.code, 'key-obstructed');
+  check(again, 'aé', 'A', 2);
+  assert.equal(again.evidence.repeat.receipt, first.evidence.receipt);
+  const [, erased] = run(dir, seed, key(again));
+  check(erased, 'é', 'a', 3);
+  assert.equal(erased.evidence.repeat, undefined);
+  const [, refused] = run(dir, seed, { ...key(erased), key: '.' });
+  assert.equal(refused.code, 'key-obstructed');
+  assert.deepEqual(run(dir, seed)[0], { ...erased, requestId: 1 });
+});

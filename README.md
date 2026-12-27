@@ -31,7 +31,8 @@ run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
 npm runs Jim from the package root, even when you launch it from a
 subdirectory. Give an absolute path or a path relative to that root.
 Press `x` to remove the first ASCII byte. If the first byte is an ASCII
-letter, press `~` to switch its case. Wait for each reply. Both commands
+letter, press `~` to switch its case. Press `.` to repeat the last successful change,
+even after reopening the file. Wait for each reply. All three commands
 stay at byte zero and keep the displaced byte in the register.
 Ctrl-C exits. Reopen the
 unchanged source from the same package root to recover the edit. **The file on
@@ -40,7 +41,7 @@ edits under `.jedit/jim` in the process working directory. For this npm
 command, that means the package root. Use a trusted checkout.
 This path accepts one key at a time. It rejects bracketed paste, ambiguous
 input, unsupported commands and edits at a non-ASCII character.
-An unmarked pasted character can act as a key, including `x` or `~`.
+An unmarked pasted character can act as a key, including `x`, `~` or `.`.
 
 **Earlier recovery logs require the original Jim release.** This build
 refuses them. Keep the original checkout, recovery directory and source
@@ -76,7 +77,7 @@ been replaced by a static notice.
 
 Extend the verified observer with more commands, then prove export and
 provenance against retained history. The product goals below describe the
-target. Jim supports `x` and `~` at the start of the buffer.
+target. Jim supports `x`, `~` and `.` at the start of the buffer.
 
 ### Hard gates
 

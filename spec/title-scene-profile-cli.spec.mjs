@@ -129,7 +129,7 @@ test("title-scene profile CLI witnesses allocation posture with exposed GC", () 
   const report = JSON.parse(result.stdout);
 
   assert.equal(report.scene.name, "continuum-gate.jedit-scene");
-  assert.equal(report.allocation.renderer, "title-braille-bunny");
+  assert.equal(report.allocation.renderer, "title-braille-full");
   assert.equal(report.allocation.width, 16);
   assert.equal(report.allocation.height, 6);
   assert.equal(report.allocation.renderMode, "braille");
@@ -198,6 +198,8 @@ function runProfile(args, options = {}) {
 
 function allocationWitnessOptions() {
   return {
+    sceneName: SPHERE_SCENE,
+    sceneSource: "built-in",
     width: 16,
     height: 6,
     renderMode: "braille",
@@ -216,4 +218,35 @@ function fakeAllocationRuntime(heapValues) {
       return value;
     },
   };
+}
+
+for (const exposeGc of [false, true]) {
+  for (const [scene, source, name] of [
+    [undefined, "built-in", "continuum-gate.jedit-scene"],
+    [SPHERE_SCENE, "built-in", SPHERE_SCENE],
+    ["scenes/sphere.jedit-scene", "file", SPHERE_SCENE],
+  ]) {
+    for (const phases of [undefined, 1, 2, 4, 8]) {
+      test(`allocation for ${scene ?? "default"} phases=${phases ?? "default"} GC=${exposeGc}`, () => {
+        ensureDistBuiltSync();
+        const result = runProfile([
+          "--json", "--render-mode", "braille",
+          "--width", PROFILE_WIDTH, "--height", PROFILE_HEIGHT,
+          "--warmup", "1", "--frames", PROFILE_FRAMES,
+          ...(scene ? ["--scene", scene] : []),
+          ...(phases ? ["--braille-phase-count", String(phases)] : []),
+        ], { exposeGc });
+        assert.equal(result.status, 0, result.stderr);
+        const { allocation, sampling, timing, render } = JSON.parse(result.stdout);
+        assert.ok(timing.avgMs >= 0);
+        assert.equal(allocation.sceneName, name);
+        assert.equal(allocation.sceneSource, source);
+        assert.equal(allocation.braillePhaseCount, phases ?? 1);
+        assert.equal(typeof allocation.retainedHeapDeltaBytes === "number", exposeGc);
+        const reused = sampling?.reusedSamplesPerFrame ?? 0;
+        assert.equal(reused, render.primarySamplesPerFrame * (1 - 1 / (phases ?? 1)));
+        assert.equal(allocation.renderer, reused ? "title-braille-sampled" : "title-braille-full");
+      });
+    }
+  }
 }

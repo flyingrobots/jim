@@ -35,7 +35,7 @@ One physical `l` yields a durable cursor at byte one.
 
 ## Current Truth
 
-Jim rejects this key and the decoder requires a home cursor.
+At the start of this cycle Jim rejected this key and required a home cursor.
 
 ## Problem
 
@@ -43,7 +43,8 @@ The text revision alone cannot distinguish the two readings.
 
 ## Scope
 
-One unmodified, non-composing right step on a single ASCII leaf from genesis.
+One unmodified, non-composing right step from genesis on one leaf whose
+first two bytes are ASCII.
 
 ## Non-Goals
 
@@ -117,8 +118,8 @@ keep their evidence requirements.
 
 ## Implementation Slices
 
-- [ ] Prove and settle the single step through the verified package and host.
-- [ ] Verify recovery, retries, stale input and existing edit behaviour.
+- [x] Prove and settle the single step through the verified package and host.
+- [x] Verify recovery, retries, stale input and existing edit behaviour.
 
 ## Tests To Write First
 
@@ -149,4 +150,15 @@ Track branch support in #921 and subsequent operations in #920.
 
 ## Retrospective
 
-Pending implementation evidence.
+The window succeeded before the change, but the physical key returned
+`key-obstructed`. The [host witness](../../native/jedit-echo-host/tests/jim_motion.rs)
+now recovers cursor one with the same text head. The
+[realm test](../../native/jedit-echo-host/src/jim/tests.rs) checks terminal
+identity and position across restart, redelivery and stale input.
+
+The changed decision, apply and settlement packages retain their key
+declarations and authority profile. Their new identities require the
+matching host. Reopen old realms with the original release. No migration
+runs on open. The command catalog exposes `move-right` with a motion receipt.
+The [ownership contract](../jim-component-ownership.md) records the
+settlement boundary.

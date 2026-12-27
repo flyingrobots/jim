@@ -249,6 +249,7 @@ mod tests {
             order: 1,
         };
         let view = Projection {
+            motion: None,
             script: None,
             text: "B--B".into(),
             cursor: 0,

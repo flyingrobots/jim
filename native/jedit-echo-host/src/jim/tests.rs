@@ -50,3 +50,34 @@ fn recovery_resolves_the_lost_race_in_a_separate_tick() {
     assert_eq!(replayed.realm.position(), 2);
     assert_eq!(replayed.projection().unwrap(), winner);
 }
+
+#[test]
+fn motion_has_one_authenticated_terminal_across_recovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = Session::open(dir.path(), "ab").unwrap();
+    let before = live.projection().unwrap();
+    for (key, modifiers, composing) in [("l", 1, false), ("l", 0, true)] {
+        assert!(live
+            .key(1, &before.basis, key, modifiers, composing)
+            .is_err());
+        assert_eq!(live.realm.position(), 0);
+    }
+    let moved = live.key(1, &before.basis, "l", 0, false).unwrap();
+    let snapshot = live.snapshot().unwrap();
+    let terminal = *live.realm.terminal(snapshot.attempt).unwrap();
+    assert_eq!(terminal.observation, snapshot.observation);
+    let proof = moved.motion.as_ref().unwrap();
+    assert_eq!(proof.receipt, hex::encode(terminal.identity));
+    assert_eq!(proof.order, terminal.order);
+    assert_eq!(proof.attempt, hex::encode(snapshot.attempt));
+    assert_eq!(live.realm.position(), 1);
+    drop(live);
+    let mut recovered = Session::open(dir.path(), "ab").unwrap();
+    assert_eq!(
+        recovered.key(1, &before.basis, "l", 0, false).unwrap(),
+        moved
+    );
+    assert!(recovered.key(2, &before.basis, "x", 0, false).is_err());
+    assert_eq!(recovered.realm.position(), 1);
+    assert_eq!(recovered.realm.terminal(snapshot.attempt), Some(&terminal));
+}

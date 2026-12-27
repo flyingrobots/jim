@@ -23,7 +23,7 @@ test('the witness emits one stable JSON inventory without opening a buffer', asy
   assert.deepEqual(JimCommandCatalog.parse(value), jimCommandCatalog());
   assert.equal(value.schemaVersion, 'jim.commands/v1');
   assert.deepEqual(value.commands.map(d => d.id), [
-    'erase', 'help', 'open', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case', 'version',
+    'erase', 'help', 'move-right', 'open', 'quit', 'record-erase', 'record-repeat', 'record-toggle', 'repeat', 'replay', 'toggle-case', 'version',
   ]);
   for (const command of value.commands) {
     assert.deepEqual(Object.keys(command).sort(), [

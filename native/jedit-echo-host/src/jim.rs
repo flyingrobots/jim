@@ -59,7 +59,10 @@ pub struct Projection {
     pub basis: String,
     /// Last committed application input number.
     pub sequence: u64,
-    /// Absent only at genesis.
+    /// Authenticated cursor-only settlement with no text edit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Motion>,
+    /// Present only for a text edit.
     pub evidence: Option<Evidence>,
     /// Retained script and verified playback prefix.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -103,6 +106,23 @@ pub struct RepeatSource {
     pub receipt: String,
     /// Head read by the original command.
     pub head: String,
+}
+
+/// Echo proof of a cursor step on an unchanged reading.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Motion {
+    /// Canonical event identity under this realm.
+    pub attempt: String,
+    /// Echo's exact sequence admission policy.
+    pub release: String,
+    /// Committed prior TextWindow buffer, head and support identity.
+    pub reading: String,
+    /// Digest of the canonical Jim observation.
+    pub observation: String,
+    /// Echo terminal identity including the committed Tick evidence.
+    pub receipt: String,
+    /// Durable serialization position, including conflict records.
+    pub order: u64,
 }
 
 /// Echo terminal and reading evidence, all identities in lowercase hex.
@@ -285,23 +305,40 @@ impl Session {
     }
 
     fn project(&self, view: state::Snapshot) -> Result<Projection> {
-        let evidence = if view.sequence == 0 {
-            None
+        let (evidence, motion) = if view.sequence == 0 {
+            (None, None)
         } else {
             let terminal = self.realm.terminal(view.attempt).ok_or(INVALID)?;
             if terminal.observation != view.observation {
                 return Err(INVALID.into());
             }
-            Some(Evidence {
-                repeat: self.repeat_source(&view, terminal.order)?,
-                edit: view.edit.clone().ok_or(INVALID)?,
-                attempt: hex::encode(view.attempt),
-                release: hex::encode(self.release.id),
-                reading: hex::encode(view.reading),
-                observation: hex::encode(view.observation),
-                receipt: hex::encode(terminal.identity),
-                order: terminal.order,
-            })
+            if view.edit.is_none() {
+                (
+                    None,
+                    Some(Motion {
+                        attempt: hex::encode(view.attempt),
+                        release: hex::encode(self.release.id),
+                        reading: hex::encode(view.reading),
+                        observation: hex::encode(view.observation),
+                        receipt: hex::encode(terminal.identity),
+                        order: terminal.order,
+                    }),
+                )
+            } else {
+                (
+                    Some(Evidence {
+                        repeat: self.repeat_source(&view, terminal.order)?,
+                        edit: view.edit.clone().ok_or(INVALID)?,
+                        attempt: hex::encode(view.attempt),
+                        release: hex::encode(self.release.id),
+                        reading: hex::encode(view.reading),
+                        observation: hex::encode(view.observation),
+                        receipt: hex::encode(terminal.identity),
+                        order: terminal.order,
+                    }),
+                    None,
+                )
+            }
         };
         let basis = hash(
             b"jim:projection:v1\0",
@@ -317,6 +354,7 @@ impl Session {
             basis: hex::encode(basis),
             sequence: view.sequence,
             evidence,
+            motion,
         })
     }
 
@@ -338,9 +376,13 @@ impl Session {
         let attempt = event.identity(self.realm.fence().realm, self.release.id)?;
         let current = self.projection()?;
         if current
-            .evidence
+            .motion
             .as_ref()
-            .is_some_and(|e| e.attempt == hex::encode(attempt))
+            .is_some_and(|m| m.attempt == hex::encode(attempt))
+            || current
+                .evidence
+                .as_ref()
+                .is_some_and(|e| e.attempt == hex::encode(attempt))
         {
             return Ok(current);
         }

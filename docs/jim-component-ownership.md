@@ -52,6 +52,16 @@ the register update together. The terminal displays the committed projection.
 [DX-0298](design/0298-observer-cutover.md) makes this route exclusive.
 There is no workspace or browser fallback.
 
+A physical, unmodified `l` can advance Jim from genesis to command one
+when the single leaf begins with two ASCII bytes. Echo replaces only the
+Jim state atom. The text head and support stay at revision zero. The new
+observation binds the cursor, prior reading and attempt, so the reading
+basis changes. The projection carries a `motion` receipt and null edit
+evidence. A retry of that attempt returns the committed projection.
+Recovery checks the same terminal and observation. Existing edit encodings
+and write permissions stay intact. The changed package identities pin a
+distinct release, so the previous realm requires its original host.
+
 The [command catalog](design/0183-command-catalog.md) describes the
 supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.

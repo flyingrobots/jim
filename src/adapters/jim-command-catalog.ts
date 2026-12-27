@@ -15,13 +15,13 @@ const Descriptor = z.strictObject({
   id: z.string().regex(/^[a-z]+(?:-[a-z]+)*$/u),
   names: z.array(z.string().min(1)).nonempty(),
   keyForms: z.array(KEY),
-  effectClass: z.enum(['edit', 'print', 'open', 'exit']),
+  effectClass: z.enum(['edit', 'motion', 'print', 'open', 'exit']),
   modeScope: z.enum(['normal', 'startup', 'terminal']),
   basisPolicy: z.enum(['current-projection', 'open-or-recover', 'none']),
   previewPolicy: z.literal('none'),
   replayPolicy: z.enum(['retain-change', 'repeat-last-change', 'record-change', 'record-resolved-repeat', 'play-script', 'none']),
   registerEffects: z.enum(['displaced-byte', 'restore-or-empty', 'unchanged']),
-  proofSurface: z.enum(['edit-receipt', 'repeat-receipt', 'script-report', 'opening-projection', 'terminal-exit', 'startup-output']),
+  proofSurface: z.enum(['motion-receipt', 'edit-receipt', 'repeat-receipt', 'script-report', 'opening-projection', 'terminal-exit', 'startup-output']),
 });
 type Description = z.infer<typeof Descriptor>;
 
@@ -60,6 +60,10 @@ const startup = {
 const inventory: Description[] = [
   { id: 'erase', names: ['x'], keyForms: [form('x')], ...edit },
   { id: 'help', names: ['-h', '--help'], keyForms: [], ...startup },
+  {
+    id: 'move-right', names: ['l'], keyForms: [form('l')], ...edit, effectClass: 'motion',
+    replayPolicy: 'none', registerEffects: 'unchanged', proofSurface: 'motion-receipt',
+  },
   {
     id: 'open', names: ['FILE'], keyForms: [], ...startup, effectClass: 'open',
     basisPolicy: 'open-or-recover', registerEffects: 'restore-or-empty', proofSurface: 'opening-projection',

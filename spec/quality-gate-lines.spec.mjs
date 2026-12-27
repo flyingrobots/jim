@@ -41,7 +41,7 @@ test('each reviewed file rejects one more physical line', (context) => {
   assert.equal(status, 1);
 });
 
-for (const [name, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
+for (const [name, eol] of [['LF', '\n'], ['CRLF', '\r\n'], ['CR', '\r'], ['LS', '\u2028'], ['PS', '\u2029']]) {
   const body = Array(limit).fill('// line').join(eol);
   const blank = body + eol + eol;
   for (const suffix of ['', eol]) {

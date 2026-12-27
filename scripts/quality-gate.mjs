@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { countForbiddenSyntax } from './quality-gate/syntax-counts.mjs';
+import { countForbiddenSyntax, splitPhysicalLines } from './quality-gate/syntax-counts.mjs';
 
 const ROOT = process.cwd();
 const SOURCE_ROOT = path.join(ROOT, 'src');
@@ -272,7 +272,7 @@ function loadBaseline() {
 }
 
 function physicalLineCount(text) {
-  const segments = text.split('\n');
+  const segments = splitPhysicalLines(text);
   return segments.at(-1) === '' ? segments.length - 1 : segments.length;
 }
 

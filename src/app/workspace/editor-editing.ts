@@ -1,4 +1,4 @@
-import { clampUtf16Boundary } from './workspace-text-position.js';
+import { clampUtf16Boundary, editableLineLength } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingNormals, PendingOperators as PENDING_OPERATOR, type PendingNormal, type PendingOperator } from './editor/mode.js';
@@ -164,7 +164,7 @@ export function ensureEditorVisible(editor: EditorState, width: number, height: 
 
 export function normalizeEditor(editor: EditorState): EditorState {
   const row = clampIndex(editor.cursorRow, editor.lines.length);
-  const line = editor.lines[row] ?? '';
+  const line = (editor.lines[row] ?? '').slice(0, editableLineLength(editor.lines, row));
   const cursorCol = editor.mode === INSERT_MODE
     ? clampUtf16Boundary(line, editor.cursorCol)
     : clampNormalCol(editor.cursorCol, line);

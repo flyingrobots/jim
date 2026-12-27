@@ -62,3 +62,11 @@ test('append enters insert mode before the CRLF pair', async () => {
   const editor = await applyKeys(['abc\r', 'def'], 'A');
   assert.equal(editor.cursorCol, 3);
 });
+
+for (const [keys, expected] of [['$x', 'ab'], ['lll', 'abc'], ['$iZ', 'abZc']]) {
+  test(`normal ${keys} stops before a CRLF separator`, async () => {
+    const editor = await applyKeys(['abc\r', 'def'], keys);
+    assert.equal(editor.lines.join('\n'), expected + '\r\ndef');
+    if (keys === 'lll') assert.equal(editor.cursorCol, 2);
+  });
+}

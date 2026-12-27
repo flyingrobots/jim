@@ -52,3 +52,15 @@ test('a committed build counts as compiled only on exit 0 with an ok status even
   assert.equal(compiledOk({ status: 0, output: digest }), false);
   assert.equal(compiledOk({ status: 0, output: '' }), false);
 });
+
+test('basis-read requires the exact fixture, including its last byte and end of file', async () => {
+  const { verifyBasisReadHex } = await import('./basis-read.mts');
+  const fixture = readFileSync(new URL('../rope/runtime/fixtures/basis-read-executable-operation-package.hex',
+    import.meta.url), 'utf8');
+  const rebuilt = Buffer.from(fixture, 'hex');
+  const changed = Buffer.from(rebuilt);
+  changed[changed.length - 1] ^= 1;
+  assert.throws(() => verifyBasisReadHex(rebuilt, changed.toString('hex')), /basis-read.*differs/);
+  assert.throws(() => verifyBasisReadHex(rebuilt, fixture + '0'), /basis-read.*differs/);
+  verifyBasisReadHex(rebuilt, fixture);
+});

@@ -141,6 +141,15 @@ test('terminal why shows the resolved range or the obstruction within the availa
   assert.match(renderReply({ ...refused, why: blocked }, 12), /Repeat erase\n/u);
 });
 
+test('only projected terminal frames identify graph rope authority', () => {
+  for (const view of [open, settled]) {
+    const [, footer] = renderReply(view, 80).split('\n');
+    assert.match(footer, /^normal  graph rope  cursor 0/u);
+    assert.deepEqual(JSON.parse(renderReply(view)), view);
+  }
+  assert.doesNotMatch(renderReply(refused, 80), /graph rope/u);
+});
+
 test('terminal explanations stay outside the strict host protocol', () => {
   for (const reply of [settled, refused]) {
     assert.throws(() => decodeReply(JSON.stringify({ ...reply, why: {} }), open), /Invalid Jim reply/u);

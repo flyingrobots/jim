@@ -57,7 +57,9 @@ const HEAVY_OUTPUT_LINE = "      heavy: ${{ steps.plan.outputs.heavy }}\n";
 const ALWAYS_REQUIRED = ["plan", "build", WIRING_JOB];
 // E5: a push compares with the previous push, not with main, so only a pull request may skip.
 const FULL_CI_EXPRESSION =
-  "${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.full || github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci') }}";
+  "${{ github.event_name == 'push' ||"
+  + " github.event_name == 'workflow_dispatch' && inputs.full ||"
+  + " github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci') }}";
 
 async function workflowText() {
   return readFile(path.join(projectRoot, ".github", "workflows", "ci.yml"), "utf8");
@@ -123,50 +125,197 @@ test("the wiring check refuses each way of bypassing the chain step", async () =
     ["disabled job", workflow.replace(chainGate, chainGate.replace(HEAVY_IF, "${{ false }}")), /^job edict-bounded-read-chain must set if to exactly: /],
     ["second if on the job", workflow.replace(job, `${job}    if: \${{ false }}\n`), /^job edict-bounded-read-chain sets the key if twice/],
     ["step shell", workflow.replace(step, `        shell: ${ignoringShell}\n${step}`), /^the step running .* must not set shell\n/],
-    ["job default shell", workflow.replace(job, `${job}    defaults:\n      run:\n        shell: ${ignoringShell}\n`), /^job edict-bounded-read-chain must use the default shell/],
-    ["workflow default shell", workflow.replace("\njobs:\n", `\ndefaults:\n  run:\n    shell: ${ignoringShell}\n\njobs:\n`), /^the workflow must use the default shell/],
-    ["quoted root defaults", workflow.replace("\njobs:\n", `\n"defaults":\n  run:\n    shell: ${ignoringShell}\n\njobs:\n`), /^unsupported workflow line at the workflow root/],
+    [
+      "job default shell",
+      workflow.replace(job, `${job}    defaults:\n      run:\n        shell: ${ignoringShell}\n`),
+      /^job edict-bounded-read-chain must use the default shell/,
+    ],
+    [
+      "workflow default shell",
+      workflow.replace("\njobs:\n", `\ndefaults:\n  run:\n    shell: ${ignoringShell}\n\njobs:\n`),
+      /^the workflow must use the default shell/,
+    ],
+    [
+      "quoted root defaults",
+      workflow.replace("\njobs:\n", `\n"defaults":\n  run:\n    shell: ${ignoringShell}\n\njobs:\n`),
+      /^unsupported workflow line at the workflow root/,
+    ],
     ["chain job not required", workflow.replace(needs[0], needs[0].replace(`, ${CHAIN_JOB}`, "")), /^the check aggregate must need edict-bounded-read-chain/],
     ["proof job not required", workflow.replace(needs[0], needs[0].replace(`, ${PROOF_JOB}`, "")), /^the check aggregate must need edict-replace-range/],
     ["rope and W9 job not required", workflow.replace(needs[0], needs[0].replace(`, ${W9_JOB}`, "")), /^the check aggregate must need edict-rope-w9/],
-    ["proof harness removed", workflow.replace(`        run: ${PROOF_COMMAND}\n`, "        run: node --version\n"), /^job edict-replace-range must run .* in exactly one step\n/],
-    ["mutation run removed", workflow.replace(`        run: ${MUTATION_COMMAND}\n`, "        run: node --version\n"), /^job edict-rope-w9 must run .* in exactly one step\n/],
-    ["calibration removed", workflow.replace(`        run: ${CALIBRATION_COMMAND}\n`, "        run: node --version\n"), /^job edict-rope-w9 must run .* in exactly one step\n/],
-    ["clean check removed from a split job", workflow.replace(`      - name: ${CLEAN_STEP}\n        run: |\n          for repository in jedit edict echo; do`, `      - name: ${CLEAN_STEP}\n        run: |\n          for repository in jedit edict; do`), /^job edict-replace-range must check jedit, edict and echo/],
-    ["aggregate step shell", workflow.replace(`      - name: ${AGGREGATE_STEP}\n`, `      - name: ${AGGREGATE_STEP}\n        shell: ${ignoringShell}\n`), /^the Verify required jobs step must not set shell\n/],
-    ["aggregate tolerated", workflow.replace(`      - name: ${AGGREGATE_STEP}\n`, `      - name: ${AGGREGATE_STEP}\n        continue-on-error: true\n`), /^the Verify required jobs step must not set continue-on-error\n/],
+    [
+      "proof harness removed",
+      workflow.replace(`        run: ${PROOF_COMMAND}\n`, "        run: node --version\n"),
+      /^job edict-replace-range must run .* in exactly one step\n/,
+    ],
+    [
+      "mutation run removed",
+      workflow.replace(`        run: ${MUTATION_COMMAND}\n`, "        run: node --version\n"),
+      /^job edict-rope-w9 must run .* in exactly one step\n/,
+    ],
+    [
+      "calibration removed",
+      workflow.replace(`        run: ${CALIBRATION_COMMAND}\n`, "        run: node --version\n"),
+      /^job edict-rope-w9 must run .* in exactly one step\n/,
+    ],
+    [
+      "clean check removed from a split job",
+      workflow.replace(
+        `      - name: ${CLEAN_STEP}\n        run: |\n          for repository in jedit edict echo; do`,
+        `      - name: ${CLEAN_STEP}\n        run: |\n          for repository in jedit edict; do`,
+      ),
+      /^job edict-replace-range must check jedit, edict and echo/,
+    ],
+    [
+      "aggregate step shell",
+      workflow.replace(`      - name: ${AGGREGATE_STEP}\n`, `      - name: ${AGGREGATE_STEP}\n        shell: ${ignoringShell}\n`),
+      /^the Verify required jobs step must not set shell\n/,
+    ],
+    [
+      "aggregate tolerated",
+      workflow.replace(`      - name: ${AGGREGATE_STEP}\n`, `      - name: ${AGGREGATE_STEP}\n        continue-on-error: true\n`),
+      /^the Verify required jobs step must not set continue-on-error\n/,
+    ],
     ["aggregate not always", workflow.replace("    if: always()\n", ""), /^job check must run with if: always\(\)\n/],
-    ["chain result ignored", workflow.replace(' "$EDICT_BOUNDED_READ_CHAIN_RESULT"', ""), /^the Verify required jobs step must fail when edict-bounded-read-chain fails/],
-    ["proof result ignored", workflow.replace('for result in "$EDICT_REPLACE_RANGE_RESULT" ', "for result in "), /^the Verify required jobs step must fail when edict-replace-range fails/],
+    [
+      "chain result ignored",
+      workflow.replace(' "$EDICT_BOUNDED_READ_CHAIN_RESULT"', ""),
+      /^the Verify required jobs step must fail when edict-bounded-read-chain fails/,
+    ],
+    [
+      "proof result ignored",
+      workflow.replace('for result in "$EDICT_REPLACE_RANGE_RESULT" ', "for result in "),
+      /^the Verify required jobs step must fail when edict-replace-range fails/,
+    ],
     ["rope and W9 result ignored", workflow.replace(' "$EDICT_ROPE_W9_RESULT"', ""), /^the Verify required jobs step must fail when edict-rope-w9 fails/],
-    ["failure not propagated", workflow.replace('          exit "$failed"\n', "          exit 0\n"), /^the Verify required jobs step must fail when edict-replace-range fails/],
-    ["failure reset", workflow.replace('          exit "$failed"\n', '          failed=0\n          exit "$failed"\n'), /^the Verify required jobs step must fail when edict-replace-range fails/],
-    ["swallowed by a pipe", workflow.replace('          exit "$failed"\n', '          if [[ "$failed" != 0 ]]; then\n            false | true\n            exit 0\n          fi\n          exit 0\n'), /^the Verify required jobs step must fail when edict-replace-range fails/],
+    [
+      "failure not propagated",
+      workflow.replace('          exit "$failed"\n', "          exit 0\n"),
+      /^the Verify required jobs step must fail when edict-replace-range fails/,
+    ],
+    [
+      "failure reset",
+      workflow.replace('          exit "$failed"\n', '          failed=0\n          exit "$failed"\n'),
+      /^the Verify required jobs step must fail when edict-replace-range fails/,
+    ],
+    [
+      "swallowed by a pipe",
+      workflow.replace(
+        '          exit "$failed"\n',
+        '          if [[ "$failed" != 0 ]]; then\n            false | true\n            exit 0\n          fi\n          exit 0\n',
+      ),
+      /^the Verify required jobs step must fail when edict-replace-range fails/,
+    ],
     // A trailing space after the backslash ends the line, so `exit 0` runs.
-    ["trailing whitespace", workflow.replace('          exit "$failed"\n', '          echo \\ \n          exit 0\n          exit "$failed"\n'), /^the Verify required jobs step must fail when edict-replace-range fails/],
-    ["aggregate job default shell", workflow.replace("    if: always()\n", `    if: always()\n    defaults:\n      run:\n        shell: ${ignoringShell}\n`), /^job check must use the default shell/],
+    [
+      "trailing whitespace",
+      workflow.replace('          exit "$failed"\n', '          echo \\ \n          exit 0\n          exit "$failed"\n'),
+      /^the Verify required jobs step must fail when edict-replace-range fails/,
+    ],
+    [
+      "aggregate job default shell",
+      workflow.replace("    if: always()\n", `    if: always()\n    defaults:\n      run:\n        shell: ${ignoringShell}\n`),
+      /^job check must use the default shell/,
+    ],
     ["host tests not required", workflow.replace(needs[0], needs[0].replace(`, ${HOST_TESTS_JOB}`, "")), /^the check aggregate must need echo-host-tests/],
-    ["host tests result ignored", workflow.replace(' "$ECHO_HOST_TESTS_RESULT"; do', "; do"), /^the Verify required jobs step must fail when echo-host-tests fails/],
-    ["no-text result ignored", workflow.replace(' "$ECHO_NO_TEXT_INTRINSIC_RESULT" "$ECHO_HOST', ' "$ECHO_HOST'), /^the Verify required jobs step must fail when echo-no-text-intrinsic fails/],
+    [
+      "host tests result ignored",
+      workflow.replace(' "$ECHO_HOST_TESTS_RESULT"; do', "; do"),
+      /^the Verify required jobs step must fail when echo-host-tests fails/,
+    ],
+    [
+      "no-text result ignored",
+      workflow.replace(' "$ECHO_NO_TEXT_INTRINSIC_RESULT" "$ECHO_HOST', ' "$ECHO_HOST'),
+      /^the Verify required jobs step must fail when echo-no-text-intrinsic fails/,
+    ],
     ["plan result ignored", workflow.replace('for result in "$PLAN_RESULT" ', "for result in "), /^the Verify required jobs step must fail when plan fails/],
-    ["skip accepted whatever the plan says", workflow.replace('! ( "$PLAN_HEAVY" == "false" && "$result" == "skipped" )', '"$result" != "skipped"'), /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is "true"/],
-    ["skip accepted unless heavy is true", workflow.replace('"$PLAN_HEAVY" == "false"', '"$PLAN_HEAVY" != "true"'), /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is ""/],
-    ["heavy matched as a pattern", workflow.replace('"$PLAN_HEAVY" == "false"', '"$PLAN_HEAVY" == *false*'), /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is "false "/],
-    ["failure accepted when heavy is false", workflow.replace('"$result" == "skipped" )', '"$result" != "success" )'), /^the Verify required jobs step must fail when edict-replace-range is failure, even when heavy is false/],
-    ["heavy never read", workflow.replace("          PLAN_HEAVY: ${{ needs.plan.outputs.heavy }}\n", ""), /^the Verify required jobs step must pass when the plan skips/],
-    ["heavy read from another job", workflow.replace("${{ needs.plan.outputs.heavy }}", "${{ needs.build.outputs.heavy }}"), /^the Verify required jobs step must pass when the plan skips/],
-    ["always-required job may be skipped", workflow.replace('"$QUALITY_RESULT"; do\n            if [[ "$result" != "success" ]]; then', '"$QUALITY_RESULT"; do\n            if [[ "$result" != "success" && "$result" != "skipped" ]]; then'), /^the Verify required jobs step must fail when quality is skipped, even when heavy is false/],
+    [
+      "skip accepted whatever the plan says",
+      workflow.replace('! ( "$PLAN_HEAVY" == "false" && "$result" == "skipped" )', '"$result" != "skipped"'),
+      /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is "true"/,
+    ],
+    [
+      "skip accepted unless heavy is true",
+      workflow.replace('"$PLAN_HEAVY" == "false"', '"$PLAN_HEAVY" != "true"'),
+      /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is ""/,
+    ],
+    [
+      "heavy matched as a pattern",
+      workflow.replace('"$PLAN_HEAVY" == "false"', '"$PLAN_HEAVY" == *false*'),
+      /^the Verify required jobs step must fail when edict-replace-range is skipped while heavy is "false "/,
+    ],
+    [
+      "failure accepted when heavy is false",
+      workflow.replace('"$result" == "skipped" )', '"$result" != "success" )'),
+      /^the Verify required jobs step must fail when edict-replace-range is failure, even when heavy is false/,
+    ],
+    [
+      "heavy never read",
+      workflow.replace("          PLAN_HEAVY: ${{ needs.plan.outputs.heavy }}\n", ""),
+      /^the Verify required jobs step must pass when the plan skips/,
+    ],
+    [
+      "heavy read from another job",
+      workflow.replace("${{ needs.plan.outputs.heavy }}", "${{ needs.build.outputs.heavy }}"),
+      /^the Verify required jobs step must pass when the plan skips/,
+    ],
+    [
+      "always-required job may be skipped",
+      workflow.replace(
+        '"$QUALITY_RESULT"; do\n            if [[ "$result" != "success" ]]; then',
+        '"$QUALITY_RESULT"; do\n            if [[ "$result" != "success" && "$result" != "skipped" ]]; then',
+      ),
+      /^the Verify required jobs step must fail when quality is skipped, even when heavy is false/,
+    ],
     ["chain job gate widened", workflow.replace(chainGate, `${chainGate.trimEnd()} || true\n`), /^job edict-bounded-read-chain must set if to exactly: /],
-    ["chain job gate removed", workflow.replace(chainGate, chainGate.replace(`    if: ${HEAVY_IF}\n`, "")), /^job edict-bounded-read-chain must set if to exactly: /],
-    ["chain job gate reads another output", workflow.replace(chainGate, chainGate.replace(HEAVY_IF, "needs.plan.outputs.full == 'true'")), /^job edict-bounded-read-chain must set if to exactly: /],
-    ["host job gate removed", workflow.replace("  echo-host-tests:\n    name: echo / jedit-echo-host tests\n    needs: [ plan ]\n    if: needs.plan.outputs.heavy == 'true'\n", "  echo-host-tests:\n    name: echo / jedit-echo-host tests\n    needs: [ plan ]\n"), /^job echo-host-tests must set if to exactly: /],
-    ["no-text job needs no plan", workflow.replace("  echo-no-text-intrinsic:\n    name: echo / no text intrinsic\n    needs: [ plan ]\n", "  echo-no-text-intrinsic:\n    name: echo / no text intrinsic\n    needs: [ build ]\n"), /^job echo-no-text-intrinsic must need plan/],
-    ["no-text step removed", workflow.replace(`        run: ${NO_TEXT_COMMAND}\n`, "        run: node --version\n"), /^job echo-no-text-intrinsic must run .* in exactly one step\n/],
-    ["push to a side branch may skip", workflow.replace("github.event_name == 'push' || ", "github.event_name == 'push' && github.ref == 'refs/heads/main' || "), /^every push, and only a pull request, may skip the heavy jobs/],
+    [
+      "chain job gate removed",
+      workflow.replace(chainGate, chainGate.replace(`    if: ${HEAVY_IF}\n`, "")),
+      /^job edict-bounded-read-chain must set if to exactly: /,
+    ],
+    [
+      "chain job gate reads another output",
+      workflow.replace(chainGate, chainGate.replace(HEAVY_IF, "needs.plan.outputs.full == 'true'")),
+      /^job edict-bounded-read-chain must set if to exactly: /,
+    ],
+    [
+      "host job gate removed",
+      workflow.replace(
+        "  echo-host-tests:\n    name: echo / jedit-echo-host tests\n    needs: [ plan ]\n    if: needs.plan.outputs.heavy == 'true'\n",
+        "  echo-host-tests:\n    name: echo / jedit-echo-host tests\n    needs: [ plan ]\n",
+      ),
+      /^job echo-host-tests must set if to exactly: /,
+    ],
+    [
+      "no-text job needs no plan",
+      workflow.replace(
+        "  echo-no-text-intrinsic:\n    name: echo / no text intrinsic\n    needs: [ plan ]\n",
+        "  echo-no-text-intrinsic:\n    name: echo / no text intrinsic\n    needs: [ build ]\n",
+      ),
+      /^job echo-no-text-intrinsic must need plan/,
+    ],
+    [
+      "no-text step removed",
+      workflow.replace(`        run: ${NO_TEXT_COMMAND}\n`, "        run: node --version\n"),
+      /^job echo-no-text-intrinsic must run .* in exactly one step\n/,
+    ],
+    [
+      "push to a side branch may skip",
+      workflow.replace("github.event_name == 'push' || ", "github.event_name == 'push' && github.ref == 'refs/heads/main' || "),
+      /^every push, and only a pull request, may skip the heavy jobs/,
+    ],
     ["plan stops publishing heavy", workflow.replace(HEAVY_OUTPUT_LINE, ""), /^the plan job must publish the heavy output/],
     ["no-text job not required", workflow.replace(needs[0], needs[0].replace(`, ${NO_TEXT_JOB}`, "")), /^the check aggregate must need echo-no-text-intrinsic/],
-    ["host tests removed", workflow.replace(`        run: ${HOST_TESTS_COMMAND}\n`, "        run: cargo --version\n"), /^job echo-host-tests must run .* in exactly one step\n/],
-    ["wiring check removed", workflow.replace(`        run: ${WIRING_COMMAND}\n`, "        run: node --version\n"), /^job quality must run .* in exactly one step\n/],
+    [
+      "host tests removed",
+      workflow.replace(`        run: ${HOST_TESTS_COMMAND}\n`, "        run: cargo --version\n"),
+      /^job echo-host-tests must run .* in exactly one step\n/,
+    ],
+    [
+      "wiring check removed",
+      workflow.replace(`        run: ${WIRING_COMMAND}\n`, "        run: node --version\n"),
+      /^job quality must run .* in exactly one step\n/,
+    ],
   ]) {
     assert.notEqual(mutated, workflow, label);
     assert.throws(() => assertWired(mutated), { message: diagnostic }, label);
@@ -215,7 +364,8 @@ test("the W9 job cannot drop a required proof by changing its partition", async 
 
 test("every ReplaceRange partition builds the pinned compiler before timing proofs", async () => {
   const workflow = await workflowText();
-  const command = "node --input-type=module -e \"import { buildCompiler } from './edict/replace-range/tests/compiler.mjs'; buildCompiler(process.env.EDICT_REPO, process.env.RUST_TOOLCHAIN);\"";
+  const command = "node --input-type=module -e \"import { buildCompiler } from './edict/replace-range/tests/compiler.mjs';"
+    + " buildCompiler(process.env.EDICT_REPO, process.env.RUST_TOOLCHAIN);\"";
   assertRequiredStep(workflow, PROOF_JOB, command, { allowedIf: HEAVY_IF });
   const { steps } = parseJob(workflow, PROOF_JOB);
   const build = steps.findIndex(step => step.run === command);

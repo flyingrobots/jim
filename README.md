@@ -43,6 +43,7 @@ To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
 npm runs Jim from the package root, even when you launch it from a
 subdirectory. Give an absolute path or a path relative to that root.
+The terminal footer shows `graph rope` beside the mode after a successful open.
 Press `x` to remove the first ASCII byte. If the first byte is an ASCII
 letter, press `~` to switch its case. Press `.` to repeat the last successful change,
 even after reopening the file. Wait for each reply. All three commands

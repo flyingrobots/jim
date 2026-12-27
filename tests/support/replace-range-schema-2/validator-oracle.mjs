@@ -77,7 +77,7 @@ export const REQUIRED_ADDITIONS = Object.freeze(['shared-head-two-buffers', 'equ
 export const MOVED = new Map([
   ['rope-utf16-length-overflow', ['utf16-derived-reading']],
   ...['empty-unicode-insert', 'middle-ascii-insert', 'whole-buffer-delete', 'unicode-replacement', 'cross-leaf-rebalance',
-    'replacement-larger-than-leaf'].map((id) => [id, ['rewrite-diff-facts', 'utf16-derived-reading']]),
+    'replacement-larger-than-leaf'].map((id) => [id, ['utf16-derived-reading']]),
   ['branch-height-u32-max-at-zero', ['addition:branch-height-exceeds-u8']],
   ['branch-truncated-no-op-mask', ['addition:malformed-closure-masks-no-op']],
   ['empty-root-nonzero-length-no-op-mask', ['addition:empty-root-masks-no-op']],

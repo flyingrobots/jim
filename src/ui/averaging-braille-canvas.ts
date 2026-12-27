@@ -115,14 +115,17 @@ export function averagingBrailleCanvas(
   time = 0,
   options: AveragingBrailleCanvasOptions = {},
 ): Surface {
-  const surface = createSurface(cols, rows);
   if (cols <= 0 || rows <= 0) {
-    return surface;
+    if (options.sampleCache != null) {
+      resetBrailleSampleCacheIfNeeded(options.sampleCache, cols, rows);
+    }
+    return createSurface(cols, rows);
   }
+  const sampling = brailleSamplingContext(cols, rows, options);
+  const surface = createSurface(cols, rows);
 
   const subpixelWidth = cols * BRAILLE_COLUMNS_PER_CELL;
   const subpixelHeight = rows * BRAILLE_ROWS_PER_CELL;
-  const sampling = brailleSamplingContext(cols, rows, options);
 
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < cols; x += 1) {
@@ -150,11 +153,8 @@ export function createBrailleSampleCache(
   width: number,
   height: number,
 ): BrailleSampleCache {
-  return {
-    width,
-    height,
-    samples: new Array(brailleCacheSampleCount(width, height)),
-  };
+  const samples = new Array<BrailleShaderSample | undefined>(brailleCacheSampleCount(width, height));
+  return { width, height, samples };
 }
 
 export function createBrailleSampleFrameStats(): BrailleSampleFrameStats {
@@ -425,11 +425,11 @@ function resetBrailleSampleCacheIfNeeded(
   height: number,
 ): void {
   if (cache.width === width && cache.height === height) {
+    // Matching mutable metadata cannot establish that these dimensions are valid.
+    brailleCacheSampleCount(width, height);
     return;
   }
-  cache.width = width;
-  cache.height = height;
-  cache.samples = new Array(brailleCacheSampleCount(width, height));
+  Object.assign(cache, createBrailleSampleCache(width, height));
 }
 
 function validateBrailleTraceBudget(budget: BrailleTraceBudget): void {
@@ -459,8 +459,18 @@ function brailleSampleCacheIndex(
   return (y * options.cols + x) * BRAILLE_SAMPLE_COUNT + sampleIndex;
 }
 
+const MAX_ARRAY_LENGTH = 0xffff_ffff;
+const MAX_CACHE_CELLS = Math.floor(MAX_ARRAY_LENGTH / BRAILLE_SAMPLE_COUNT);
+
 function brailleCacheSampleCount(width: number, height: number): number {
-  return Math.max(0, width * height * BRAILLE_SAMPLE_COUNT);
+  if (
+    !Number.isSafeInteger(width) || width < 0 ||
+    !Number.isSafeInteger(height) || height < 0 ||
+    (height > 0 && width > MAX_CACHE_CELLS / height)
+  ) {
+    throw new RangeError("Braille cache dimensions are invalid or too large.");
+  }
+  return width * height * BRAILLE_SAMPLE_COUNT;
 }
 
 function appendUniqueModifiers(

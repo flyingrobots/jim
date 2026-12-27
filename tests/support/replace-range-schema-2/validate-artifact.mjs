@@ -187,6 +187,9 @@ export function checkOutcomeBindings(artifact, oracle) {
     for (const later of expected.precedence.competing) {
       if (checkOrder.indexOf(later) <= rank) fail('outcome-binding', `${row.id} competing ${later} is not later`);
     }
+    if (expected.rewrite !== undefined || expected.diff !== undefined) {
+      fail('outcome-binding', `${row.id} obstruction names a committed transition`);
+    }
     if (expected.effects.length !== 0 || expected.patch !== 'none' || expected.parentGraphUnchanged !== true) {
       fail('outcome-binding', `${row.id} obstruction mutates`);
     }

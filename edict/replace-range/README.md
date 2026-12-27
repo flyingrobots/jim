@@ -344,6 +344,42 @@ bound above.
 
 None of these modules has executed yet.
 
+## Recorded source histories (#627)
+
+From a full checkout, run `node measure/replace-range/history-run.mts`.
+Node 26.13.1 produced the following output.
+
+```text
+path,edits,maxBytes,maxNodes,maxEdges,maxOccurrences,maxLeaves,minLeafBytes,refusals
+src/adapters/jim-host-process.ts,21,6237,6,5,3,4,147,0
+scripts/quality-gate.mjs,25,16734,14,13,7,9,569,0
+scripts/quality-gate.mjs 3f55300cbf994d3becce19ad1a591c7827487621 -> f09f36d340d8e8f654bb87eadcc9c1f80d0b01a7 refused edit 0: ResourceLimitExceeded at envelope: 4558 inserted bytes exceed the v1 envelope counts={"bytes":10540,"nodes":4,"edges":3,"occurrences":2} basisLeaves=2 minLeafBytes=2328
+```
+
+The first two rows cover 46 accepted edits. The largest request left
+48,802 of 65,536 bytes free. The independent peaks left 242 of 256 node
+rows, 243 of 256 edge rows and 121 of 128 occurrences free. After each
+edit the replay counted leaf occurrences and measured the smallest leaf
+in bytes. Neither sequence produced a leaf under 66 bytes. These edits
+do not exercise the 64-leaf equality refusal or prove a worst case.
+
+The last line covers the first attempted edit of an earlier transition.
+The 4,558-byte insertion exceeded the 4,201-byte replacement limit by
+357 bytes. The model refused it even though all four request measures
+fit. The leaf figures on that line describe the unchanged basis. Replay
+stopped at the refusal. The second row starts fresh at `f09f36d3`, so it
+does not assume the rejected transition committed.
+
+The runner takes the last five host and seven quality-script revisions
+on the first-parent history of `f120200f1c413972203da4304fa94a45eb467a2a`.
+It checks zero-context Myers hunks against the Git blobs, applying the
+last hunk first to preserve byte offsets. Each sequence starts with
+`fromBytes` and carries forward the model's tree shape. Each step checks
+the resulting bytes and measures the full schema-2 schedule and encoded
+input. The histories record source revisions. Hunk order is a replay
+choice, and the results describe the specification model. They establish
+neither keystroke order nor a native runtime execution.
+
 ## Reproduce
 
 Run the build script inside Docker with copies of the exact Ambyte and Echo

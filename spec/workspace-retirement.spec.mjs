@@ -16,12 +16,12 @@ test('missing input refuses without starting a workspace or creating state', t =
   assert.deepEqual(readdirSync(cwd), []);
 });
 
-test('the production module graph contains only startup, wire and event delivery', async () => {
+test('the production module graph contains only startup, file modes, wire and event delivery', async () => {
   const result = await build({ entryPoints: ['src/main.ts'], bundle: true, packages: 'external',
     write: false, metafile: true, platform: 'node', format: 'esm' });
   assert.deepEqual(Object.keys(result.metafile.inputs).sort(), [
     'src/adapters/jedit-package-identity.ts', 'src/adapters/jedit-startup-cli.ts',
-    'src/adapters/jim-host-process.ts', 'src/adapters/jim-terminal.ts', 'src/adapters/jim-wire.ts',
+    'src/adapters/jim-file-mode.ts', 'src/adapters/jim-host-process.ts', 'src/adapters/jim-terminal.ts', 'src/adapters/jim-wire.ts',
     'src/app/jedit-startup-cli.ts', 'src/main.ts',
   ]);
 });

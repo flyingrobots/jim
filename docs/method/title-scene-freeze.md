@@ -18,7 +18,7 @@ enforcement: |
   scripts/ci/frozen-paths.mjs defines the frozen patterns:
   src/ui/title-*, src/ui/*.obj, src/app/title-*,
   src/app/workspace/title-*, src/adapters/title-*,
-  src/adapters/raytracer-profiler.ts, scripts/title-*.
+  src/adapters/raytracer-profiler.ts, src/ports/title-*, scripts/title-*.
   scripts/ci/changed-shards.mjs --enforce-frozen fails the CI plan
   step when a pull request changes a frozen path; the workflow passes
   the flag on pull_request events unless the PR carries the

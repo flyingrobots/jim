@@ -29,6 +29,7 @@ const first = { kind: 'edit', start: 0, end: 1, evidence };
 const rest = { kind: 'import', start: 1, end: 6, sourceStart: 1, sourceEnd: 6, sourceHead: edit.priorHead };
 const gap = { kind: 'unavailable', start: 1, end: 6, reason: 'history-unavailable' };
 const answer = {
+  proof: { posture: 'none' },
   requestId: 3, kind: 'range', bufferId: digest('9'), basis: view.basis,
   head: edit.head, start: 0, end: 6, coverage: 'complete', fragments: [first, rest],
 };
@@ -98,6 +99,7 @@ async function editOnce(host, initial) {
   ]);
   assert.deepEqual([changed, untouched, stale, split, past].map(reply => reply.requestId), [3, 4, 5, 6, 7]);
   assert.deepEqual([stale.code, split.code, past.code], ['stale-basis', 'invalid-range', 'invalid-range']);
+  assert.deepEqual(changed.proof, { posture: 'none' });
   assert.deepEqual(changed.fragments, [
     { kind: 'edit', start: 0, end: 1, evidence: applied.evidence },
     { kind: 'import', start: 1, end: 3, sourceHead: applied.evidence.edit.priorHead, sourceStart: 1, sourceEnd: 3 },
@@ -140,6 +142,23 @@ test('the real session explains equal spans after restart and keeps queries and 
     assert.equal(missing.coverage, 'unavailable');
     assert.deepEqual(missing.fragments, [{ ...gap, start: 3 }]);
   });
+});
+
+test('range proof labels preserve reported posture independently of coverage', () => {
+  for (const posture of ['descriptor-only', 'verified', 'unverified']) {
+    for (const system of ['Verkle/IPA', 'ZK', 'DID', 'UCAN']) {
+      const proof = { posture, system };
+      assert.deepEqual(decode({ ...answer, proof }).proof, proof);
+    }
+  }
+});
+
+test('a range requires an explicit consistent proof slot', () => {
+  for (const proof of [
+    undefined, null, { posture: 'none', system: 'DID' }, { posture: 'verified' },
+    { posture: 'unverified' }, { posture: 'descriptor-only' },
+    { posture: 'verified', system: 'other' }, { posture: 'pending', system: 'ZK' },
+  ]) assert.throws(() => decode({ ...answer, proof }), TypeError);
 });
 
 test('live structure expires across edits even when parsing completes late', async t => {

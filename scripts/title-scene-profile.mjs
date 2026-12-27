@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 
+import {
+  BRAILLE_PHASE_COUNTS,
+  SCENE_SOURCE,
+} from "../dist/ui/title-allocation-facts.js";
 import { performance } from "node:perf_hooks";
 import { basename } from "node:path";
 import { createTitleSceneLoaderPort } from "../dist/adapters/title-scene-loader.js";
@@ -43,7 +47,6 @@ const EXIT_USAGE = 2;
 const JSON_INDENT = 2;
 const PERCENTILE_HALF = 0.5;
 const PERCENTILE_NINETY_FIVE = 0.95;
-const BRAILLE_PHASE_COUNTS = Object.freeze([1, 2, 4, 8]);
 
 main().catch((error) => {
   process.stderr.write(
@@ -145,7 +148,12 @@ async function profileTitleScene(options) {
     : {
         ...report,
         allocation: finishTitleAllocationMeasurement(
-          options,
+          {
+            ...options,
+            sceneName: report.scene.name,
+            sceneSource: report.scene.source,
+            braillePhaseCount: sampling?.phaseCount,
+          },
           allocationMeasurement,
         ),
       };
@@ -236,6 +244,9 @@ function profileReport(options, scene, timings, checksum, sampleStats) {
   return {
     scene: {
       name: profileSceneReportName(options.sceneName),
+      source: BUILT_IN_TITLE_SCENE_NAMES.includes(options.sceneName)
+        ? SCENE_SOURCE.BuiltIn
+        : SCENE_SOURCE.File,
       objects: scene.objects.length,
       triangles: sceneTriangleCount(scene),
     },

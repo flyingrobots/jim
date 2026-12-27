@@ -7,6 +7,9 @@ test("title allocation facts contract accepts a Braille posture report", async (
   const titleModule = await importDist("ui", "title-screen.js");
 
   const facts = factsModule.createTitleRayAllocationFacts({
+    sceneName: "sphere.jedit-scene",
+    sceneSource: "built-in",
+    braillePhaseCount: 1,
     width: 24,
     height: 10,
     renderMode: titleModule.TITLE_RENDER_MODE.Braille,
@@ -18,7 +21,10 @@ test("title allocation facts contract accepts a Braille posture report", async (
   });
 
   assert.deepEqual(facts, {
-    renderer: factsModule.TITLE_RAY_ALLOCATION_RENDERER,
+    renderer: "title-braille-full",
+    sceneName: "sphere.jedit-scene",
+    sceneSource: "built-in",
+    braillePhaseCount: 1,
     width: 24,
     height: 10,
     renderMode: titleModule.TITLE_RENDER_MODE.Braille,
@@ -75,6 +81,9 @@ test("title allocation facts contract rejects impossible dimensions and frames",
 async function postureFacts(posture, measurements = {}) {
   const factsModule = await importDist("ui", "title-allocation-facts.js");
   return factsModule.createTitleRayAllocationFacts({
+    sceneName: "sphere.jedit-scene",
+    sceneSource: "built-in",
+    braillePhaseCount: 1,
     width: 16,
     height: 6,
     renderMode: "braille",
@@ -130,5 +139,17 @@ test("title allocation facts transport each supported posture as its documented 
 
     assert.equal(transported.posture, wireValue);
     assert.deepEqual(transported, facts);
+  }
+});
+
+test("allocation facts require an identified workload", async () => {
+  for (const invalid of [
+    { sceneName: undefined },
+    { sceneName: " " },
+    { sceneSource: "other" },
+    { braillePhaseCount: undefined },
+    { braillePhaseCount: 3 },
+  ]) {
+    await assert.rejects(postureFacts("Unmeasured", invalid), RangeError);
   }
 });

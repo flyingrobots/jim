@@ -1,20 +1,22 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { TEST_SHARDS, TEST_SHARD_NAMES } from './test-shards.mjs';
 
+import { Native, ObserverReport, opaqueTrace } from './native-trace.ts';
+export { DIGEST } from './native-trace.ts';
+
 export const NATIVE = 'native';
-const NATIVE_WITNESS = 'native-echo-text-witness';
+export const NATIVE_WITNESS = 'native-echo-text-witness';
 export const HOST_SPEC = 'spec/jedit-echo-host-witness.spec.mjs';
 export const HOST_TESTS = [
-  'Echo host witness proves authored ReplaceRange through tick_once, checkpoint and bounded reading',
+  'Echo host witness proves a committed Jim key and identical recovery',
   'Echo host witness fails closed when the native host is unavailable',
   'the CI release gate delegates to the real Echo host witness',
 ];
 export const SHARDS = z.enum(TEST_SHARD_NAMES);
 export const SHA = z.string().regex(/^[0-9a-f]{40}$/);
-export const DIGEST = z.string().regex(/^[0-9a-f]{64}$/);
 const Counter = z.int().nonnegative();
 const PositiveId = z.string().regex(/^[1-9][0-9]*$/);
 const Outcome = z.enum(['passed', 'failed', 'skipped']);
@@ -25,20 +27,6 @@ const Counts = z.strictObject({
   passed: Counter, failed: Counter, skipped: Counter, cancelled: Counter, todo: Counter,
 });
 const Witness = z.strictObject({ name: z.enum([NATIVE_WITNESS, ...HOST_TESTS]), outcome: Outcome });
-
-// The replacement and the checkpoint have different package identities.
-export const AUTHORED_CORRIDOR = 'authored-replace-range-tick-once';
-const Native = z.strictObject({
-  corridor: z.literal(AUTHORED_CORRIDOR),
-  operation: z.literal('ReplaceRange'),
-  replacePackageSha256: DIGEST, replaceCommitId: DIGEST, replaceTipCommitHash: DIGEST,
-  replaceStateRoot: DIGEST,
-  checkpointOperation: z.literal('declareCheckpoint'),
-  packageArtifactHash: DIGEST,
-  createReceiptId: DIGEST, replaceReceiptId: DIGEST, checkpointReceiptId: DIGEST,
-  createTickDigest: DIGEST, replaceTickDigest: DIGEST, checkpointTickDigest: DIGEST,
-  readingId: DIGEST, commitHash: DIGEST,
-});
 
 export const Gate = z.strictObject({
   name: z.union([SHARDS, z.literal(NATIVE)]),
@@ -70,16 +58,6 @@ export function digest(bytes: string | Buffer) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-export function generatedPackage() {
-  const generated = readFileSync('native/jedit-echo-host/src/generated/contract.rs', 'utf8');
-  return DIGEST.parse(/pub const GENERATED_RUST_ARTIFACT_HASH: &str =\s*"([0-9a-f]+)";/.exec(generated)?.[1]);
-}
-
-export function replacePackageSha256() {
-  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
-  return DIGEST.parse(lock.packageSha256);
-}
-
 export function noCounts() {
   return { passed: 0, failed: 0, skipped: 0, cancelled: 0, todo: 0 };
 }
@@ -92,23 +70,11 @@ export function emptyGate(name: GateResult['name']): GateResult {
   };
 }
 
-const Tick = z.string().regex(/^[0-9a-f]{64}:[0-9]+:[0-9a-f]{64}$/);
-const NativeReport = Native.omit({ createTickDigest: true, replaceTickDigest: true, checkpointTickDigest: true }).extend({
-  ok: z.literal(true), createTickId: Tick, replaceTickId: Tick, checkpointTickId: Tick,
-}).strip();
-
 export function recordNative(file: string, report: object) {
-  const parsed = NativeReport.safeParse(report);
+  const parsed = ObserverReport.safeParse(report);
   const gate = emptyGate(NATIVE);
-  if (parsed.success && parsed.data.packageArtifactHash === generatedPackage()
-    && parsed.data.replacePackageSha256 === replacePackageSha256()
-    && parsed.data.replaceCommitId === parsed.data.replaceTipCommitHash
-    && parsed.data.commitHash !== parsed.data.replaceCommitId) {
-    const { createTickId, replaceTickId, checkpointTickId, ok: _ok, ...opaque } = parsed.data;
-    gate.native = {
-      ...opaque, createTickDigest: digest(createTickId), replaceTickDigest: digest(replaceTickId),
-      checkpointTickDigest: digest(checkpointTickId),
-    };
+  if (parsed.success) {
+    gate.native = opaqueTrace(parsed.data);
     gate.outcome = 'passed';
   } else {
     gate.outcome = 'failed';

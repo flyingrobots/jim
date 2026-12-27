@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
-  buildIdentity, DIGEST, emptyGate, Gate, type GateResult, generatedPackage,
-  identity, NATIVE, noCounts, Observation, replacePackageSha256, SHA, SHARDS,
+  buildIdentity, DIGEST, emptyGate, Gate, type GateResult,
+  identity, NATIVE, noCounts, Observation, SHA, SHARDS,
 } from './authority-observation.ts';
 
-const VERSION = 'jim.authority-evidence/v1';
+import { packagesSha256, RELEASE } from './native-trace.ts';
+
+const VERSION = 'jim.authority-evidence/v2';
 const Inputs = z.strictObject({
-  wesleyPackage: DIGEST, replacePackageSha256: DIGEST, echoCommit: SHA, edictCommit: SHA,
+  packagesSha256: DIGEST, release: DIGEST, echoCommit: SHA, edictCommit: SHA,
   edictPackage: z.string().regex(/^sha256:[0-9a-f]{64}$/),
 });
 const Manifest = z.strictObject({
@@ -25,8 +27,7 @@ function inputs() {
   const lock = JSON.parse(readFileSync('edict/replace-range/edict.build-lock.json', 'utf8'));
   const toolchain = JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8'));
   return Inputs.parse({
-    wesleyPackage: generatedPackage(),
-    replacePackageSha256: replacePackageSha256(),
+    packagesSha256: packagesSha256(), release: RELEASE,
     echoCommit: toolchain.echo.commit,
     edictCommit: toolchain.edict.commit,
     edictPackage: lock.artifacts.executablePackage.digest,
@@ -82,10 +83,8 @@ function passed(gate: GateResult, pins: Report['inputs']) {
   if (!gate.witnesses.every(witness => witness.outcome === 'passed')) return false;
   if (gate.name === NATIVE) {
     const native = gate.native;
-    return native?.packageArtifactHash === pins.wesleyPackage
-      && native.replacePackageSha256 === pins.replacePackageSha256
-      && native.replaceCommitId === native.replaceTipCommitHash
-      && native.commitHash !== native.replaceCommitId
+    return native?.packagesSha256 === pins.packagesSha256
+      && native.committed.release === pins.release
       && isDeepStrictEqual(gate.counts, { ...noCounts(), passed: 1 });
   }
   const counts = gate.counts;

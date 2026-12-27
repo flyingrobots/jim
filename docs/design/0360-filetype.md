@@ -110,7 +110,7 @@ Use option B.
 
 ## Implementation Slices
 
-- [ ] Share file routing and test both consumers.
+- [x] Share file routing and test both consumers.
 
 ## Tests To Write First
 
@@ -138,4 +138,7 @@ None identified.
 
 ## Retrospective
 
-Pending implementation.
+The injected transport returned a validated opening projection. Eight cases
+first failed because the provider received no mode. The expanded witness
+checks eleven paths, rendered prefixes, unchanged JSON and result expiry
+on close. It does not launch a native process or install a parser.

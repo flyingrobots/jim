@@ -1296,6 +1296,11 @@ Read the result through `current()` at use time. A new projection, an obstructed
 edit or session closure retires the snapshot. Equal text does not restore it.
 The terminal does not install a parser.
 
+The direct client selects a [file mode](design/0360-filetype.md) from the
+resolved path at open. Terminal paint and the second argument to the structural
+provider share that frozen selection. Unrecognized extensions use plain text.
+The selection has no role in edit settlement or reading freshness.
+
 | Available projection state | Rendering rule |
 | --- | --- |
 | Jim and buffer came from one combined edit settlement | Render their declared coherent view basis |

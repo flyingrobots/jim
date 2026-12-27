@@ -1,3 +1,4 @@
+import './local-shards.ts';
 import path from 'node:path';
 import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
@@ -17,7 +18,8 @@ const TYPESCRIPT_BUILD_SNIPPET = 'node_modules/typescript/bin/' + 'tsc';
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const PACKAGE_JSON_PATH = 'package.json';
 const FULL_PREBUILT_TEST_SCRIPT =
-  'npm run build && npm run echo:test && npm run test:edict-rope && JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs';
+  'npm run build && npm run echo:test && npm run test:edict-rope && ' +
+  'JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs';
 
 test('test shard manifest assigns every spec to one non-empty shard', () => {
   const specs = discoverSpecFiles();

@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { after } from 'node:test';
 
 import { git } from './git-fixture-helpers.mjs';
 
@@ -9,6 +10,7 @@ export const GENERIC = 'pub fn apply(bytes: &[u8]) -> usize { bytes.len() }\n';
 // A scratch Echo repository holding `files`, plus a scratch jedit root pinning its head.
 export function fixture(files) {
   const base = mkdtempSync(path.join(tmpdir(), 'echo-no-text-'));
+  after(() => rmSync(base, { recursive: true }));
   const echo = path.join(base, 'echo');
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(echo, file)), { recursive: true });

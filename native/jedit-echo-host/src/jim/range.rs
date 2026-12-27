@@ -84,7 +84,7 @@ impl Session {
         if let Some(evidence) = view.evidence {
             range.trace(evidence, view.sequence)?;
         } else {
-            range.import(start, range.head.clone(), 0)?;
+            range.import(start, end, range.head.clone(), 0)?;
         }
         Ok(range)
     }
@@ -92,48 +92,174 @@ impl Session {
 
 impl Range {
     fn trace(&mut self, evidence: Evidence, sequence: u64) -> Result<()> {
-        // The admitted Jim state has a single prefix edit. Its surviving
-        // suffix belongs to the import only if this was the first transition.
         let edit = &evidence.edit;
-        let prior = edit.prior_head.clone();
-        let split = usize::from(edit.result_end);
-        let shift = usize::from(edit.prior_end)
-            .checked_sub(split)
-            .ok_or(INVALID)?;
-        if self.start < split {
-            self.fragments.push(Fragment::Edit {
-                start: self.start,
-                end: self.end.min(split),
-                evidence: Box::new(evidence),
-            });
-        }
-        let start = self.start.max(split);
-        if start < self.end {
-            if sequence == 1 {
-                return self.import(start, prior, shift);
+        let first = super::Interval {
+            start: edit.start,
+            end: edit.result_end,
+        };
+        let mut cursor = self.start;
+        for span in std::iter::once(first).chain(edit.second) {
+            let start = usize::from(span.start).max(cursor).min(self.end);
+            let end = usize::from(span.end).min(self.end);
+            self.unchanged(cursor, start, sequence, &edit.prior_head, 0)?;
+            if start < end {
+                self.fragments.push(Fragment::Edit {
+                    start,
+                    end,
+                    evidence: Box::new(evidence.clone()),
+                });
             }
-            self.coverage = if self.fragments.is_empty() {
-                Coverage::Unavailable
-            } else {
+            cursor = start.max(end);
+        }
+        let shift = usize::from(edit.prior_end.checked_sub(edit.result_end).ok_or(INVALID)?);
+        self.unchanged(cursor, self.end, sequence, &edit.prior_head, shift)?;
+        if self
+            .fragments
+            .iter()
+            .any(|f| matches!(f, Fragment::Unavailable { .. }))
+        {
+            self.coverage = if self
+                .fragments
+                .iter()
+                .any(|f| matches!(f, Fragment::Edit { .. }))
+            {
                 Coverage::Partial
+            } else {
+                Coverage::Unavailable
             };
-            self.fragments.push(Fragment::Unavailable {
-                start,
-                end: self.end,
-                reason: "history-unavailable",
-            });
         }
         Ok(())
     }
 
-    fn import(&mut self, start: usize, source_head: String, shift: usize) -> Result<()> {
-        self.fragments.push(Fragment::Import {
+    fn unchanged(
+        &mut self,
+        start: usize,
+        end: usize,
+        sequence: u64,
+        prior: &str,
+        shift: usize,
+    ) -> Result<()> {
+        if start >= end {
+            return Ok(());
+        }
+        if sequence == 1 {
+            return self.import(start, end, prior.to_owned(), shift);
+        }
+        self.fragments.push(Fragment::Unavailable {
             start,
-            end: self.end,
-            source_head,
-            source_start: start.checked_add(shift).ok_or(INVALID)?,
-            source_end: self.end.checked_add(shift).ok_or(INVALID)?,
+            end,
+            reason: "history-unavailable",
         });
         Ok(())
+    }
+
+    fn import(
+        &mut self,
+        start: usize,
+        end: usize,
+        source_head: String,
+        shift: usize,
+    ) -> Result<()> {
+        self.fragments.push(Fragment::Import {
+            start,
+            end,
+            source_head,
+            source_start: start.checked_add(shift).ok_or(INVALID)?,
+            source_end: end.checked_add(shift).ok_or(INVALID)?,
+        });
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::jim::state;
+
+    #[test]
+    fn disjoint_queries_clip_edits_and_leave_only_the_gap_imported() {
+        let (_, edit, _) = state::change(
+            1,
+            &[255, 0, 0, 0, 1, 0, 3, 0, 4],
+            [[1; 32]; 3],
+            [2; 32],
+            "AéB".as_bytes(),
+        )
+        .unwrap();
+        let evidence = Evidence {
+            edit: edit.unwrap(),
+            repeat: None,
+            attempt: String::new(),
+            release: String::new(),
+            reading: String::new(),
+            observation: String::new(),
+            receipt: String::new(),
+            order: 1,
+        };
+        let mut range = Range {
+            buffer_id: String::new(),
+            basis: String::new(),
+            head: String::new(),
+            start: 0,
+            end: 4,
+            proof: Proof::None,
+            coverage: Coverage::Complete,
+            fragments: Vec::new(),
+        };
+        range.trace(evidence.clone(), 1).unwrap();
+        assert!(matches!(
+            range.fragments.as_slice(),
+            [
+                Fragment::Edit {
+                    start: 0,
+                    end: 1,
+                    ..
+                },
+                Fragment::Import {
+                    start: 1,
+                    end: 3,
+                    source_start: 1,
+                    source_end: 3,
+                    ..
+                },
+                Fragment::Edit {
+                    start: 3,
+                    end: 4,
+                    ..
+                }
+            ]
+        ));
+        for (start, end) in [(0, 1), (3, 4)] {
+            range.start = start;
+            range.end = end;
+            range.fragments.clear();
+            range.trace(evidence.clone(), 1).unwrap();
+            assert!(
+                matches!(range.fragments.as_slice(),[Fragment::Edit{start:a,end:b,..}] if *a==start && *b==end)
+            );
+        }
+        range.start = 1;
+        range.end = 3;
+        range.fragments.clear();
+        range.trace(evidence.clone(), 1).unwrap();
+        assert!(matches!(
+            range.fragments.as_slice(),
+            [Fragment::Import {
+                source_start: 1,
+                source_end: 3,
+                ..
+            }]
+        ));
+        range.fragments.clear();
+        range.trace(evidence, 2).unwrap();
+        assert!(matches!(range.coverage, Coverage::Unavailable));
+        assert!(matches!(
+            range.fragments.as_slice(),
+            [Fragment::Unavailable {
+                start: 1,
+                end: 3,
+                ..
+            }]
+        ));
     }
 }

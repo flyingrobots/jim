@@ -12,9 +12,22 @@ const MIN_REPEAT_SEQUENCE = 2;
 const Counter = z.int().nonnegative();
 const Digest = z.string().regex(/^[0-9a-f]{64}$/u);
 const Text = z.string().refine(value => value.isWellFormed() && Buffer.byteLength(value) <= LEAF_BYTES);
+const Offset = Counter.max(LEAF_BYTES);
+const Interval = { start: Offset, end: Offset };
+function separated(start: number, end: number, second: z.infer<typeof Second>): boolean {
+  return start < end && end < second.start && second.start < second.end;
+}
+
+const Second = z.strictObject(Interval);
 const Edit = z.strictObject({
-  priorHead: Digest, head: Digest, start: z.literal(0), priorEnd: z.literal(1), resultEnd: z.literal([0, 1]),
-}).refine(span => span.priorHead !== span.head);
+  priorHead: Digest, head: Digest, start: Offset, priorEnd: Offset, resultEnd: Offset,
+  second: Second.optional(),
+}).refine(span => {
+  if (span.priorHead === span.head) return false;
+  const second = span.second;
+  if (!second) return span.start === 0 && span.priorEnd === 1 && span.resultEnd <= span.priorEnd;
+  return span.priorEnd === span.resultEnd && separated(span.start, span.resultEnd, second);
+});
 const RepeatSource = z.strictObject({ attempt: Digest, receipt: Digest, head: Digest });
 const Evidence = z.strictObject({
   repeat: RepeatSource.optional(),
@@ -83,6 +96,7 @@ function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
 
 function validChange(value: JimProjection, previous?: JimProjection): boolean {
   if (value.evidence == null || value.evidence.order < value.sequence) return false;
+  if (!validPair(value, previous, value.evidence)) return false;
   if (!validRepeat(value.evidence, value.sequence, previous)) return false;
   if (previous == null) return true;
   return follows(previous, value, value.evidence);
@@ -90,10 +104,36 @@ function validChange(value: JimProjection, previous?: JimProjection): boolean {
 
 type Proof = z.infer<typeof Evidence>;
 
+function validPair(value: JimProjection, previous: JimProjection | undefined, proof: Proof): boolean {
+  const { second } = proof.edit;
+  if (!second) return true;
+  if (proof.repeat || value.register.length > 0) return false;
+  return validPairText(value.text, previous, proof.edit);
+}
+
+function validPairText(text: string, previous: JimProjection | undefined, edit: Proof['edit']): boolean {
+  const { start, resultEnd, second } = edit;
+  if (!second) return false;
+  const bytes = Buffer.from(text);
+  if (second.end > bytes.length || !isUtf8(bytes.subarray(start, resultEnd)) ||
+      !isUtf8(bytes.subarray(second.start, second.end))) return false;
+  if (!previous) return true;
+  return matchesPair(Buffer.from(previous.text), bytes, edit);
+}
+
+function matchesPair(before: Buffer, after: Buffer, edit: Proof['edit']): boolean {
+  const { start, resultEnd, second } = edit;
+  if (!second || before.length !== after.length) return false;
+  const same = (from: number, to: number) => before.subarray(from, to).equals(after.subarray(from, to));
+  return same(0, start) && same(resultEnd, second.start) && same(second.end, before.length) &&
+    !same(start, resultEnd) && !same(second.start, second.end);
+}
+
 function validRepeat(current: Proof, sequence: number, previous?: JimProjection): boolean {
   const source = current.repeat;
   const prior = previous?.evidence;
   if (source == null) return true;
+  if (prior?.edit.second) return false;
   if (sequence < MIN_REPEAT_SEQUENCE || source.attempt === current.attempt || source.receipt === current.receipt) return false;
   if (prior == null) return true;
   return matchesSource(source, prior);
@@ -118,8 +158,6 @@ const EDIT = 'edit';
 const UNAVAILABLE = 'unavailable';
 const COMPLETE = 'complete';
 const PARTIAL = 'partial';
-const Offset = Counter.max(LEAF_BYTES);
-const Interval = { start: Offset, end: Offset };
 const Fragment = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal(IMPORT), ...Interval, sourceHead: Digest, sourceStart: Offset, sourceEnd: Offset }),
   z.strictObject({ kind: z.literal(EDIT), ...Interval, evidence: Evidence }),
@@ -184,10 +222,16 @@ function validOrigin(part: Fragment, view: JimProjection, head: string): boolean
   if (part.kind === UNAVAILABLE) return true;
   const prior = view.evidence;
   if (part.kind === EDIT) {
-    return prior != null && part.start >= prior.edit.start && part.end <= prior.edit.resultEnd &&
-      isDeepStrictEqual(part.evidence, prior);
+    if (!prior || !isDeepStrictEqual(part.evidence, prior)) return false;
+    return containsFragment(prior.edit, part);
   }
   return validImport(part, view, head);
+}
+
+function containsFragment(edit: Proof['edit'], part: Fragment): boolean {
+  const { start, resultEnd, second } = edit;
+  if (part.start >= start && part.end <= resultEnd) return true;
+  return second != null && part.start >= second.start && part.end <= second.end;
 }
 
 // The current provider retains one transition. Its prior head can
@@ -196,7 +240,13 @@ function validImport(part: Extract<Fragment, { kind: typeof IMPORT }>, view: Jim
   const prior = view.evidence;
   if (part.sourceEnd - part.sourceStart !== part.end - part.start) return false;
   if (prior == null) return part.sourceHead === head && part.sourceStart === part.start;
-  if (part.start < prior.edit.resultEnd) return false;
+  if (intersectsEdit(part, prior.edit)) return false;
   return view.sequence === 1 && part.sourceHead === prior.edit.priorHead &&
     part.sourceStart === part.start + prior.edit.priorEnd - prior.edit.resultEnd;
+}
+
+function intersectsEdit(part: Fragment, edit: Proof['edit']): boolean {
+  const { start, resultEnd, second } = edit;
+  if (part.start < resultEnd && part.end > start) return true;
+  return second != null && part.start < second.end && part.end > second.start;
 }

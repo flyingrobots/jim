@@ -11,6 +11,7 @@ pub mod registers;
 pub use range::Range;
 mod release;
 mod state;
+pub mod trace;
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -46,7 +47,7 @@ pub struct Projection {
     pub cursor: u8,
     /// Editor mode decoded from Jim state.
     pub mode: String,
-    /// Most recently removed byte, empty at import.
+    /// Most recently removed byte, empty at import or without single-span evidence.
     pub register: String,
     /// Pending action decoded from Jim state.
     pub pending: String,
@@ -58,8 +59,17 @@ pub struct Projection {
     pub evidence: Option<Evidence>,
 }
 
+/// Second replacement in the same prior and resulting heads.
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+pub struct Interval {
+    /// Inclusive byte offset.
+    pub start: u16,
+    /// Exclusive byte offset.
+    pub end: u16,
+}
+
 /// One edit recovered from the same state atom as the register and reading.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Edit {
     /// Original TextWindow head.
@@ -67,15 +77,18 @@ pub struct Edit {
     /// Resulting committed head.
     pub head: String,
     /// Shared byte offset in both heads.
-    pub start: u8,
+    pub start: u16,
     /// Exclusive end in the original head.
-    pub prior_end: u8,
+    pub prior_end: u16,
     /// Exclusive end in the resulting head.
-    pub result_end: u8,
+    pub result_end: u16,
+    /// Only present for a pair of width-preserving replacements.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub second: Option<Interval>,
 }
 
 /// Terminal that established the last explicit change.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct RepeatSource {
     /// Original attempt in this realm.
     pub attempt: String,
@@ -86,7 +99,7 @@ pub struct RepeatSource {
 }
 
 /// Echo terminal and reading evidence, all identities in lowercase hex.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Evidence {
     /// Present only when repeating an earlier admitted change.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -253,6 +266,12 @@ impl Session {
         let [_key, _modifiers] = provenance else {
             return Err(INVALID.into());
         };
+        let edit = view.edit.as_ref().ok_or(INVALID)?;
+        if edit.second.is_some()
+            && (source != &view.attempt || hex::encode(head) != edit.prior_head)
+        {
+            return Err(INVALID.into());
+        }
         if source == &view.attempt {
             return Ok(None);
         }

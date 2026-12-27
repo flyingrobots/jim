@@ -1,4 +1,4 @@
-//! Caller-held host evidence. Only navigation consults Jim anchor history.
+//! Caller-held host evidence and reading-bound correction proposals.
 use super::{
     anchors::{Anchor, AnchorError, Consumer, Location, Placement},
     Projection, Session,
@@ -51,6 +51,8 @@ pub struct Diagnostic {
     pub message: String,
     /// Source interval captured on the input basis.
     pub anchor: Anchor,
+    basis: String,
+    anchor_id: [u8; 32],
 }
 
 impl Diagnostic {
@@ -91,6 +93,72 @@ fn bind(
     Ok(Diagnostic {
         stream,
         message: message.to_owned(),
+        basis: view.basis.clone(),
+        anchor_id: anchor.id(),
         anchor,
     })
+}
+
+/// A proposed text copy. This grants no authority to edit the live buffer.
+#[derive(Debug)]
+pub struct Quickfix {
+    basis: String,
+    text: String,
+}
+
+impl Quickfix {
+    /// Reading required for application.
+    pub fn basis(&self) -> &str {
+        &self.basis
+    }
+
+    /// Proposed complete buffer for review.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Return the reviewed copy without publishing an editor event.
+    ///
+    /// # Errors
+    /// Refuses stale or unverifiable readings.
+    pub fn apply(self, session: &Session) -> Result<String, AnchorError> {
+        reading(session, &self.basis)?;
+        Ok(self.text)
+    }
+}
+
+fn reading(session: &Session, basis: &str) -> Result<Projection, AnchorError> {
+    let view = session
+        .projection()
+        .map_err(|_| AnchorError::InvalidEvidence)?;
+    if view.basis != basis {
+        return Err(AnchorError::StaleBasis);
+    }
+    Ok(view)
+}
+
+impl Diagnostic {
+    /// Preview a replacement of the reported scalar on its original reading.
+    ///
+    /// # Errors
+    /// Refuses stale readings, substituted anchors and invalid intervals.
+    pub fn preview(&self, session: &Session, replacement: &str) -> Result<Quickfix, AnchorError> {
+        let mut view = reading(session, &self.basis)?;
+        if self.anchor.id() != self.anchor_id {
+            return Err(AnchorError::InvalidRecord);
+        }
+        let Location::Interval(start, end) = self.jump(session)?.location else {
+            return Err(AnchorError::InvalidLocation);
+        };
+        let offset = |n| usize::try_from(n).map_err(|_| AnchorError::InvalidLocation);
+        let range = offset(start)?..offset(end)?;
+        view.text
+            .get(range.clone())
+            .ok_or(AnchorError::InvalidLocation)?;
+        view.text.replace_range(range, replacement);
+        Ok(Quickfix {
+            basis: view.basis,
+            text: view.text,
+        })
+    }
 }

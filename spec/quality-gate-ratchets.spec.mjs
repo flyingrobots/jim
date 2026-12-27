@@ -345,3 +345,37 @@ test('quality gate allows boundary comparison literals outside app and domain lo
     rmSync(fixtureRoot, { recursive: true, force: true });
   }
 });
+
+const SPEC_LIMIT = 500;
+
+function runSpecGate(t, fixtures) {
+  const root = mkdtempSync(path.join(tmpdir(), 'jim-spec-gate-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [file, lines] of Object.entries(fixtures)) {
+    const target = path.join(root, file);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, Array(lines).fill('// fixture').join('\n'));
+  }
+  const result = spawnSync(process.execPath, [QUALITY_GATE_SCRIPT, '--json'], { cwd: root, encoding: 'utf8' });
+  assert.ok(result.stdout, result.stderr);
+  return { status: result.status, report: JSON.parse(result.stdout) };
+}
+
+test('an oversized Edict test fails the same line check as a root spec', (t) => {
+  const oversized = SPEC_LIMIT + 1;
+  for (const file of ['spec/root.spec.mjs', 'edict/example/tests/nested/case.spec.mjs']) {
+    const { status, report } = runSpecGate(t, { [file]: oversized });
+    assert.equal(status, 1, file);
+    assert.deepEqual(report.regressions, [{ file, rule: 'max-lines', actual: oversized, allowed: SPEC_LIMIT }]);
+  }
+});
+
+test('the gate counts in-budget tests across Edict packages and excludes non-test scripts', (t) => {
+  const { status, report } = runSpecGate(t, {
+    'edict/first/tests/case.spec.mjs': SPEC_LIMIT,
+    'edict/second/tests/nested/helper.mjs': SPEC_LIMIT,
+    'edict/first/tools/build.mjs': SPEC_LIMIT + 1,
+  });
+  assert.equal(status, 0);
+  assert.equal(report.fileCount, 2);
+});

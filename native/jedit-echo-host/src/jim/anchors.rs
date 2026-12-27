@@ -239,7 +239,7 @@ impl Session {
         } else {
             let evidence = view.evidence.ok_or(AnchorError::MissingHistory)?;
             let span = &evidence.edit;
-            if span.prior_head != hex::encode(record.head) {
+            if span.second.is_some() || span.prior_head != hex::encode(record.head) {
                 return Err(AnchorError::MissingHistory);
             }
             // The retained register contains the whole displaced prefix.

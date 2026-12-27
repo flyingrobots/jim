@@ -912,6 +912,13 @@ edits only the latest replacement has a verified origin in this bounded
 view. Untraced bytes stay visible as gaps. The terminal keeps no second
 history. See the [query contract](echo-application-hosting-guide.md#explain-a-range).
 
+For [editor anchors](data-model.md#editor-anchors), the native session
+checks the active graph and uses the same committed span. Echo evaluates
+the [compiled position law](../edict/anchors/Transform.edict) without
+effects. The consumer retains the placement descriptor. Its identity
+confers no grant. The read adds no WAL entry, command or observer stage.
+[DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
+
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local
 terminal input. Attempt identity includes those fields, basis, realm and

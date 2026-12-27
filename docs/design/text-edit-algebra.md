@@ -366,11 +366,17 @@ bytes `[startByte, endByte)` with `insertedByteLength` bytes) by these laws:
    (`insertedByteLength - (endByte - startByte)`).
 4. An anchor inside a replaced span collapses to `startByte`.
 
-`src/domain/anchor-transform-contract.ts` implements them, and
-`spec/anchor-transform.contract.spec.mjs` and
-`tests/anchor-transform-cycle.spec.mjs` pin them. Interval anchors,
-persistence, and editor integration are not specified yet
-([#359](https://github.com/flyingrobots/jim/issues/359)).
+The [compiled Edict law](../../edict/anchors/Transform.edict) implements
+these rules. A nonempty interval excludes insertions at its start and
+end. An edit strictly inside it changes the end by the byte delta.
+When an edit crosses or replaces one edge, keep just the surviving
+portion. If the replacement covers every original byte, the interval
+is obstructed even if the new bytes happen to match.
+
+[DX-0359](0359-anchor-law.md) gives the scope and
+[the session contract](../data-model.md#editor-anchors) explains how to
+retain and resolve placements. The [compiled examples](../../native/jedit-echo-host/src/jim/anchors/tests.rs)
+exercise logical spans independently of the available terminal commands.
 
 ## Suggested Runtime Shapes
 

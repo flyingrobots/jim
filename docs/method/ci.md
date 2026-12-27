@@ -200,7 +200,11 @@ ReplaceRange and bounded read each use four runners. The proof suites register
 each test in one partition. Unassigned cases run in base. Leave JIM_PROOF_PART
 unset to run the whole suite locally. The CI registration test compares the
 combined names with the local suite, including duplicates. The rope runtime,
-mutation, calibration and six-program Jim rebuild each have a separate runner.
+mutation, calibration and Jim rebuild each have a separate runner.
+The [Jim rebuild](../../edict/jim/verify.mts) verifies the six observer
+programs and separately compiles the [anchor law](../../edict/anchors/Transform.edict).
+It checks the verifier outcome, exact anchor package bytes and pin. The
+native tests run the bounded pure evaluator and reopen a real session.
 
 Every runner verifies its submitted head, uses pinned repositories and checks
 all three checkouts for changes. A failed runner fails its matrix. Other

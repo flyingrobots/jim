@@ -129,7 +129,7 @@ its contract cases.
 
 ## Implementation Slices
 
-- [ ] Verify the compiled point and interval rules and session binding.
+- [x] Verify the compiled point and interval rules and session binding.
 
 ## Tests To Write First
 
@@ -163,4 +163,18 @@ refresh between edits or accept an unavailable result.
 
 ## Retrospective
 
-Pending the compiled and recovery witnesses.
+A verified package that returned the input unchanged failed all seven
+[transform cases](../../native/jedit-echo-host/src/jim/anchors/tests.rs).
+At an insertion of six bytes at offset five, the right-biased point
+stayed at five. The authored transform moved it to eleven. The tests
+also cover interior edits, both edges and complete replacement.
+
+The pinned compiler produced identical bytes on a second build. The
+[session witness](../../native/jedit-echo-host/tests/jim_anchors.rs)
+reopened the WAL and resolved the four consumer placements to the same
+committed receipt. Each placement kept its own Echo content address.
+The session refuses a skipped transition, so retainers must capture
+again at the successor head. See the [record contract](../data-model.md#editor-anchors).
+
+Terminal editing still supports prefix deletion and case changes only.
+The other interval cases execute directly against the compiled pure law.

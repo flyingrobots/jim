@@ -60,6 +60,12 @@ test('failed open cannot imply normal mode', () => {
   assert.equal(result.buffer.obstruction, 'blocked');
 });
 
+test('a new request ID cannot turn an exact key retry into a second edit', () => {
+  const retry = { ...edit, requestId: 3 };
+  const result = run(opening, edit, retry);
+  assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+});
+
 test('invalid streams fail closed without partial reports or raw input', () => {
   for (const frames of [[], [opening, opening], [{ ...opening, mode: 'private' }]]) {
     const result = run(...frames);
@@ -88,4 +94,21 @@ test('a truncated final scalar invalidates the entire report even after a good r
   const input = Buffer.concat([Buffer.from(JSON.stringify(opening) + '\n'), Buffer.of(0xf0, 0x9f)]);
   const result = spawnSync(process.execPath, [script, '--json', 'notes'], { input, encoding: 'utf8' });
   assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+});
+
+test('recorded explanations cannot contradict the reading or relax host validation', () => {
+  const why = {
+    basis: opening.basis, intent: null, sourceReceipt: null, outcome: 'blocked', target: null, reason: 'missing-source',
+  };
+  const blocked = { ...obstruction, requestId: 2, code: 'key-obstructed', why };
+  for (const frames of [
+    [{ ...opening, why }], [opening, { ...edit, why }], [opening, { ...blocked, why: null }],
+    [opening, { ...blocked, why: { ...why, basis: edit.basis } }],
+    [opening, { ...blocked, why: { ...why, reason: 'empty-buffer' } }],
+    [opening, { ...blocked, why: { ...why, injected: true } }],
+    [opening, { ...blocked, injected: true }],
+  ]) {
+    const result = run(...frames);
+    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+  }
 });

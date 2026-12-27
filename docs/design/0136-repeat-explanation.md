@@ -113,7 +113,7 @@ Use option B.
 
 ## Implementation Slices
 
-- [ ] Compare both outcomes through the CLI and render the explanation.
+- [x] Compare both outcomes through the CLI and render the explanation.
 
 ## Tests To Write First
 
@@ -141,4 +141,9 @@ None identified.
 
 ## Retrospective
 
-Pending execution.
+The CLI first omitted why on all three paths. The terminal also omitted
+the range. The native-backed witness now shows the same erase source
+resolving against b and then stopping on the empty reading. Reopening
+retains the toggle source. A fresh buffer reports missing history.
+The terminal reports observed conditions because the native refusal
+does not disclose which internal predicate failed.

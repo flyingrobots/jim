@@ -116,7 +116,7 @@ native adapter lacks, even when their observed contents match.
 
 ## Implementation Slices
 
-- [ ] Verify exclusive publication and failure evidence.
+- [x] Verify exclusive publication and failure evidence.
 
 ## Tests To Write First
 
@@ -145,4 +145,7 @@ Replacement remains outside the create-only API.
 
 ## Retrospective
 
-Pending native checks.
+The competing write survived both observed B and an initially absent name.
+The prior checkpoint survived refusal. The unsupported operation and changed
+read-back tests failed before the adapter checks and passed afterward.
+The unconditional replacement control read L after destroying X.

@@ -1,4 +1,4 @@
-//! Jim's bounded read as a host capability: install a compiled bounded-read
+//! Test-only W9 bounded-read proof: install a compiled bounded-read
 //! package and a grant over a worldline of facts, submit reads, tick, and
 //! return each read's outcome and Ambyte observation.
 //!

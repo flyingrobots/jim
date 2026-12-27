@@ -305,8 +305,7 @@ fn missing_package_and_insufficient_semantic_budget_are_typed() {
         proof
             .host
             .admit_echo_operation_invocation(&policy, &proof.invocation(&input))
-            .err()
-            .expect("invocation must fail admission")
+            .expect_err("invocation must fail admission")
             .kind()
     };
     assert_eq!(refused(&proof), Error::OperationUnavailable);

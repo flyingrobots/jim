@@ -1,7 +1,7 @@
-//! Jim's side of the checked edit schedule (jedit#432, rope-pains §6d Q2),
+//! Proof fixture for the checked edit schedule (jedit#432, rope-pains §6d Q2),
 //! schedule version 1.
 //!
-//! Jim sends the schedule inside the authored `ReplaceRange` invocation input.
+//! The proof sends the schedule inside the authored `ReplaceRange` invocation input.
 //! It names every node row the intent may visit, so the intent reads no tree.
 //! This builder walks Jim's own schema-2 rope rows in the graph store, from
 //! the basis Head, with the expansion rule of the retired closure selector:

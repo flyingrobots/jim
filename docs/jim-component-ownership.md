@@ -57,6 +57,11 @@ supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.
 Discovery cannot dispatch a command, choose an operation or admit an edit.
 
+The [native file preview](design/0190-host-previews.md) checks host proposals
+outside command dispatch. A caller supplies confirmation and a trusted host
+executor. Its receipts describe external effects only. Echo receives no text
+operation from this API.
+
 Jedit owns [buffer and mode reports](design/0186-buffer-mode-reports.md).
 It combines recorded Jim readings with the discovery catalog offline.
 Caller labels identify recordings locally. They cannot establish Echo

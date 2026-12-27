@@ -293,3 +293,27 @@ test('same-tick submissions must follow Echo order and name one commit, includin
     else assert.equal(last.code, 'history-invalid');
   }
 });
+
+test('history reads the observed admitted head even when the edit sequence is retained', async () => {
+  const { WorkspaceTextIntentStatuses: status } = await importDist('app', 'workspace', 'workspace-buffer-durability.js');
+  const { decodeHistoryPage } = await importDist('adapters', 'echo-history-wire.js');
+  const reads = [];
+  const history = await activate(async (input) => {
+    reads.push(input);
+    return decodeHistoryPage(input, { ...page, basisHeadId: input.basisHeadId });
+  });
+  const next = model(id('e'));
+  const edit = (pendingIntentStatus, unobservedTextBasis) => ({
+    ...next, textAuthority: { ...next.textAuthority, pendingClientSeq: 0, pendingIntentStatus, unobservedTextBasis },
+  });
+  const pending = edit(status.Submitted);
+  const unseen = edit(status.Admitted, next.textAuthority.cache.textBasis);
+  history.synchronize(model(), {}, pending);
+  assert.equal((await history.start(newest, 2)).code, 'history-unavailable');
+  history.synchronize(pending, {}, unseen);
+  assert.equal((await history.start(newest, 2)).code, 'history-unavailable');
+  assert.deepEqual(reads, []);
+  history.synchronize(unseen, {}, edit(status.Admitted));
+  assert.equal((await history.start(newest, 2)).exhausted, true);
+  assert.deepEqual(reads, [{ ...request, basisHeadId: id('e') }]);
+});

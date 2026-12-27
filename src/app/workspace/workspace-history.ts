@@ -7,7 +7,7 @@ import type { WorkspaceTextReadingCache } from './workspace-text-reading-cache.j
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceRuntimeMsg } from './workspace-runtime-dependencies.js';
 import { WorkspaceMessageTypes } from './msg.js';
-import { WorkspaceTextAuthorityKinds } from './workspace-text-authority.js';
+import { hasPendingProductionTextProposal, WorkspaceTextAuthorityKinds } from './workspace-text-authority.js';
 import { WorkspaceTextResultKinds } from './workspace-text-results.js';
 
 interface Activation extends HistoryGrant {
@@ -28,7 +28,8 @@ function validLimit(limit: number) {
 function activeHead(model: WorkspaceModel, activation: Activation) {
   const authority = model.textAuthority;
   if (authority.kind !== WorkspaceTextAuthorityKinds.Opened) return undefined;
-  if (authority.pendingClientSeq !== undefined || authority.unobservedTextBasis) return undefined;
+  const missingStatus = authority.pendingClientSeq !== undefined && authority.pendingIntentStatus == null;
+  if (missingStatus || hasPendingProductionTextProposal(authority) || authority.unobservedTextBasis) return undefined;
   return observedHead(authority.cache, activation);
 }
 

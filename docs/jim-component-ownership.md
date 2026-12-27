@@ -52,6 +52,11 @@ the register update together. The terminal displays the committed projection.
 [DX-0298](design/0298-observer-cutover.md) makes this route exclusive.
 There is no workspace or browser fallback.
 
+The native [macro preview](design/0141-macro-preview.md) binds the committed
+reading and recorded pair to a pure Jim forecast. A caller can inspect
+the predicted prefix and first refusal through `Session::preview_script`.
+Only playback submits attempts to Echo. A forecast carries no receipt.
+
 The [command catalog](design/0183-command-catalog.md) describes the
 supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.

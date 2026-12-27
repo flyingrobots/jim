@@ -4,6 +4,8 @@ use super::{
 };
 use serde::Serialize;
 
+mod preview;
+pub use preview::{PredictedStop, ScriptPreview};
 const PLAY: &str = "@";
 const FIRST: u8 = 1;
 const DONE: u8 = 2;

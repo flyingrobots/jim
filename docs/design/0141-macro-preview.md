@@ -96,8 +96,8 @@ Keep the live session read-only during preview.
 ## Implementation Slices
 
 - [x] Define the witness and boundary.
-- [ ] Prove repeated previews and unchanged state on the production pair.
-- [ ] Verify regressions and record the release entry.
+- [x] Prove repeated previews and unchanged state on the production pair.
+- [x] Verify regressions and record the release entry.
 
 ## Tests To Write First
 
@@ -127,4 +127,16 @@ None identified at kickoff.
 
 ## Retrospective
 
-Pending the production witness.
+The [production tests](../../native/jedit-echo-host/tests/jim_preview.rs)
+record deletion and toggle on `ab1`. Two previews at `B1` both predict
+one successful entry and `not-ascii-letter` at entry two. Reopening
+returns the original projection. Playback then confirms the refusal.
+
+[Preview.edict](../../edict/jim/src/Preview.edict) needs only the first
+two bytes. Deletion exposes the second byte. A successful toggle keeps
+the first byte a letter. A resumed pair checks entry two against the
+current first byte. The prediction covers script obstructions only.
+Storage and settlement can still fail during playback.
+
+The pinned compiler reproduced the package and digest. Keep the
+playback comparison when changing either policy.

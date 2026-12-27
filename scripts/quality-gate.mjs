@@ -30,7 +30,7 @@ function main() {
   for (const filePath of files) {
     const relativePath = toRepoPath(filePath);
     const sourceText = fs.readFileSync(filePath, 'utf8');
-    const lineCount = sourceText.split('\n').length;
+    const lineCount = physicalLineCount(sourceText);
     const counts = countForbiddenSyntax(relativePath, sourceText);
 
     checkMaxLines(relativePath, lineCount, baseline, regressions, debt, improvements);
@@ -182,7 +182,7 @@ function main() {
 
   for (const specPath of collectSpecFiles()) {
     const relativeSpecPath = toRepoPath(specPath);
-    const specLineCount = fs.readFileSync(specPath, 'utf8').split('\n').length;
+    const specLineCount = physicalLineCount(fs.readFileSync(specPath, 'utf8'));
     checkMaxLines(relativeSpecPath, specLineCount, baseline, regressions, debt, improvements);
   }
 
@@ -269,6 +269,11 @@ function loadBaseline() {
   }
 
   return JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
+}
+
+function physicalLineCount(text) {
+  const segments = text.split('\n');
+  return segments.at(-1) === '' ? segments.length - 1 : segments.length;
 }
 
 function checkMaxLines(relativePath, lineCount, baseline, regressions, debt, improvements) {

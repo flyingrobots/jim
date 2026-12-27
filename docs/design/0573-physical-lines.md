@@ -110,7 +110,7 @@ Use option B in both loops.
 
 ## Implementation Slices
 
-- [ ] Exercise the CLI and correct both counts.
+- [x] Exercise the CLI and correct both counts.
 
 ## Tests To Write First
 
@@ -138,4 +138,6 @@ No additional work identified.
 
 ## Retrospective
 
-Pending the CLI checks.
+Four of six boundary cases failed before the fix. All six passed afterward.
+The three reviewed files measured one line shorter without a source change.
+Their reviewed limits remain unchanged under #573.

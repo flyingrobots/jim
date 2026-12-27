@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Deploy only a static retirement notice. A stale demo bundle must never
 // travel with the site, even when dist already exists.
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
+const dist = new URL('../dist', import.meta.url);
+if (lstatSync(dist, { throwIfNoEntry: false })?.isSymbolicLink()) {
+  throw new TypeError('Expected a local dist directory');
+}
 const site = new URL('../dist/site/', import.meta.url);
-rmSync(site, { recursive: true, force: true });
+rmSync(new URL('../dist/site', import.meta.url), { recursive: true, force: true });
 mkdirSync(site, { recursive: true });
 writeFileSync(new URL('.nojekyll', site), '');
 writeFileSync(new URL('index.html', site), `<!doctype html>

@@ -12,6 +12,9 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+mod postcard;
+pub use postcard::{Inspection, PendingPostcard};
+
 const ORIGIN: &str = "origin";
 const SAVED: &str = "saved";
 const INVALID: &str = "invalid-export-record";
@@ -188,29 +191,21 @@ impl Document {
     /// exclusive creation. Refuses stale bases, failed admission, I/O errors
     /// and changed bytes at read-back. Later changes remain possible.
     pub fn export(&mut self, basis: &str, target: &Path) -> Result<Checkpoint> {
+        let pending = self.prepare_postcard(basis)?;
+        self.publish_snapshot(&pending, target)?;
+        Ok(pending.saved)
+    }
+
+    /// Freeze one admitted leaf and its evidence before resuming edits.
+    ///
+    /// # Errors
+    /// Refuses stale bases, invalid evidence and unavailable material.
+    pub fn prepare_postcard(&self, basis: &str) -> Result<PendingPostcard> {
         let view = self.session.projection()?;
         if basis != view.basis {
             return Err(STALE_BASIS.into());
         }
         self.checkpoint()?;
-        let name = target.file_name().ok_or(OUTPUT)?;
-        if !target
-            .as_os_str()
-            .as_encoded_bytes()
-            .ends_with(name.as_encoded_bytes())
-        {
-            return Err(OUTPUT.into());
-        }
-        let absolute = std::path::absolute(target).map_err(|_| OUTPUT)?;
-        let parent = absolute
-            .parent()
-            .ok_or(OUTPUT)?
-            .canonicalize()
-            .map_err(|_| OUTPUT)?;
-        if parent.starts_with(&self.dir) {
-            return Err(OUTPUT.into());
-        }
-        let destination = parent.join(name);
         let pending = self.session.freeze_export(basis).map_err(|_| STORAGE)?;
         let frozen = self.session.export_bytes(pending).map_err(|_| STORAGE)?;
         if frozen != view.text.as_bytes() {
@@ -229,12 +224,49 @@ impl Document {
             digest: hex::encode(Sha256::digest(view.text.as_bytes())),
             terminal,
         };
-        let bytes = record(self.session.realm.fence().realm, Some(&saved))?;
+        Ok(PendingPostcard {
+            saved,
+            material: pending,
+            realm: self.session.realm.fence().realm,
+        })
+    }
+
+    fn destination(&self, target: &Path) -> Result<PathBuf> {
+        let name = target.file_name().ok_or(OUTPUT)?;
+        if !target
+            .as_os_str()
+            .as_encoded_bytes()
+            .ends_with(name.as_encoded_bytes())
+        {
+            return Err(OUTPUT.into());
+        }
+        let absolute = std::path::absolute(target).map_err(|_| OUTPUT)?;
+        let parent = absolute
+            .parent()
+            .ok_or(OUTPUT)?
+            .canonicalize()
+            .map_err(|_| OUTPUT)?;
+        if parent.starts_with(&self.dir) {
+            return Err(OUTPUT.into());
+        }
+        Ok(parent.join(name))
+    }
+
+    fn publish_snapshot(&self, pending: &PendingPostcard, target: &Path) -> Result<()> {
+        if pending.realm != self.session.realm.fence().realm {
+            return Err(INVALID.into());
+        }
+        self.checkpoint()?;
+        let destination = self.destination(target)?;
+        let frozen = self
+            .session
+            .export_bytes(pending.material)
+            .map_err(|_| STORAGE)?;
+        let bytes = record(pending.realm, Some(&pending.saved))?;
         exclusive(&destination, &frozen, |path, bytes| {
             publish(path, bytes, false)
         })?;
-        publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE)?;
-        Ok(saved)
+        publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE.into())
     }
 }
 

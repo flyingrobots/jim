@@ -35,10 +35,12 @@ export function jimHost(file: string) {
   };
   child.on('error', () => child.stdout.destroy());
   child.stdin.on('error', stop);
-  return client(frame => {
+  const session = client(frame => {
     child.stdin.write(frame + '\n');
     return readReply(chunks);
   }, close);
+  child.once('exit', session.close);
+  return session;
 }
 
 function transport(send: (frame: string) => Promise<string>, close: () => Promise<void>) {

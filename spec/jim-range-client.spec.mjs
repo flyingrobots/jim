@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { channel } from 'node:diagnostics_channel';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -176,4 +178,43 @@ test('live structure expires across edits even when parsing completes late', asy
     await host.close();
     assert.equal(afterRestore.current(), undefined);
   });
+});
+
+test('an idle host exit retires completed, pending and future structural readings', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-idle-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  const children = channel('child_process');
+  const spawned = [];
+  const record = event => spawned.push(event.process);
+  children.subscribe(record);
+  const run = session(dir, async host => {
+    assert.equal(spawned.length, 1);
+    const [child] = spawned;
+    const completed = await host.projectStructure(async reading => reading.text);
+    assert.equal(completed.current().value, 'aéAé');
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(() => {
+      started.resolve();
+      return parser.promise;
+    });
+    await started.promise;
+    const exited = once(child, 'exit');
+    child.kill();
+    await exited;
+    parser.resolve('late');
+    const late = await pending;
+    const inputs = [];
+    await host.projectStructure(async reading => inputs.push(reading.text));
+    assert.deepEqual({ completed: completed.current(), late: late.current(), inputs }, {
+      completed: undefined, late: undefined, inputs: [],
+    });
+  });
+  children.unsubscribe(record);
+  await run;
 });

@@ -169,7 +169,8 @@ function main() {
     });
   }
 
-  for (const specPath of collectSpecFiles()) {
+  const specFiles = collectSpecFiles();
+  for (const specPath of specFiles) {
     const relativeSpecPath = toRepoPath(specPath);
     const sourceText = fs.readFileSync(specPath, 'utf8');
     checkLineLength(relativeSpecPath, maxSourceLineLength(sourceText), baseline, regressions, debt, improvements);
@@ -197,7 +198,7 @@ function main() {
       'no-magic-comparison-literal',
       'max-lines-500',
     ],
-    fileCount: files.length + collectSpecFiles().length,
+    fileCount: files.length + specFiles.length,
     regressions,
     debt,
     improvements,
@@ -295,9 +296,20 @@ function checkMaxLines(relativePath, lineCount, baseline, regressions, debt, imp
   }
 }
 
+function edictTestRoots() {
+  const edict = path.join(ROOT, 'edict');
+  if (!fs.existsSync(edict)) {
+    return [];
+  }
+  return fs.readdirSync(edict, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(edict, entry.name, 'tests'))
+    .filter((root) => fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory());
+}
+
 function collectSpecFiles() {
   const files = [];
-  for (const root of SPEC_ROOTS) {
+  for (const root of [...SPEC_ROOTS, ...edictTestRoots()]) {
     files.push(...collectFilesWithExtension(root, '.mjs'));
   }
   return files.sort();

@@ -92,7 +92,7 @@ Check both directions against hand-counted positions.
 
 ## Implementation Slices
 
-- [ ] Add and calibrate the three boundary cases.
+- [x] Add and calibrate the three boundary cases.
 
 ## Tests To Write First
 
@@ -120,4 +120,5 @@ None identified.
 
 ## Retrospective
 
-Pending calibration.
+All three cases failed with private build faults in break width, decoding and column counting.
+The rebuilt contract passed all 20 tests across both specs. Production code stayed unchanged.

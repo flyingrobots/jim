@@ -1065,8 +1065,12 @@ Moved and removed representations:
   checks addition at the U64 limit and requires `arithmetic-overflow` one
   unit beyond it. The separate `FactMalformed` case above checks the obsolete
   stored field. These fixtures establish no production cache or runtime proof.
-- **Rewrite and Diff.** [#406](https://github.com/flyingrobots/jim/issues/406)
-  tracks the separate Rewrite and Diff facts for the six committable cases.
+- **Rewrite and Diff.** [DL-0406](0406-rewrite-diff.md) restores both facts
+  as schema-2 expectations for the six committable cases above. The
+  [edit evidence witnesses](../../tests/support/replace-range-schema-2/edit-fact-tests.mjs)
+  check that the judge requires both observations even when text and effects
+  match. They also check each field against the retained invocation and
+  schema-2 head identities.
 - **Blob.** Blob slices and offsets no longer exist. Their extent and arithmetic
   coverage moves to ancestor extent claims and checked child sums, as above.
 - **Height.** The U32 height becomes a U8 codec bound. The child-consistency
@@ -1369,7 +1373,8 @@ None yet.
 
 ## Follow-On Debt
 
-- Open: Rewrite and Diff facts in schema 2.
+- The [Rewrite and Diff fixtures](0406-rewrite-diff.md) specify the six
+  retained edits. Execution evidence remains open under #296.
 - The [UTF-16 fixtures](0405-derived-utf16.md) cover the retained length and
   overflow cases. The production reading and its cache remain open.
 - Ideas: settlement offers that carry their prerequisites (#379), inspectable

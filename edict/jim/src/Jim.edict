@@ -19,8 +19,12 @@ type RepeatRecord = Bytes<max=98>;
 type RepeatIntent = { erase: Bool };
 fn erasePolicy() -> Bytes<exact=1> { return b"\x01"; }
 fn togglePolicy() -> Bytes<exact=1> { return b"\x02"; }
+fn selectedPolicy() -> Bytes<exact=1> { return b"\x03"; }
+fn pairedMarker() -> Bytes<exact=1> { return b"\xff"; }
+fn initialLength() -> U64 { return 200u64; }
 fn recordOffset() -> U64 { return 204u64; }
 fn committedLength() -> U64 { return 271u64; }
+fn pairedLength() -> U64 { return 276u64; }
 // Register a, version one. Each admitted entry carries its policy,
 // source attempt and source head. Progress retains the first replay attempt.
 type Script = Bytes<max=132>;
@@ -57,17 +61,17 @@ fn normal(buffer: Id, head: Id, support: Id) -> Bytes<max=104> {
   return b"normal\x00\x00" + buffer + head + support;
 }
 fn paired(state: text.Atom) -> Bool {
-  return 200u64 < len(state) && at(state, 200u64) == 255u8;
+  return initialLength() < len(state) && at(state, initialLength()) == at(pairedMarker(), 0u64);
 }
 fn recordEnd(state: text.Atom) -> U64 {
-  return if paired(state) then 276u64 else committedLength();
+  return if paired(state) then pairedLength() else committedLength();
 }
 fn scriptEnd(event: Event, state: text.Atom) -> U64 {
   return default(checkedAdd(default(checkedAdd(recordEnd(state), len(event.script)), 0u64), len(event.progress)), 0u64);
 }
 fn matches(event: Event, state: text.Atom) -> Bool {
-  return (len(state) == 200u64 || len(state) == scriptEnd(event, state))
-    && (len(state) == 200u64 && len(event.script) == 0u64 && len(event.progress) == 0u64
+  return (len(state) == initialLength() || len(state) == scriptEnd(event, state))
+    && (len(state) == initialLength() && len(event.script) == 0u64 && len(event.progress) == 0u64
       || recordEnd(state) <= len(state) && slice(state, recordEnd(state), len(state)) == event.script + event.progress)
     && 104u64 <= len(state)
     && slice(state, 0u64, 104u64) == normal(event.bufferId, event.basisHeadId, event.supportId);
@@ -75,10 +79,14 @@ fn matches(event: Event, state: text.Atom) -> Bool {
 
 fn toggle(data: text.Atom, offset: U64) -> Bytes<max=1> {
   let value = if offset < len(data) then octets.widen(at(data, offset)) else 0u64;
+  let asciiUpperA = 65u64;
+  let asciiUpperZ = 90u64;
+  let asciiLowerA = 97u64;
+  let asciiLowerZ = 122u64;
   let shift = 32u64;
   let lower = checkedAdd(value, shift);
-  return if shift <= value && 97u64 <= value && value <= 122u64 then octets.octet(value - shift)
-    else if 65u64 <= value && value <= 90u64 && isSome(lower) then octets.octet(unwrap(lower)) else b"";
+  return if shift <= value && asciiLowerA <= value && value <= asciiLowerZ then octets.octet(value - shift)
+    else if asciiUpperA <= value && value <= asciiUpperZ && isSome(lower) then octets.octet(unwrap(lower)) else b"";
 }
 
 intent request(input: Event) returns Request
@@ -178,7 +186,7 @@ intent decide(input: Reading) returns Order
   require !replay || op == 1u8 || op == 2u8 else text.FactMalformed({ check: b"script-entry" });
   let action: RepeatIntent = { erase: if replay then op == 1u8 else if repeat then policy == erasePolicy() else directErase };
   let erase = action.erase;
-  let tag = if event.selected then b"\x03" else if erase then erasePolicy() else togglePolicy();
+  let tag = if event.selected then selectedPolicy() else if erase then erasePolicy() else togglePolicy();
   let glyph = event.key;
   let program = if repeat then stored else tag + event.attempt + event.basisHeadId + glyph + octets.octet(event.modifiers);
   let left = event.leftByte;
@@ -230,7 +238,7 @@ intent apply(input: Order) returns Outcome
   let original = if input.event.basisHeadId == input.event.supportId then b"" else codec.leafFact(closure.rowOf(input.schedule.rows, 1u64).atomBytes).fact.bytes;
   let supportId = if input.stop then input.event.supportId else if p.rooted then p.rootId else headId;
   let leftEnd = default(checkedAdd(input.startByte, 1u64), 0u64);
-  let span = if input.event.selected then b"\xff" + codec.be2(input.startByte) + codec.be2(leftEnd)
+  let span = if input.event.selected then pairedMarker() + codec.be2(input.startByte) + codec.be2(leftEnd)
     + codec.be2(input.event.rightByte) + codec.be2(input.endByte) else octets.octet(input.startByte) + octets.octet(input.endByte) + octets.octet(len(input.replacement));
   return { stop: input.stop, program: input.program, event: input.event, headId, supportId, sequence, original, byteLength, replacement: input.replacement, span };
 }

@@ -747,6 +747,7 @@ Follow the production route through these boundaries.
 | Who owns the session? | [Native entry point](../native/jedit-echo-host/src/main.rs) requires `--jim`. [Session](../native/jedit-echo-host/src/jim.rs) binds the local terminal and recovers the realm | A busy lease obstructs opening. |
 | What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only `x`, `~` and `.` can edit. The stale proposal resolver runs separately. |
 | What reaches the screen? | The session reconstructs the committed projection and the terminal renders it | Display state grants no write authority. |
+| What can a host trace reproduce? | The native [trace buffer](../native/jedit-echo-host/src/jim/trace.rs) pairs a host transcript with its Jim input projection. The receipt and prior reading identify the preceding Jim transition. | Host commands support inspection only. Diagnostic jumps use the existing anchor history and refuse missing history. |
 
 [Native process tests](../native/jedit-echo-host/tests/jim_observer.rs)
 exercise restart and refusal. The [bounded-read example](../native/jedit-echo-host/examples/bounded-read-proof.rs)

@@ -127,9 +127,9 @@ Use option B. Refuse unavailable intent and targets outside the admitted shape.
 
 ## Implementation Slices
 
-- [ ] Exercise repeat, refusal and recovery on the existing host.
-- [ ] Commit the closed intent and verify compiled packages.
-- [ ] Verify source links and document the release boundary.
+- [x] Exercise repeat, refusal and recovery on the existing host.
+- [x] Commit the closed intent and verify compiled packages.
+- [x] Verify source links and document the release boundary.
 
 ## Tests To Write First
 

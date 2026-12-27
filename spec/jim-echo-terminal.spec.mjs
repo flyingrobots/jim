@@ -180,3 +180,20 @@ test('a literal tilde changes case through the CLI and reopens without exporting
   assert.equal(readFileSync(file, 'utf8'), 'aA');
   assert.deepEqual(await terminal(cwd, file), { status: 0, replies: [{ ...applied, requestId: 1 }] });
 });
+
+test('the terminal repeats after restart and changes the source only on a new explicit operator', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'repeat'), 'abC');
+  const first = await terminal(cwd, 'repeat', ['~', ctrlC]);
+  assert.equal(first.status, 0);
+  const next = await terminal(cwd, 'repeat', ['.', 'x', '.', ctrlC]);
+  assert.equal(next.status, 0, JSON.stringify(next.replies));
+  const [reopened, toggled, erased, repeated] = next.replies;
+  assert.equal(reopened.text, 'AbC');
+  assert.equal(toggled.text, 'abC');
+  assert.equal(toggled.evidence.repeat.receipt, first.replies[1].evidence.receipt);
+  assert.equal(erased.text, 'bC');
+  assert.equal(repeated.text, 'C');
+  assert.equal(repeated.evidence.repeat.receipt, erased.evidence.receipt);
+  assert.equal(readFileSync(join(cwd, 'repeat'), 'utf8'), 'abC');
+});

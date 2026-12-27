@@ -53,6 +53,7 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
 
 pub(super) struct Snapshot {
     pub edit: Option<Edit>,
+    pub retained: Vec<u8>,
     pub head: Hash,
     pub support: Hash,
     pub sequence: u64,
@@ -91,7 +92,15 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
     let prior_head = take(&mut body)?;
     let prior_support = take(&mut body)?;
     let attempt = take(&mut body)?;
-    let (register, edit) = match (sequence, body) {
+    // The host transports this bounded record without interpreting its
+    // operator. Jim checks it against the committed fact before use.
+    let (change, retained) = if sequence == 0 {
+        (body, &[][..])
+    } else {
+        const REGISTER_AND_SPAN: usize = 4;
+        body.split_at_checked(REGISTER_AND_SPAN).ok_or(INVALID)?
+    };
+    let (register, edit) = match (sequence, change) {
         (0, []) if [prior_head, prior_support, attempt] == [GENESIS; 3] => (String::new(), None),
         (1.., [byte, start, prior_end, result_end])
             if byte.is_ascii()
@@ -136,6 +145,7 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         observation: hash(b"echo:effect-observation:v1\0", &observation),
         text: String::from_utf8(text).map_err(|_| INVALID)?,
         register,
+        retained: retained.to_vec(),
         edit,
     })
 }

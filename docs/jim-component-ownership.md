@@ -884,7 +884,7 @@ production route. The direct-file session has one local terminal principal,
 one normal-mode cursor at zero and one active buffer. The application checks
 the mode, cursor, pending-action slot and buffer in the state atom. It asks
 for the full one-leaf TextWindow, checks its authenticated head and support,
-and chooses a one-byte deletion only for an unmodified `x` when the first
+and chooses a direct one-byte deletion for an unmodified `x` when the first
 byte is ASCII. [DX-0828](design/0828-observer-replacement.md) adds a case
 toggle at the same cursor. The literal tilde and Shift with the grave key
 request the same change. Jim checks for an ASCII letter, replaces that byte
@@ -893,8 +893,24 @@ reading and depends on the leaf representation. Broader motions still need a tex
 schedule boundary. The build binds the existing TextWindow and ReplaceRange
 effect bodies into the reading and child envelopes.
 
+[Dot-repeat](design/0299-semantic-repeat.md) retains one of two closed
+policies. Both address the current character at cursor zero, with count
+one and the unnamed register. Deletion emits no bytes. Case toggle derives
+one byte from the fresh letter. The 67-byte record follows the 204-byte
+settled prefix. Its first byte encodes the policy. The next two 32-byte
+fields name the original attempt and reading head. The final key and
+modifier bytes are provenance only. Jim compares the transported record
+with the current state fact before using it. Only an admitted change can
+establish a new source. A dot preserves it. A refusal cannot replace it.
+
+For a repeated change, `evidence.repeat` names the source attempt, its
+Echo receipt and the head it read. The enclosing evidence identifies the
+new reading and outcome. A restart reconstructs both links from the
+verified observation and the realm's terminal records. An earlier release
+cannot supply this state layout and must reopen its own logs.
+
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,282,669
+share a semantic ceiling of 51,706,355,989
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,
@@ -921,7 +937,7 @@ sequence policy. The grant additionally binds the terminal resolver and
 realm. The reading digest names the prior buffer, head and support. Receipt
 is the terminal identity and order is the serialization coordinate.
 
-The resolver has a separate 30,910-unit budget. A stale private proposal
+The resolver has a separate 31,797-unit budget. A stale private proposal
 leaves the winning state intact. The resolver verifies the current state
 and returns the rejected outcome identity and expected and current heads
 with a stale-basis disposition. Its separate Tick closes the losing attempt

@@ -22,6 +22,10 @@ npm run jim -- "$sample"
 
 The file still says `amuse`. Jim shows `muse` and register `a` again.
 Press `~` once. Jim shows `Muse` and register `m`. Press Ctrl-C to exit.
+Reopen the same file and press `.` once. Jim toggles the current letter
+back to `m` and the register holds `M`. Press `x`, wait for `use`, then
+press `.` again. This time Jim removes `u`, leaving `se`. A dot before
+the first successful change or at an invalid target produces a refusal.
 There is no save command. The temporary file and
 the recovery data have separate lifetimes.
 

@@ -140,3 +140,157 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod command_support {
+    use super::*;
+    use crate::jim::{decode_canonical_cbor_v1, release, state, Key};
+    use warp_core::{
+        edict_effects::EffectKeyDeclaration, fenced_realm::Realm, make_head_id, WorldlineId,
+        WriterHeadKey,
+    };
+
+    fn field(value: V, name: &str) -> V {
+        let V::Map(fields) = value else {
+            panic!("expected map")
+        };
+        fields
+            .into_iter()
+            .find(|(key, _)| key == &t(name))
+            .unwrap()
+            .1
+    }
+
+    fn ranges(package: &[u8], input: &[u8]) -> Vec<warp_core::TypeId> {
+        let V::Bytes(program) = field(decode_canonical_cbor_v1(package).unwrap(), "program") else {
+            panic!("expected program")
+        };
+        let decoded = decode_canonical_cbor_v1(&program).unwrap();
+        let V::Bytes(keys) = field(decoded, "key_declaration") else {
+            panic!("expected keys")
+        };
+        EffectKeyDeclaration::from_canonical_bytes(&keys)
+            .unwrap()
+            .select(input)
+            .unwrap()
+            .range_edge_types()
+    }
+
+    #[test]
+    fn selected_ranges() {
+        let input = encode(&map([
+            "warpId",
+            "bufferId",
+            "basisHeadId",
+            "supportId",
+            "leftId",
+            "rightId",
+        ]
+        .map(|name| (name, b([7; 32])))
+        .to_vec()))
+        .unwrap();
+        let observe = include_bytes!("../../../../edict/jim/packages/observe.cbor");
+        let mut keys = ["canonicalHead", "anchor", "root"]
+            .map(schema::edge)
+            .to_vec();
+        keys.sort_unstable();
+        assert_eq!(ranges(observe, &input), keys);
+        keys.extend(["left", "right"].map(schema::edge));
+        keys.sort_unstable();
+        assert_eq!(ranges(BRANCH, &input), keys);
+    }
+
+    #[test]
+    fn malformed_live_children() {
+        let mut basis = String::new();
+        for fault in ["valid", "missing", "swapped", "stale"] {
+            let dir = tempfile::tempdir().unwrap();
+            let realm = [7; 32];
+            let seed = "a".repeat(crate::rope::MAX_LEAF_BYTES) + "b";
+            let (world, buffer) = state::genesis(realm, &seed).unwrap();
+            let warp = world.root().warp_id;
+            let mut graph = world.store(&warp).unwrap().clone();
+            let support = schema::support(&graph, buffer).unwrap();
+            let [left, right] = support.children.unwrap();
+            let root = support.root;
+            let edges = graph.edges_from(&root).cloned().collect::<Vec<_>>();
+            for mut edge in edges {
+                if fault == "missing" && edge.to == right {
+                    assert!(graph.delete_edge_exact(root, edge.id));
+                } else if fault == "swapped" {
+                    assert!(graph.delete_edge_exact(root, edge.id));
+                    edge.to = if edge.to == left { right } else { left };
+                    graph.insert_edge(root, edge);
+                }
+            }
+            if fault == "stale" {
+                graph.set_node_attachment(right, graph.node_attachment(&left).cloned());
+            }
+            let head = WriterHeadKey {
+                worldline_id: WorldlineId::from_bytes(realm),
+                head_id: make_head_id("jim.terminal"),
+            };
+            let world =
+                warp_core::WorldlineState::from_root_store(graph, world.root().local_id).unwrap();
+            let (genesis, release) = release::admit(realm, head, world).unwrap();
+            let mut session = Session {
+                realm: Realm::create(dir.path(), genesis).unwrap(),
+                release,
+                head,
+                buffer,
+                material_dir: dir.path().to_owned(),
+            };
+            let input = encode(&map(vec![
+                ("warpId", b(realm)),
+                ("bufferId", b(buffer.0)),
+                ("basisHeadId", b(support.head.0)),
+                ("supportId", b(root.0)),
+                ("leftId", b(left.0)),
+                ("rightId", b(right.0)),
+                ("startByte", V::Integer(0)),
+                ("endByte", V::Integer(1)),
+                ("maxBytes", V::Integer(1)),
+            ]))
+            .unwrap();
+            let observer = Observer {
+                bytes: BRANCH,
+                coordinate: "jedit.text.branchWindow@2.branchWindow",
+                units: 1_650_063,
+                digest: "7272918ade9e018f2e0ac7dbaaf1e57bf7d43436a2f302e05397a93d3ac46d5a",
+            };
+            let observed = observer.evaluate(&session, &input);
+            if fault == "valid" {
+                let output = decode_canonical_cbor_v1(&observed.unwrap()).unwrap();
+                assert_eq!(field(output, "bytes"), V::Bytes(vec![b'a']));
+                basis = session.projection().unwrap().basis;
+                continue;
+            }
+            assert_eq!(observed.unwrap_err(), INVALID, "{fault}");
+            let event = Key {
+                sequence: 1,
+                basis: &basis,
+                key: "l",
+                modifiers: 0,
+                composing: false,
+            };
+            let attempt = event.identity(realm, session.release.id).unwrap();
+            let position = session.realm.position();
+            assert_eq!(position, 0);
+            assert!(session.realm.terminal(attempt).is_none());
+            let result = session.key(1, &basis, "l", 0, false);
+            assert_eq!(result.err().as_deref(), Some(INVALID), "{fault}");
+            assert_eq!(session.realm.position(), position, "{fault}");
+            assert!(session.realm.terminal(attempt).is_none());
+            assert_eq!(
+                session
+                    .window_graph()
+                    .unwrap()
+                    .edges_from(&buffer)
+                    .find(|e| e.ty == schema::edge("canonicalHead"))
+                    .unwrap()
+                    .to,
+                support.head
+            );
+        }
+    }
+}

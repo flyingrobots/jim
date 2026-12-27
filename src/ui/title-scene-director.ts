@@ -28,25 +28,25 @@ const DEFAULT_FADE_DURATION_SECONDS = 1;
 const DEFAULT_SHEEN_DURATION_SECONDS = 2;
 const DEFAULT_CAMERA_DRIFT_RATE = 0.024;
 
-const TITLE_SCENE_DEFAULT_DIRECTOR_TIMELINE_DATA = {
-  camera: {
+const TITLE_SCENE_DEFAULT_DIRECTOR_TIMELINE_DATA = Object.freeze({
+  camera: Object.freeze({
     driftRate: DEFAULT_CAMERA_DRIFT_RATE,
-  },
-  flyingRobotsLogo: {
+  }),
+  flyingRobotsLogo: Object.freeze({
     appearAtSeconds: DEFAULT_FLYINGROBOTS_APPEAR_SECONDS,
     fadeAtSeconds: DEFAULT_FLYINGROBOTS_FADE_START_SECONDS,
     fadeDurationSeconds: DEFAULT_FADE_DURATION_SECONDS,
-  },
-  titleLogo: {
+  }),
+  titleLogo: Object.freeze({
     appearAtSeconds: DEFAULT_TITLE_APPEAR_SECONDS,
     fadeAtSeconds: DEFAULT_TITLE_FADE_START_SECONDS,
     fadeDurationSeconds: DEFAULT_FADE_DURATION_SECONDS,
-  },
-  titleLogoSheen: {
+  }),
+  titleLogoSheen: Object.freeze({
     startAtSeconds: DEFAULT_TITLE_APPEAR_SECONDS,
     durationSeconds: DEFAULT_SHEEN_DURATION_SECONDS,
-  },
-} satisfies TitleSceneDirectorTimeline;
+  }),
+}) satisfies TitleSceneDirectorTimeline;
 
 export const TITLE_SCENE_DEFAULT_DIRECTOR_TIMELINE =
   validateTitleSceneDirectorTimeline(

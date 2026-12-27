@@ -58,7 +58,7 @@ Only Session owns live edits.
 Refuse stale or unverifiable observations.
 
 ## Data / State Model
-Keep the original anchor and basis private. A preview holds immutable corrected text.
+Keep the original anchor identity and basis private. A preview holds immutable corrected text.
 
 ## Accessibility Posture
 No colour dependency.
@@ -82,7 +82,7 @@ Reject even unrelated edits.
 Choose B to require fresh review.
 
 ## Implementation Slices
-- [ ] Bind preview and application to the diagnosed reading.
+- [x] Bind preview and application to the diagnosed reading.
 
 ## Tests To Write First
 Replace a multibyte scalar. Delete its predecessor before preview and after preview.
@@ -103,4 +103,7 @@ Conservative refusals may require another checker run.
 None identified.
 
 ## Retrospective
-Pending validation.
+Without the basis comparison, application returned `aeb` after deleting `a`.
+The guard restored stale refusal. Seven diagnostic and five anchor tests passed.
+The public navigation anchor remains accessible. A captured identifier prevents
+a substituted anchor from redirecting a correction.

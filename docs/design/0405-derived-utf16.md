@@ -91,7 +91,7 @@ Use a separate reading with checked addition and a synthetic overflow boundary.
 
 ## Implementation Slices
 
-- [ ] Bind the seven readings to retained expectations and link the rows.
+- [x] Bind the seven readings to retained expectations and link the rows.
 
 ## Tests To Write First
 
@@ -120,4 +120,5 @@ The existing Rewrite/Diff obligation stays separate.
 
 ## Retrospective
 
-Pending execution.
+All seven retained cases now have executable witnesses. The first calibration
+missed the six schema-1 committable rows. The suite now asserts their count.

@@ -4,7 +4,9 @@
 pub mod anchors;
 mod checkpoint;
 pub mod document;
+pub mod material;
 mod range;
+pub mod registers;
 pub use range::Range;
 mod release;
 mod state;
@@ -110,6 +112,7 @@ pub struct Session {
     release: release::Release,
     head: WriterHeadKey,
     buffer: NodeId,
+    material_dir: std::path::PathBuf,
 }
 
 fn encode(value: &V) -> Result<Vec<u8>> {
@@ -214,6 +217,7 @@ impl Session {
             release,
             head,
             buffer,
+            material_dir: path,
         };
         session.resolve_pending()?;
         session.projection()?;

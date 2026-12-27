@@ -932,6 +932,13 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
+The [register witness](data-model.md#register-history) retains up to
+eight entries for its caller. Jim still determines each settled register
+and Echo supplies the receipt. A current-range yank copies only verified
+text into caller memory. It cannot change the settled register, alter
+the repeat recipe or acquire a receipt. The terminal protocol and
+observer release remain unchanged.
+
 The [range reader](../native/jedit-echo-host/src/jim/range.rs) checks the
 same observation before attributing bytes. It can prove an import at
 genesis or translate through the first committed prefix edit. After further
@@ -969,6 +976,15 @@ genesis, incompatible release or busy lease obstructs opening. Replay cost
 grows with retained history. There is no compaction, hot upgrade, file export
 or multi-writer claim. The broader protocol, including durable pending
 operators and the illustrative `dw` example, remains a target.
+
+The native session can [retain file material](data-model.md#retained-file-material)
+under the same local lease. The host adapter identifies observations.
+Jim clients hold distinct references for comparison, reload recovery
+and export retry. Preparing these inputs neither advances Echo's graph
+nor accepts a host basis. Missing comparison material obstructs only
+operations that depend on it. The terminal has no new settlement command.
+This implements the retention portion of
+[DL-0159](design/0159-edict-rope-representation.md#retained-material).
 
 ## The active observer is a durable protocol
 

@@ -957,6 +957,7 @@ the [compiled position law](../edict/anchors/Transform.edict) without
 effects. The consumer retains the placement descriptor. Its identity
 confers no grant. The read adds no WAL entry, command or observer stage.
 [DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
+[DX-0137](design/0137-causal-marks.md) defines character marks on that law.
 
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local

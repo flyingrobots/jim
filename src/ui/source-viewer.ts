@@ -9,7 +9,7 @@ import {
   SOURCE_LINE_NUMBER_MODE,
   type SourceLineNumberMode,
 } from './source-line-number-mode.js';
-import { createSourceWindowReadingFromLines, type SourceWindowReading } from './source-window.js';
+import { createSourceWindowReadingFromLines, sourceCellOffset, type SourceWindowReading } from './source-window.js';
 import { paintHighlightedSourceWindow } from './source-highlight.js';
 
 const NORMAL_MODE = 'normal';
@@ -102,7 +102,7 @@ export function renderSourceViewer(
     options,
     sourceWindow.startLine,
   );
-  paintSourceViewerCursor(surface, editor, options, viewport, sourceWindow.startLine);
+  paintSourceViewerCursor(surface, editor, options, viewport, sourceWindow);
 
   return surface;
 }
@@ -138,11 +138,13 @@ function paintSourceViewerCursor(
   editor: SourceViewerEditor,
   options: SourceViewerOptions,
   viewport: ReturnType<typeof sourceTextViewport>,
-  windowStartLine: number,
+  reading: SourceWindowReading,
 ): void {
   const cursor = cursorDisplayPosition(editor);
-  const cursorY = options.topPad + (cursor.row - windowStartLine);
-  const cursorX = viewport.x + (cursor.col - editor.scrollCol);
+  const row = cursor.row - reading.startLine;
+  const cursorY = options.topPad + row;
+  const line = reading.lines[row]?.text ?? '';
+  const cursorX = viewport.x + sourceCellOffset(line, editor.scrollCol, cursor.col);
   if (
     cursorY >= options.topPad
     && cursorY < options.topPad + options.viewport.height

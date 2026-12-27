@@ -10,3 +10,4 @@ export { applyWorkspaceCausalLineChangeResult } from './workspace-causal-line-ch
 export { syncActiveWorkspaceBufferRecord } from './workspace-buffer-registry.js';
 export { applyWorkspaceWhyRangeResult } from './workspace-why-range.js';
 export { applyWorkspaceInlineReportResult } from './workspace-inline-report-result.js';
+export { updateWithQueuedInput } from './workspace-input-queue.js';

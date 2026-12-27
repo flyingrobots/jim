@@ -5,7 +5,7 @@ import type {
   SourceHighlightSpan,
 } from "../ports/source-highlighter.js";
 import type { JeditStyleToken, JeditTheme } from "./jedit-theme.js";
-import type { SourceWindowReading } from "./source-window.js";
+import { sourceScalarStart, type SourceWindowReading } from "./source-window.js";
 
 const ZERO_INDEX = 0;
 const MIN_RENDER_SIZE = 1;
@@ -37,15 +37,17 @@ export function paintHighlightedSourceWindow(
     const sourceText = sourceLine?.text ?? "";
     const sourceRow = sourceLine?.lineNumber ?? reading.startLine + row;
 
+    let sourceCol = sourceScalarStart(sourceText, safeScrollCol);
+    const scalars = sourceText.slice(sourceCol)[Symbol.iterator]();
     for (let col = ZERO_INDEX; col < safeWidth; col += 1) {
-      const sourceCol = safeScrollCol + col;
-      const char = sourceText[sourceCol] ?? SPACE_CHAR;
+      const char = scalars.next().value ?? SPACE_CHAR;
       const style = sourceHighlightStyleAt(
         highlight?.spans ?? [],
         sourceRow,
         sourceCol,
         options.theme,
       );
+      sourceCol += char.length;
       surface.set(options.x + col, options.y + row, {
         char,
         ...style,

@@ -1,6 +1,7 @@
 import { createSurface, type Surface } from "@flyingrobots/bijou";
 import { resolveWorkspaceLayout } from "../../ui/drawer-layout.js";
 import { renderWhyInlinePanel } from "../../ui/why-inline-panel.js";
+import { sourceCellOffset } from "../../ui/source-window.js";
 import { sourceViewerGutterWidth } from "../../ui/source-viewer.js";
 import type { WorkspaceModel } from "./model.js";
 import { WORKSPACE_INLINE_PANEL_TONE } from "./workspace-inline-panel.js";
@@ -111,7 +112,7 @@ function inlinePanelPlacement(
   }
   const gutterWidth = sourceViewerGutterWidth(editor.lines.length, panel.anchorRow, model.lineNumberMode);
   const textViewportWidth = Math.max(INLINE_PANEL_MIN_WIDTH, viewport.width - gutterWidth);
-  const anchorViewportColumn = panel.anchorColumn - editor.scrollCol;
+  const anchorViewportColumn = sourceCellOffset(editor.lines[panel.anchorRow] ?? "", editor.scrollCol, panel.anchorColumn);
   if (anchorViewportColumn < 0 || anchorViewportColumn >= textViewportWidth) {
     return undefined;
   }

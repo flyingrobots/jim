@@ -19,8 +19,9 @@ the selected file. To save a deliberate edit, type `:w` and press Enter.
 Wait for the write result before typing `:q` and pressing Enter. Confirm
 quit when prompted. On the title screen, `q` opens quit confirmation.
 
-Use a scratch file. Wait for each edit to settle. While Echo is processing an
-edit, Jim can refuse later keystrokes in a burst ([#936](https://github.com/flyingrobots/jim/issues/936)).
+Use a scratch file. While an insert is pending, Jim queues further typing
+and applies it in order against each new observation. A refusal cancels
+the dependent input and any queued save. Check the buffer before retrying.
 After a save, reopening the same path in the workspace can report a conflict
 because the original import still names the older bytes ([#357](https://github.com/flyingrobots/jim/issues/357)).
 Check the saved file on disk before retrying. The refusal preserves both copies.

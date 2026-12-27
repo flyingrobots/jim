@@ -1,3 +1,4 @@
+import type { QueuedInput } from "./workspace-input-queue.js";
 import type { FileTreeNode } from './file-tree-expansion.js';
 import type { FilepathStyle } from '../../ports/filepath-style.js';
 import type { FooterLayout } from '../../ports/footer-preferences.js';
@@ -45,6 +46,7 @@ export interface WorkspaceModel
   readonly fileExplorerPreview?: FileExplorerPreview;
   readonly fileExplorerPreviewRequestId: number;
   readonly editor?: EditorState;
+  readonly queuedInput?: QueuedInput;
   readonly buffers: WorkspaceBufferRegistry;
   readonly activeBufferId?: string;
   readonly textRuntimeProfile: TextRuntimeProfile;

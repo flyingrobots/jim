@@ -10,6 +10,7 @@ export type RegisterKind = typeof RegisterKinds[keyof typeof RegisterKinds];
 export interface RegisterState {
   readonly kind: RegisterKind;
   readonly text: string;
+  readonly lineSeparator?: '\n' | '\r\n';
   readonly source?: RegisterSourceState;
 }
 export interface RegisterSourceState {

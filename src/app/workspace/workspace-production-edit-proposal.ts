@@ -49,7 +49,7 @@ export function productionInsertEditProposal(
     : undefined;
 }
 
-function insertTextFromKey(msg: KeyMsg, model: WorkspaceModel): string | undefined {
+export function insertTextFromKey(msg: KeyMsg, model: WorkspaceModel): string | undefined {
   if (msg.ctrl || msg.alt || (msg.key === EditorKeys.Tab && !canEditorTabIndent(model))) {
     return undefined;
   }

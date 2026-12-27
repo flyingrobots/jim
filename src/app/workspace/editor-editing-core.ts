@@ -2,7 +2,7 @@ export { keyToText } from './workspace-key.js';
 import { clampUtf16Boundary, enclosingScalarRange } from './workspace-text-position.js';
 import { joinLines, snapshotLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
-import { RegisterKinds, type EditorState, type RegisterKind } from './editor/model.js';
+import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState } from './editor/model.js';
 import { PastePlacements, type PastePlacement } from './editor/key.js';
 
 const NORMAL_MODE = EditorModes.Normal;
@@ -26,6 +26,25 @@ export interface ReplaceCurrentLineOptions {
   readonly dirty: boolean;
 }
 
+const CRLF = '\r\n';
+const LF = '\n';
+
+export function lineSeparatorAt(text: string, end: number): typeof CRLF | typeof LF {
+  return text.endsWith(CRLF, end) ? CRLF : LF;
+}
+
+export function registerPayload(text: string, start: number, end: number, kind: RegisterKind): RegisterState {
+  const copied = text.slice(start, end);
+  if (kind !== RegisterKinds.Line) {
+    return { kind, text: copied };
+  }
+  const terminated = copied.endsWith(LF);
+  // An unterminated final row borrows the closest preceding separator.
+  const separatorEnd = text.lastIndexOf(LF, end - LF.length) + LF.length;
+  const lineSeparator = lineSeparatorAt(text, separatorEnd);
+  return { kind, lineSeparator, text: terminated ? copied.slice(0, -lineSeparator.length) : copied };
+}
+
 export function pasteRegister(editor: EditorState, placement: PastePlacement): EditorState {
   const register = editor.register;
   if (register == null) {
@@ -34,10 +53,12 @@ export function pasteRegister(editor: EditorState, placement: PastePlacement): E
 
   if (register.kind === RegisterKinds.Line) {
     const index = placement === PastePlacements.Before ? editor.cursorRow : editor.cursorRow + 1;
-    const inserted = register.text.split('\n');
+    const separator = register.lineSeparator ?? LF;
+    const inserted = index === editor.lines.length ? separator + register.text : register.text + separator;
+    const text = editorText(editor);
     const startIndex = lineStartTextIndex(editor.lines, index);
     return commitMutation(editor, {
-      lines: [...editor.lines.slice(0, index), ...inserted, ...editor.lines.slice(index)],
+      lines: snapshotLines(text.slice(0, startIndex) + inserted + text.slice(startIndex)),
       lastOperatorRange: { startIndex, endIndex: startIndex },
       cursorRow: index,
       cursorCol: 0,

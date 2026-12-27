@@ -18,7 +18,7 @@ test('echoTextDocument inserts at UTF-8 byte coordinates', () => {
   assert.deepEqual(document.lines(), ['aé-💥z']);
 });
 
-test('real workspace app path refuses dependent inserts until Echo settles', async () => {
+test('real workspace app path queues dependent inserts until Echo settles', async () => {
   const sentence = "this is an editor and i'm typing in it";
   const document = echoTextDocument('');
   const calls = {
@@ -39,7 +39,7 @@ test('real workspace app path refuses dependent inserts until Echo settles', asy
       calls.insert.push(request);
       const pending = deferred();
       pendingInserts.push({ pending, request });
-      await pending.promise;
+      if (receiptSequence === 1) await pending.promise;
       document.insert(request.startByte, request.insertText);
       return {
         kind: 'applied',
@@ -90,8 +90,8 @@ test('real workspace app path refuses dependent inserts until Echo settles', asy
   pendingInserts[0].pending.resolve();
   await applyWorkspaceMessage(harness, await commandMessages[0]);
 
-  assert.equal(harness.model.editor.lines[0], firstCharacter);
-  assert.equal(harness.model.textAuthority.lastReceiptId, 'receipt:1');
+  assert.equal(harness.model.editor.lines[0], sentence);
+  assert.equal(harness.model.textAuthority.lastReceiptId, `receipt:${sentence.length}`);
   assert.equal('echoHistory' in harness.model, false);
 });
 

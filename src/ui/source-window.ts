@@ -3,6 +3,28 @@ import { fitLine } from './fit-line.js';
 
 const ZERO_INDEX = 0;
 const MIN_VISIBLE_COUNT = 1;
+const MAX_BMP_CODE_POINT = 0xffff;
+
+/** Source columns are UTF-16 offsets. A viewport edge cannot start inside a scalar. */
+export function sourceScalarStart(text: string, column: number): number {
+  const previous = text.codePointAt(column - 1) ?? ZERO_INDEX;
+  return previous > MAX_BMP_CODE_POINT ? column - 1 : column;
+}
+
+export function sourceCellOffset(text: string, scrollCol: number, column: number): number {
+  const start = sourceScalarStart(text, scrollCol);
+  const end = sourceScalarStart(text, column);
+  if (end < start) {
+    return end - start;
+  }
+  let cells = end - start;
+  for (let index = start; index < end && index < text.length; index += 1) {
+    if ((text.codePointAt(index) ?? ZERO_INDEX) > MAX_BMP_CODE_POINT) {
+      cells -= 1;
+    }
+  }
+  return cells;
+}
 
 type TextWindowLine = TextWindowReading['lines'][number];
 
@@ -62,7 +84,7 @@ export function sourceWindowRows(
 
   for (let row = ZERO_INDEX; row < safeHeight; row += 1) {
     const sourceLine = reading.lines[row]?.text ?? '';
-    rows.push(fitLine(sourceLine.slice(safeScrollCol), safeWidth));
+    rows.push(fitLine(sourceLine.slice(sourceScalarStart(sourceLine, safeScrollCol)), safeWidth));
   }
 
   return rows;

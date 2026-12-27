@@ -39,6 +39,7 @@ import {
   applyWorkspaceTextMessage,
   applyWorkspaceWhyRangeResult,
   syncActiveWorkspaceBufferRecord,
+  updateWithQueuedInput,
 } from "./workspace-state-reducers.js";
 import type {
   WorkspaceRuntime,
@@ -89,7 +90,7 @@ function updateWorkspaceRuntime(
   model: WorkspaceModel,
 ): WorkspaceRuntimeResult {
   return synchronizeFileExplorerPreview(syncWorkspaceRuntimeResult(
-    rebaseFrameClock(deps, model, updateWorkspaceRuntimeState(deps, msg, model)),
+    rebaseFrameClock(deps, model, updateWithQueuedInput(msg, model, (event, state) => updateWorkspaceRuntimeState(deps, event, state))),
   ), deps.filePreviewSource, deps.previewHighlighter);
 }
 

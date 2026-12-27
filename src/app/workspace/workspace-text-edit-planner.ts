@@ -3,6 +3,7 @@ import {
   byteOffsetsEqual,
   compareByteOffsets,
 } from '../../domain/graph-rope-coordinates.js';
+import { EditorModes } from './editor/mode.js';
 import type { EditorState } from './editor/model.js';
 import {
   editorText,
@@ -151,7 +152,12 @@ export function planWorkspaceTextDeleteUnderCursor(
 ): WorkspaceTextDeletePlan | WorkspaceTextUnsupportedPlan {
   const position = editorTextPosition(editor);
   const startByte = byteOffsetForTextPosition(editor.lines, position);
-  const endByte = nextByteOffset(editor.lines, position);
+  const joinsLines = editor.mode === EditorModes.Insert
+    && position.row + 1 < editor.lines.length
+    && position.column === editableLineLength(editor.lines, position.row);
+  const endByte = joinsLines
+    ? byteOffsetForTextPosition(editor.lines, { row: position.row + 1, column: 0 })
+    : nextByteOffset(editor.lines, position);
   return byteOffsetsEqual(startByte, endByte)
     ? unsupportedPlan(UNSUPPORTED_EMPTY_DELETE)
     : {

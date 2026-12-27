@@ -5,8 +5,10 @@ import { PastePlacements } from './editor/key.js';
 import {
   deleteTextRange,
   editorText,
+  lineSeparatorAt,
   lineStartTextIndex,
   pasteRegister,
+  registerPayload,
   yankTextRange,
 } from './editor-editing-core.js';
 import {
@@ -55,8 +57,6 @@ const INSERT_MODE = EditorModes.Insert;
 const RECORD_REPEAT_DEFAULT = true;
 const REGISTER_UNNAMED = '"';
 const REGISTER_TEXT_EMPTY = '';
-const LINE_BREAK_TEXT = '\n';
-const LINE_BREAK_LENGTH = 1;
 export function applyVimChordSyntaxToEditor(
   editor: EditorState,
   syntax: VimChordSyntax,
@@ -351,8 +351,7 @@ function registerFromRange(
 ): RegisterState {
   const kind = registerKind(target.shape);
   return {
-    kind,
-    text: registerText(editor, target.range, target.shape),
+    ...rangeRegister(editor, target.range, kind),
     source: {
       basisDigest: target.basisDigest,
       operation,
@@ -360,17 +359,6 @@ function registerFromRange(
       rangeEnd: target.range.end,
     },
   };
-}
-
-function registerText(
-  editor: EditorState,
-  range: VimTextRange,
-  shape: VimResolvedTargetShape,
-): string {
-  const text = rangeText(editor, range);
-  return shape === VimResolvedTargetShapes.Linewise && text.endsWith(LINE_BREAK_TEXT)
-    ? text.slice(0, -LINE_BREAK_LENGTH)
-    : text;
 }
 
 function withRegisters(
@@ -449,11 +437,11 @@ function registerKind(shape: VimResolvedTargetShape): RegisterKind {
   return shape === VimResolvedTargetShapes.Linewise ? RegisterKinds.Line : RegisterKinds.Char;
 }
 
-function rangeText(editor: EditorState, range: VimTextRange): string {
+function rangeRegister(editor: EditorState, range: VimTextRange, kind: RegisterKind): RegisterState {
   const text = editorText(editor);
   const start = Math.max(0, Math.min(range.start, range.end));
   const end = Math.max(start, Math.min(text.length, Math.max(range.start, range.end)));
-  return text.slice(start, end);
+  return registerPayload(text, start, end, kind);
 }
 
 function mutationRangeForTarget(
@@ -465,7 +453,7 @@ function mutationRangeForTarget(
   }
   const text = editorText(editor);
   return target.range.end >= text.length && target.range.start > 0
-    ? { start: target.range.start - LINE_BREAK_LENGTH, end: target.range.end }
+    ? { start: target.range.start - lineSeparatorAt(text, target.range.start).length, end: target.range.end }
     : target.range;
 }
 

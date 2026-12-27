@@ -2,6 +2,21 @@
 
 This document owns how Jedit CI decides what to run. The executable rules live in `scripts/ci/` and `.github/workflows/ci.yml`; when this page and those files disagree, the scripts are right and this page is wrong.
 
+## Choose a local check
+
+Use `npm run check:sharded` for feedback across all Node shards. After one
+build, two workers run the CI inventory against the same prebuilt dist.
+Child output can interleave. Read the final PASS or FAIL lines for shard
+names and elapsed milliseconds. A build failure stops the command. A shard
+failure lets the remaining shards finish and returns a nonzero status.
+Rerun a failing shard with `JEDIT_DIST_PREBUILT=1 npm run ci:shard -- misc-fast`
+(replace the example name and rebuild first if sources changed).
+
+Use `npm run check` for full validation or when running two shards would
+strain local resources. It includes native Echo tests, Edict rope tests,
+serial Node tests and quality checks. The sharded command covers only
+the Node shard inventory after building.
+
 ## Run CI for a stacked pull request
 
 A PR targeting `feature/**` falls outside the automatic CI base filter. For a
@@ -149,7 +164,7 @@ The workflow token has `contents: read` only, set once at the top; no job in `ci
 
 Open a draft, then commit one new `.changelog/fragments/<number>.md` using the decimal PR number. Write up to 64 KiB of UTF-8 Markdown without a heading, or just `none: <reason>`. Keep old fragments unchanged. Give a revert or correction its own entry referencing the original PR. A same-repository `release/*` branch may also update `CHANGELOG.md`.
 
-The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The validator checks the proposed merge's two parents against the event and reads its blobs using the base scripts. [Transition PR #771](https://github.com/flyingrobots/jim/pull/771) passed both the legacy description check and the pinned bootstrap validator. Later PRs use the validator from the current base. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 write exception retired together.
+The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The gate requires two parents and the exact event head. The first parent must match the event base unless TRAIN advances. For a moving TRAIN, the fetched TRAIN first-parent history must contain the merge parent followed by the older event base. The gate extracts the scripts from that verified parent into a fresh directory and checks the merge against the same parent. Missing history blocks validation. The transition requires an exact base. [Transition PR #771](https://github.com/flyingrobots/jim/pull/771) passed both the legacy description check and the pinned bootstrap validator. Later PRs use the validator from the current base. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 write exception retired together.
 
 ### Boundary and offline release
 

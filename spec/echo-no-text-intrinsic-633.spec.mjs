@@ -102,12 +102,19 @@ test('globs from local modules and plain workspace crates are inert; proc-macro 
   }
   // Baker Street F2: a plain crate that depends on (and so may re-export) a proc-macro workspace crate is not inert.
   const reexport = { ...plain, 'crates/h/Cargo.toml': '[package]\nname = "h"\n\n[dependencies]\npm = { path = "../pm" }\n',
-    'crates/h/src/lib.rs': 'pub use pm::*;\n', 'crates/pm/Cargo.toml': '[package]\nname = "pm"\n\n[lib]\nproc-macro = true\n', 'crates/pm/src/lib.rs': 'pub fn p() {}\n' };
+    'crates/h/src/lib.rs': 'pub use pm::*;\n',
+    'crates/pm/Cargo.toml': '[package]\nname = "pm"\n\n[lib]\nproc-macro = true\n',
+    'crates/pm/src/lib.rs': 'pub fn p() {}\n' };
   assert.ok(hitsOf(reexport).includes('crates/x/examples/e.rs'));
   // Hardening: a plain workspace crate that re-exports an item of an external
   // crate (which may be a proc-macro attribute) is no longer inert for globs.
   const evil = `${LOCK}\n[[package]]\nname = "evil"\nversion = "1.0.0"\n`;
-  for (const exported of ['pub use evil::serde;', 'pub use evil::*;', 'pub use evil::{serde as serde};', 'pub use ::evil::serde;', 'pub(crate) use evil::{a, serde};',
+  for (const exported of [
+    'pub use evil::serde;',
+    'pub use evil::*;',
+    'pub use evil::{serde as serde};',
+    'pub use ::evil::serde;',
+    'pub(crate) use evil::{a, serde};',
     'pub use $x::serde;', 'pub use a::{b, c::*};']) {
     const files = { ...plain, 'Cargo.lock': evil, 'crates/h/src/lib.rs': `${exported}\n` };
     assert.ok(hitsOf(files).includes('crates/x/examples/e.rs'), exported);
@@ -116,7 +123,10 @@ test('globs from local modules and plain workspace crates are inert; proc-macro 
   assert.deepEqual(hitsOf({ ...plain, 'Cargo.lock': evil, 'crates/h/src/lib.rs': 'pub use evil::{A, B};\npub use evil as e;\n' }), []);
   // Baker Street round 3: the glob root must really be the workspace crate.
   const kept = (files) => assert.ok(hitsOf(files).includes('crates/x/examples/e.rs'), JSON.stringify(Object.keys(files)));
-  const withLib = (head) => ({ ...crate(head), 'Cargo.lock': evil, 'crates/h/Cargo.toml': '[package]\nname = "h"\n', 'crates/h/src/lib.rs': 'pub fn h() {}\n' });
+  const withLib = (head) => ({ ...crate(head),
+    'Cargo.lock': evil,
+    'crates/h/Cargo.toml': '[package]\nname = "h"\n',
+    'crates/h/src/lib.rs': 'pub fn h() {}\n' });
   kept(withLib('extern crate evil as h;\nuse h::*;'));
   kept(withLib('use evil as h;\nuse h::*;'));
   kept({ ...withLib('use h::*;'), 'crates/x/Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nh = { package = "evil", version = "1" }\n' });
@@ -124,30 +134,47 @@ test('globs from local modules and plain workspace crates are inert; proc-macro 
   // a re-export whose visibility is a macro argument
   kept({ ...withLib('use h::*;'), 'crates/h/src/lib.rs': 'macro_rules! r { ($v:vis) => { $v use evil::serde; } }\nr!(pub);\n' });
   // Baker Street round 4: self::, crate::, super:: and std:: globs reach an aliased outside crate.
-  for (const head of ['extern crate evil;\nuse self::evil::*;', 'use ::evil as e;\nuse self::e::*;', 'use evil;\nuse crate::evil::*;', 'use ::evil;\nuse self::{evil::*};',
+  for (const head of [
+    'extern crate evil;\nuse self::evil::*;',
+    'use ::evil as e;\nuse self::e::*;',
+    'use evil;\nuse crate::evil::*;',
+    'use ::evil;\nuse self::{evil::*};',
     '#![no_std]\nextern crate evil as std;\nuse std::*;']) kept(withLib(head));
-  for (const lib of ['extern crate evil;\npub use self::evil::*;', 'use ::evil;\npub use self::evil::*;']) kept({ ...withLib('use h::*;'), 'crates/h/src/lib.rs': lib });
+  for (const lib of ['extern crate evil;\npub use self::evil::*;', 'use ::evil;\npub use self::evil::*;'])
+    kept({ ...withLib('use h::*;'), 'crates/h/src/lib.rs': lib });
   // Review finding: an external macro in the glob's crate can expand to a re-export, so a macro-opaque crate is not plain.
   kept({ ...withLib('use serde::{Serialize};\nuse h::*;'), 'crates/h/src/lib.rs': 'evil::exports!();\n' });
   // Review finding: a registry package of the same name as a workspace crate makes the glob root ambiguous.
-  kept({ ...withLib('use serde::{Serialize};\nuse h::*;'), 'Cargo.lock': `${LOCK}\n[[package]]\nname = "h"\nversion = "0.1.0"\n\n[[package]]\nname = "h"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n` });
+  kept({ ...withLib('use serde::{Serialize};\nuse h::*;'),
+    'Cargo.lock': `${LOCK}\n[[package]]\nname = "h"\nversion = "0.1.0"\n\n[[package]]\nname = "h"\nversion = "1.0.0"\n` +
+      `source = "registry+https://github.com/rust-lang/crates.io-index"\n` });
   // CodeRabbit findings: a raw-identifier alias, a local module that shadows the glob root, and an astral char literal.
   kept(withLib('#![no_std]\nextern crate evil as r#std;\nuse std::*;'));
   kept({ ...withLib('use serde::{Serialize};\nmod h;\nuse h::*;'), 'crates/x/src/h.rs': 'pub use evil::serde;\n', 'Cargo.lock': evil });
   kept({ ...withLib('use serde::{Serialize};\nmod h { pub use evil::serde; }\nuse h::*;'), 'Cargo.lock': evil });
   const astral = (char) => ({ ...crate(`pub const C: [char; 2] = ['${char}', '"'];\nmod inner { mod t_tests; }\n`),
-    'crates/x/src/lib.rs': `${GENERIC}pub const C: [char; 2] = ['${char}', '"'];\n#[cfg(test)]\n#[path = "inner/t_tests.rs"]\nmod g;\nmod inner { mod t_tests; }\n`,
+    'crates/x/src/lib.rs': `${GENERIC}pub const C: [char; 2] = ['${char}', '"'];\n#[cfg(test)]\n` +
+      `#[path = "inner/t_tests.rs"]\nmod g;\nmod inner { mod t_tests; }\n`,
     'crates/x/src/inner/t_tests.rs': ROPE });
   for (const char of ['a', '🦀']) assert.ok(hitsOf(astral(char)).includes('crates/x/src/inner/t_tests.rs'), char);
-  // Baker Street round 6: a macro judged in round 1 must be judged again once its glob's crate turns opaque, and an unresolved include! makes a crate opaque too.
+  // Baker Street round 6: a macro judged in round 1 must be judged again once its glob's crate turns opaque,
+  // and an unresolved include! makes a crate opaque too.
   kept({ ...withLib('use serde::{Serialize};\nmacro_rules! m { () => { use h::*; } }\nm!();'), 'crates/h/src/lib.rs': 'evil::exports!();\n' });
   kept({ ...withLib('use serde::{Serialize};\nuse h::*;'), 'crates/h/src/lib.rs': 'include!(concat!(env!("OUT_DIR"), "/g.rs"));\n' });
   // Baker Street round 5: a glob through a module named like the helper may be an alias of it.
-  for (const head of ['use super::serde::*;', 'use crate::serde::*;', 'use self::{serde::*};', 'use crate::r#serde::*;', 'use self::r#serde::*;', 'use super::r#serde::*;',
+  for (const head of [
+    'use super::serde::*;',
+    'use crate::serde::*;',
+    'use self::{serde::*};',
+    'use crate::r#serde::*;',
+    'use self::r#serde::*;',
+    'use super::r#serde::*;',
     'use self::{r#serde::*};', 'extern crate evil;\nuse self::r#evil::*;']) kept(withLib(head));
   // controls: a glob of a real local module, and std, stay inert
   assert.deepEqual(hitsOf(withLib('mod inner { pub fn f() {} }\nuse self::inner::*;\nuse std::collections::*;')), []);
   assert.deepEqual(hitsOf(withLib('use h::*;')), []);
-  const tainted = { ...crate('mod m;\nuse self::m::*;'), 'Cargo.lock': `${LOCK}\n[[package]]\nname = "evil"\nversion = "1.0.0"\n`, 'crates/x/src/m.rs': 'pub use evil::serde;\n' };
+  const tainted = { ...crate('mod m;\nuse self::m::*;'),
+    'Cargo.lock': `${LOCK}\n[[package]]\nname = "evil"\nversion = "1.0.0"\n`,
+    'crates/x/src/m.rs': 'pub use evil::serde;\n' };
   assert.ok(hitsOf(tainted).includes('crates/x/examples/e.rs'));
 });

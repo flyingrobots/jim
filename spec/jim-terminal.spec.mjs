@@ -131,3 +131,12 @@ test('the session rejects a foreign or self-referential repeat source', () => {
     assert.throws(() => decodeReply(JSON.stringify(forged), settled), /reply/u);
   }
 });
+
+test('terminal why shows the resolved range or the obstruction within the available width', () => {
+  const source = { intent: 'erase', sourceReceipt: basis, basis };
+  const resolved = { ...source, outcome: 'resolved', target: { start: 0, end: 1 } };
+  const blocked = { ...source, outcome: 'blocked', target: null, reason: 'empty-buffer' };
+  assert.match(renderReply({ ...settled, why: resolved }, 80), /Repeat erase resolved at bytes \[0,1\)/u);
+  assert.match(renderReply({ ...refused, why: blocked }, 80), /Repeat erase blocked.*empty-buffer/u);
+  assert.match(renderReply({ ...refused, why: blocked }, 12), /Repeat erase\n/u);
+});

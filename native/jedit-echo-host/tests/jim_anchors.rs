@@ -107,3 +107,60 @@ fn capture_rejects_invalid_utf8_positions_and_foreign_buffers() {
     damaged[0] ^= 1;
     assert!(Anchor::restore(anchor.id(), &damaged).is_err());
 }
+
+#[test]
+fn a_mark_follows_its_character_until_that_character_is_deleted() {
+    let root = tempdir().unwrap();
+    let mut session = Session::open(root.path(), "abc").unwrap();
+    let basis = session.projection().unwrap().basis;
+    let mark = session.mark(&basis, 1).unwrap();
+    let first = session.key(1, &basis, "x", 0, false).unwrap();
+    let shifted = session.resolve_anchor(&mark).unwrap();
+    assert_eq!(shifted.consumer, Consumer::Mark);
+    assert_eq!(shifted.location, Location::Interval(0, 1));
+    assert_eq!(shifted.basis, first.basis);
+    assert_eq!(shifted.id, mark.id());
+    assert_eq!(
+        shifted.evidence.unwrap().receipt,
+        first.evidence.unwrap().receipt
+    );
+    let rebound = session.mark(&first.basis, 0).unwrap();
+    session.key(2, &first.basis, "x", 0, false).unwrap();
+    assert_eq!(
+        session.resolve_anchor(&rebound).unwrap_err(),
+        AnchorError::Swallowed
+    );
+    assert_eq!(
+        session.resolve_anchor(&mark).unwrap_err(),
+        AnchorError::MissingHistory
+    );
+}
+
+#[test]
+fn marks_require_one_complete_scalar_at_the_observed_basis() {
+    let root = tempdir().unwrap();
+    let session = Session::open(root.path(), "éa").unwrap();
+    let basis = session.projection().unwrap().basis;
+    let mark = session.mark(&basis, 0).unwrap();
+    let restored = Anchor::restore(mark.id(), &mark.bytes()).unwrap();
+    assert_eq!(
+        session.resolve_anchor(&restored).unwrap().location,
+        Location::Interval(0, 2)
+    );
+    for offset in [1, 3, u64::MAX] {
+        assert!(matches!(
+            session.mark(&basis, offset),
+            Err(AnchorError::InvalidLocation)
+        ));
+    }
+    for location in [Location::Left(0), Location::Interval(0, 3)] {
+        assert!(matches!(
+            session.anchor(&basis, Consumer::Mark, location),
+            Err(AnchorError::InvalidLocation)
+        ));
+    }
+    assert!(matches!(
+        session.mark("stale", 0),
+        Err(AnchorError::StaleBasis)
+    ));
+}

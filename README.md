@@ -15,6 +15,7 @@ even though the file still contains its original bytes.
 
 The native Rust API can also export a copy to a new path and recover
 the saved head after later edits. See [native export](docs/design/0836-native-export.md).
+The native [diagnostics buffer](docs/design/0188-diagnostics.md) accepts reports from a trusted stdin checker.
 
 ## Distribution
 
@@ -60,6 +61,20 @@ For a machine-readable list of commands, run
 It needs no terminal, file or native build. The output lists startup
 arguments, local controls and editor key forms.
 
+For a [buffer and mode report](docs/design/0186-buffer-mode-reports.md),
+run `node scripts/jedit-buffer-mode-witness.mts --json notes < replies.jsonl`
+after `npm ci`. Supply one recorded Jim open reply followed by zero or more
+key replies, one JSON object per line, starting at request 1. Range queries
+are outside this format. Replace `notes` with a buffer label you choose.
+The label identifies the recording and carries no authority over a file.
+
+The witness prints the latest basis, retained evidence and obstruction code.
+A failed open leaves the mode null. A later obstruction preserves the last
+reading. Null dirty state, export target, mode pack and providers mean the
+reading supplies no such information. The command delta compares startup
+with the active terminal session. Enabled commands belong to that scope.
+A key can still fail, for example when repeat has no previous change.
+
 ## Documentation
 
 - [Guide](GUIDE.md) walks through a repeatable terminal session.
@@ -68,6 +83,7 @@ arguments, local controls and editor key forms.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.
 - [Restart witness](docs/design/0251-restart-witness.md) covers native recovery with and without export.
+- [Key redelivery](docs/design/0086-key-redelivery.md) describes retries after writer termination.
 - [CI](docs/method/ci.md) explains the evidence required before merge.
 
 ## Current posture

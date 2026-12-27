@@ -11,37 +11,34 @@ import { importDist } from "./dist-helpers.mjs";
 
 const EMPTY_LIBRARY = Object.freeze({});
 
-// neon-orbit, mirror-hall and aurora-vault declare "kind": "mesh" with no mesh
-// field at all. They fail identically with a fully loaded library, so that is a
-// defect in the scene data rather than anything to do with on-demand loading --
-// tracked separately. Asserting on the error text keeps this spec pointed at
-// the loading bug: if one of those scenes were ever fixed, or a new scene broke
-// mesh loading, this notices.
-const MESH_NOT_LOADED = /mesh asset is not loaded/;
+for (const name of ["neon-orbit", "mirror-hall", "aurora-vault"]) {
+  test(`${name} resolves its first mesh with startup assets`, async () => {
+    const [loader, assets] = await Promise.all([
+      importDist("adapters", "title-scene-loader.js"),
+      importDist("adapters", "title-meshes.js"),
+    ]);
+    const meshes = assets.loadStartupTitleMeshes();
+    const scene = await loader.createTitleSceneLoaderPort().loadBuiltInTitleScene(
+      `${name}.jedit-scene`,
+      meshes,
+    );
 
-test("no built-in scene fails for want of an unloaded mesh", async () => {
+    assert.ok(meshes.bunny);
+    assert.strictEqual(scene.objects[0].mesh, meshes.bunny);
+  });
+}
+
+test("every built-in scene opens from an empty mesh library", async () => {
   const [loader, port] = await Promise.all([
     importDist("adapters", "title-scene-loader.js"),
     importDist("ports", "title-scene-loader.js"),
   ]);
   const scenePort = loader.createTitleSceneLoaderPort();
-  const unloaded = [];
-  let decoded = 0;
 
   for (const name of port.BUILT_IN_TITLE_SCENE_NAMES) {
-    try {
-      const scene = await scenePort.loadBuiltInTitleScene(name, EMPTY_LIBRARY);
-      assert.ok(Array.isArray(scene.objects), `${name} produced no objects`);
-      decoded += 1;
-    } catch (error) {
-      if (MESH_NOT_LOADED.test(error.message)) {
-        unloaded.push(`${name}: ${error.message}`);
-      }
-    }
+    const scene = await scenePort.loadBuiltInTitleScene(name, EMPTY_LIBRARY);
+    assert.ok(scene.objects.length > 0, `${name} produced no objects`);
   }
-
-  assert.deepEqual(unloaded, []);
-  assert.ok(decoded >= 12, `expected most scenes to decode, only ${decoded} did`);
 });
 
 test("the default scene opens from an empty mesh library", async () => {

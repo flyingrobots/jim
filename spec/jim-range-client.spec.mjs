@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { channel } from 'node:diagnostics_channel';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -157,4 +159,81 @@ test('a range requires an explicit consistent proof slot', () => {
     { posture: 'unverified' }, { posture: 'descriptor-only' },
     { posture: 'verified', system: 'other' }, { posture: 'pending', system: 'ZK' },
   ]) assert.throws(() => decode({ ...answer, proof }), TypeError);
+});
+
+test('live structure expires across edits even when parsing completes late', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-structure-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  await session(dir, async (host, initial) => {
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(reading => {
+      started.resolve(reading);
+      return parser.promise;
+    });
+    const input = await started.promise;
+    assert.deepEqual(input, { text: 'aéAé', basis: initial.basis, sequence: 0, requestId: 1 });
+    assert.ok(Object.isFrozen(input));
+    const key = { key: '~', modifiers: 0, composing: false };
+    const edited = await host.exchange(keyRequest(initial, key), initial);
+    assert.equal(edited.text, 'AéAé');
+    const fresh = await host.projectStructure(async reading => reading.text.indexOf('A'));
+    parser.resolve(2);
+    assert.equal((await pending).current(), undefined);
+    assert.deepEqual(fresh.current(), {
+      reading: { text: 'AéAé', basis: edited.basis, sequence: 1, requestId: 2 }, value: 0,
+    });
+    const restored = await host.exchange(keyRequest(edited, key), edited);
+    assert.equal(restored.text, initial.text);
+    assert.equal(fresh.current(), undefined);
+    assert.equal((await pending).current(), undefined);
+    const afterRestore = await host.projectStructure(async reading => reading.text.length);
+    assert.equal(afterRestore.current().value, initial.text.length);
+    await host.close();
+    assert.equal(afterRestore.current(), undefined);
+  });
+});
+
+test('an idle host exit retires completed, pending and future structural readings', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-idle-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  const children = channel('child_process');
+  const spawned = [];
+  const record = event => spawned.push(event.process);
+  children.subscribe(record);
+  const run = session(dir, async host => {
+    assert.equal(spawned.length, 1);
+    const [child] = spawned;
+    const completed = await host.projectStructure(async reading => reading.text);
+    assert.equal(completed.current().value, 'aéAé');
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(() => {
+      started.resolve();
+      return parser.promise;
+    });
+    await started.promise;
+    const exited = once(child, 'exit');
+    child.kill();
+    await exited;
+    parser.resolve('late');
+    const late = await pending;
+    const inputs = [];
+    await host.projectStructure(async reading => inputs.push(reading.text));
+    assert.deepEqual({ completed: completed.current(), late: late.current(), inputs }, {
+      completed: undefined, late: undefined, inputs: [],
+    });
+  });
+  children.unsubscribe(record);
+  await run;
 });

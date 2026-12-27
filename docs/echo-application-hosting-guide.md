@@ -11,9 +11,14 @@ choose its own package.
 The native Rust session accepts
 `session.selected_key(1, &prior.basis, "~", [1, 7])` on the first
 projection of `!aéaéa.`. It returns `!AéaéA.` with one receipt.
-The two positions start one-byte spans. They must address ASCII letters
-in the same leaf and leave at least one byte between them. Jim derives
-both replacements. A stale projection returns `stale-basis`. Invalid
+
+For both ordinary and selected keys, the whole buffer must fit in one
+leaf of at most 4096 UTF-8 bytes. Jim reads the entire buffer, so moving
+both positions into the same leaf cannot make a larger buffer eligible.
+
+Each position must point to an ASCII letter. Leave at least one byte
+between the two letters. Jim derives both replacements and publishes
+neither on refusal. A stale projection returns `stale-basis`. Invalid
 positions, unsupported keys and sessions with a retained macro return
 `key-obstructed`. Keep the original view on refusal.
 

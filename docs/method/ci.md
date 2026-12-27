@@ -2,6 +2,21 @@
 
 This document owns how Jedit CI decides what to run. The executable rules live in `scripts/ci/` and `.github/workflows/ci.yml`; when this page and those files disagree, the scripts are right and this page is wrong.
 
+## Choose a local check
+
+Use `npm run check:sharded` for feedback across all Node shards. After one
+build, two workers run the CI inventory against the same prebuilt dist.
+Child output can interleave. Read the final PASS or FAIL lines for shard
+names and elapsed milliseconds. A build failure stops the command. A shard
+failure lets the remaining shards finish and returns a nonzero status.
+Rerun a failing shard with `JEDIT_DIST_PREBUILT=1 npm run ci:shard -- misc-fast`
+(replace the example name and rebuild first if sources changed).
+
+Use `npm run check` for full validation or when running two shards would
+strain local resources. It includes native Echo tests, Edict rope tests,
+serial Node tests and quality checks. The sharded command covers only
+the Node shard inventory after building.
+
 ## Run CI for a stacked pull request
 
 A PR targeting `feature/**` falls outside the automatic CI base filter. For a

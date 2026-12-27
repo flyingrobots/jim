@@ -202,12 +202,15 @@ Walk the following cases against the contract and check the staged diff.
 
 ## Playback / Witness
 
-Illustrative manual cases, with byte lengths in decimal.
+These manual cases use decimal byte lengths. The 16,384-byte insertion
+illustrates split ordering in the model only. The [authored replacement
+surface](../../edict/replace-range/rope/src/Build.edict) accepts at most
+4,201 replacement bytes, so it cannot execute that case as one insertion.
 
 | Input | Expected result |
 | --- | --- |
 | Insert one ASCII byte between two 4095-byte leaves | Path-copy the left leaf. Final lengths are 4096 and 4095. No maintenance facts. |
-| Insert 16384 ASCII bytes into empty text | Split ordinal 0 covers [0,16384) at 8192. Ordinal 1 covers [0,8192) at relative offset 4096. Ordinal 2 covers [8192,16384) at relative offset 4096. Four full leaves remain. Reject a replay with the latter ordinals exchanged. |
+| Model only — insert 16384 ASCII bytes into empty text | Split ordinal 0 covers [0,16384) at 8192. Ordinal 1 covers [0,8192) at relative offset 4096. Ordinal 2 covers [8192,16384) at relative offset 4096. Four full leaves remain. Reject a replay with the latter ordinals exchanged. |
 | Insert 4097 ASCII bytes into empty text | Split at 2048. The 2049-byte remainder cannot merge back. |
 | Delete a whole middle leaf between two 2048-byte leaves | Merge at 2048. Both surviving halves retain their old causes. |
 | Left pivot over A, B, C with B and C equal length but different bytes | Accept ordered A, B, C. Reject A, C, B even with equal LF counts. |

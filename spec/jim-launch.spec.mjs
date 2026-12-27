@@ -34,7 +34,10 @@ function checkout(t) {
       'echo:build': 'node -e "console.log(\'building Echo\')"',
     },
     dependencies: { zod: 'file:' + join(root, 'node_modules/zod') },
-    devDependencies: { tsx: 'file:' + join(root, 'node_modules/tsx') },
+    devDependencies: {
+      tsx: 'file:' + join(root, 'node_modules/tsx'),
+      esbuild: 'file:' + join(root, 'node_modules/esbuild'),
+    },
   }));
   const result = npm(cwd, 'install', '--package-lock-only');
   assert.equal(result.status, 0, result.stderr);
@@ -54,6 +57,10 @@ test('jim installs the local runner despite omitted dev dependencies and start r
   assert.equal(warm.status, 0, warm.stderr);
   assert.match(warm.stdout, /opened second file/);
   assert.equal(existsSync(marker), true);
+  rmSync(join(cwd, 'node_modules/esbuild'));
+  const partial = npm(cwd, 'run', 'jim', '--', 'missing transformer');
+  assert.equal(partial.status, 0, partial.stderr);
+  assert.ok(existsSync(join(cwd, 'node_modules/esbuild/package.json')));
   rmSync(join(cwd, 'node_modules/zod'));
   const repaired = npm(cwd, 'run', 'jim', '--', 'third file');
   assert.equal(repaired.status, 0, repaired.stderr);

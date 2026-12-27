@@ -388,20 +388,24 @@ stateDiagram-v2
 
 ### Cycle Lifecycle
 
+Keep both paths under `work-in-progress` until the other
+[review criteria](process.md#ready-for-review) are met.
+
 ```text
 sync merge target
   -> create branch
   -> write or update design and issue scaffold
   -> commit scaffold
   -> push branch
-  -> open non-draft PR
-  -> apply work-in-progress while active
+  -> open a draft PR (a normal PR if drafts are unavailable)
+  -> apply work-in-progress to the issue and PR
   -> implement slices
   -> self-review
   -> fix review issues
   -> validate
   -> fill retrospective
-  -> remove work-in-progress
+  -> remove work-in-progress from the issue and PR
+  -> mark the draft ready for review (skip for a normal PR)
   -> merge
 ```
 

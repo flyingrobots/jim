@@ -6,6 +6,7 @@ export const FROZEN_TITLE_PATH_PATTERNS = Object.freeze([
   /^src\/app\/title/,
   /^src\/app\/workspace\/title/,
   /^src\/adapters\/title/,
+  /^src\/ports\/title-/,
   /^src\/adapters\/raytracer-profiler\.ts$/,
   /^scripts\/title/,
 ]);

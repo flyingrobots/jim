@@ -174,6 +174,7 @@ test('range evidence distinguishes identical bytes after a cold restart and expo
     query, ask(first, 0, 1), ask(first, 1, 4), ask(initial, 0, 1), ask(first, 2, 3),
     ask(first, 1, 1), ask(first, 0, 5), { ...key(first), key: '~' });
   assert.deepEqual(both, {
+    proof: { posture: 'none' },
     ...query, requestId: 2, kind: 'range', coverage: 'complete', head: first.evidence.edit.head,
     bufferId: imported.bufferId, fragments: [
       { kind: 'edit', start: 0, end: 1, evidence: first.evidence },

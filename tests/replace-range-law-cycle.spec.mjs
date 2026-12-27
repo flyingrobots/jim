@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -5,14 +6,14 @@ import path from "node:path";
 import test from "node:test";
 
 const ORACLE_SUPPORT_PATH = path.join(
-  process.cwd(),
+  REPO_ROOT,
   "native",
   "jedit-echo-host",
   "tests",
   "support",
 );
 const LAWPACK_PATH = path.join(
-  process.cwd(),
+  REPO_ROOT,
   "contracts",
   "jedit",
   "lawpacks",
@@ -92,7 +93,7 @@ test("the frozen oracle and its planner stay outside the production host", () =>
 
 test("ReplaceRange updater isolates writers before committed-resource readers", () => {
   const packageJson = JSON.parse(
-    fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"),
+    fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"),
   );
   const update = packageJson.scripts["lawpack:replace-range:update"];
   const check = packageJson.scripts["lawpack:replace-range:check"];

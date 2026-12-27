@@ -42,8 +42,8 @@ the original exported bytes.
 
 [The observer](0301-jim-active-observer.md) returns a projection after Echo
 settles the event. [Range provenance](0784-range-provenance.md) explains
-the latest edit at an authenticated basis. The verified document and
-checkpoint surface is a prerequisite in [#836](https://github.com/flyingrobots/jim/issues/836).
+the latest edit at an authenticated basis. The [native document](0836-native-export.md) keeps the import separate
+from a checked export of the saved head.
 
 ## Problem
 
@@ -142,14 +142,14 @@ Use the process protocol and real stores for both normal and forced exits.
 
 ## Implementation Slices
 
-- [ ] Verify restart and authenticated explanations for exported, later
+- [x] Verify restart and authenticated explanations for exported, later
       unexported and never-file-backed work, including interrupted delivery.
 
 ## Tests To Write First
 
-- [ ] Recover the same projection and checkpoint after normal process exit.
-- [ ] Kill a writer after an acknowledgment with and without an earlier export.
-- [ ] Interrupt before a reply and accept only coherent recovery.
+- [x] Recover the same projection and checkpoint after normal process exit.
+- [x] Kill a writer after an acknowledgment with and without an earlier export.
+- [x] Interrupt before a reply and accept only coherent recovery.
 
 ## Acceptance Criteria
 
@@ -181,4 +181,19 @@ remain separate issues.
 
 ## Retrospective
 
-Pending the executable checks on [PR #834](https://github.com/flyingrobots/jim/pull/834).
+[PR #834](https://github.com/flyingrobots/jim/pull/834) implements the
+[restart cases](../../native/jedit-echo-host/tests/jim_restart.rs).
+The child reuses the integration test executable with a private working
+directory. A pipe transfers comparisons and controls when the parent can
+stop the writer. No alternate production executable is needed.
+
+The second toggle deliberately restores the original UTF-8 text. Its
+sequence, head, register, edit receipt and authenticated explanation
+distinguish replay from reimport. The exported bytes still match the
+first edit's SHA-256 digest and saved checkpoint. A never-exported
+buffer survives termination with no checkpoint. The interrupted request
+case checks only for a complete state and never infers acknowledgment.
+
+The scope remains one committed edit for range explanations. These
+process tests do not establish a hardware power-loss guarantee. No new
+implementation work remains for this witness.

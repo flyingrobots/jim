@@ -18,7 +18,7 @@ export function discoverRepoRoot(fromDirectory = process.cwd()) {
     : fromDirectory;
 }
 
-export const REPO_ROOT = discoverRepoRoot();
+export const REPO_ROOT = discoverRepoRoot(import.meta.dirname);
 
 const PREBUILT_DIST_ENV = 'JEDIT_DIST_PREBUILT';
 const PREBUILT_DIST_ENABLED = '1';

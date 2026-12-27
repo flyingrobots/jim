@@ -117,7 +117,10 @@ test('emission checks a repeated id against the kept ids of one kind, never 144 
 test('the edit schedule is verified row by row, with no closure read and no discovery (#432)', () => {
   const intent = checkedIn('ReplaceRange.edict');
   assert.doesNotMatch(intent, /text\.closure\(/);
-  assert.match(intent, /require input\.schedule\.version == closure\.scheduleVersion\(\) else text\.ClosureInsufficient\(\{ check: b"closure-validation" \}\);/);
+  assert.match(
+    intent,
+    /require input\.schedule\.version == closure\.scheduleVersion\(\) else text\.ClosureInsufficient\(\{ check: b"closure-validation" \}\);/,
+  );
   const source = checkedIn('Closure.edict');
   // Every branch row is authenticated over its stated child ids, expanded or not.
   const branch = source.match(/fn branchNode\(.*?\n\}/s)[0];

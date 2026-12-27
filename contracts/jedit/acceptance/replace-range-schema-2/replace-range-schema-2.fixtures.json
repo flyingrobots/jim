@@ -166,12 +166,6 @@
       "decision": null,
       "movedObligations": [
         {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
-        {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
           "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: empty-unicode-insert",
@@ -274,6 +268,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "3803e5732d1a0c6149d48ffec0d9863ed74f935106ad3e331c920398d2c9b9b7",
+          "basisHeadId": "315bb5db4ff8d60ecb18d7bbb9784575bfb651e5ce679a94bcf7e35013c7c6ba",
+          "nextHeadId": "3ff05c3e8dba41dc23dc4b85619f8f03428406a2059c0b0e69fee7158019a5f8",
+          "startByte": "0",
+          "endByte": "0",
+          "insertedByteLength": "4"
+        },
+        "diff": {
+          "rewriteRowId": "empty-unicode-insert",
+          "basisHeadId": "315bb5db4ff8d60ecb18d7bbb9784575bfb651e5ce679a94bcf7e35013c7c6ba",
+          "nextHeadId": "3ff05c3e8dba41dc23dc4b85619f8f03428406a2059c0b0e69fee7158019a5f8",
+          "startByte": "0",
+          "endByte": "0",
+          "insertedByteLength": "4",
+          "deletedByteLength": "0"
+        },
         "headAfter": {
           "id": "3ff05c3e8dba41dc23dc4b85619f8f03428406a2059c0b0e69fee7158019a5f8",
           "fact": {
@@ -472,12 +483,6 @@
       "decision": "The schema-2 basis stores \"abcd\" as two leaves so an unaffected subtree exists to keep its id.",
       "movedObligations": [
         {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
-        {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
           "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: middle-ascii-insert",
@@ -632,6 +637,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "01f01a9892eb5697db5665c28f9d5ec50c7cb620e7dcc68514fde4755ff80461",
+          "basisHeadId": "3f41d88c5ccf8d8ab9ac25509c2d7a2530bd1876a1d5a7b87c46a7c2d27de97d",
+          "nextHeadId": "40aa7b4dc9aec0d4991431d43bf4a7e8cc69c7bba06209d1ee01193e573639cf",
+          "startByte": "2",
+          "endByte": "2",
+          "insertedByteLength": "2"
+        },
+        "diff": {
+          "rewriteRowId": "middle-ascii-insert",
+          "basisHeadId": "3f41d88c5ccf8d8ab9ac25509c2d7a2530bd1876a1d5a7b87c46a7c2d27de97d",
+          "nextHeadId": "40aa7b4dc9aec0d4991431d43bf4a7e8cc69c7bba06209d1ee01193e573639cf",
+          "startByte": "2",
+          "endByte": "2",
+          "insertedByteLength": "2",
+          "deletedByteLength": "0"
+        },
         "headAfter": {
           "id": "40aa7b4dc9aec0d4991431d43bf4a7e8cc69c7bba06209d1ee01193e573639cf",
           "fact": {
@@ -966,12 +988,6 @@
       "decision": null,
       "movedObligations": [
         {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
-        {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
           "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: whole-buffer-delete",
@@ -1088,6 +1104,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "6c1391ea99ecc3190ef4acc27118d0a087ed5b1abdef38286e8ec05226cb0e2d",
+          "basisHeadId": "234043c118c25af9305f4b6759143794735b10a338bcdc17d2bbe35b91210c60",
+          "nextHeadId": "e7783a6258f7e71f4ba4caf7afed375738b40216fc81b0c43c8c56a8043c18c1",
+          "startByte": "0",
+          "endByte": "3",
+          "insertedByteLength": "0"
+        },
+        "diff": {
+          "rewriteRowId": "whole-buffer-delete",
+          "basisHeadId": "234043c118c25af9305f4b6759143794735b10a338bcdc17d2bbe35b91210c60",
+          "nextHeadId": "e7783a6258f7e71f4ba4caf7afed375738b40216fc81b0c43c8c56a8043c18c1",
+          "startByte": "0",
+          "endByte": "3",
+          "insertedByteLength": "0",
+          "deletedByteLength": "3"
+        },
         "headAfter": {
           "id": "e7783a6258f7e71f4ba4caf7afed375738b40216fc81b0c43c8c56a8043c18c1",
           "fact": {
@@ -1274,12 +1307,6 @@
       "decision": "The schema-2 basis splits \"A😀é\\nB\" after the emoji so the unaffected leaf keeps its id.",
       "movedObligations": [
         {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
-        {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
           "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: unicode-replacement",
@@ -1434,6 +1461,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "440daf2795b947bb85f485cc22cb2ac5311d9ef1957dde1d53633d0cc4ae0eb4",
+          "basisHeadId": "69ea6a8b21ef0ad0f119c75d531d311b9eaa32c10b907934cff02d56dbb84d14",
+          "nextHeadId": "fdd8b10c6d102309394c2c34392f2d608241679424b85d891894f41fcfd305b5",
+          "startByte": "1",
+          "endByte": "5",
+          "insertedByteLength": "3"
+        },
+        "diff": {
+          "rewriteRowId": "unicode-replacement",
+          "basisHeadId": "69ea6a8b21ef0ad0f119c75d531d311b9eaa32c10b907934cff02d56dbb84d14",
+          "nextHeadId": "fdd8b10c6d102309394c2c34392f2d608241679424b85d891894f41fcfd305b5",
+          "startByte": "1",
+          "endByte": "5",
+          "insertedByteLength": "3",
+          "deletedByteLength": "4"
+        },
         "headAfter": {
           "id": "fdd8b10c6d102309394c2c34392f2d608241679424b85d891894f41fcfd305b5",
           "fact": {
@@ -1767,12 +1811,6 @@
       "retainedSemanticCode": null,
       "decision": "The 12,288-byte basis keeps its text but stores the c run as five leaves, so the edit leaves a shared suffix and the AVL join must rotate.",
       "movedObligations": [
-        {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
@@ -2133,6 +2171,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "0ea723ded9b47796f480f0dde096ce2466f4e4c04bd250f7c10232335d0b1caa",
+          "basisHeadId": "9ed459f4d608dc9dc84e0cbc797fd3292b26cfbf2cb12ce20c71e665c7022e5f",
+          "nextHeadId": "381f28f625a291605113bc29478521e910b1c7028fc91d53a589b1bc53669ba7",
+          "startByte": "4094",
+          "endByte": "8194",
+          "insertedByteLength": "4"
+        },
+        "diff": {
+          "rewriteRowId": "cross-leaf-rebalance",
+          "basisHeadId": "9ed459f4d608dc9dc84e0cbc797fd3292b26cfbf2cb12ce20c71e665c7022e5f",
+          "nextHeadId": "381f28f625a291605113bc29478521e910b1c7028fc91d53a589b1bc53669ba7",
+          "startByte": "4094",
+          "endByte": "8194",
+          "insertedByteLength": "4",
+          "deletedByteLength": "4100"
+        },
         "headAfter": {
           "id": "381f28f625a291605113bc29478521e910b1c7028fc91d53a589b1bc53669ba7",
           "fact": {
@@ -2957,12 +3012,6 @@
       "decision": null,
       "movedObligations": [
         {
-          "surface": "rewrite-diff-facts",
-          "obligation": "The Rewrite and Diff facts schema 1 recorded for each committed edit",
-          "owner": "DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet",
-          "status": "gap until discharged on that surface"
-        },
-        {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
           "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: replacement-larger-than-leaf",
@@ -3082,6 +3131,23 @@
       },
       "expected": {
         "posture": "committed",
+        "rewrite": {
+          "bufferId": "2905788ecbb976ac8c22f94ad1e31b56d540533d17a24eb50577e4d021543162",
+          "basisHeadId": "954fa9739e9d6064476c4bb408f662427b693f99fff2b82d853166cc667b0d27",
+          "nextHeadId": "80aa38e29f0fd806aad54b657db32f5474b2afb278d5630f04f0bb518dea0921",
+          "startByte": "0",
+          "endByte": "5",
+          "insertedByteLength": "4201"
+        },
+        "diff": {
+          "rewriteRowId": "replacement-larger-than-leaf",
+          "basisHeadId": "954fa9739e9d6064476c4bb408f662427b693f99fff2b82d853166cc667b0d27",
+          "nextHeadId": "80aa38e29f0fd806aad54b657db32f5474b2afb278d5630f04f0bb518dea0921",
+          "startByte": "0",
+          "endByte": "5",
+          "insertedByteLength": "4201",
+          "deletedByteLength": "5"
+        },
         "headAfter": {
           "id": "80aa38e29f0fd806aad54b657db32f5474b2afb278d5630f04f0bb518dea0921",
           "fact": {

@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
 import { repositoryShardProblems } from './shard-partition.mjs';
-import { assertKnownShard, specsForShard } from './test-shards.mjs';
+import { assertKnownShard, specsForShard, TEST_SHARDS } from './test-shards.mjs';
 
 const LIST_FLAG = '--list';
 const GITHUB_STEP_SUMMARY_ENV = 'GITHUB_STEP_SUMMARY';
@@ -40,10 +40,16 @@ if (specs.length === 0) {
 
 // Keep the original TAP stream. The sidecar consumes only typed test events.
 const { JIM_SHARD_FILE, ...testEnvironment } = process.env;
-const reporters = JIM_SHARD_FILE ? [
+const timed = shardName === TEST_SHARDS.CycleProofs;
+const reporters = timed || JIM_SHARD_FILE ? [
   '--test-reporter=tap', '--test-reporter-destination=stdout',
-  '--test-reporter=./scripts/ci/authority-reporter.ts', '--test-reporter-destination=' + JIM_SHARD_FILE,
 ] : [];
+if (JIM_SHARD_FILE) {
+  reporters.push('--test-reporter=./scripts/ci/authority-reporter.ts', '--test-reporter-destination=' + JIM_SHARD_FILE);
+}
+if (timed) {
+  reporters.push('--test-reporter=./scripts/ci/file-timing.ts', '--test-reporter-destination=stderr');
+}
 const startedAt = performance.now();
 const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG, ...reporters, ...specs], {
   cwd: REPO_ROOT,

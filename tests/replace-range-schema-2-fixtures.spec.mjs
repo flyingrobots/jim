@@ -14,6 +14,9 @@ import { blake3 } from './support/replace-range-schema-2/blake3.mts';
 import { decodeCanonicalCbor } from './support/replace-range-schema-2/canonical-cbor.mts';
 import { attachmentDigest, contentEdgeId, contentNodeId, hex, OutgoingEdge, slotEdgeId }
   from './support/replace-range-schema-2/content-address-v1.mts';
+import { PostState } from './support/replace-range-schema-2/validate-committed.mjs';
+import { addUnits, leafUnits, readUnits } from './support/replace-range-schema-2/derived-utf16.mts';
+import { registerEditFactTests } from './support/replace-range-schema-2/edit-fact-tests.mjs';
 import { exactObservation, unmetReasons as judged } from './support/replace-range-schema-2/judge.mjs';
 import { ropeReadBounds } from '../edict/replace-range/tests/rope-lawpack.mjs';
 import { checkAtoms, checkCommitted, checkIdentities, checkOracleUnchanged, checkOutcomeBindings, checkRegister }
@@ -437,8 +440,7 @@ test('an addition inserting more than the envelope expects a classified envelope
   }
 });
 
-import { PostState } from './support/replace-range-schema-2/validate-committed.mjs';
-import { addUnits, leafUnits, readUnits } from './support/replace-range-schema-2/derived-utf16.mts';
+registerEditFactTests(artifact, oracle, unmetReasons);
 
 const overflowId = 'rope-utf16-length-overflow';
 const committed = oracle.cases.filter(({ terminal }) => terminal.posture === 'committable');

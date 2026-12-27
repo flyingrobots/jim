@@ -933,7 +933,7 @@ passing merely because the old field no longer exists.
 | leaf-range-end-overflow | counterpart | Blob range-end addition is removed; specify the surviving arithmetic obligation |
 | rope-node-end-overflow | carry | Checked traversal position plus subtree extent |
 | leaf-extent-u64-max-at-zero | counterpart | Bounded inline leaves cannot carry that Blob extent; specify malformed-extent rejection coverage |
-| rope-utf16-length-overflow | counterpart | Stored UTF-16 metric is removed; resolve derived-reading versus operation coverage explicitly |
+| rope-utf16-length-overflow | counterpart | Reject the obsolete stored field at closure validation and check arithmetic on the derived reading (#405) |
 | rope-line-break-count-overflow | carry | Checked aggregate line-break count |
 | branch-height-u32-max-at-zero | counterpart | Height is bounded U8, not U32; specify malformed height/codec and child consistency checks |
 | head-line-count-overflow | counterpart | Checked line-break count plus one; unreachable on a consistent rope (decision below, #453) |
@@ -1055,15 +1055,18 @@ admission is a separate boundary.
 
 Moved and removed representations:
 
-- **UTF-16.** The checked UTF-16 arithmetic of `rope-utf16-length-overflow`
-  moves to the UTF-16 derived reading (Coordinates, Follow-On Debt). That
-  obligation stays a gap until the derived reading discharges it. No issue
-  tracks it yet; #389 reports the missing owner instead of filing one.
-- **Rewrite, Diff and stored UTF-16 on committed rows.** The six retained
-  committable cases also expected Rewrite/Diff facts and a stored UTF-16 length.
-  Schema 2 has neither; each committed row records both moves (Rewrite and
-  Diff facts under Follow-On Debt, UTF-16 under the derived reading). They stay
-  gaps until those surfaces exist, and no issue tracks them yet.
+- **UTF-16.** [The derived reading for #405](0405-derived-utf16.md) covers
+  seven retained obligations. Each row points to its `derived UTF-16: <id>`
+  witness in the [schema-2 fixture suite](../../tests/replace-range-schema-2-fixtures.spec.mjs).
+  For `empty-unicode-insert`, `middle-ascii-insert`, `whole-buffer-delete`,
+  `unicode-replacement`, `cross-leaf-rebalance` and `replacement-larger-than-leaf`,
+  the witness derives the length from the resulting rope and compares it with
+  the frozen oracle's `utf16Length`. For `rope-utf16-length-overflow`, it
+  checks addition at the U64 limit and requires `arithmetic-overflow` one
+  unit beyond it. The separate `FactMalformed` case above checks the obsolete
+  stored field. These fixtures establish no production cache or runtime proof.
+- **Rewrite and Diff.** [#406](https://github.com/flyingrobots/jim/issues/406)
+  tracks the separate Rewrite and Diff facts for the six committable cases.
 - **Blob.** Blob slices and offsets no longer exist. Their extent and arithmetic
   coverage moves to ancestor extent claims and checked child sums, as above.
 - **Height.** The U32 height becomes a U8 codec bound. The child-consistency
@@ -1367,7 +1370,8 @@ None yet.
 ## Follow-On Debt
 
 - Open: Rewrite and Diff facts in schema 2.
-- Open: the UTF-16 derived reading and its cache.
+- The [UTF-16 fixtures](0405-derived-utf16.md) cover the retained length and
+  overflow cases. The production reading and its cache remain open.
 - Ideas: settlement offers that carry their prerequisites (#379), inspectable
   edit costs (#381).
 

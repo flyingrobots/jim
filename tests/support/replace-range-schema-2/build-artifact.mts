@@ -96,7 +96,7 @@ function rowJson(row: RowSpec, retainedIndex: number | null): Json {
     retainedSemanticCode: row.retainedSemanticCode,
     decision: row.decision,
     movedObligations: row.moved.map((moved) => ({ surface: moved.surface, obligation: moved.obligation,
-      owner: moved.owner, status: 'gap until discharged on that surface' })),
+      ...moved.binding(row.id) })),
     status: 'unexecuted',
     target: 'persistent-rope',
     basis: { buffers: [...basis.buffers.values()].map((buffer) => ({ key: buffer.key, bufferId: hex(buffer.bufferId),

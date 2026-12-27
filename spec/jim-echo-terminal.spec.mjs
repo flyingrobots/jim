@@ -227,3 +227,31 @@ test('a dot without history reports the missing source', async t => {
     intent: null, sourceReceipt: null, basis: view.basis, outcome: 'blocked', target: null, reason: 'missing-source',
   });
 });
+
+test('single physical keys record and replay two semantic entries through the CLI', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'one'), 'abc');
+  const recorded = await terminal(cwd, 'one', ['\x04', '\x14', ctrlC]);
+  assert.equal(recorded.status, 0, JSON.stringify(recorded.replies));
+  assert.equal(recorded.replies.at(-1).text, 'Bc');
+  const played = await terminal(cwd, 'one', ['@', ctrlC]);
+  assert.equal(played.status, 0, JSON.stringify(played.replies));
+  const last = played.replies.at(-1);
+  assert.equal(last.text, 'C');
+  assert.equal(last.script.applied, 2);
+  assert.equal(last.script.obstructed, null);
+  assert.equal(last.script.transitions[1].receipt, last.evidence.receipt);
+  assert.deepEqual(await terminal(cwd, 'one'), { status: 0, replies: [{ ...last, requestId: 1 }] });
+  assert.equal(readFileSync(join(cwd, 'one'), 'utf8'), 'abc');
+});
+
+test('retrying a second-entry stop returns the retained prefix through the CLI', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'retry'), 'ab1');
+  const run = await terminal(cwd, 'retry', ['\x04', '\x14', '@', '@', ctrlC]);
+  const [, , , stopped, retry] = run.replies;
+  assert.equal(stopped.script.obstructed.entry, 2);
+  assert.equal(stopped.text, '1');
+  assert.deepEqual(retry, { ...stopped, requestId: 5 });
+  assert.equal(run.status, 0);
+});

@@ -11,9 +11,11 @@ mod range;
 pub mod registers;
 pub use range::Range;
 mod release;
+mod scripts;
 mod state;
 pub mod trace;
 mod window;
+pub use scripts::{ScriptReport, Transition};
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -59,6 +61,9 @@ pub struct Projection {
     pub sequence: u64,
     /// Absent only at genesis.
     pub evidence: Option<Evidence>,
+    /// Retained script and verified playback prefix.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script: Option<ScriptReport>,
 }
 
 /// Second replacement in the same prior and resulting heads.
@@ -289,7 +294,7 @@ impl Session {
             }
             Some(Evidence {
                 repeat: self.repeat_source(&view, terminal.order)?,
-                edit: view.edit.ok_or(INVALID)?,
+                edit: view.edit.clone().ok_or(INVALID)?,
                 attempt: hex::encode(view.attempt),
                 release: hex::encode(self.release.id),
                 reading: hex::encode(view.reading),
@@ -303,6 +308,7 @@ impl Session {
             &[self.realm.fence().realm, self.release.id, view.observation].concat(),
         );
         Ok(Projection {
+            script: self.report(&view, &hex::encode(basis))?,
             text: view.text,
             cursor: view.cursor,
             mode: view.mode,
@@ -314,12 +320,7 @@ impl Session {
         })
     }
 
-    /// Submit physical input. Repeating the last committed key returns the same receipt.
-    ///
-    /// # Errors
-    /// Refuses malformed or stale events, application obstructions, conflicts
-    /// and unavailable storage. No uncommitted candidate is returned.
-    pub fn key(
+    fn step(
         &mut self,
         sequence: u64,
         basis: &str,
@@ -343,6 +344,13 @@ impl Session {
         {
             return Ok(current);
         }
+        if current
+            .script
+            .as_ref()
+            .is_some_and(|report| report.contains(attempt))
+        {
+            return Ok(current);
+        }
         if current.basis != basis || current.sequence.checked_add(1) != Some(sequence) {
             return Err(STALE_BASIS.into());
         }
@@ -350,6 +358,18 @@ impl Session {
         match self.realm.settle(candidate).map_err(|_| STORAGE)? {
             Decision::Terminal(terminal) if terminal.attempt == self.snapshot()?.attempt => {
                 self.projection()
+            }
+            Decision::Terminal(terminal) if terminal.attempt == attempt => {
+                let view = self.projection()?;
+                if view
+                    .script
+                    .as_ref()
+                    .is_some_and(|report| report.contains(attempt))
+                {
+                    Ok(view)
+                } else {
+                    Err(INVALID.into())
+                }
             }
             Decision::Terminal(_) => Err(INVALID.into()),
             Decision::Pending(_) => {
@@ -373,6 +393,8 @@ impl Session {
             ("supportId", b(view.support)),
             ("stateId", b(state::state_id().0)),
             ("retained", b(view.retained)),
+            ("script", b(view.script)),
+            ("progress", b(view.progress)),
         ]);
         let input = encode(&map(fields))?;
         let invocation = self
@@ -420,57 +442,4 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn recovery_resolves_the_lost_race_in_a_separate_tick() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut live = Session::open(dir.path(), "abc").unwrap();
-        let initial = live.projection().unwrap();
-        let event = Key {
-            sequence: 1,
-            basis: &initial.basis,
-            key: "x",
-            modifiers: 0,
-            composing: false,
-        };
-        // Inject a second private attempt at the same parent. Production ingress
-        // coalesces identical payloads before evaluation.
-        let original_head = live.snapshot().unwrap().head;
-        let losing_attempt = [9; 32];
-        let losing = live.prepare(&event, losing_attempt).unwrap();
-        let winner = live.key(1, &initial.basis, "x", 0, false).unwrap();
-        let committed_head = live.snapshot().unwrap().head;
-        assert_ne!(original_head, committed_head);
-        let Decision::Pending(conflict) = live.realm.settle(losing).unwrap() else {
-            panic!("stale proposal published")
-        };
-        assert_eq!(live.realm.position(), 1);
-        assert_eq!(live.projection().unwrap(), winner);
-        drop(live);
-        let resolved = Session::open(dir.path(), "abc").unwrap();
-        let terminal = resolved.realm.terminal(losing_attempt).unwrap();
-        assert_eq!(terminal.order, 3);
-        // The resolver must attest both text heads as well as the losing
-        // outcome. The realm's parent identities cover more than text.
-        let stale = map(vec![
-            ("outcome", b(conflict.outcome)),
-            ("expected", b(original_head)),
-            ("current", b(committed_head)),
-            ("disposition", b(b"stale-basis")),
-        ]);
-        assert_eq!(
-            terminal.observation,
-            hash(b"echo:effect-observation:v1\0", &encode(&stale).unwrap())
-        );
-        let receipt = *terminal;
-        assert_eq!(resolved.realm.position(), 2);
-        assert_eq!(resolved.projection().unwrap(), winner);
-        drop(resolved);
-        let replayed = Session::open(dir.path(), "abc").unwrap();
-        assert_eq!(replayed.realm.terminal(losing_attempt), Some(&receipt));
-        assert_eq!(replayed.realm.position(), 2);
-        assert_eq!(replayed.projection().unwrap(), winner);
-    }
-}
+mod tests;

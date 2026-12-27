@@ -54,6 +54,8 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
 
 pub(super) struct Snapshot {
     pub edit: Option<Edit>,
+    pub script: Vec<u8>,
+    pub progress: Vec<u8>,
     pub retained: Vec<u8>,
     pub head: Hash,
     pub support: Hash,
@@ -100,6 +102,20 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         head.0,
         &text,
     )?;
+    const RECORD: usize = 67;
+    const PAIR: usize = 132;
+    let (retained, tail) = if sequence == 0 {
+        (retained, &[][..])
+    } else {
+        retained.split_at_checked(RECORD).ok_or(INVALID)?
+    };
+    let (script, progress) = match tail.len() {
+        0 | RECORD => (tail, &[][..]),
+        _ => tail.split_at_checked(PAIR).ok_or(INVALID)?,
+    };
+    if !matches!(progress, [] | [1 | 2, ..] if progress.is_empty() || progress.len() == 65) {
+        return Err(INVALID.into());
+    }
     let observation = encode(&map(vec![
         ("state", b(&atom.bytes)),
         ("text", b(&text)),
@@ -108,6 +124,8 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         ("sequence", V::Integer(sequence.into())),
     ]))?;
     Ok(Snapshot {
+        script: script.to_vec(),
+        progress: progress.to_vec(),
         mode: std::str::from_utf8(mode).map_err(|_| INVALID)?.to_owned(),
         cursor: *cursor,
         pending: String::new(),

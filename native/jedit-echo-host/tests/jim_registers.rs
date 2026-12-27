@@ -174,3 +174,36 @@ fn retry_cannot_displace_a_more_recent_local_copy() {
     let replay = History::new(&session).unwrap();
     assert_eq!(replay.head(), Some(&settled));
 }
+
+#[test]
+fn macro_history_retains_both_writes_once_in_receipt_order() {
+    let root = tempdir().unwrap();
+    let mut session = Session::open(root.path(), "abc").unwrap();
+    let mut ring = History::new(&session).unwrap();
+    let initial = session.projection().unwrap();
+    let first = ring
+        .key(&mut session, 1, &initial.basis, "d", 4, false)
+        .unwrap();
+    let ready = ring
+        .key(&mut session, 2, &first.basis, "t", 4, false)
+        .unwrap();
+    let played = ring
+        .key(&mut session, 3, &ready.basis, "@", 0, false)
+        .unwrap();
+    let steps = &played.script.as_ref().unwrap().transitions;
+    assert_eq!(ring.entries().len(), 4);
+    for (entry, step) in ring.entries().take(2).zip(steps.iter().rev()) {
+        assert_eq!(entry.command_id, step.attempt);
+        assert_eq!(entry.source_head, step.prior_head);
+        assert!(matches!(&entry.origin, Origin::Settled {receipt, ..} if receipt == &step.receipt));
+    }
+    let writes = ring.entries().cloned().collect::<Vec<_>>();
+    assert_eq!(writes[0].text, "c");
+    assert_eq!(writes[1].text, "B");
+    assert_eq!(
+        ring.key(&mut session, 3, &ready.basis, "@", 0, false)
+            .unwrap(),
+        played
+    );
+    assert!(ring.entries().eq(&writes));
+}

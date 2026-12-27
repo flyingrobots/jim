@@ -1,4 +1,4 @@
-use jedit_echo_host::records::{
+use crate::records::{
     fact_bytes, fact_id, BufferFact, ContentAddressedFact, DiffFact, HeadFact, NodeIdBytes,
     RewriteFact,
 };

@@ -180,3 +180,26 @@ fn w9_low_u_violation_retains_nothing() {
     );
     println!("{MARKER}");
 }
+
+#[test]
+#[ignore = "needs the compiled package; run by the package chain"]
+fn unticked_reads_fill_the_recovered_window_until_a_tick() {
+    let wal = tempfile::tempdir().expect("wal");
+    let mut sessions = open(wal.path());
+    accept_without_tick(&mut sessions, super::ADMISSION_WINDOW as u64);
+    drop(sessions);
+
+    let mut recovered = open(wal.path());
+    assert!(matches!(
+        recovered.submit("pending", vec![read(U)]),
+        Err(super::HostError::InvalidRequest(_))
+    ));
+    let ticked = recovered.tick("pending").expect("tick recovered reads");
+    assert_eq!(ticked.results.len(), super::ADMISSION_WINDOW);
+    assert!(ticked
+        .results
+        .iter()
+        .all(|read| matches!(read.posture, Posture::Committed)));
+    let fresh = recovered.submit("pending", vec![read(U)]).expect("space");
+    assert!(matches!(fresh.results[0].posture, Posture::Committed));
+}

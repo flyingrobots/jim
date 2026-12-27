@@ -1,187 +1,176 @@
-# jedit Data Model
-
-The target runs `Jim.edict` as an Echo-realized active observer: Jedit submits canonical events, Jim-owned Ambyte lawpacks define operations and optics, and generated clients carry bytes but make no application decisions. This page describes the data that crosses the boundary today and the rules that already hold.
-
-## Doctrine
-
-Jim-owned Ambyte source owns the **editor contract** and product nouns. Echo owns **generic runtime execution**, admission, scheduler-owned ticks, receipts, readings, and retained evidence. Ambyte compiles Jim-owned application law into verified generic packages plus semantic-free codecs and transport stubs.
-
-The rope model is jedit contract law hosted through Echo's generic graph and contract-host surfaces. Echo must not implement a privileged jedit rope engine.
-
-Contract flow:
-
-```mermaid
-flowchart LR
-  EI[editing intent]
-  CO[contract operation]
-  RA[runtime admission]
-  OR[observed reading]
-  PS[product state]
-
-  EI --> CO --> RA --> OR --> PS
-```
-
-Core rules:
-
-- Every durable or recoverable user-state transition, and every authoritative reading used to reconstruct that state, must pass through Echo-owned admission, scheduling, witnessed history, receipts, and recovery. Jim may own domain semantics and disposable projections; it may not substitute a local map, cache, fixture, or handwritten host for Echo authority.
-- App-facing jedit code carries opaque Jim-owned rope-head identities and branded UTF-8 byte ranges when it requests materialized text. It does not derive, inspect, or mint those identities.
-- A buffer reopened for a file is reused only when its anchored import names the file's current bytes; see [Workspace buffer durability](#workspace-buffer-durability).
-- Echo hosts generic installed contracts, schedules admitted work, and produces evidence.
+# Jim data model
 
 ## Current boundary
 
-- **Workspace session**: `ProductionTextSession` (`src/app/workspace/production-text-session.ts`) is the only path from the workspace to text authority. Its production adapter is `src/adapters/workspace-production-text-session.ts`.
-- **Host port**: `EchoTextContractHostPort` (`src/ports/echo-text-contract-host.ts`), implemented by a child process (`src/adapters/echo-text-contract-host-process.ts`) that speaks newline-delimited JSON to the native host.
-- **Native host**: `native/jedit-echo-host` admits the generated operations of `contracts/jedit/echo-text.graphql` (generated with `echo-wesley-gen --contract-host`) into Echo, persists through Echo's runtime WAL, and recovers from it on restart.
-- **Materialization basis**: an opaque Jim `basisHeadId` plus a branded UTF-8 range.
-- **Runtime coordinate**: the Echo worldline stays inside the native host.
+The [terminal](../src/adapters/jim-terminal.ts) imports one short UTF-8
+file. The resolved path identifies the recovery directory under the working directory. With npm this is the
+package root. The original bytes seed the graph. The terminal neither
+edits that file nor holds an independent writable buffer.
 
-If app-facing code unwraps a branded offset outside a serialization or external adapter boundary, or derives an authority identity, the boundary is wrong.
-
-***
+The [adapter](../src/adapters/jim-host-process.ts) launches the package's
+native binary with `--jim`. It sends the initial text or a physical key.
+A key names the observed basis and the next sequence. The adapter
+cannot select a replacement operation.
 
 ## Readings and durability
 
-### Authoritative line summaries and disposable indexes
+The [native session](../native/jedit-echo-host/src/jim.rs) acquires the
+writer and opens or recovers the Echo realm. The verified Jim packages
+interpret input. Echo admits the invocation, schedules it and retains
+the decision. The projection includes the basis, sequence, text, cursor,
+register, mode and pending input. Committed keys also carry the release,
+attempt, reading, observation, order and receipt.
 
-Line metrics retained by `RopeHead`, `RopeBranch`, and `RopeLeaf` are
-authoritative Jim facts. They participate in rope validation, causal readings,
-and retained evidence. A line-offset index is different: it is a versioned,
-basis-pinned projection derived from complete UTF-8 coverage of one rope head.
+A fresh process can recover the committed projection from the same
+unchanged import and durable state. The request identifier starts over.
+The basis and receipt remain the same. A refused key cannot advance
+the projection. See [the witness](../scripts/ci/native-observer.ts).
 
-The current disposable projection records:
+## Register history
 
-- the worldline and rope head that supplied its basis;
-- the immutable head metrics used to validate that basis;
-- the complete branded UTF-8 byte range it indexed;
-- zero-based line identities and branded byte offsets for line content and the
-  following line start; and
-- a projection kind and implementation version.
+Use [History](../native/jedit-echo-host/src/jim/registers.rs) for a
+caller-held witness of the unnamed register. Start with
+`History::new(&session)`, then route physical input through
+`history.key(&mut session, sequence, basis, key, modifiers, composing)`.
+It delegates to the same session as the terminal. Each fresh committed
+write adds one entry. Refusals and duplicate delivery leave the ring alone.
 
-The store keys indexes by both worldline and head identity. Head labels are not
-assumed globally unique. An observer may reuse a matching index to select a
-bounded text window, but it must reject and evict the index when the requested
-coverage or returned head metadata no longer matches.
+For example, deleting from `abc` leaves `a` at the head of the ring.
+Repeating the deletion adds `b` with its own attempt and receipt. Calling
+`history.cycle().take(3)` now visits `b`, `a`, `b`. The unnamed head
+stays `b`. Use `entries()` for one pass or `head()` for the latest write.
+Both iterators are empty before the first write at a fresh import.
 
-Line projection treats CRLF as one logical break and preserves the original
-UTF-8 byte width of Unicode text. Clearing every line index changes only read
-cost: the same index can be rebuilt from the same basis. It cannot change rope
-history, retained rewrite evidence, `:why` answers, or the authoritative line
-counts. The projection must never be emitted as a graph fact or used to mint a
-head, receipt, or causal identity.
+To copy without editing, call `history.yank(&session, basis, start..end)`.
+The range must be nonempty and both ends must be UTF-8 scalar boundaries.
+This changes the caller's unnamed head only. The session still projects
+the last settled register. A retry of that edit cannot displace the copy.
 
-### Disposable text-window materializations
+Each characterwise entry includes its complete text, lowercase SHA-256,
+source rope head, half-open byte range and TextWindow basis. This basis
+binds the source buffer, head and support. It equals the edit's `reading`
+and differs in purpose from the projection token passed to the next key.
 
-A text-window materialization is a derived read artifact, not rope authority.
-Its cache key records:
+- A settled entry identifies the producing attempt, receipt and Echo order.
+  Dot has its own receipt even when it reuses a previous command.
+- A yank identifies the observed projection and has no write receipt.
+  Its local command id binds that projection, ring sequence and range.
+  Two independent witnesses can identify the same copy. The id conveys
+  no authority to paste.
 
-- the Jim worldline and opaque rope head used as its basis;
-- the exact branded UTF-8 byte coverage;
-- the schema and materializer versions;
-- the observer plan and policy digest; and
-- a request-frontier namespace used to prevent reuse across distinct requests.
+The ring retains eight entries, each bounded by one 4,096-byte leaf.
+The ninth write evicts the oldest. Sequence numbers start at one per
+witness and keep increasing through eviction. Keep the witness across
+a reopen to retain its contents. If another writer advances the session,
+start a fresh witness. It can recover only the latest settled register
+from the verified projection. Earlier entries and copies are absent.
 
-`requestFrontierRef` is intentionally not called an Echo frontier. The current
-value is supplied by the transitional request corridor and is not evidence of
-an Echo-admitted causal frontier. Likewise, `coordinateDigest`,
-`cacheKeyDigest`, and `policyDigest` are Jim-local acceleration identifiers.
-They must not be accepted as Echo facts, receipts, anchor identities, WAL
-evidence, or provenance.
+Run the [native session witness](../native/jedit-echo-host/tests/jim_registers.rs)
+with `cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test jim_registers`.
+[WF-0185](design/0185-register-history.md) covers this API.
+[Register detail](https://github.com/flyingrobots/jim/issues/139) covers
+the paste comparison and [historical yank](https://github.com/flyingrobots/jim/issues/133)
+links historical material to the destination receipt.
 
-Completeness means that the cached projection exactly covers the byte range in
-its key. It does not mean that the range covers the whole document. A stale
-schema, materializer, policy, basis, coverage, or projection mismatch makes the
-entry unusable. The observer evicts or ignores that entry and rematerializes
-from the requested rope basis; it never silently serves the stale bytes.
+## Retained file material
 
-The cache reports `materializedProjectionBytes` separately from graph-rope
-retention metrics. Clearing or evicting every materialization may make reads
-slower, but it cannot change a rope head, graph fact, rewrite, receipt,
-checkpoint, `:why` result, or recovery outcome. A future native Echo/Ambyte read
-corridor may replace the request namespace with opaque admitted basis evidence,
-but Jim must consume that evidence rather than derive or mint it.
+The [native material API](../native/jedit-echo-host/src/jim/material.rs)
+prepares inputs for file operations. A client keeps each returned
+`Material` with the relevant observation or intent. Reopen the same
+realm and use `recover_material` to verify the bytes again. A reference
+alone cannot recover content. The session never reconstructs missing
+material from a file path or the latest projection.
 
-### Workspace buffer durability
+| Acquire | Role tag | Origin | Use |
+| --- | ---: | --- | --- |
+| `hold` | 1 | Host observation supplied by the adapter | Preserve H before comparison |
+| `comparison_base` | 2 | Same observation as the checked H | Preserve B before accepting a comparison basis |
+| `prepare_reload` | 3 | Committed local head | Keep displaced L before exposing the replacement |
+| `freeze_export` | 4 | Committed local head | Return the original bytes through `export_bytes` after later edits |
 
-Workspace durability is not one scalar and it is not a synonym for `dirty`.
-`WorkspaceBufferDurability` keeps five propositions independent:
+The caller supplies the expected local basis for reload, reconciliation
+and export capture. `prepare_reconcile` returns B, current L and H.
+It reports `MergeBaseUnavailable` if B cannot be verified. Reload does
+not depend on B. Other unavailable objects report `MaterialUnavailable`
+with their role. A mismatched role, stale basis, oversized observation
+or invalid local evidence has its own error.
 
-- whether a Jim intent is still pending and has not advanced causal text;
-- which opaque rope head Echo has admitted for the buffer;
-- which rope head supplied the last successfully written file projection;
-- whether an external Git observer has found that projection in a local commit;
-  and
-- whether an external Git observer has found that commit on a named remote.
+### Version 1 storage and recovery
 
-The default Git posture is `unknown`. Jim must not infer Git durability from
-worldline names, causal ahead/behind counters, filesystem materialization, or a
-rope checkpoint. An explicit Git adapter may replace the unknown readings with
-observed commit evidence later.
+Under the trusted local realm directory, each `jim-material-v1-<address>`
+file holds exactly zero to 4096 UTF-8 bytes. Keep the files private along
+with the WAL. The filename prefix identifies the format. The lowercase
+hex address is BLAKE3 over the following concatenation in order.
 
-A checkpoint declaration and a saved file are also separate propositions.
-Declaring a checkpoint records its checkpoint and basis-head identities. It is
-associated with the saved-file layer only when the saved projection names the
-same head. A save/export result moves the file layer only after the host write
-succeeds and carries its own basis head, reading identity, and fingerprint.
-Neither operation advances causal text.
+1. The ASCII domain `jim:file-material:v1` and one zero byte.
+2. The payload length as an unsigned 64-bit little-endian integer.
+3. The payload, comprising 32 realm bytes, one role byte, 32 origin bytes
+   and the text verbatim.
 
-`workspaceBufferFileDirtyReading` derives file dirtiness from those independent
-facts. It reports `clean` when the current admitted head equals the file or
-host-absence basis, and `dirty` when both bases are known but differ. If either
-basis is unavailable, the reading is explicitly `unavailable`; callers must not
-invent an Echo identity or treat a pending intent as an admitted head merely to
-obtain a boolean.
+The exclusive session writes a scratch file beside the destination,
+syncs it, publishes without overwriting, syncs the directory and reads
+back the object before returning a reference. The filesystem must support
+these operations. A process exit before publication can leave an unused
+scratch file. After publication a complete file can remain even if the
+caller received no response. Retrying the acquisition checks the same
+address. A conflicting file refuses the operation. Directory sync failure
+also refuses the acquisition. This protocol assumes a trusted directory
+with no concurrent external writer and makes no power-loss guarantee
+for filesystems that ignore synchronization.
 
-The worldline drawer uses the pending-intent proposition, not file dirtiness, to
-decide whether to render a local optimistic rail. Consequently, an admitted but
-unsaved head is dirty without being mislabeled as unconfirmed local work, while
-an obstructed intent remains visible as a conflicted optimistic projection.
+Reads require a regular file, a bounded UTF-8 read and a matching address.
+No directory scan, automatic migration, deletion or compaction runs.
+Keep the references until their consumers have finished. The client must
+verify host freshness and settlement authority separately. See
+[the decision](design/0378-reconciliation-material.md).
 
-The footer renders the same propositions as separate labels: `intent:*`,
-`causal:*`, `file:*`, `git:*`, and `remote:*`. `causal:unsaved` is emitted only
-when an admitted current head and file basis are both known and differ;
-`file:exported` requires a successful export reading. Git and remote labels use
-only explicit observer evidence and default to `unknown`. Opaque head, receipt,
-reading, and commit identities are not shortened, compared, or reconstructed by
-the formatter. Cursor `line:col` stays on the mode row because it is UI state,
-not durability evidence.
+## Editor anchors
 
-This means queuing or obstructing an edit cannot make an otherwise clean file
-authoritatively dirty. An optimistic editor projection may still be marked dirty
-for immediate interaction, but it is not causal authority. Once Echo admits a
-new head, that head differs from the saved-file basis and the authoritative
-reading becomes dirty. Declaring a checkpoint does not clear it. A successful
-host export clears it only by recording the exported head as the new file basis.
-The comparison does not consult Git.
+A native [session client](../native/jedit-echo-host/src/jim/anchors.rs)
+can capture a selection, comment, diagnostic or agent target. Pass the
+current projection basis to `Session::anchor` with a consumer and a
+left-biased point, right-biased point or nonempty half-open interval.
+All coordinates count bytes at UTF-8 scalar boundaries.
 
-On open, the file and host-absence bases come from the buffer's anchored import, never from the head the buffer has reached, so a reused buffer is clean only at its anchored head and a buffer without an anchor has an `unknown` file layer rather than one assumed to match. A missing-file open uses the anchored head as its `hostAbsenceBasisHeadId`, so a newly opened, not-yet-materialized buffer begins clean without using the legacy `dirty` field as causal evidence. When a buffer may be reused at all is owned by [How Jim sees source files](jim-component-ownership.md#how-jim-sees-source-files).
+For a [character mark](design/0137-causal-marks.md), call
+`Session::mark(&basis, offset)` at the first byte of a UTF-8 scalar.
+`Consumer::Mark` requires an interval covering exactly that scalar.
+Use the resolved interval start as the destination. If the character
+was consumed, report `Swallowed` and leave the cursor alone.
 
-The legacy `dirty` and `materialization` fields remain compatibility
-projections during CR-04. New durability behavior must read the structured
-model. The following slices derive footer language and change counts from its
-opaque causal and file bases before those legacy fields are removed.
+Keep `Anchor::id()` independently of `Anchor::bytes()`. The version-one
+descriptor uses compact JSON in declaration order. It records Echo's
+realm, buffer and head ids, the consumer and the location. The placement
+id is Echo's content address in that realm for a `jim.Anchor/v1` node
+with a `jim.AnchorFact/v1` atom containing these bytes and no edges.
+Computing the address does not insert a graph node. Two comments at
+the same placement share its id. Keep their comment ids separately.
+The id checks integrity. It conveys no edit permission.
 
-***
+After reopening the same realm, call `Anchor::restore` with the retained
+id and bytes. Call `Session::resolve_anchor` to check the placement. At
+the original head, the answer needs no edit evidence. At the successor
+head, the answer keeps the placement id and includes the verified edit
+and receipt. Capture the resulting location at the returned basis before
+another edit. Each capture identifies a new placement at that head.
+Older links return `MissingHistory`. A fully replaced interval returns
+`Swallowed`. Neither case selects nearby text.
+
+The [restart test](../native/jedit-echo-host/tests/jim_anchors.rs) follows
+[1, 4) in `aéb` to [0, 3) in `éb` for all four consumers. Run it with
+
+```sh
+cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test jim_anchors
+```
+
+This read-only library API uses the existing one-edit observation. The
+terminal keys and JSON process protocol stay unchanged. The
+[transform rules](design/text-edit-algebra.md) also cover insertions
+and interior edits exercised by the compiled tests.
+
 ## Rope posture and operating rule
 
-The rope, piece table, or any other text data structure is part of the jedit
-contract and generated host model, not Echo core. The app-facing contract says:
-
-> replace byte range with text
-> read bounded text window
-> preserve deterministic history
-> produce evidence-bearing readings
-
-jedit may model this as rope-shaped Echo graph facts, a piece table, a
-persistent tree, a chunk graph, or another generated contract representation
-that satisfies the law. Echo should see generic installed contract work and
-retained evidence, not a built-in text data structure. Event-sourcing and
-projection-oriented systems routinely separate write-side history from
-read-side projections, which matches the split between admitted runtime
-operations and observed text windows here.
-
-**Operating rule:**
-
-If a jedit layer needs forbidden runtime knowledge such as worldlines,
-scheduler state, rope nodes, or the representation of a head identity to make
-progress, the boundary is wrong or the witness is not ready.
+One leaf holds at most 4,096 bytes. General range replacement is exercised
+by the [independent proof](../edict/replace-range/README.md). The terminal
+has no direct access to it. Keep operation selection in Jim's verified
+program and graph settlement in Echo. See [component ownership](jim-component-ownership.md).

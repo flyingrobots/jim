@@ -29,6 +29,7 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { stageHostPackages } from "./stage-host-packages.mts";
 import { parseCalculatedBound, CALCULATED_MARKER } from "./low-u-marker.mjs";
 import { buildAdapter, run, withBoundedReadPackage } from "./package-chain.mjs";
 
@@ -92,8 +93,9 @@ const toolchain = JSON.parse(await readFile(path.join(applicationRoot, "..", "re
 await requirePins(lock, toolchain);
 assert.deepEqual(lock.oracle, { violation: "ChargeExceedsBound", charge: M + 8, bound: MUTATED_BOUND });
 
-const host = path.join(scratch, "host");
+const host = path.join(scratch, "native", "jedit-echo-host");
 const rewriter = path.join(scratch, "rewriter");
+await stageHostPackages(projectRoot, scratch);
 await stageCrate(path.join(projectRoot, "native", "jedit-echo-host"), host, scratchEcho);
 await stageCrate(path.join(lowU, "package"), rewriter, scratchEcho);
 
@@ -124,7 +126,7 @@ await withBoundedReadPackage({
   }
   assert.equal(calculated, MUTATED_BOUND, `the calculated bound is neither U = ${UNMUTATED_BOUND} nor M + 7`);
   assert.ok(!unchanged, "the mutated bound must change the package");
-  cargo(["build", "--manifest-path", path.join(host, "Cargo.toml"), "--bin", "jedit-echo-host"], { cwd: host });
+  cargo(["build", "--manifest-path", path.join(host, "Cargo.toml"), "--example", "bounded-read-proof"], { cwd: host });
   // The runtime effect, through the host crate's own session: after the
   // violation the parent and frontier are unchanged, no observation or commit
   // was retained, and a lookup of the submission returns the violation again.
@@ -146,7 +148,7 @@ await withBoundedReadPackage({
       JEDIT_W9_LOW_U_PACKAGE: lowPackage,
       JEDIT_W9_LOW_U_BOUND: String(calculated),
       JEDIT_BOUNDED_READ_DIST: dist,
-      JEDIT_ECHO_HOST_BIN: path.join(target, "debug", "jedit-echo-host"),
+      JEDIT_ECHO_HOST_BIN: path.join(target, "debug", "examples", "bounded-read-proof"),
     },
   });
   const expected = `${OK_MARKER} posture=violated violation=charge-exceeds-bound charge=${M + 8} bound=${MUTATED_BOUND}`;

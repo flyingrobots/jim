@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { REPO_ROOT } from './repo-root.mjs';
 import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
@@ -37,9 +38,16 @@ if (specs.length === 0) {
   process.exit(1);
 }
 
+// Keep the original TAP stream. The sidecar consumes only typed test events.
+const { JIM_SHARD_FILE, ...testEnvironment } = process.env;
+const reporters = JIM_SHARD_FILE ? [
+  '--test-reporter=tap', '--test-reporter-destination=stdout',
+  '--test-reporter=./scripts/ci/authority-reporter.ts', '--test-reporter-destination=' + JIM_SHARD_FILE,
+] : [];
 const startedAt = performance.now();
-const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG, ...specs], {
-  cwd: process.cwd(),
+const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG, ...reporters, ...specs], {
+  cwd: REPO_ROOT,
+  env: { ...testEnvironment, JIM_SHARD_EVIDENCE: shardName },
   stdio: 'inherit',
 });
 const durationMs = Math.round(performance.now() - startedAt);

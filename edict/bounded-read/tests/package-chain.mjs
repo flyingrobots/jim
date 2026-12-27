@@ -293,7 +293,7 @@ export function runHostSpec({ applicationRoot, buildRoot, packagePath, toolchain
   const targetDirectory = process.env.CARGO_TARGET_DIR ?? path.join(buildRoot, "runtime-target");
   run("cargo", [
     `+${toolchain}`, "build", "--locked", "--manifest-path",
-    path.join(projectRoot, "native", "jedit-echo-host", "Cargo.toml"), "--bin", "jedit-echo-host",
+    path.join(projectRoot, "native", "jedit-echo-host", "Cargo.toml"), "--example", "bounded-read-proof",
   ], { cwd: projectRoot, timeout: RUNTIME_TIMEOUT_MS, env: { CARGO_TARGET_DIR: targetDirectory } });
   const dist = buildAdapter(projectRoot, privateRoot);
   // The session's pending bookkeeping, which the protocol cannot reach (a
@@ -315,7 +315,7 @@ export function runHostSpec({ applicationRoot, buildRoot, packagePath, toolchain
       NODE_TEST_CONTEXT: undefined,
       JEDIT_BOUNDED_READ_PACKAGE: packagePath,
       JEDIT_BOUNDED_READ_DIST: dist,
-      JEDIT_ECHO_HOST_BIN: path.join(targetDirectory, "debug", "jedit-echo-host"),
+      JEDIT_ECHO_HOST_BIN: path.join(targetDirectory, "debug", "examples", "bounded-read-proof"),
     },
   });
   for (const name of HOST_CASES) {

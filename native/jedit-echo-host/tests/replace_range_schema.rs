@@ -6,11 +6,11 @@ mod resource_fixture;
 #[path = "support/replace_range_schema.rs"]
 mod schema_support;
 
-use jedit_echo_host::identity::hash_bytes;
-use jedit_echo_host::records::{
+use crate::records::{
     fact_bytes, fact_id, fact_type_id, BlobFact, BranchFact, BufferFact, ContentAddressedFact,
     DiffFact, HeadFact, LeafFact, NodeIdBytes, RewriteFact, TypedFact, BLOB_CONTENT_HASH_DOMAIN,
 };
+use jedit_echo_host::identity::hash_bytes;
 use jedit_echo_host::rope::buffer_node_id;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
@@ -309,3 +309,6 @@ fn lawpack_path(file_name: &str) -> PathBuf {
         .join("../../contracts/jedit/lawpacks/replace-range-v1")
         .join(file_name)
 }
+
+#[path = "support/records.rs"]
+pub mod records;

@@ -16,7 +16,8 @@
     {
       "crate": "serde_json",
       "versions": [
-        "1.0.148"
+        "1.0.148",
+        "1.0.157"
       ],
       "macros": [
         "json"

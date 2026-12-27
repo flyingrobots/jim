@@ -199,10 +199,8 @@ export interface EchoBoundedReadHostPort {
     request: EchoBoundedReadSubmitRequest,
   ): Promise<EchoBoundedReadSettled | EchoBoundedReadObstructed>;
   /**
-   * Runs one tick over the session's pending work and reports it: reads that
-   * stayed unsettled, and reads refused at admission, which Echo evaluates
-   * again. A read refused at admission is transient: after a restart it is
-   * `unsettled` until this call.
+   * Reports unsettled reads and retryable admission obstructions after one tick.
+   * Durable refusals remain queryable across restarts without taking a pending slot.
    */
   tickBoundedRead(
     request: EchoBoundedReadSessionRequest,

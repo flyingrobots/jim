@@ -1,12 +1,10 @@
-pub mod atom_write;
+//! Direct-file observation through the verified Jim release.
+#[cfg(test)]
 pub mod bounded_read;
-pub mod contract;
+mod effect_wire;
 pub mod error;
 pub mod frame;
-pub mod generated;
-pub mod host;
+pub mod host_preview;
 pub mod identity;
-pub mod import_anchor;
-pub mod protocol;
-pub mod records;
+pub mod jim;
 pub mod rope;

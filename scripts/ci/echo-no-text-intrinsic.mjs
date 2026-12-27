@@ -88,7 +88,9 @@ export function productionText(source, stripTestItems = true) {
     for (let index = from; index < to; index += 1) if (out[index] !== '\n') out[index] = ' ';
   };
   // Pass 1: comments.
-  const code = [];
+  // Literal membership is queried for each character of a removed item.
+  // Index it once by UTF-16 offset, even when a malformed item rewinds to a comma.
+  const literals = stripTestItems ? new Uint8Array(source.length) : null;
   let index = 0;
   while (index < source.length) {
     const two = source.slice(index, index + 2);
@@ -108,17 +110,19 @@ export function productionText(source, stripTestItems = true) {
       index = cursor;
     } else {
       const literal = literalEnd(source, index);
-      if (literal > index) { code.push([index, literal]); index = literal; } else index += 1;
+      if (literal > index) {
+        literals?.fill(1, index, literal);
+        index = literal;
+      } else index += 1;
     }
   }
   if (!stripTestItems) return out.join('');
-  const inLiteral = (position) => code.some(([from, to]) => position >= from && position < to);
   // Pass 2: `#[cfg(test)]` items.
   const text = out.join('');
   const marker = /#\[cfg\(test\)\]/g;
   let match;
   while ((match = marker.exec(text)) !== null) {
-    if (inLiteral(match.index)) continue;
+    if (literals[match.index]) continue;
     let cursor = match.index + match[0].length;
     // `const`, `static`, `type` and `let` items run to their top-level `;`, even
     // through initializer blocks such as `if a { .. } else { .. }`.
@@ -131,7 +135,7 @@ export function productionText(source, stripTestItems = true) {
     let firstComma = -1;
     let end = text.length;
     for (; cursor < text.length; cursor += 1) {
-      if (inLiteral(cursor)) continue;
+      if (literals[cursor]) continue;
       const character = text[cursor];
       // Brackets and parentheses nest too, so `[&str; 1]` does not end the item.
       if ('{[('.includes(character)) depth += 1;

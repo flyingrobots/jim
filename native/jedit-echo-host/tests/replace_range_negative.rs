@@ -255,13 +255,11 @@ fn an_unreferenced_leaf_row_is_refused() {
         .find(|row| row.node_type == case.ty("nodeTypes", "Leaf").0)
         .unwrap()
         .clone();
-    schedule
-        .nodes
-        .push(jedit_echo_host::rope::edit_schedule::ScheduleRow {
-            atom: Vec::new(),
-            node_id: [0x5a; 32],
-            ..leaf
-        });
+    schedule.nodes.push(edit_schedule::ScheduleRow {
+        atom: Vec::new(),
+        node_id: [0x5a; 32],
+        ..leaf
+    });
     let input = encode_input(store.warp_id(), &schedule_edit, &schedule);
     let invocation = proof.invocation(&input);
     let outcome = submit_raw(&mut proof, &case, invocation);
@@ -304,7 +302,7 @@ fn a_buffer_key_over_4096_bytes_is_fact_malformed() {
 /// The schedule `mutate` makes of the case's own, submitted; the outcome.
 fn submit_schedule(
     case: &Case,
-    mutate: impl FnOnce(&mut jedit_echo_host::rope::edit_schedule::EditSchedule),
+    mutate: impl FnOnce(&mut edit_schedule::EditSchedule),
 ) -> Option<EchoOperationActionOutcomeV1> {
     let mut proof = open(case, None, true);
     let store = case.store();
@@ -412,12 +410,12 @@ const AUTHORED_PATH: &[(&str, &str)] = &[
         include_str!("replace_range_tick.rs"),
     ),
     (
-        "src/rope/edit_schedule.rs",
-        include_str!("../src/rope/edit_schedule.rs"),
+        "tests/support/edit_schedule/mod.rs",
+        include_str!("support/edit_schedule/mod.rs"),
     ),
     (
-        "src/rope/edit_schedule/consumed.rs",
-        include_str!("../src/rope/edit_schedule/consumed.rs"),
+        "tests/support/edit_schedule/consumed.rs",
+        include_str!("support/edit_schedule/consumed.rs"),
     ),
 ];
 
@@ -456,15 +454,15 @@ fn the_authored_path_names_no_native_planner_callback_or_fake_transport() {
 
 #[test]
 fn the_edit_schedule_builder_reaches_no_other_rope_module() {
-    // In edit_schedule.rs `super` is the transitional rope module; in its
+    // In the schedule module `super` is the proof harness; in its
     // submodule `super` is the builder itself.
     let files = [
         (
-            include_str!("../src/rope/edit_schedule.rs"),
+            include_str!("support/edit_schedule/mod.rs"),
             &["crate::", "super::"][..],
         ),
         (
-            include_str!("../src/rope/edit_schedule/consumed.rs"),
+            include_str!("support/edit_schedule/consumed.rs"),
             &["crate::", "super::super"][..],
         ),
     ];
@@ -477,3 +475,6 @@ fn the_edit_schedule_builder_reaches_no_other_rope_module() {
         }
     }
 }
+
+#[path = "support/settlement_pin.rs"]
+mod settlement_pin;

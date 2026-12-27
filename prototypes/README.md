@@ -14,6 +14,6 @@ Keep each runnable prototype in its own directory under `prototypes/`. Give it a
 | [History drawer](history-drawer/README.md) | Can you judge a past edit from the drawer alone? | [#743](https://github.com/flyingrobots/jim/issues/743) |
 | [History preview](history-preview/README.md) | Can you tell what restoring a revision will change? | [#743](https://github.com/flyingrobots/jim/issues/743) |
 
-_Table 1. Two ways to inspect the same example document._
+_Table 1. History interaction studies._
 
 For a fresh usability session, give the participant only the [reader exercise](../docs/design/0165-history-reader.md) before showing the controls or discussing the design.

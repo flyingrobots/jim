@@ -7,7 +7,9 @@ use bytes::Bytes;
 use echo_edict_canonical::{
     decode_canonical_cbor_v1 as decode, encode_canonical_cbor_v1 as encode, CanonicalValueV1 as V,
 };
-use jedit_echo_host::rope::edit_schedule::{
+#[path = "edit_schedule/mod.rs"]
+pub mod edit_schedule;
+use edit_schedule::{
     edit_schedule, encode_input, ScheduleEdit, ScheduleError, ScheduleTypes,
 };
 use serde_json::Value;
@@ -99,10 +101,15 @@ struct Declared {
     authority: Hash,
     budget: EchoOperationBudgetV1,
     identity: Hash,
+    semantic_units: u64,
 }
 
 fn declared() -> Declared {
-    let package = decode(PACKAGE).expect("canonical package");
+    declared_for(PACKAGE, SEMANTIC_UNITS)
+}
+
+fn declared_for(bytes: &[u8], semantic_units: u64) -> Declared {
+    let package = decode(bytes).expect("canonical package");
     let V::Text(coordinate) = field(&package, "operation_coordinate") else {
         panic!()
     };
@@ -118,7 +125,8 @@ fn declared() -> Declared {
             int(field(ceiling, "read_bytes")),
             int(field(ceiling, "write_bytes")),
         ),
-        identity: warp_core::echo_operation_package_id_v1(PACKAGE).as_hash(),
+        identity: warp_core::echo_operation_package_id_v1(bytes).as_hash(),
+        semantic_units,
     }
 }
 

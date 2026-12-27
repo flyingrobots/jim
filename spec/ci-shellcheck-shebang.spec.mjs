@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { cleanGitEnv, git } from './git-fixture-helpers.mjs';
 // shebang names bash or sh. shebang_interpreter classifies plain shebangs and
 // reports env shebangs it does not parse (env options, quotes, escapes) so the
 // driver refuses them instead of silently skipping a shell script.
-const LIBRARY = path.join(process.cwd(), 'scripts', 'ci', 'lib', 'shebang.sh');
+const LIBRARY = path.join(REPO_ROOT, 'scripts', 'ci', 'lib', 'shebang.sh');
 const NO_INTERPRETER = '<none>';
 const UNPARSED = '<unparsed>';
 const UNPARSED_STATUS = 2;
@@ -64,7 +65,7 @@ test('shebang_interpreter classifies plain shebangs and reports env forms it doe
 test('the ShellCheck driver refuses a tracked file whose env shebang it cannot classify', (t) => {
   const repo = temporaryDirectory(t, 'jedit-shellcheck-driver-');
   mkdirSync(path.join(repo, 'scripts', 'ci'), { recursive: true });
-  cpSync(path.join(process.cwd(), 'scripts', 'ci'), path.join(repo, 'scripts', 'ci'), { recursive: true });
+  cpSync(path.join(REPO_ROOT, 'scripts', 'ci'), path.join(repo, 'scripts', 'ci'), { recursive: true });
   writeFileSync(path.join(repo, 'run'), '#!/usr/bin/env -S bash -e\necho hi\n', { mode: 0o755 });
   git(repo, 'init', '-q');
   git(repo, 'add', '-A');
@@ -82,7 +83,7 @@ test('the ShellCheck driver refuses a tracked file whose env shebang it cannot c
 test('the ShellCheck driver never opens tracked Markdown files', (t) => {
   const repo = temporaryDirectory(t, 'jedit-shellcheck-markdown-');
   mkdirSync(path.join(repo, 'scripts', 'ci'), { recursive: true });
-  cpSync(path.join(process.cwd(), 'scripts', 'ci'), path.join(repo, 'scripts', 'ci'), { recursive: true });
+  cpSync(path.join(REPO_ROOT, 'scripts', 'ci'), path.join(repo, 'scripts', 'ci'), { recursive: true });
   writeFileSync(path.join(repo, 'run'), '#!/usr/bin/env -S bash -e\necho hi\n', { mode: 0o755 });
   writeFileSync(path.join(repo, 'notes.md'), '#!/usr/bin/env -S bash -e\n# Notes\n');
   git(repo, 'init', '-q');

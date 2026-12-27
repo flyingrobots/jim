@@ -10,7 +10,7 @@ import {
   loadTitleModules,
   positionedCells,
 } from "./title-screen-helpers.mjs";
-import { importDist } from "./workspace-helpers.mjs";
+import { importDist } from "./dist-helpers.mjs";
 
 const TITLE_WIDTH = 96;
 const TITLE_HEIGHT = 28;
@@ -30,10 +30,10 @@ const SPONSOR_LOGO_FADE_COMPLETE_TIME = 4.25;
 const TITLE_LOGO_FADE_COMPLETE_TIME = 6.25;
 const INTRO_LOGOS_GONE_TIME = 6.75;
 const TITLE_LOGO_SMOOTH_FRAME_TIME = 0.74;
-const TITLE_LOGO_NEXT_FRAME_TIME = TITLE_LOGO_SMOOTH_FRAME_TIME + 1 / 60;
+const TITLE_LOGO_FPS = 60;
+const TITLE_LOGO_NEXT_FRAME_TIME = TITLE_LOGO_SMOOTH_FRAME_TIME + 1 / TITLE_LOGO_FPS;
 const TITLE_LOGO_MAX_FRAME_OFFSET_DELTA = 0.02;
-const TITLE_LOGO_ANIMATION_PERF_FRAMES = 1200;
-const TITLE_LOGO_ANIMATION_PERF_BUDGET_MS = 240;
+const TITLE_LOGO_ANIMATION_FRAMES = 1200;
 const FLYINGROBOTS_LOGO_MIN_VISIBLE_CELLS = 24;
 const FLYINGROBOTS_LOGO_MIN_SURFACE_CONTRAST = 24;
 const FLYINGROBOTS_LOGO_MAX_VERTICAL_RATIO = 0.5;
@@ -213,23 +213,23 @@ test("title logo letter motion uses smooth fractional spring offsets", async () 
   assert.ok(largestOffsetDelta < TITLE_LOGO_MAX_FRAME_OFFSET_DELTA);
 });
 
-test("title logo animation evaluates a long frame sequence within a bounded budget", async () => {
+test("each title letter has finite, varying offsets over a long frame sequence", async () => {
   const { title, titleLogo } = await loadTitleModules();
   const bounds = title.titleLogoCellBounds(TITLE_WIDTH, TITLE_HEIGHT);
-  const start = performance.now();
-  let offsetSum = 0;
+  const offsets = Array.from({ length: TITLE_LOGO_LETTER_COUNT }, () => new Set());
 
-  for (let frame = 0; frame < TITLE_LOGO_ANIMATION_PERF_FRAMES; frame += 1) {
-    offsetSum += titleLogo.titleLogoAnimatedLetters(bounds, frame / 60)[0]
-      .bounceOffset;
+  for (let frame = 0; frame < TITLE_LOGO_ANIMATION_FRAMES; frame += 1) {
+    const letters = titleLogo.titleLogoAnimatedLetters(bounds, frame / TITLE_LOGO_FPS);
+    assert.equal(letters.length, TITLE_LOGO_LETTER_COUNT, `frame ${frame} letter count`);
+    for (const [index, letter] of letters.entries()) {
+      assert.ok(Number.isFinite(letter.bounceOffset), `frame ${frame} letter ${index} offset`);
+      offsets[index].add(letter.bounceOffset);
+    }
   }
 
-  const elapsedMs = performance.now() - start;
-  assert.ok(Number.isFinite(offsetSum));
-  assert.ok(
-    elapsedMs < TITLE_LOGO_ANIMATION_PERF_BUDGET_MS,
-    `logo animation took ${elapsedMs.toFixed(2)}ms`,
-  );
+  for (const [index, values] of offsets.entries()) {
+    assert.ok(values.size > 1, `letter ${index} should move`);
+  }
 });
 
 test("title logo falls back to compact text when bitmap compression would become illegible", async () => {

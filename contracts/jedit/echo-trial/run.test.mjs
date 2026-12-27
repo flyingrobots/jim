@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -16,6 +16,14 @@ const compatibility = ['--compatibility'];
 
 function run(steps, flags = [], bound = limits) {
   const root = mkdtempSync(path.join(tmpdir(), 'echo-trial-evidence-'));
+  try {
+    return invoke(root, steps, flags, bound);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function invoke(root, steps, flags, bound) {
   const child = spawnSync(process.execPath, [runner, ...flags], {
     env: { ...process.env, TRIAL_EVIDENCE_DIR: root },
     encoding: 'utf8',
@@ -46,27 +54,10 @@ test('unsupported limits prevent native intake', () => {
   assert.equal(result.evidence[0].requests, 0);
 });
 
-// RFC 0002 section 9.1. Hand-authored byte answers are independent of both adapters.
-test('native readback preserves both heads across a filesystem restart', () => {
-  const before = { op: 'read', basis: 0, start: 0, end: 11 };
-  const { outputs, evidence } = run([initial, edit, before, { op: 'restart' }, read], compatibility);
-  assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Complete', 'Ready', 'Complete']);
-  const [first, next, history, , current] = outputs;
-  assert.notEqual(first.revision, next.revision);
-  assert.notEqual(first.decision, next.decision);
-  assert.deepEqual(history, { tag: 'Complete', revision: first.revision, hex: initial.hex });
-  assert.deepEqual(current, { tag: 'Complete', revision: next.revision, hex: '68656c6c6f204a696d' });
-  assert.equal(next.decision, evidence[1].response.receiptId);
-  assert.equal(next.revision, evidence[4].response.basisHeadId);
-  assert.equal(evidence[4].response.text, 'hello Jim');
-});
-
-test('a host stale refusal without a witnessed decision ends the compatibility trace', () => {
-  const stale = { ...edit, who: 'agent', id: 'loser', hex: '4465736b' };
-  const { outputs, evidence } = run([initial, edit, stale, read], compatibility);
-  assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Unsupported']);
-  assert.equal(evidence[2].response.code, 'stale-basis');
-  assert.deepEqual(outputs[2], { tag: 'Unsupported' });
+test('the retired compatibility flag never starts a host or submits edits', () => {
+  const result = run([initial, edit, edit, { op: 'restart' }, read], compatibility);
+  assert.deepEqual(result.outputs, [{ tag: 'Unsupported' }]);
+  assert.deepEqual(result.evidence, [{ profile, reason: 'portable-lowering-unavailable', requests: 0 }]);
 });
 
 test('an unsupported invocation cannot escape through the compatibility host', () => {
@@ -76,10 +67,4 @@ test('an unsupported invocation cannot escape through the compatibility host', (
     assert.deepEqual(outputs, [{ tag: 'Unsupported' }]);
     assert.equal(evidence[0].requests, 0);
   }
-});
-
-test('repeating an invocation cannot create a fresh compatibility write', () => {
-  const { outputs, evidence } = run([initial, edit, edit], compatibility);
-  assert.deepEqual(outputs.map((item) => item.tag), ['Imported', 'Applied', 'Unsupported']);
-  assert.equal(evidence[2].requests, 0);
 });

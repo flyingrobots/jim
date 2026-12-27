@@ -2,6 +2,7 @@
 // runs through Echo's tick is a committed binary fixture. This spec ties it to
 // its recorded provenance and to the pins the rest of Jim builds against, and
 // asserts the program fields #436 relies on.
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import test from 'node:test';
 import { decode } from 'cbor-x';
 
 const DIR = 'native/jedit-echo-host/tests/fixtures/replace-range-candidate';
-const root = process.cwd();
+const root = REPO_ROOT;
 const read = (file) => readFileSync(path.join(root, file));
 const bytes = read(`${DIR}/executable-operation-package.cbor`);
 const provenance = JSON.parse(read(`${DIR}/provenance.json`).toString('utf8'));

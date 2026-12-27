@@ -68,7 +68,7 @@ lawpack against `edict.lawpack.json`, builds the application with the pinned
 compiler and Echo's provider, and fails unless the package SHA-256, its
 operation-package digest and its bytes equal Echo's retained package at the
 pinned Echo commit, and asserts that the package's own `semantic_bound` is
-`ambyte-tariff/2` 1,048,584. It then runs Jim's bounded read through the product host on that package.
+`ambyte-tariff/2` 1,048,584. It then runs Jim's bounded read through the proof host on that package.
 `tests/package-chain.spec.mjs` runs it on disposable copies,
 including a one-byte source change and a one-byte lawpack configuration change,
 both of which must fail. The lawpack check fails on a configuration change
@@ -84,13 +84,12 @@ EDICT_REPO=/path/to/compiler ECHO_REPO=/path/to/echo \
   node --test edict/bounded-read/tests/package-chain.spec.mjs
 ```
 
-## Through Jim's product host
+## Through the isolated bounded-read example
 
-Jim's bounded read is a capability of the product host, `native/jedit-echo-host`,
-reached through the interface the editor uses: the host's JSON-lines protocol
-over stdin and stdout, spoken by the TypeScript adapter
-`src/adapters/echo-text-contract-host-process.ts` (port
-`src/ports/echo-bounded-read-host.ts`). The wire contract: every request is one
+The `bounded-read-proof` Cargo example uses a separate JSON-lines protocol
+over stdin and stdout. Only the W9 proof harness builds and starts it.
+The proof adapter is `src/adapters/bounded-read-proof.ts`. The production
+binary cannot dispatch these frames. Each request is one
 line of JSON that begins exactly `{"requestId":<digits>,` (no whitespace, the
 id first; the adapter always writes it so). The host answers a line that does
 not begin so as `invalid-protocol-request` with request id 0, which the adapter
@@ -118,20 +117,18 @@ that is not a non-negative safe integer before sending. Five requests:
   or `unsettled`, with its commit and its Ambyte observation (value or failure,
   reads, charge, canonical bytes and their SHA-256).
 - `bounded-read-tick` runs one tick over the session's pending work and reports
-  it. On open, the pending work is initialized from Echo's recovered witnessed
-  submissions that have no decision, so a reopened session's tick advances them
-  and the 64-read bound counts them. Pending work is the reads that stayed `unsettled` and the reads refused at
-  admission (`admission-obstructed`, for example `SemanticBudgetExceeded`),
-  which Echo evaluates again on each tick. Both count against the 64-read
-  window until they settle or the session's WAL is abandoned, so a session
-  whose window fills with obstructed reads must be opened under a new key.
+  it. On open, Jim reconstructs the pending set from Echo’s witnessed
+  submissions. Unsettled reads and retryable admission obstructions count
+  against the 64-read window. A durable admission refusal releases its slot.
+  Jim checks Echo’s `echo_operation_action_admission_refusal_is_terminal_v1`
+  on submission, lookup, tick and recovery.
 - `bounded-read-outcome` answers a submission's outcome. An id Echo never
   witnessed is `unknown-submission` and is never tracked; a witnessed id that
   is not terminal is remembered as pending. After the host process is restarted over the
   same WAL directory and the session is opened again, a committed or failed
-  read returns the same commit and observation. An admission obstruction is
-  transient: Echo restores undecided work as pending on recovery, so the same
-  id is `unsettled` until `bounded-read-tick` publishes the obstruction again.
+  read returns the same commit and observation. A durable refusal
+  such as `SemanticBudgetExceeded` returns the same `admission-obstructed`
+  result immediately after reopening. A tick skips it.
 - `bounded-read-close` frees a session. Its WAL stays, so opening the key again
   recovers its settled outcomes.
 
@@ -174,7 +171,7 @@ option 3, below.
 
 MUTATION RUN, not conformance. Echo runs it on its own tree
 (`scripts/ambyte-w9-low-u-mutation.sh`); Jim runs the same mutation through the
-product host, in a separate CI step that never touches the normal build or the
+proof host, in a separate CI step that never touches the normal build or the
 normal specs. `low-u/mutation.sh`:
 
 - verifies `low-u/low-u-guard-unpriced.patch`, a vendored copy of Echo's
@@ -201,7 +198,7 @@ normal specs. `low-u/mutation.sh`:
   calibration below), runs the host crate's session-level check
   `w9_low_u_violation_retains_nothing` (ignored in the ordinary suite, which the
   chain skips) with `--ignored`, then runs
-  `tests/bounded-read-host-low-u.spec.mjs` through the product host and the
+  `tests/bounded-read-host-low-u.spec.mjs` through the proof host and the
   adapter the editor uses. The package installs, and the read, whose budget is
   `M + 7`, settles `violated`: `ChargeExceedsBound { charge: M + 8 = 1,048,584,
   bound: M + 7 = 1,048,583 }`, the fields of the Ambyte oracle's violation for

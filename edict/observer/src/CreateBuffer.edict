@@ -1,0 +1,56 @@
+package jedit.text.createBuffer@2;
+
+use lawpack jedit.text@2 digest "sha256:91f1b5dd197bd8a82fd4e395816204949cc85771d578707576e95034b14aab6e" as text;
+use target echo.dpo@2 digest "sha256:4e60b1297d4d5e38bb9029d225a7074c9e0a7932792cb8644276cdf7ceeb173c" as echo;
+use module jedit.text.codec@1 digest "sha256:4978566fd030ba37cb484d2a1f313c5fffaaea47544463600504a74d3583d25e" as codec;
+use module jedit.text.identity@1 digest "sha256:2a961081b996598a5ae969aa6e683d5ad65827c477995180eef8fa0ec1bdffce" as ids;
+
+// Import and HostBasis are existing evidence. Only the mutable Buffer
+// identity comes from the caller, never a proposed Head or Leaf.
+type Input = {
+  warpId: text.NodeId, bufferId: text.NodeId, anchorId: text.NodeId, hostBasisId: text.NodeId,
+  key: Bytes<max=4096>, bytes: Bytes<max=4096>,
+};
+type Output = { bufferId: text.NodeId, headId: text.NodeId, supportId: text.NodeId };
+
+// jedit.text.acceptedHostBasis
+fn acceptedBasis() -> text.NodeId {
+  return b"\x43\x95\xa9\x95\xbb\x90\x7d\xdb\x04\xca\x5a\xc4\xe0\x21\xb4\x8f\xac\xeb\x48\x86\x4b\x13\x3c\x9b\x3c\xef\x52\x1d\x45\x84\x22\x3d";
+}
+
+intent createBuffer(input: Input) returns Output
+  profile text.createBuffer
+  basis input.hostBasisId
+  budget <= text.createBufferBudget
+{
+  require isUtf8(input.bytes) && isUtf8(input.key) else text.ReplacementNotUtf8({ check: b"initial-text" });
+  let lineBreaks = count(input.bytes, b"\n");
+  let lineCount = default(checkedAdd(lineBreaks, 1u64), 0u64);
+  let leafAtom = codec.leafAtom(input.bytes, lineBreaks);
+  let root = ids.leafId(input.warpId, leafAtom);
+  let rooted = 0u64 < len(input.bytes);
+  let headAtom = codec.headAtom({ byteLength: len(input.bytes), lineCount, sequence: 0u64 });
+  let headId = if rooted then ids.rootedHeadId(input.warpId, headAtom, root, input.anchorId)
+    else ids.emptyHeadId(input.warpId, headAtom, input.anchorId);
+  let encodedKey = codec.header(96u64, len(input.key)) + input.key;
+  let bufferAtom = codec.bufferAtom({ version: 0u64, encodedKey });
+  let created: text.Written = text.createNode({ nodeId: input.bufferId, nodeType: ids.bufferType(),
+    atomBytes: bufferAtom, atomType: ids.bufferAtomType(), warpId: input.warpId });
+  let ensured: text.Written = text.ensureNode({ nodeId: headId, nodeType: ids.headType(),
+    atomBytes: headAtom, atomType: ids.headAtomType(), warpId: input.warpId });
+  if rooted {
+    let leaf: text.Written = text.ensureNode({ nodeId: root, nodeType: ids.leafType(),
+      atomBytes: leafAtom, atomType: ids.leafAtomType(), warpId: input.warpId });
+    let tree: text.Written = text.ensureEdge({ edgeId: ids.edgeId(input.warpId, headId, ids.rootEdge(), root),
+      edgeType: ids.rootEdge(), fromId: headId, toId: root, warpId: input.warpId });
+  }
+  let anchor: text.Written = text.ensureEdge({ edgeId: ids.edgeId(input.warpId, headId, ids.anchorEdge(), input.anchorId),
+    edgeType: ids.anchorEdge(), fromId: headId, toId: input.anchorId, warpId: input.warpId });
+  let basisEdge: text.Written = text.ensureEdge({ edgeId: echo.slotEdgeId(input.warpId, input.bufferId, acceptedBasis()),
+    edgeType: acceptedBasis(), fromId: input.bufferId, toId: input.hostBasisId, warpId: input.warpId });
+  let canonical: text.Written = text.ensureEdge({ edgeId: ids.canonicalHeadSlot(input.warpId, input.bufferId),
+    edgeType: ids.canonicalHeadEdge(), fromId: input.bufferId, toId: headId, warpId: input.warpId });
+  let bufferId = input.bufferId;
+  let supportId = if rooted then root else headId;
+  return { bufferId, headId, supportId };
+}

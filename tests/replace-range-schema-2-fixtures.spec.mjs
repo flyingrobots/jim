@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import { createHash } from 'node:crypto';
 // SPDX-License-Identifier: Apache-2.0 OR LicenseRef-MIND-UCAL-1.0
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
@@ -18,7 +19,7 @@ import { ropeReadBounds } from '../edict/replace-range/tests/rope-lawpack.mjs';
 import { checkAtoms, checkCommitted, checkIdentities, checkOracleUnchanged, checkOutcomeBindings, checkRegister }
   from './support/replace-range-schema-2/validate-artifact.mjs';
 
-const ROOT = process.cwd();
+const ROOT = REPO_ROOT;
 const ORACLE_PATH = path.join(ROOT, 'contracts/jedit/lawpacks/replace-range-v1/replace-range-v1.oracle.json');
 const ARTIFACT_PATH = path.join(ROOT,
   'contracts/jedit/acceptance/replace-range-schema-2/replace-range-schema-2.fixtures.json');
@@ -26,7 +27,7 @@ const TOOLING = path.join(ROOT, 'tests/support/replace-range-schema-2');
 // Oracle: the retained oracle file's own sidecar. The file changes with `sourceSet.digestHex`, which hashes
 // the host's Cargo files, so a relock moves this pin by an authorized, reviewed rebaseline (DL-0163). The
 // frozen invariant is the case corpus below.
-const RETAINED_ORACLE_SHA256 = '4fbf6a8e69ec5431c787119956b6ad22ab66d65d8a14b0accb4e7c93e9832a22';
+const RETAINED_ORACLE_SHA256 = '2126b9c75379d79705f209c623a788f3fa4cbaf68e7e93f982bcadcc263b586b';
 
 // Oracle: DL-0159 "ReplaceRange acceptance across representations", copied by hand.
 const COUNTERPARTS = new Set(['head-line-count-overflow', 'malformed-buffer', 'bad-blob-content-hash', 'cyclic-right-endpoint',

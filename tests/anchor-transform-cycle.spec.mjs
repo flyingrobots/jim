@@ -1,92 +1,39 @@
+// The behavior cases now run against Echo's pure evaluator in jim/anchors/tests.rs.
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import path from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { decode } from 'cbor-x';
+import { stageHostPackages } from '../edict/bounded-read/tests/stage-host-packages.mts';
 
-const REPO_ROOT = process.cwd();
-const MODULE_PATH = path.join(REPO_ROOT, 'dist', 'domain', 'anchor-transform-contract.js');
-const CONTRACT_SPEC_PATH = path.join('spec', 'anchor-transform.contract.spec.mjs');
-const QUALITY_GATE_PATH = path.join('scripts', 'quality-gate.mjs');
-const TYPESCRIPT_CLI_PATH = path.join('node_modules', 'typescript', 'bin', 'tsc');
-const EXPECTED_RUNTIME_EXPORTS = [
-  'AnchorTransformContractError',
-  'createAnchorTransformDelta',
-  'createPointAnchor',
-  'leftAnchorBias',
-  'rightAnchorBias',
-  'transformPointAnchor',
-];
+test('the anchor implementation is a bounded pure package with its own coordinate', () => {
+  const law = decode(readFileSync(join(REPO_ROOT, 'edict/anchors/transform.cbor')));
+  assert.equal(law.schema, 'echo.operation-package/v1');
+  assert.equal(law.package_kind, 'compiler-produced-bounded-pure/v1');
+  assert.equal(law.operation_coordinate, 'jedit.text.anchors@1.transform');
+});
 
-let cachedContractPromise;
-
-function runCommand(args) {
-  const result = spawnSync(process.execPath, args, {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-  });
-
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-}
-
-async function loadContract() {
-  if (cachedContractPromise === undefined) {
-    runCommand([TYPESCRIPT_CLI_PATH, '-p', 'tsconfig.json']);
-    cachedContractPromise = import(pathToFileURL(MODULE_PATH).href);
+test('the client still compiles and passes the quality gate without the TypeScript transform', () => {
+  for (const args of [
+    ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json', '--noEmit'],
+    ['--test', 'spec/anchor-transform.contract.spec.mjs'],
+    ['scripts/quality-gate.mjs', '--json'],
+  ]) {
+    const result = spawnSync(process.execPath, args, { cwd: REPO_ROOT, encoding: 'utf8' });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
   }
-
-  return cachedContractPromise;
-}
-test('A left-biased point anchor stays before inserted text at its byte.', async () => {
-  const contract = await loadContract();
-  const anchor = contract.createPointAnchor(5, contract.leftAnchorBias());
-  const delta = contract.createAnchorTransformDelta(5, 5, 6);
-
-  const result = contract.transformPointAnchor(anchor, delta);
-
-  assert.equal(result.byte, 5);
-  assert.equal(result.bias, contract.leftAnchorBias());
 });
 
-test('A right-biased point anchor moves after inserted text at its byte.', async () => {
-  const contract = await loadContract();
-  const anchor = contract.createPointAnchor(5, contract.rightAnchorBias());
-  const delta = contract.createAnchorTransformDelta(5, 5, 6);
-
-  const result = contract.transformPointAnchor(anchor, delta);
-
-  assert.equal(result.byte, 11);
-  assert.equal(result.bias, contract.rightAnchorBias());
-});
-
-test('A point anchor after a replacement shifts by the replacement byte delta.', async () => {
-  const contract = await loadContract();
-  const anchor = contract.createPointAnchor(10, contract.leftAnchorBias());
-  const delta = contract.createAnchorTransformDelta(4, 8, 6);
-
-  const result = contract.transformPointAnchor(anchor, delta);
-
-  assert.equal(result.byte, 12);
-});
-
-test('A point anchor inside a deleted span collapses to the replacement start.', async () => {
-  const contract = await loadContract();
-  const anchor = contract.createPointAnchor(6, contract.leftAnchorBias());
-  const delta = contract.createAnchorTransformDelta(4, 8, 0);
-
-  const result = contract.transformPointAnchor(anchor, delta);
-
-  assert.equal(result.byte, 4);
-});
-
-test('The runtime contract stays a minimal point-anchor seam rather than a full anchor system.', async () => {
-  const contract = await loadContract();
-
-  assert.deepEqual(Object.keys(contract).sort(), EXPECTED_RUNTIME_EXPORTS);
-});
-
-test('The workspace satisfies build, quality, and the anchor transform contract suite.', () => {
-  runCommand([TYPESCRIPT_CLI_PATH, '-p', 'tsconfig.json']);
-  runCommand(['--test', CONTRACT_SPEC_PATH]);
-  runCommand([QUALITY_GATE_PATH, '--json']);
+test('the W9 scratch host receives the pinned anchor law alongside the observer packages', async t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'jim-w9-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  await stageHostPackages(REPO_ROOT, scratch);
+  for (const asset of ['jim/packages/observe.cbor', 'anchors/transform.cbor', 'anchors/transform.sha256']) {
+    const source = join('edict', asset);
+    assert.deepEqual(readFileSync(join(scratch, source)), readFileSync(join(REPO_ROOT, source)));
+  }
 });

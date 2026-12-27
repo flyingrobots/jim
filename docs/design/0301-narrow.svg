@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="128" viewBox="0 0 352 128" role="img" aria-labelledby="title">
+  <title id="title">Jim after one deletion in a 32 by 4 terminal</title>
+  <rect width="352" height="128" rx="8" fill="#161922"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="16" fill="#eef1fa" xml:space="preserve">
+    <text x="16" y="34" textLength="40" lengthAdjust="spacingAndGlyphs">muse</text>
+    <text x="16" y="58" textLength="320" lengthAdjust="spacingAndGlyphs">normal  cursor 0  register a  pe</text>
+  </g>
+</svg>

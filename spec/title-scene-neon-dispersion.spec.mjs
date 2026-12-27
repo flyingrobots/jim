@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { importDist } from "./dist-helpers.mjs";
 import { cells, fixedTitleRenderOptions } from "./title-screen-helpers.mjs";
-import { mockI18n, mockJeditTheme, REPO_ROOT } from "./workspace-helpers.mjs";
+import { mockI18n, mockJeditTheme, REPO_ROOT } from "./title-fixtures.mjs";
 
 const DEFAULT_TITLE_SCENE = "continuum-gate.jedit-scene";
 const PRIMARY_OBJECT_LABEL = "stanford-bunny";
@@ -190,7 +190,7 @@ test("default title scene keeps visible detail around the camera orbit", async (
 async function loadDefaultSceneModules() {
   return {
     adapter: await importDist("adapters", "title-scene-loader.js"),
-    meshes: await importDist("adapters", "workspace-title-meshes.js"),
+    meshes: await importDist("adapters", "title-meshes.js"),
     port: await importDist("ports", "title-scene-loader.js"),
     titleScene: await importDist("ui", "title-scene.js"),
     themes: await importDist("ui", "jedit-themes.js"),

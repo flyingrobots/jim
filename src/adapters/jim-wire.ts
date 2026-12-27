@@ -1,0 +1,202 @@
+import { isUtf8 } from 'node:buffer';
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+
+export const LEAF_BYTES = 4096;
+export const OBSTRUCTED = 'obstructed';
+const OPEN = 'open';
+const KEY = 'key';
+const PROJECTION = 'projection';
+const FIRST_REQUEST = 1;
+const MIN_REPEAT_SEQUENCE = 2;
+const Counter = z.int().nonnegative();
+const Digest = z.string().regex(/^[0-9a-f]{64}$/u);
+const Text = z.string().refine(value => value.isWellFormed() && Buffer.byteLength(value) <= LEAF_BYTES);
+const Edit = z.strictObject({
+  priorHead: Digest, head: Digest, start: z.literal(0), priorEnd: z.literal(1), resultEnd: z.literal([0, 1]),
+}).refine(span => span.priorHead !== span.head);
+const RepeatSource = z.strictObject({ attempt: Digest, receipt: Digest, head: Digest });
+const Evidence = z.strictObject({
+  repeat: RepeatSource.optional(),
+  edit: Edit,
+  attempt: Digest,
+  release: Digest,
+  reading: Digest,
+  observation: Digest,
+  receipt: Digest,
+  order: Counter.positive(),
+});
+
+const Reading = z.object({
+  requestId: Counter.positive(), text: Text, basis: Digest, sequence: Counter,
+});
+export const StructuralReading = Reading.readonly();
+export type StructuralReading = z.infer<typeof StructuralReading>;
+
+const Projection = z.strictObject({
+  ...Reading.shape,
+  kind: z.literal(PROJECTION),
+  cursor: Counter,
+  mode: z.literal('normal'),
+  register: Text,
+  pending: Text,
+  evidence: Evidence.nullable(),
+});
+
+const Obstruction = z.strictObject({
+  requestId: Counter.positive(),
+  kind: z.literal(OBSTRUCTED),
+  code: z.string().regex(/^[a-z-]+$/u),
+  message: Text,
+});
+const Reply = z.discriminatedUnion('kind', [Projection, Obstruction]);
+
+export type JimReply = z.infer<typeof Reply>;
+export type JimProjection = z.infer<typeof Projection>;
+export type PhysicalKey = { readonly key: string; readonly modifiers: number; readonly composing: boolean };
+
+export function openRequest(initialText: string) {
+  return { requestId: FIRST_REQUEST, kind: OPEN, initialText };
+}
+
+export function keyRequest(previous: JimProjection, event: PhysicalKey) {
+  return {
+    requestId: previous.requestId + 1, kind: KEY,
+    sequence: previous.sequence + 1, basis: previous.basis,
+    key: event.key, modifiers: event.modifiers, composing: event.composing,
+  };
+}
+
+export function decodeReply(line: string, previous?: JimProjection, expected = previous == null ? FIRST_REQUEST : previous.requestId + 1): JimReply {
+  const reply = Reply.safeParse(JSON.parse(line));
+  if (!reply.success || reply.data.requestId !== expected) throw new TypeError('Invalid Jim reply');
+  const value = reply.data;
+  if (value.kind === PROJECTION && !isSuccessor(value, previous)) throw new TypeError('Stale Jim reply');
+  return value;
+}
+
+function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
+  if (value.cursor > Buffer.byteLength(value.text)) return false;
+  if (value.sequence === 0) return previous == null && value.evidence == null;
+  return validChange(value, previous);
+}
+
+function validChange(value: JimProjection, previous?: JimProjection): boolean {
+  if (value.evidence == null || value.evidence.order < value.sequence) return false;
+  if (!validRepeat(value.evidence, value.sequence, previous)) return false;
+  if (previous == null) return true;
+  return follows(previous, value, value.evidence);
+}
+
+type Proof = z.infer<typeof Evidence>;
+
+function validRepeat(current: Proof, sequence: number, previous?: JimProjection): boolean {
+  const source = current.repeat;
+  const prior = previous?.evidence;
+  if (source == null) return true;
+  if (sequence < MIN_REPEAT_SEQUENCE || source.attempt === current.attempt || source.receipt === current.receipt) return false;
+  if (prior == null) return true;
+  return matchesSource(source, prior);
+}
+
+function matchesSource(source: z.infer<typeof RepeatSource>, prior: Proof): boolean {
+  if (prior.repeat != null) return isDeepStrictEqual(source, prior.repeat);
+  return source.attempt === prior.attempt && source.receipt === prior.receipt && source.head === prior.edit.priorHead;
+}
+
+function follows(previous: JimProjection, next: JimProjection, proof: z.infer<typeof Evidence>): boolean {
+  if (previous.sequence + 1 !== next.sequence || previous.basis === next.basis) return false;
+  const prior = previous.evidence;
+  return prior == null || (proof.order > prior.order && proof.release === prior.release &&
+    proof.edit.priorHead === prior.edit.head);
+}
+
+const EXPLAIN_RANGE = 'explainRange';
+export const RANGE = 'range';
+const IMPORT = 'import';
+const EDIT = 'edit';
+const UNAVAILABLE = 'unavailable';
+const COMPLETE = 'complete';
+const PARTIAL = 'partial';
+const Offset = Counter.max(LEAF_BYTES);
+const Interval = { start: Offset, end: Offset };
+const Fragment = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal(IMPORT), ...Interval, sourceHead: Digest, sourceStart: Offset, sourceEnd: Offset }),
+  z.strictObject({ kind: z.literal(EDIT), ...Interval, evidence: Evidence }),
+  z.strictObject({ kind: z.literal(UNAVAILABLE), ...Interval, reason: z.literal('history-unavailable') }),
+]);
+const ProofSystem = z.enum(['Verkle/IPA', 'ZK', 'DID', 'UCAN']);
+const Proof = z.discriminatedUnion('posture', [
+  z.strictObject({ posture: z.literal('none') }),
+  z.strictObject({ posture: z.enum(['descriptor-only', 'verified', 'unverified']), system: ProofSystem }),
+]);
+const Range = z.strictObject({
+  proof: Proof,
+  requestId: Counter.positive(), kind: z.literal(RANGE), bufferId: Digest, basis: Digest, head: Digest,
+  ...Interval, coverage: z.enum([COMPLETE, PARTIAL, UNAVAILABLE]), fragments: z.array(Fragment).min(1).max(LEAF_BYTES),
+});
+const RangeReply = z.discriminatedUnion('kind', [Range, Obstruction]);
+type Fragment = z.infer<typeof Fragment>;
+type Range = z.infer<typeof Range>;
+type RangeRequest = ReturnType<typeof rangeRequest>;
+export type JimRangeReply = z.infer<typeof RangeReply>;
+
+export function rangeRequest(view: JimProjection, start: number, end: number, requestId: number) {
+  return { requestId, kind: EXPLAIN_RANGE, basis: view.basis, start: Counter.parse(start), end: Counter.parse(end) };
+}
+
+export function decodeRangeReply(line: string, request: RangeRequest, view: JimProjection): JimRangeReply {
+  const reply = RangeReply.safeParse(JSON.parse(line));
+  if (!reply.success || reply.data.requestId !== request.requestId) throw new TypeError('Invalid Jim range reply');
+  const value = reply.data;
+  if (value.kind === OBSTRUCTED) return value;
+  if (!matchesRange(value, request, view) || !coversRange(value, view)) throw new TypeError('Inconsistent Jim range reply');
+  return value;
+}
+
+function matchesRange(value: Range, request: RangeRequest, view: JimProjection): boolean {
+  return value.basis === view.basis && value.basis === request.basis &&
+    value.start === request.start && value.end === request.end &&
+    (view.evidence == null || view.evidence.edit.head === value.head);
+}
+
+function coversRange(value: Range, view: JimProjection): boolean {
+  const bytes = Buffer.from(view.text);
+  let offset = value.start;
+  let missing = 0;
+  for (const part of value.fragments) {
+    if (part.start !== offset || !validSpan(part, bytes) || !validOrigin(part, view, value.head)) return false;
+    if (part.kind === UNAVAILABLE) missing += part.end - part.start;
+    offset = part.end;
+  }
+  return offset === value.end && coverage(missing, offset - value.start) === value.coverage;
+}
+
+function coverage(missing: number, length: number) {
+  return missing === 0 ? COMPLETE : missing === length ? UNAVAILABLE : PARTIAL;
+}
+
+function validSpan(part: Fragment, bytes: Buffer): boolean {
+  return part.start < part.end && part.end <= bytes.length && isUtf8(bytes.subarray(part.start, part.end));
+}
+
+function validOrigin(part: Fragment, view: JimProjection, head: string): boolean {
+  if (part.kind === UNAVAILABLE) return true;
+  const prior = view.evidence;
+  if (part.kind === EDIT) {
+    return prior != null && part.start >= prior.edit.start && part.end <= prior.edit.resultEnd &&
+      isDeepStrictEqual(part.evidence, prior);
+  }
+  return validImport(part, view, head);
+}
+
+// The current provider retains one transition. Its prior head can
+// identify the import only on the first edit.
+function validImport(part: Extract<Fragment, { kind: typeof IMPORT }>, view: JimProjection, head: string): boolean {
+  const prior = view.evidence;
+  if (part.sourceEnd - part.sourceStart !== part.end - part.start) return false;
+  if (prior == null) return part.sourceHead === head && part.sourceStart === part.start;
+  if (part.start < prior.edit.resultEnd) return false;
+  return view.sequence === 1 && part.sourceHead === prior.edit.priorHead &&
+    part.sourceStart === part.start + prior.edit.priorEnd - prior.edit.resultEnd;
+}

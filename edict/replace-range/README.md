@@ -34,15 +34,16 @@ and five host-resource refusals. It performs no native replacement and links
 no native rope planner. The package-chain harness runs both the boundary and
 flat-text targets, and the build closure includes both test sources.
 
-The toolchain pins the Ambyte compiler commit `1f46a521459f57058fe0083c6b7e59d019e5035d`
-(on `design/ambyte-language`, after ambyte-lang/ambyte#455) and Echo main
-`d1701c135ee8eec577303408483317de3867d9c0` (echo#1355, jedit#475). The generated
+The toolchain pins Ambyte `2bca3f16c885b120cf1798507e41ef4dc6997322`
+(ambyte-lang/ambyte#512) and Echo
+`60bc1f2e37bf5db40111622dd5666c53329574e5`. This compiler accepts the
+`capabilityOffer` artifact in the Echo provider manifest. The generated
 build and executable-subject locks bind the changed source, vendor publication,
 provider and test closure. The relock reproduces the locked package and
 verifier-report bytes on macOS; the required CI job checks the package chain on
 native Linux. Cross-platform reproduction has not been established for these pins. The
 package identity is
-`sha256:c897bdba15eb609630cac3944877c46c53f606468e4288af935d2ed3d33bce1b`.
+`sha256:ef12f866d442883bc5ffe03ab7d670f675e0b06885bb7e4bb57fac529d144a7c`.
 The package-chain gate checks the exact clean Git toolchains, rebuilds
 through the public CLI, verifies the locks, runs both runtime targets and
 refuses mutation of authoritative inputs.
@@ -211,7 +212,7 @@ and node and edge ensures and replaces. The graph schema and footprint law
 come from the #404 fixture profile's type ids. The profile, Target IR and
 intrinsic catalog pins in `rope/echo-dpo-2-profile.json` are Echo
 `2801f9d9`'s `echo.dpo@2` profile and its `/v3` intrinsic catalog, which
-Echo `d1701c13` (the current pin) publishes unchanged, and
+Echo `60bc1f2e` (the current pin) publishes unchanged, and
 `rope/edict.application.json` builds under `edict.core-cost/v2` (#465).
 Its budget is Echo's authored-effect ceilings, 2^29 steps and 256 MiB of
 allocation (`EFFECT_STEP_CEILING_V1`, `EFFECT_ALLOCATION_CEILING_V1`,
@@ -224,7 +225,7 @@ lowers the copy's adapter budget to a 1,000-step and 1,000-byte probe,
 rebuilds the lawpack and re-pins the sources to that lawpack's digest,
 and builds again. The compiler refuses the probe and reports the
 whole-program static bound (62,448,675 steps and 140,027,481 allocated
-bytes at Ambyte `1f46a521` and Echo `d1701c13`, jedit#475). The probe differs from the committed
+bytes at Ambyte `2bca3f16` and Echo `60bc1f2e`). The probe differs from the committed
 application only in that budget and the lawpack digest the sources pin,
 so the bound it reports is that of the committed sources. The script then
 requires bound ≤ budget ≤ ceilings. CI runs it after the vendor rebuild.
@@ -252,8 +253,8 @@ that Echo admits.
 
 `rope/probe/BasisRead.edict` is a basis-read witness: the first DL-0159 step
 alone, built with `rope/probe.application.json` and the closure-free lawpack
-`rope/basis-read.lawpack.json`. Built with Ambyte `1f46a521` against Echo
-`d1701c13`'s provider, Echo's runtime admits it and the consumer runs it
+`rope/basis-read.lawpack.json`. Built with Ambyte `2bca3f16` against Echo
+`240b2017`'s provider, Echo's runtime admits it and the consumer runs it
 (`rope/runtime/`, #497). Comments sit after the
 `use` lines in every source, because a comment before them breaks Echo's
 source-alias check (echo#1022).
@@ -277,13 +278,11 @@ effects, the witnessed read set and derivation. It does not yet observe the
 text after an edit, reachability or the committed write set: those need a
 committed Tick.
 
-Tick, WAL, receipt and recovery evidence is not reachable on the public
-host. `EffectPackageHost` ends at derivation, and Echo still exports its
-Tick, WAL and recovery types (`TrustedRuntimeHost`, `TrustedRuntimeWal`,
-`TrustedRuntimeWalRecovery`) only with the internal `native_rule_bootstrap`
-feature. The planned harness commits one edit per Tick (so echo#837 and
-echo#819 do not apply), records the receipt, reopens the WAL in a fresh
-host, and compares the recovered state with the pre-restart state.
+The independent `native/jedit-echo-host/tests/replace_range_tick.rs`
+harness uses Echo's public `trusted_runtime` feature to compare committed
+edits with a model and recover them after restart. The v1 oracle remains
+frozen at Jim commit `5faa0b79`. The lawpack check validates its published
+digest without compiling the retired planner.
 
 `rope/runtime/` is the test-only runtime consumer on Echo's public
 `EffectPackageHost` (`trusted_runtime` only). Its smoke test runs Echo's
@@ -344,6 +343,42 @@ These are historical figures; under v2 at the current pins see the static
 bound above.
 
 None of these modules has executed yet.
+
+## Recorded source histories (#627)
+
+From a full checkout, run `node measure/replace-range/history-run.mts`.
+Node 26.13.1 produced the following output.
+
+```text
+path,edits,maxBytes,maxNodes,maxEdges,maxOccurrences,maxLeaves,minLeafBytes,refusals
+src/adapters/jim-host-process.ts,21,6237,6,5,3,4,147,0
+scripts/quality-gate.mjs,25,16734,14,13,7,9,569,0
+scripts/quality-gate.mjs 3f55300cbf994d3becce19ad1a591c7827487621 -> f09f36d340d8e8f654bb87eadcc9c1f80d0b01a7 refused edit 0: ResourceLimitExceeded at envelope: 4558 inserted bytes exceed the v1 envelope counts={"bytes":10540,"nodes":4,"edges":3,"occurrences":2} basisLeaves=2 minLeafBytes=2328
+```
+
+The first two rows cover 46 accepted edits. The largest request left
+48,802 of 65,536 bytes free. The independent peaks left 242 of 256 node
+rows, 243 of 256 edge rows and 121 of 128 occurrences free. After each
+edit the replay counted leaf occurrences and measured the smallest leaf
+in bytes. Neither sequence produced a leaf under 66 bytes. These edits
+do not exercise the 64-leaf equality refusal or prove a worst case.
+
+The last line covers the first attempted edit of an earlier transition.
+The 4,558-byte insertion exceeded the 4,201-byte replacement limit by
+357 bytes. The model refused it even though all four request measures
+fit. The leaf figures on that line describe the unchanged basis. Replay
+stopped at the refusal. The second row starts fresh at `f09f36d3`, so it
+does not assume the rejected transition committed.
+
+The runner takes the last five host and seven quality-script revisions
+on the first-parent history of `f120200f1c413972203da4304fa94a45eb467a2a`.
+It checks zero-context Myers hunks against the Git blobs, applying the
+last hunk first to preserve byte offsets. Each sequence starts with
+`fromBytes` and carries forward the model's tree shape. Each step checks
+the resulting bytes and measures the full schema-2 schedule and encoded
+input. The histories record source revisions. Hunk order is a replay
+choice, and the results describe the specification model. They establish
+neither keystroke order nor a native runtime execution.
 
 ## Reproduce
 
@@ -414,7 +449,7 @@ boundary witness is not a substitute for that evidence.
 
 ## Moving to new Echo and Ambyte commits
 
-`scripts/deps/echo-edict-relock.mjs` moves Jedit to the Echo and Ambyte commits checked out in two clean checkouts. It first runs Echo's `scripts/component-promotion-status.sh` on the Echo commit (echo#1338) and refuses a commit whose provider components are `pending` or that has no such script (#472): pin the promotion merge commit, or a later `current` one, instead. It then regenerates everything derived from them: the host's and conformance runtime's Echo pins, the host's Wesley contract bindings, the ReplaceRange oracle, this lawpack's oracle digests and target-adapter profile and IR references, the vendored `jedit-text` publication and the source's import digest, the toolchain lock, the build and executable-subject locks, and the schema-2 fixture artifact with its sidecar and the retained-oracle pin `RETAINED_ORACLE_SHA256` in `tests/replace-range-schema-2-fixtures.spec.mjs` (#409). It refuses the relock if the regenerated oracle's 40 cases no longer match `RETAINED_CASES_SHA256`. It then runs `tests/build.sh`. Run it with the Node, npm, and Rust releases this toolchain lock pins:
+`scripts/deps/echo-edict-relock.mjs` moves Jedit to the Echo and Ambyte commits checked out in two clean checkouts. It first runs Echo's `scripts/component-promotion-status.sh` on the Echo commit (echo#1338) and refuses a commit whose provider components are `pending` or that has no such script (#472): pin the promotion merge commit, or a later `current` one, instead. It then regenerates everything derived from them: the host's and conformance runtime's Echo pins, the ReplaceRange schema and codec vectors, this lawpack's oracle digests and target-adapter profile and IR references, the vendored `jedit-text` publication and the source's import digest, the toolchain lock, the build and executable-subject locks, and the schema-2 fixture artifact with its sidecar and the retained-oracle pin `RETAINED_ORACLE_SHA256` in `tests/replace-range-schema-2-fixtures.spec.mjs` (#409). It refuses the relock if the frozen oracle's 40 cases no longer match `RETAINED_CASES_SHA256`. It then runs `tests/build.sh`. Run it with the Node, npm, and Rust releases this toolchain lock pins:
 
 ```bash
 node scripts/deps/echo-edict-relock.mjs --echo-repo /path/to/echo --edict-repo /path/to/edict

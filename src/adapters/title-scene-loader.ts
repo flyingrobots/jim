@@ -25,7 +25,7 @@ import {
 } from "../ports/title-scene-loader.js";
 import { decodeTitleSceneEnvironment } from "./title-scene-environment-decoder.js";
 import { decodeSceneObject } from "./title-scene-object-decoder.js";
-import { withBuiltInTitleMeshes, type TitleMeshLibrary } from "./workspace-title-meshes.js";
+import { withBuiltInTitleMeshes, type TitleMeshLibrary } from "./title-meshes.js";
 import {
   arrayAt,
   objectAt,

@@ -100,7 +100,11 @@ whole-file snapshots forward forever.
 - `Fragment`: persistent rope fragment used as inserted material.
 - `Anchor`: logical point or interval with bias and stickiness policy.
 - `Tick`: canonical causal-history append boundary in Echo.
-- `TickReceipt`: minimal transition receipt emitted from a materialized tick.
+- A **logical receipt** describes the change from one root to the next
+  in the conceptual result of `ReplaceRange`. It carries the information
+  needed to transform anchors. It does not establish that Echo committed a tick.
+- Echo's [`TickReceipt`](https://github.com/flyingrobots/echo/blob/60bc1f2e37bf5db40111622dd5666c53329574e5/crates/warp-core/src/receipt.rs)
+  records the outcome for each candidate in a single commit attempt.
 - `EditGroup`: editor-facing grouping over one or more ticks for undo/history.
 - `Strand`: alternate head over shared ancestry.
 - `Projection`: file path, Markdown AST, preview, viewport cache, diagnostics,
@@ -158,7 +162,8 @@ boundaries can be cached lazily for UI movement.
 
 ## Minimal Text Edit Algebra
 
-The first version should stay brutally small.
+These signatures are conceptual. The `receipt` argument to `TransformAnchor`
+is the logical receipt.
 
 Logical operations:
 
@@ -210,8 +215,16 @@ The footprint for that tick-admitted rewrite should be read as:
 - dynamic at the level of concrete worldline/head/range bindings and touched
   rope instances
 
-That split is what lets `ReplaceRangeAsTick` stay honest without pretending
-the compiler already knows which rope nodes a future edit will touch.
+For example, the [GraphQL contract](../../contracts/jedit/echo-text.graphql)
+declares `replaceRangeAsTick(input: ReplaceRangeAsTickInput!): BufferWorldline!`.
+The caller supplies the buffer, basis head, byte range and inserted text.
+The concrete rope nodes depend on that head and range.
+
+The [rope edit law](../../edict/replace-range/rope/src/ReplaceRange.edict)
+defines the rewrite. The mutation name gives the caller no authority to
+commit a tick. The [Jim host](../../native/jedit-echo-host/src/jim/release.rs)
+submits operation packages for admission. Echo schedules the work and
+records candidate outcomes separately from the mutation's return value.
 
 ## ReplaceRange
 
@@ -366,21 +379,28 @@ bytes `[startByte, endByte)` with `insertedByteLength` bytes) by these laws:
    (`insertedByteLength - (endByte - startByte)`).
 4. An anchor inside a replaced span collapses to `startByte`.
 
-`src/domain/anchor-transform-contract.ts` implements them, and
-`spec/anchor-transform.contract.spec.mjs` and
-`tests/anchor-transform-cycle.spec.mjs` pin them. Interval anchors,
-persistence, and editor integration are not specified yet
-([#359](https://github.com/flyingrobots/jim/issues/359)).
+The [compiled Edict law](../../edict/anchors/Transform.edict) implements
+these rules. A nonempty interval excludes insertions at its start and
+end. An edit strictly inside it changes the end by the byte delta.
+When an edit crosses or replaces one edge, keep just the surviving
+portion. If the replacement covers every original byte, the interval
+is obstructed even if the new bytes happen to match.
+
+[DX-0359](0359-anchor-law.md) gives the scope and
+[the session contract](../data-model.md#editor-anchors) explains how to
+retain and resolve placements. The [compiled examples](../../native/jedit-echo-host/src/jim/anchors/tests.rs)
+exercise logical spans independently of the available terminal commands.
 
 ## Suggested Runtime Shapes
 
-Illustrative only:
+Conceptual storage sketch. The receipts here track Echo commit attempts.
+The sketch does not describe the fields returned by GraphQL.
 
 ```text
 BufferWorldline
   canonicalHead -> RopeRoot
   strands -> StrandHead[]
-  receipts -> Receipt[]
+  receipts -> TickReceipt[]
 
 RopeRoot
   branch -> RopeBranch | RopeLeaf

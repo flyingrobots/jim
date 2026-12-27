@@ -39,6 +39,14 @@ For a diagnosis under the same scope, pass the captured run's
 `bundle.json` to `taskalisk doctor --bundle`. A separate live doctor run
 on older clients can omit the two grants.
 
+After publication, run `taskalisk plan --repo . --capture-bundle` without
+trust flags. In the new bundle, check `parameters.published_scope` for the
+default branch commit, `present: true` and a digest. Confirm that
+`sources.published_repositories` lists only the two repositories above,
+`sources.published_owners` is empty and both flag lists are empty.
+The home owner (`flyingrobots`) remains in the effective read scope.
+Keep the run ID and receipt with the integration record.
+
 ## Design Classes
 
 Use the smallest design class that still produces executable proof.

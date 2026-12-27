@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+
+const script = 'scripts/jedit-buffer-mode-witness.mts';
+const opening = {
+  kind: 'projection', requestId: 1, text: 'secret', cursor: 0, register: 'private',
+  pending: '', mode: 'normal', basis: 'a'.repeat(64), sequence: 0, evidence: null,
+};
+const obstruction = { kind: 'obstructed', requestId: 1, code: 'blocked', message: 'private' };
+const evidence = {
+  order: 1, attempt: '1'.repeat(64), release: '2'.repeat(64), reading: '3'.repeat(64),
+  observation: '4'.repeat(64), receipt: '5'.repeat(64),
+  edit: { priorHead: '6'.repeat(64), head: '7'.repeat(64), start: 0, priorEnd: 1, resultEnd: 0 },
+};
+const edit = { ...opening, requestId: 2, sequence: 1, evidence, basis: 'b'.repeat(64), text: 'ecret' };
+
+function run(...frames) {
+  const input = frames.map(frame => JSON.stringify(frame)).join('\n');
+  return spawnSync(process.execPath, [script, '--json', 'notes'], { input, encoding: 'utf8' });
+}
+
+function report(...frames) {
+  const result = run(...frames);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /secret|private|ecret/u);
+  return JSON.parse(result.stdout);
+}
+
+test('opening distinguishes unavailable file posture from clean or exported', () => {
+  assert.deepEqual(report(opening).buffer, {
+    id: 'notes', basis: opening.basis, sequence: 0, dirty: null, exportTarget: null,
+    modePack: null, retainedRefs: null, obstruction: null,
+  });
+});
+
+test('normal adds edit commands alongside terminal quit and explains startup exclusions', () => {
+  const mode = report(opening).mode;
+  assert.equal(mode.name, 'normal');
+  assert.deepEqual(mode.enabled.map(command => command.id), ['erase', 'quit', 'repeat', 'toggle-case']);
+  assert.deepEqual(mode.delta, {
+    from: 'startup', added: ['erase', 'quit', 'repeat', 'toggle-case'], removed: ['help', 'open', 'version'],
+  });
+  assert.deepEqual(mode.unsupported, mode.delta.removed.map(id => ({ id, reason: 'startup only' })));
+  assert.deepEqual(mode.providers, { syntax: null, structural: null });
+  assert.deepEqual(mode.features, { added: ['erase', 'repeat', 'toggle-case'], upgraded: [] });
+});
+
+test('an obstruction preserves the last successful basis and receipt', () => {
+  const { buffer } = report(opening, edit, { ...obstruction, requestId: 3 });
+  assert.equal(buffer.basis, edit.basis);
+  assert.equal(buffer.retainedRefs.receipt, evidence.receipt);
+  assert.equal(buffer.obstruction, 'blocked');
+});
+
+test('failed open cannot imply normal mode', () => {
+  const result = report(obstruction);
+  assert.equal(result.mode, null);
+  assert.equal(result.buffer.basis, null);
+  assert.equal(result.buffer.obstruction, 'blocked');
+});
+
+test('invalid streams fail closed without partial reports or raw input', () => {
+  for (const frames of [[], [opening, opening], [{ ...opening, mode: 'private' }]]) {
+    const result = run(...frames);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, 'Invalid Jim report input\n');
+  }
+});

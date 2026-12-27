@@ -101,7 +101,7 @@ Use option B and distinguish unavailable facts from negative answers.
 
 ## Implementation Slices
 
-- [ ] Add the witness and executable examples.
+- [x] Add the witness and executable examples.
 
 ## Tests To Write First
 
@@ -118,7 +118,7 @@ Run focused Node specs, TypeScript and the quality gate.
 
 ## Playback / Witness
 
-Planned command for a captured stream of Jim replies
+Command for a captured stream of Jim replies
 
 ```sh
 node scripts/jedit-buffer-mode-witness.mts --json notes < replies.jsonl
@@ -134,4 +134,5 @@ No new runtime capabilities required.
 
 ## Retrospective
 
-Pending executable checks.
+Five CLI cases failed before the witness existed and passed afterward.
+The checks use wire fixtures. They establish offline reporting only.

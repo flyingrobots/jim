@@ -1,3 +1,4 @@
+import { paintPrefix, type FileMode } from './jim-file-mode.js';
 import { clipToWidth } from '@flyingrobots/bijou';
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import { jimHost } from './jim-host-process.js';
@@ -48,6 +49,7 @@ export function normalizeKey(bytes: Buffer): PhysicalKey | null {
   return { key: shifted ? input.toLowerCase() : input, modifiers: shifted ? SHIFT : 0, composing: false };
 }
 
+const TEXT_AUTHORITY = 'graph rope';
 const DOT = '.';
 const KEY_REFUSAL = 'key-obstructed';
 const RESOLVED = 'resolved';
@@ -96,27 +98,27 @@ function summary(why: Explanation): string {
   return `${label} ${why.outcome} ${detail}  basis ${why.basis}`;
 }
 
-export function renderReply(reply: DisplayReply, columns?: number): string {
+export function renderReply(reply: DisplayReply, columns?: number, selection?: FileMode): string {
   if (columns == null) {
     return JSON.stringify(reply).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
   }
   const line = (text: string) => clipToWidth(text.replace(UNSAFE, '�'), columns) + '\n';
   const why = reply.why ? line(summary(reply.why)) : '';
   if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
-  const status = `${reply.mode}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
-  return line(reply.text) + line(status) + why;
+  const status = `${reply.mode}  ${TEXT_AUTHORITY}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
+  return paintPrefix(line(reply.text), selection) + line(status) + why;
 }
 
-function display(reply: DisplayReply) {
+function display(reply: DisplayReply, selection?: FileMode) {
   const output = process.stdout;
-  output.write(renderReply(reply, output.isTTY ? output.columns || DEFAULT_COLUMNS : undefined));
+  output.write(renderReply(reply, output.isTTY ? output.columns || DEFAULT_COLUMNS : undefined, selection));
 }
 
 type Session = ReturnType<typeof jimHost>;
 
 async function deliver(host: Session, initialText: string, input: ReadableStreamDefaultReader<Buffer>): Promise<number> {
   let reply = await host.exchange(openRequest(initialText));
-  display(reply);
+  display(reply, host.fileMode);
   if (reply.kind === OBSTRUCTED) return FAILURE;
   for (;;) {
     const { value: bytes, done } = await input.read();
@@ -125,7 +127,7 @@ async function deliver(host: Session, initialText: string, input: ReadableStream
     if (key == null) break;
     const previous: View = reply;
     reply = await host.exchange(keyRequest(previous, key), previous);
-    display(key.key === DOT ? { ...reply, why: explainDot(previous, reply) } : reply);
+    display(key.key === DOT ? { ...reply, why: explainDot(previous, reply) } : reply, host.fileMode);
     if (reply.kind === OBSTRUCTED) return FAILURE;
   }
   return SUCCESS;

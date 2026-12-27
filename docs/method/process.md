@@ -21,6 +21,32 @@ bad design doc mostly says that a document exists, a feature would be nice, or a
 user will be happier, without naming the contract, failure mode, lower mode, or
 proof.
 
+## Taskalisk read scope
+
+Jim tracks prerequisites in Ambyte and work items in Taskalisk. The
+[repository allowlist](../../.taskalisk/scope.toml) grants read access to
+those two repositories for planning. It grants no write or dispatch authority.
+Clients that support published scope read the file from the default branch.
+
+Before the file lands, or with an older client, run the full plan from
+the repository root with the same two grants.
+
+```sh
+taskalisk plan --repo . --trust-repo ambyte-lang/ambyte --trust-repo taskalisk/taskalisk --capture-bundle
+```
+
+For a diagnosis under the same scope, pass the captured run's
+`bundle.json` to `taskalisk doctor --bundle`. A separate live doctor run
+on older clients can omit the two grants.
+
+After publication, run `taskalisk plan --repo . --capture-bundle` without
+trust flags. In the new bundle, check `parameters.published_scope` for the
+default branch commit, `present: true` and a digest. Confirm that
+`sources.published_repositories` lists only the two repositories above,
+`sources.published_owners` is empty and both flag lists are empty.
+The home owner (`flyingrobots`) remains in the effective read scope.
+Keep the run ID and receipt with the integration record.
+
 ## Design Classes
 
 Use the smallest design class that still produces executable proof.
@@ -67,6 +93,9 @@ Never rebase a cycle branch. If an existing cycle branch must take newer target
 branch changes, fetch and merge the target branch normally.
 
 ## During A Cycle
+
+For a stacked PR targeting `feature/**`, [dispatch CI on the head branch](ci.md#run-ci-for-a-stacked-pull-request)
+after each push and update the PR body with the run link and full head SHA.
 
 - Keep the design checklist current as slices close.
 - Check off a slice immediately before committing that slice.

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { countForbiddenSyntax } from './quality-gate/syntax-counts.mjs';
+import { countForbiddenSyntax, splitPhysicalLines } from './quality-gate/syntax-counts.mjs';
 
 const ROOT = process.cwd();
 const SOURCE_ROOT = path.join(ROOT, 'src');
@@ -30,7 +30,7 @@ function main() {
   for (const filePath of files) {
     const relativePath = toRepoPath(filePath);
     const sourceText = fs.readFileSync(filePath, 'utf8');
-    const lineCount = sourceText.split('\n').length;
+    const lineCount = physicalLineCount(sourceText);
     const counts = countForbiddenSyntax(relativePath, sourceText);
 
     checkMaxLines(relativePath, lineCount, baseline, regressions, debt, improvements);
@@ -183,7 +183,7 @@ function main() {
   const specFiles = collectSpecFiles();
   for (const specPath of specFiles) {
     const relativeSpecPath = toRepoPath(specPath);
-    const specLineCount = fs.readFileSync(specPath, 'utf8').split('\n').length;
+    const specLineCount = physicalLineCount(fs.readFileSync(specPath, 'utf8'));
     checkMaxLines(relativeSpecPath, specLineCount, baseline, regressions, debt, improvements);
   }
 
@@ -270,6 +270,11 @@ function loadBaseline() {
   }
 
   return JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
+}
+
+function physicalLineCount(text) {
+  const segments = splitPhysicalLines(text);
+  return segments.at(-1) === '' ? segments.length - 1 : segments.length;
 }
 
 function checkMaxLines(relativePath, lineCount, baseline, regressions, debt, improvements) {

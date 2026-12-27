@@ -33,8 +33,14 @@ function readSetReasons(expected, observation, bounds) {
   return reasons;
 }
 
-function committedReasons(expected, observation) {
+function committedReasons(row, observation) {
+  const { expected } = row;
   const reasons = [];
+  if (row.mapping === 'carry') {
+    for (const fact of ['rewrite', 'diff']) {
+      if (!same(observation[fact], expected[fact])) reasons.push(`${fact} differs`);
+    }
+  }
   if (observation.textAfterHex === undefined) reasons.push('no text outcome');
   if (!same(observation.effects, expected.effects)) reasons.push('effects differ from the normalized proposal');
   if (!same(observation.writeSet, expected.writeSet)) reasons.push('write set differs');
@@ -51,6 +57,9 @@ function obstructedReasons(expected, observation) {
   if (observation.typedOutcome !== expected.typedOutcome) reasons.push('typed outcome differs');
   if (observation.decidingCheck !== expected.decidingCheck) reasons.push('rejecting boundary differs');
   if (!same(observation.effects ?? [], [])) reasons.push('an obstruction proposed effects');
+  for (const fact of ['rewrite', 'diff']) {
+    if (observation[fact] !== undefined) reasons.push(`an obstruction reported a ${fact}`);
+  }
   // An obstruction must say it wrote nothing; silence about writes is not evidence of none.
   if (!same(observation.writeSet, EMPTY_WRITE_SET) || observation.patch !== 'none' || observation.textAfterHex !== undefined) {
     reasons.push('an obstruction must report an empty write set, no patch and no text');
@@ -77,7 +86,7 @@ export function unmetReasons(row, observation, bounds) {
     reasons.push('text outcome differs');
   }
   return reasons.concat(readSetReasons(row.expected, observation, bounds), row.expected.posture === 'committed'
-    ? committedReasons(row.expected, observation)
+    ? committedReasons(row, observation)
     : obstructedReasons(row.expected, observation));
 }
 
@@ -91,6 +100,6 @@ export function exactObservation(row) {
       readSet: expected.readSet, writeSet: { nodes: [], atoms: [], edges: [], edgeRanges: [] }, patch: 'none' };
   }
   return { ...common, textAfterHex: row.text.afterHex, effects: expected.effects, readSet: expected.readSet,
-    writeSet: expected.writeSet,
+    rewrite: expected.rewrite, diff: expected.diff, writeSet: expected.writeSet,
     headAfterId: expected.headAfter.id, reachableFromBuffer: expected.reachability.fromBufferAfter };
 }

@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test, { before } from "node:test";
 
-const SPEC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = discoverRepoRoot(SPEC_DIR);
+import { ensureDistBuilt, isPrebuiltDistEnabled, REPO_ROOT } from "./dist-helpers.mjs";
+
 const RECORD_SCRIPT = "scripts/title-scene-record.mjs";
 const SPHERE_SCENE = "sphere.jedit-scene";
 const RECORD_WIDTH = "32";
 const RECORD_HEIGHT = "12";
 const PREBUILT_DIST_ENV = "JEDIT_DIST_PREBUILT";
 const PREBUILT_DIST_ENABLED = "1";
-const DIST_MAIN_PATH = path.join(REPO_ROOT, "dist", "main.js");
 const FIXED_RECORD_ARGS = [
   "--scene",
   SPHERE_SCENE,
@@ -34,8 +32,38 @@ const FIXED_RECORD_ARGS = [
   "0.5",
 ];
 
+before(async (context) => {
+  await ensureDistBuilt();
+  prepareRecorderAssets(REPO_ROOT, isPrebuiltDistEnabled());
+  const mode = isPrebuiltDistEnabled() ? "prebuilt" : "compiled";
+  context.diagnostic(`Recorder uses ${mode} output in ${path.join(REPO_ROOT, "dist")}`);
+});
+
+function prepareRecorderAssets(root, prebuilt) {
+  if (prebuilt) return;
+  const copied = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts/copy-assets.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(copied.status, 0, copied.stderr || copied.stdout);
+}
+
+test("the recorder refreshes stale scene copies only for compiled output", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "jedit-record-assets-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ["src", "scenes"]) {
+    symlinkSync(path.join(REPO_ROOT, dir), path.join(root, dir), "dir");
+  }
+  mkdirSync(path.join(root, "dist", "scenes"), { recursive: true });
+  const copy = path.join(root, "dist", "scenes", SPHERE_SCENE);
+  writeFileSync(copy, "stale");
+  prepareRecorderAssets(root, true);
+  assert.equal(readFileSync(copy, "utf8"), "stale");
+  prepareRecorderAssets(root, false);
+  assert.deepEqual(readFileSync(copy), readFileSync(path.join(root, "scenes", SPHERE_SCENE)));
+});
+
 test("title-scene record CLI emits deterministic JSON frames with color metadata", () => {
-  ensureDistBuiltSync();
   const first = runRecord(["--format", "json", ...FIXED_RECORD_ARGS]);
   const second = runRecord(["--format", "json", ...FIXED_RECORD_ARGS]);
 
@@ -63,7 +91,6 @@ test("title-scene record CLI emits deterministic JSON frames with color metadata
 });
 
 test("title-scene record CLI emits plain text frame labels and glyph rows", () => {
-  ensureDistBuiltSync();
   const result = runRecord(["--format", "text", ...FIXED_RECORD_ARGS]);
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -74,7 +101,6 @@ test("title-scene record CLI emits plain text frame labels and glyph rows", () =
 });
 
 test("title-scene record CLI writes explicit artifacts without stdout noise", () => {
-  ensureDistBuiltSync();
   const tempDir = mkdtempSync(path.join(tmpdir(), "jedit-title-record-"));
   const outputPath = path.join(tempDir, "title.html");
 
@@ -107,30 +133,6 @@ function runRecord(args) {
       [PREBUILT_DIST_ENV]: PREBUILT_DIST_ENABLED,
     },
   });
-}
-
-function ensureDistBuiltSync() {
-  if (process.env[PREBUILT_DIST_ENV] === PREBUILT_DIST_ENABLED) {
-    assert.ok(
-      existsSync(DIST_MAIN_PATH),
-      `${DIST_MAIN_PATH} should exist when ${PREBUILT_DIST_ENV}=1`,
-    );
-    return;
-  }
-  const build = spawnSync("npm", ["run", "build"], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-  });
-  assert.equal(build.status, 0, build.stderr || build.stdout);
-}
-
-function discoverRepoRoot(cwd) {
-  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  return result.stdout.trim();
 }
 
 function assertRgb(value) {

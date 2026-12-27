@@ -1,3 +1,4 @@
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 
-const SCRIPT_PATH = path.resolve('scripts/jedit-echo-host-witness.mjs');
+const SCRIPT_PATH = path.resolve(REPO_ROOT, 'scripts/jedit-echo-host-witness.mjs');
 const WITNESS_TIMEOUT_MS = 120_000;
 
 test('Echo host witness proves a committed Jim key and identical recovery', () => {
@@ -52,7 +53,7 @@ test('the CI release gate delegates to the real Echo host witness', () => {
 
 function runWitness(environment = {}) {
   return spawnSync(process.execPath, [SCRIPT_PATH, '--json'], {
-    cwd: process.cwd(),
+    cwd: REPO_ROOT,
     encoding: 'utf8',
     env: {
       ...process.env,

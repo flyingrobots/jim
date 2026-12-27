@@ -1,34 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { importDist } from '../spec/dist-helpers.mjs';
 
-const REPO_ROOT = process.cwd();
-const TITLE_SCENE_PATH = path.join(REPO_ROOT, 'dist', 'ui', 'title-scene.js');
-let titleSceneModulesPromise;
+const titleScene = await importDist('ui', 'title-scene.js');
 
-async function loadTitleSceneModules() {
-  if (titleSceneModulesPromise != null) {
-    return titleSceneModulesPromise;
-  }
-  titleSceneModulesPromise = (async () => {
-    const build = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-    });
-    if (build.status !== 0) {
-      throw new Error(build.stderr || build.stdout);
-    }
-    return {
-      titleScene: await import(pathToFileURL(TITLE_SCENE_PATH).href),
-    };
-  })();
-  return titleSceneModulesPromise;
-}
-
-test('column top cap intersection', async () => {
-  const { titleScene } = await loadTitleSceneModules();
+test('column top cap intersection', () => {
 
   const column = {
     kind: 'column',
@@ -53,8 +29,7 @@ test('column top cap intersection', async () => {
   assert.deepEqual(hit.normal, [0, 1, 0], 'Normal should point straight up');
 });
 
-test('column bottom cap intersection', async () => {
-  const { titleScene } = await loadTitleSceneModules();
+test('column bottom cap intersection', () => {
 
   const column = {
     kind: 'column',
@@ -79,8 +54,7 @@ test('column bottom cap intersection', async () => {
   assert.deepEqual(hit.normal, [0, -1, 0], 'Normal should point straight down');
 });
 
-test('column cap intersections are anchored to object vertical position', async () => {
-  const { titleScene } = await loadTitleSceneModules();
+test('column cap intersections are anchored to object vertical position', () => {
   const column = {
     kind: 'column',
     position: [0, 10, 0],
@@ -102,8 +76,7 @@ test('column cap intersections are anchored to object vertical position', async 
   assert.deepEqual(bottomHit.normal, [0, -1, 0]);
 });
 
-test('column side intersections respect object vertical range', async () => {
-  const { titleScene } = await loadTitleSceneModules();
+test('column side intersections respect object vertical range', () => {
   const column = {
     kind: 'column',
     position: [0, 10, 0],

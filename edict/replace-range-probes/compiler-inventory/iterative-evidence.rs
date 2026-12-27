@@ -179,11 +179,11 @@ fn closure(case: &Index, prefix: &str, selected: &Index, label: &str) -> Result<
 }
 
 fn inputs(root: &Path, value: &Value, version: u8) -> Result<Inputs> {
-    // A v2 report has no group; any named group must be one this consumer witnesses.
+    // Only v2 may omit the group; any named group must be one this consumer witnesses.
     ensure!(
-        value
-            .get("group")
-            .is_none_or(|group| group.as_str().is_some_and(|name| GROUPS.contains(&name))),
+        value.get("group").map_or(version == 2, |group| {
+            group.as_str().is_some_and(|name| GROUPS.contains(&name))
+        }),
         "unsupported inventory group"
     );
     if value["group"] == "drafts" {

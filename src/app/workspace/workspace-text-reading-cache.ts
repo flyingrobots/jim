@@ -195,8 +195,9 @@ function editorCursorRow(
 // independent of the reading id and the viewport aperture.
 function pendingChord(model: WorkspaceModel, authority: WorkspaceTextAuthorityOpened) {
   const previous = model.textAuthority;
+  const head = authority.cache?.textBasis?.basisHeadId;
   const sameHead = 'bufferId' in previous && previous.bufferId === authority.bufferId
-    && previous.cache != null && previous.cache.textBasis.basisHeadId === authority.cache?.textBasis.basisHeadId;
+    && head != null && previous.cache?.textBasis?.basisHeadId === head;
   return {
     pendingNormal: sameHead ? model.editor?.pendingNormal : undefined,
     pendingVimKeys: sameHead ? model.editor?.pendingVimKeys : undefined,

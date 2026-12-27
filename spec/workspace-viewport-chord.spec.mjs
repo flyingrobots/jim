@@ -58,6 +58,9 @@ test('a partial aperture preserves an operator only while the basis matches', as
   const same = workspaceModelWithTextAuthorityEditor(app.model, { ...authority, cache });
   assert.equal(same.editor.pendingNormal, 'd');
   assert.deepEqual(same.editor.pendingVimKeys, ['d']);
+  const missing = workspaceModelWithTextAuthorityEditor(same, { ...authority, cache: { ...cache, textBasis: undefined } });
+  assert.equal(missing.editor.pendingNormal, undefined);
+  assert.equal(missing.editor.pendingVimKeys, undefined);
   const textBasis = { ...cache.textBasis, basisHeadId: 'head:changed' };
   const changed = workspaceModelWithTextAuthorityEditor(same, { ...authority, cache: { ...cache, textBasis } });
   assert.equal(changed.editor.pendingNormal, undefined);

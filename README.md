@@ -111,6 +111,10 @@ returns evidence. A fresh host recovers the same projection and receipt.
 The [cutover](docs/design/0298-observer-cutover.md) removes both the
 frontend command planner and native compatibility dispatcher.
 
+The [native session](docs/echo-application-hosting-guide.md#toggle-two-selected-letters)
+can toggle two selected ASCII letters in one reading. Interactive
+selection remains outside the terminal protocol.
+
 The standalone rope and bounded-read proofs exercise independent
 operations. They do not add editor commands. The old browser demo has
 been replaced by a static notice.

@@ -38,6 +38,7 @@ fn open(dir: &Path, text: &str) -> Session {
 
 fn toggle<'a>(live: &Session, basis: &'a str) -> (Key<'a>, Hash) {
     let event = Key {
+        positions: None,
         sequence: 1,
         basis,
         key: TOGGLE,

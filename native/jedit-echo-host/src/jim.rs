@@ -5,7 +5,9 @@ pub mod anchors;
 mod checkpoint;
 pub mod diagnostics;
 pub mod document;
+mod key;
 pub mod material;
+use key::Key;
 mod observer;
 mod range;
 pub mod registers;
@@ -15,7 +17,7 @@ mod scripts;
 mod state;
 pub mod trace;
 mod window;
-pub use scripts::{ScriptReport, Transition};
+pub use scripts::{PredictedStop, ScriptPreview, ScriptReport, Transition};
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -39,8 +41,6 @@ const STORAGE: &str = "realm-unavailable";
 const STALE_BASIS: &str = "stale-basis";
 const BASIS_HEAD: &str = "basisHeadId";
 const RESOLUTION: &str = "resolution-failed";
-const KEY_BYTES: usize = 32;
-const MODIFIER_MASK: u8 = 0b1111;
 
 /// An authenticated, disposable view at one committed Jim basis.
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -59,7 +59,10 @@ pub struct Projection {
     pub basis: String,
     /// Last committed application input number.
     pub sequence: u64,
-    /// Absent only at genesis.
+    /// Authenticated cursor-only settlement with no text edit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Motion>,
+    /// Present only for a text edit.
     pub evidence: Option<Evidence>,
     /// Retained script and verified playback prefix.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -103,6 +106,23 @@ pub struct RepeatSource {
     pub receipt: String,
     /// Head read by the original command.
     pub head: String,
+}
+
+/// Echo proof of a cursor step on an unchanged reading.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Motion {
+    /// Canonical event identity under this realm.
+    pub attempt: String,
+    /// Echo's exact sequence admission policy.
+    pub release: String,
+    /// Committed prior TextWindow buffer, head and support identity.
+    pub reading: String,
+    /// Digest of the canonical Jim observation.
+    pub observation: String,
+    /// Echo terminal identity including the committed Tick evidence.
+    pub receipt: String,
+    /// Durable serialization position, including conflict records.
+    pub order: u64,
 }
 
 /// Echo terminal and reading evidence, all identities in lowercase hex.
@@ -161,48 +181,6 @@ fn stale_observation(input: &[u8], outcome: Hash, current: Hash) -> Result<Hash>
         ("disposition", b(STALE_BASIS)),
     ]);
     Ok(hash(b"echo:effect-observation:v1\0", &encode(&record)?))
-}
-
-struct Key<'a> {
-    sequence: u64,
-    basis: &'a str,
-    key: &'a str,
-    modifiers: u8,
-    composing: bool,
-}
-
-impl Key<'_> {
-    fn fields(&self) -> Vec<(&'static str, V)> {
-        vec![
-            ("sequence", V::Integer(self.sequence.into())),
-            ("key", b(self.key)),
-            ("modifiers", V::Integer(self.modifiers.into())),
-            ("composing", V::Bool(self.composing)),
-            ("source", b("terminal")),
-            ("principal", b("local")),
-        ]
-    }
-
-    fn identity(&self, realm: Hash, release: Hash) -> Result<Hash> {
-        if !(1..=KEY_BYTES).contains(&self.key.len())
-            || self.modifiers > MODIFIER_MASK
-            || self.sequence == 0
-            || self.basis.len() != 64
-            || !self
-                .basis
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
-            return Err("invalid-key".into());
-        }
-        let mut fields = self.fields();
-        fields.extend([
-            ("basis", b(self.basis)),
-            ("realm", b(realm)),
-            ("release", b(release)),
-        ]);
-        Ok(hash(b"jim:terminal-attempt:v1\0", &encode(&map(fields))?))
-    }
 }
 
 impl Session {
@@ -285,23 +263,40 @@ impl Session {
     }
 
     fn project(&self, view: state::Snapshot) -> Result<Projection> {
-        let evidence = if view.sequence == 0 {
-            None
+        let (evidence, motion) = if view.sequence == 0 {
+            (None, None)
         } else {
             let terminal = self.realm.terminal(view.attempt).ok_or(INVALID)?;
             if terminal.observation != view.observation {
                 return Err(INVALID.into());
             }
-            Some(Evidence {
-                repeat: self.repeat_source(&view, terminal.order)?,
-                edit: view.edit.clone().ok_or(INVALID)?,
-                attempt: hex::encode(view.attempt),
-                release: hex::encode(self.release.id),
-                reading: hex::encode(view.reading),
-                observation: hex::encode(view.observation),
-                receipt: hex::encode(terminal.identity),
-                order: terminal.order,
-            })
+            if view.edit.is_none() {
+                (
+                    None,
+                    Some(Motion {
+                        attempt: hex::encode(view.attempt),
+                        release: hex::encode(self.release.id),
+                        reading: hex::encode(view.reading),
+                        observation: hex::encode(view.observation),
+                        receipt: hex::encode(terminal.identity),
+                        order: terminal.order,
+                    }),
+                )
+            } else {
+                (
+                    Some(Evidence {
+                        repeat: self.repeat_source(&view, terminal.order)?,
+                        edit: view.edit.clone().ok_or(INVALID)?,
+                        attempt: hex::encode(view.attempt),
+                        release: hex::encode(self.release.id),
+                        reading: hex::encode(view.reading),
+                        observation: hex::encode(view.observation),
+                        receipt: hex::encode(terminal.identity),
+                        order: terminal.order,
+                    }),
+                    None,
+                )
+            }
         };
         let basis = hash(
             b"jim:projection:v1\0",
@@ -317,6 +312,7 @@ impl Session {
             basis: hex::encode(basis),
             sequence: view.sequence,
             evidence,
+            motion,
         })
     }
 
@@ -334,13 +330,46 @@ impl Session {
             key,
             modifiers,
             composing,
+            positions: None,
         };
+        self.submit(event)
+    }
+
+    /// Submit an unmodified physical key with two byte positions on one projection.
+    ///
+    /// # Errors
+    /// Refuses stale projections, unsupported input or an invalid selection.
+    pub fn selected_key(
+        &mut self,
+        sequence: u64,
+        basis: &str,
+        key: &str,
+        positions: [u16; 2],
+    ) -> Result<Projection> {
+        self.submit(Key {
+            sequence,
+            basis,
+            key,
+            modifiers: 0,
+            composing: false,
+            positions: Some(positions),
+        })
+    }
+
+    fn submit(&mut self, event: Key<'_>) -> Result<Projection> {
+        let Key {
+            sequence, basis, ..
+        } = event;
         let attempt = event.identity(self.realm.fence().realm, self.release.id)?;
         let current = self.projection()?;
         if current
-            .evidence
+            .motion
             .as_ref()
-            .is_some_and(|e| e.attempt == hex::encode(attempt))
+            .is_some_and(|m| m.attempt == hex::encode(attempt))
+            || current
+                .evidence
+                .as_ref()
+                .is_some_and(|e| e.attempt == hex::encode(attempt))
         {
             return Ok(current);
         }
@@ -383,6 +412,20 @@ impl Session {
         let view = self.snapshot()?;
         let fence = self.realm.fence();
         let mut fields = key.fields();
+        let [left, right] = key.positions.unwrap_or_default();
+        fields.extend([
+            ("selected", V::Bool(key.positions.is_some())),
+            ("leftByte", V::Integer(left.into())),
+            ("rightByte", V::Integer(right.into())),
+            (
+                "boundedText",
+                b(if key.positions.is_some() {
+                    view.text.as_str()
+                } else {
+                    ""
+                }),
+            ),
+        ]);
         fields.extend([
             ("anchor", b(fence.anchor(attempt))),
             ("release", b(self.release.id)),

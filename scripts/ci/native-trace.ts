@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 // Release is the Echo policy identity seen on a settled key. The SHA-256
 // separately covers all six compiler fixtures, including the resolver.
-export const RELEASE = 'b039dd022f3d7afd0108668d4aa8c584fb45de9eb4f5963ef845d19dcf530aba';
-const PACKAGES = '27ddc13db2c936804117ad43202f2b46504b59df4805bdda624e82b07b1d84d0';
+export const RELEASE = '16766a3c983ff997268dd3d98c4ae606f3587ade35e4dca83c363163a8c5c46b';
+const PACKAGES = 'f2266304372aff2146a9c85566a6256d2b8283d9dac081a87aba8fa67f079f74';
 const STAGES = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
 export const WITNESS = 'jim-observer-replay';
 export const DIGEST = z.string().regex(/^[0-9a-f]{64}$/);

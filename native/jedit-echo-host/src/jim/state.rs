@@ -13,6 +13,7 @@ const STATE_NODE: &str = "jim.State";
 const STATE_ATOM: &str = "jim.StateFact";
 const NORMAL: &[u8] = b"normal";
 const HOME: u8 = 0;
+const RIGHT: u8 = 1;
 const IDLE: u8 = 0;
 const GENESIS: [u8; 32] = [0; 32];
 
@@ -86,7 +87,7 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
     }
     let (mode, rest) = atom.bytes.split_at_checked(NORMAL.len()).ok_or(INVALID)?;
     let ([cursor, pending], mut body) = rest.split_first_chunk().ok_or(INVALID)?;
-    if mode != NORMAL || *cursor != HOME || *pending != IDLE {
+    if mode != NORMAL || *pending != IDLE {
         return Err(INVALID.into());
     }
     if [take(&mut body)?, take(&mut body)?, take(&mut body)?] != [buffer.0, head.0, support.0] {
@@ -95,13 +96,26 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
     let prior_head = take(&mut body)?;
     let prior_support = take(&mut body)?;
     let attempt = take(&mut body)?;
-    let (register, edit, retained) = change(
-        sequence,
-        body,
-        [prior_head, prior_support, attempt],
-        head.0,
-        &text,
-    )?;
+    let motion = *cursor == RIGHT
+        && sequence == 0
+        && body.is_empty()
+        && prior_head == head.0
+        && prior_support == support.0
+        && attempt != GENESIS
+        && text.get(..2).is_some_and(<[u8]>::is_ascii);
+    let (register, edit, retained) = if motion {
+        (String::new(), None, &[][..])
+    } else if *cursor == HOME {
+        change(
+            sequence,
+            body,
+            [prior_head, prior_support, attempt],
+            head.0,
+            &text,
+        )?
+    } else {
+        return Err(INVALID.into());
+    };
     const RECORD: usize = 67;
     const PAIR: usize = 132;
     let (retained, tail) = if sequence == 0 {
@@ -116,6 +130,7 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
     if !matches!(progress, [] | [1 | 2, ..] if progress.is_empty() || progress.len() == 65) {
         return Err(INVALID.into());
     }
+    let sequence = if motion { 1 } else { sequence };
     let observation = encode(&map(vec![
         ("state", b(&atom.bytes)),
         ("text", b(&text)),

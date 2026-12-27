@@ -1,5 +1,7 @@
 //! DL-0173. Real compiler packages and a durable Echo host.
 
+#[path = "checkpoint_emission.rs"]
+mod checkpoint_emission;
 use super::*;
 use warp_core::{edict_effects::EffectKeyDeclaration, EchoOperationEffectArmV1 as Arm};
 
@@ -48,7 +50,12 @@ fn install(proof: &mut Proof, fixture: &Case, package: &[u8]) {
 
 // The public evaluation frame returns the canonical output. The Tick
 // retains its observation digest alongside the decision in the WAL.
-fn observe(proof: &Proof, fixture: &Case, package: &[u8], input: &[u8]) -> Vec<u8> {
+fn observe(
+    proof: &Proof,
+    fixture: &Case,
+    package: &[u8],
+    input: &[u8],
+) -> checkpoint_emission::Observation {
     let installed = proof
         .host
         .engine()
@@ -78,16 +85,17 @@ fn observe(proof: &Proof, fixture: &Case, package: &[u8], input: &[u8]) -> Vec<u
         .with_footprint_law(program.footprint_law().clone())
         .unwrap();
     let aperture = keys.node_aperture(fixture.ty("nodeTypes", "Buffer"));
-    frame
+    let bytes = frame
         .evaluate_effect(program, input, &aperture)
         .unwrap()
-        .to_vec()
+        .to_vec();
+    checkpoint_emission::inspect(proof, fixture, package, input, frame, bytes)
 }
 
 fn run(proof: &mut Proof, fixture: &Case, package: &[u8], fields: Vec<(&str, V)>) -> (Hash, V) {
     let input = encode(&map(fields)).unwrap();
     proof.declared = declaration(package);
-    let bytes = observe(proof, fixture, package, &input);
+    let (bytes, expected) = observe(proof, fixture, package, &input);
     let label = proof.declared.coordinate.clone();
     let submission = proof.submit(&label, &input);
     let outcome = proof.host.echo_operation_action_outcome_v1(&submission);
@@ -100,11 +108,16 @@ fn run(proof: &mut Proof, fixture: &Case, package: &[u8], fields: Vec<(&str, V)>
         );
     };
     let Arm::Committed {
-        observation_digest, ..
+        observation_digest,
+        patch_digest,
+        ..
     } = effect.arm()
     else {
         panic!("{:?}", effect.arm());
     };
+    if let Some(pair) = expected {
+        assert_eq!(pair, (effect.invocation_id(), *patch_digest));
+    }
     assert_eq!(
         *observation_digest,
         hash(b"echo:effect-observation:v1\0", &bytes)
@@ -252,15 +265,7 @@ fn create_read_checkpoint_and_reopen() {
         let Some(AttachmentValue::Atom(atom)) = graph.node_attachment(&id) else {
             panic!()
         };
-        assert_eq!(atom.type_id, make_type_id("jedit.text.v2.CheckpointFact"));
-        assert_eq!(
-            atom.bytes.as_ref(),
-            encode(&map(vec![
-                ("bufferId", b(fixture.buffer().0)),
-                ("basisHeadId", b(node(&fixture, "Head")))
-            ]))
-            .unwrap()
-        );
+        assert_eq!(atom, &checkpoint_emission::fact(&fixture));
         let receipts = [created, read, declared].map(|id| {
             (
                 id,

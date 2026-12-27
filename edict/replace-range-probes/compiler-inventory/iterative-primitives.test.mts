@@ -31,7 +31,13 @@ const binary = required('INVENTORY_RUNTIME');
 const output = required('INVENTORY_TEST_OUTPUT');
 assert.equal(sha(readFileSync(path.join(input, 'report.json'))), pin);
 mkdirSync(output);
-const result = spawnSync(binary, [input, pin], { encoding: 'utf8', timeout: 30_000, maxBuffer: 256 * 1024 });
+const inventoryCaseCount = 15;
+const runtimeInputCount = 28;
+const timeoutMs = 30_000;
+const maxOutputBytes = 256 * 1024;
+const result = spawnSync(binary, [input, pin], {
+    encoding: 'utf8', timeout: timeoutMs, maxBuffer: maxOutputBytes,
+});
 writeFileSync(path.join(output, 'stdout.log'), result.stdout ?? '', { flag: 'wx' });
 writeFileSync(path.join(output, 'stderr.log'), result.stderr ?? '', { flag: 'wx' });
 writeFileSync(path.join(output, 'process.json'), JSON.stringify({ status: result.status, signal: result.signal,
@@ -45,15 +51,15 @@ function selected(name: string): Observation {
     const value: Stages = JSON.parse(line.slice('STAGE_INVENTORY '.length));
     assert.equal(value.schema, 'jedit.iterative-stages/v1');
     assert.equal(value.inventorySha256, pin);
-    assert.equal(value.cases.length, 15);
+    assert.equal(value.cases.length, inventoryCaseCount);
     const cases = value.cases.filter(item => item.name === name);
     assert.equal(cases.length, 1);
     return cases[0];
 }
 
-test('constrained subtraction, slicing, byte metrics and existing controls execute 28 inputs', () => {
+test('constrained subtraction, slicing, byte metrics and existing controls execute ' + runtimeInputCount + ' inputs', () => {
     assert.equal(result.status, 0, result.stderr);
-    assert.equal((result.stdout.match(/RUNTIME_CASE_OK/g) ?? []).length, 28);
+    assert.equal((result.stdout.match(/RUNTIME_CASE_OK/g) ?? []).length, runtimeInputCount);
     for (const name of ['subtraction-constrained', 'byte-slice-intent', 'byte-metrics']) {
         const item = selected(name);
         assert.deepEqual(item.verifier, { status: 'accepted', basis: 'bound-verification-report' });

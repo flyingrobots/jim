@@ -1,4 +1,6 @@
 import './local-shards.ts';
+import path from 'node:path';
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -97,13 +99,13 @@ test('planner routes changed specs to their owning shard', () => {
 test('spec files use the dist helper instead of per-spec TypeScript builds', () => {
   const offenders = discoverSpecFiles()
     .filter((specPath) => specPath.startsWith('spec/'))
-    .filter((specPath) => readFileSync(specPath, 'utf8').includes(TYPESCRIPT_BUILD_SNIPPET));
+    .filter((specPath) => readFileSync(path.join(REPO_ROOT, specPath), 'utf8').includes(TYPESCRIPT_BUILD_SNIPPET));
 
   assert.deepEqual(offenders, []);
 });
 
 test('local full test scripts use one prebuilt dist pass', () => {
-  const packageJson = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8'));
+  const packageJson = JSON.parse(readFileSync(path.join(REPO_ROOT, PACKAGE_JSON_PATH), 'utf8'));
 
   assert.equal(packageJson.scripts['test:all'], FULL_PREBUILT_TEST_SCRIPT);
   assert.equal(packageJson.scripts.test, 'npm run test:all');
@@ -114,7 +116,7 @@ test('local full test scripts use one prebuilt dist pass', () => {
 });
 
 test('CI build artifact restores compiled output required by test shards', () => {
-  const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
+  const workflow = readFileSync(path.join(REPO_ROOT, CI_WORKFLOW_PATH), 'utf8');
 
   assert.match(workflow, /path: \|\s+dist/);
   assert.match(workflow, /name: Download build artifacts\s+uses: actions\/download-artifact@[0-9a-f]{40} # v4\.3\.0\s+with:\s+name: jedit-dist\s+path: dist/);

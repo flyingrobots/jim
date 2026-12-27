@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 
+import { cleanGitEnv, git } from './git-fixture-helpers.mjs';
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import { TEST_SHARD_NAMES, specsByShard } from '../scripts/ci/test-shards.mjs';
 
 const COMMAND = 'check:sharded';
@@ -13,9 +15,10 @@ const TIMEOUT_MS = 30_000;
 function runFixture(failure: string) {
   const root = mkdtempSync(join(tmpdir(), 'jim-shards-'));
   try {
-    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+    const { scripts } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
     assert.ok(scripts[COMMAND], 'local shard command must be registered');
-    symlinkSync(resolve('scripts'), join(root, 'scripts'), 'dir');
+    git(root, 'init', '--quiet');
+    symlinkSync(join(REPO_ROOT, 'scripts'), join(root, 'scripts'), 'dir');
     const build = 'node -e "require(\'fs\').mkdirSync(\'built\'); process.exit(Number(process.env.FAIL_BUILD))"';
     writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { build, [COMMAND]: scripts[COMMAND] } }));
     for (const [name, files] of specsByShard()) {
@@ -31,7 +34,7 @@ function runFixture(failure: string) {
         `assert.notEqual(process.env.FAIL_SHARD, '${name}');`,
       ].join('\n'));
     }
-    const { NODE_TEST_CONTEXT, ...env } = process.env;
+    const { NODE_TEST_CONTEXT, ...env } = cleanGitEnv();
     return spawnSync('npm', ['run', COMMAND], {
       cwd: root, encoding: 'utf8', timeout: TIMEOUT_MS,
       env: { ...env, FAIL_BUILD: failure === 'build' ? '1' : '0', FAIL_SHARD: failure, JEDIT_DIST_PREBUILT: '' },

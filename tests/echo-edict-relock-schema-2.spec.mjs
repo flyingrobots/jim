@@ -2,6 +2,7 @@
 // © James Ross Ω FLYING•ROBOTS <https://github.com/flyingrobots>
 // The relock's schema-2 rebaseline (#409): one relock moves the retained-oracle
 // pin and the fixture artifact, and refuses a relock that moves any case.
+import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { rebaselineSchema2 } from '../scripts/deps/echo-edict-relock.mjs';
 
-const ROOT = process.cwd();
+const ROOT = REPO_ROOT;
 const SPEC = readFileSync(path.join(ROOT, 'tests/replace-range-schema-2-fixtures.spec.mjs'), 'utf8');
 const ORACLE = readFileSync(path.join(ROOT, 'contracts/jedit/lawpacks/replace-range-v1/replace-range-v1.oracle.json'));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');

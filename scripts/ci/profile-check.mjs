@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { REPO_ROOT } from './repo-root.mjs';
 import { spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
@@ -29,7 +30,7 @@ const results = [];
 for (const phase of phases) {
   const startedAt = performance.now();
   const result = spawnSync(phase.command, phase.args, {
-    cwd: process.cwd(),
+    cwd: REPO_ROOT,
     stdio: 'inherit',
   });
   const durationMs = Math.round(performance.now() - startedAt);

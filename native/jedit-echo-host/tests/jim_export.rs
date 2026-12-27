@@ -86,3 +86,33 @@ fn a_bare_filename_resolves_against_the_working_directory() {
     fs::remove_file(name).unwrap();
     assert_eq!(bytes, b"abc");
 }
+
+#[test]
+fn directory_only_spellings_never_create_a_file() {
+    let root = tempdir().unwrap();
+    let mut doc = Document::create(&root.path().join("realm"), "abc").unwrap();
+    let view = doc.session().projection().unwrap();
+    for name in ["child/", "child/.", "child/./"] {
+        let path = root.path().join(name);
+        assert!(doc.export(&view.basis, &path).is_err());
+        assert!(!root.path().join("child").exists());
+        assert_eq!(doc.checkpoint().unwrap(), None);
+    }
+}
+
+#[test]
+fn foreign_unsaved_record_cannot_hide_a_saved_head() {
+    let root = tempdir().unwrap();
+    let dir = root.path().join("realm");
+    let foreign = root.path().join("other");
+    let mut doc = Document::create(&dir, "abc").unwrap();
+    let view = doc.session().projection().unwrap();
+    doc.export(&view.basis, &root.path().join("copy")).unwrap();
+    drop(doc);
+    drop(Document::create(&foreign, "abc").unwrap());
+    fs::copy(foreign.join("saved"), dir.join("saved")).unwrap();
+    assert_eq!(
+        Document::reopen(&dir).err().unwrap(),
+        "invalid-export-record"
+    );
+}

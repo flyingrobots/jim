@@ -967,6 +967,24 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
+The reader also accepts two separated replacements of unchanged byte
+width. #786 owns their production. In the state atom, 0xff in place of
+the ASCII register selects four big-endian u16 offsets (start and
+exclusive end for each interval), followed by the existing retained
+record. Its source attempt and head must match the current attempt and
+prior head. Both intervals must be nonempty, ordered, separated by at least
+one byte and aligned to UTF-8 boundaries. The terminal binds the whole
+atom. The first interval uses equal `priorEnd` and `resultEnd`.
+The second appears as `evidence.edit.second` with `start` and `end`.
+Both inherit the same prior and result heads. With a prior view, the
+client compares the prefix, gap and suffix and checks both replacements.
+
+A pair supplies no single displaced register or repeat source. The
+projection carries an empty register. Register history reports
+`register-evidence-unavailable`, and an anchor crossing the transition
+reports missing history. Existing single edits omit `second` and keep
+their original encoding and replay behavior.
+
 The [register witness](data-model.md#register-history) retains up to
 eight entries for its caller. Jim still determines each settled register
 and Echo supplies the receipt. A current-range yank copies only verified
@@ -976,8 +994,8 @@ observer release remain unchanged.
 
 The [range reader](../native/jedit-echo-host/src/jim/range.rs) checks the
 same observation before attributing bytes. It can prove an import at
-genesis or translate through the first committed prefix edit. After further
-edits only the latest replacement has a verified origin in this bounded
+genesis or translate unchanged regions through the first transition. After
+further edits only the latest replacements have verified origins in this bounded
 view. Untraced bytes stay visible as gaps. The terminal keeps no second
 history. See the [query contract](echo-application-hosting-guide.md#explain-a-range).
 
@@ -988,6 +1006,12 @@ effects. The consumer retains the placement descriptor. Its identity
 confers no grant. The read adds no WAL entry, command or observer stage.
 [DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
 [DX-0137](design/0137-causal-marks.md) defines character marks on that law.
+
+[WF-0119](design/0119-quickfix.md) distinguishes navigation from correction.
+A native diagnostic can follow an edit for navigation. Its correction preview
+requires the original anchor identity and projection basis. Applying that
+preview checks the basis again and returns a text copy. Only the ordinary
+editor input path can publish a change.
 
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local

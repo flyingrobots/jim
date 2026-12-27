@@ -126,6 +126,9 @@ impl History {
     fn settled(&mut self, view: &Projection, sequence: u64) -> Result<()> {
         let evidence = view.evidence.as_ref().ok_or(INVALID)?;
         let edit = &evidence.edit;
+        if edit.second.is_some() {
+            return Err("register-evidence-unavailable".into());
+        }
         self.retain(Entry {
             name: Register::Unnamed,
             sequence,
@@ -217,4 +220,53 @@ impl History {
 
 fn digest(text: &str) -> String {
     hex::encode(Sha256::digest(text.as_bytes()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::jim::Evidence;
+
+    #[test]
+    fn disjoint_receipt_cannot_seed_a_single_register_entry() {
+        let (_, edit, _) = state::change(
+            1,
+            &[255, 0, 0, 0, 1, 0, 3, 0, 4],
+            [[1; 32]; 3],
+            [2; 32],
+            b"B--B",
+        )
+        .unwrap();
+        let evidence = Evidence {
+            edit: edit.unwrap(),
+            repeat: None,
+            attempt: String::new(),
+            release: String::new(),
+            reading: String::new(),
+            observation: String::new(),
+            receipt: String::new(),
+            order: 1,
+        };
+        let view = Projection {
+            script: None,
+            text: "B--B".into(),
+            cursor: 0,
+            mode: "normal".into(),
+            register: String::new(),
+            pending: String::new(),
+            basis: "next".into(),
+            sequence: 1,
+            evidence: Some(evidence),
+        };
+        let mut history = History {
+            basis: "prior".into(),
+            writes: VecDeque::new(),
+        };
+        assert_eq!(
+            history.settled(&view, 1).unwrap_err(),
+            "register-evidence-unavailable"
+        );
+        assert!(history.head().is_none());
+        assert_eq!(history.basis, "prior");
+    }
 }

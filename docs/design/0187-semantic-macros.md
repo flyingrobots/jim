@@ -7,7 +7,7 @@ status: "active"
 owners:
   - "@flyingrobots"
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 
 # DX-0187 - Replay a semantic macro
@@ -41,7 +41,7 @@ one committed deletion and a refusal at the second entry.
 
 [Jim's decision](../../edict/jim/src/Jim.edict) chooses deletion, case
 toggle or [dot-repeat](0299-semantic-repeat.md). Its settled state
-retains a single repeat policy. The [package verifier](../../edict/jim/build.mts)
+retains a repeat policy and two semantic entries in register a. The [package verifier](../../edict/jim/build.mts)
 checks the compiled bytes of each observer stage.
 
 ## Problem
@@ -104,7 +104,7 @@ The report exposes progress and refusal independently of terminal styling.
 
 ## Localization / Directionality Posture
 
-No new display strings are planned. Entry order follows settlement order.
+The terminal shows applied count, blocked entry and refusal code in settlement order.
 
 ## Agent Inspectability / Explainability Posture
 
@@ -135,21 +135,21 @@ Use settled policies so that the next toggle operates on the current letter.
 ## Implementation Slices
 
 - [x] Test whether Jim can retain an obstruction across restart on pinned Echo.
-- [ ] Record admitted policies and recover the script after restart.
-- [ ] Replay against current readings and expose the first obstruction.
+- [x] Record admitted policies and recover the script after restart.
+- [x] Replay against current readings and expose the first obstruction.
 
 ## Tests To Write First
 
-- [ ] Record deletion and toggle, reopen and replay on different letters.
-- [ ] Exercise the hill through the native protocol and verify the receipt chain.
-- [ ] Reject mismatched evidence and verify duplicate replay delivery.
+- [x] Record deletion and toggle, reopen and replay on different letters.
+- [x] Exercise the hill through the native protocol and verify the receipt chain.
+- [x] Reject mismatched evidence and verify duplicate replay delivery.
 
 ## Acceptance Criteria
 
-- [ ] Jim records, authenticates and executes the script across restart.
-- [ ] The report matches each settled step and the first refused entry.
-- [ ] The terminal and protocol preserve Jim's authority.
-- [ ] Regenerated packages, ownership documentation and changelog agree.
+- [x] Jim records, authenticates and executes the script across restart.
+- [x] The report matches each settled step and the first refused entry.
+- [x] The terminal and protocol preserve Jim's authority.
+- [x] Regenerated packages, ownership documentation and changelog agree.
 
 ## Validation Plan
 
@@ -186,6 +186,23 @@ successful observation containing the attempt, head, support and reason.
 Echo retains the digest. Reopening verifies the same terminal against the
 expected report and leaves the projection unchanged.
 
-The test supplies the attempt and expected reason. Production replay
-still needs a way to recover the script, position and report from retained
-evidence. The digest alone cannot reconstruct those fields.
+The production sequence now admits both results. Edict checks the
+current basis and window, then guards the ReplaceRange writes. A
+refusal returns the attempted sequence and a reason bound to the
+attempt. Echo retains its observation without changing the state or
+text. The host verifies one of two closed observations on recovery,
+`no-ascii-byte` or `not-ascii-letter`.
+
+The first two recorded changes form a pair. Ctrl-D records deletion,
+Ctrl-T records toggle and Ctrl-R records the resolved repeat. The next
+recording starts a new pair. The @ event runs the pair at byte zero.
+The first receipt survives interruption. Redelivering the initiating
+event then completes only the remaining entry. A complete or blocked
+pair returns the same receipts on redelivery.
+
+The [native tests](../../native/jedit-echo-host/src/jim/release/obstruction.rs)
+exercise successful replay, interruption, resolved repeat and empty text.
+The [line protocol](../../spec/jim-echo-process.spec.mjs) exercises the
+blocked second entry. The [terminal](../../spec/jim-echo-terminal.spec.mjs)
+reopens the source and plays the pair without exporting it. These checks
+cover a single two-entry register. No raw event fallback is needed.

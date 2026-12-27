@@ -935,8 +935,28 @@ new reading and outcome. A restart reconstructs both links from the
 verified observation and the realm's terminal records. An earlier release
 cannot supply this state layout and must reopen its own logs.
 
+The [two-entry macro](design/0187-semantic-macros.md) extends the
+committed repeat record with a versioned register (a1). Jim records each
+resolved policy with its source attempt and reading head. The first attempt
+identifies the recording. The host supplies the retained bytes. Jim checks
+them against the state atom and selects the next policy. For each playback
+step the host submits the same physical event against a fresh projection.
+Jim reads the current window, plans the change and guards the writes. The
+first applied step retains its attempt and prior head. The second retains
+that prefix and finishes the pair. Redelivery after interruption can
+continue the retained prefix.
+
+On a blocked entry Jim skips both text and state writes. Its observation
+binds the refusal reason, attempt, text, head and support to the attempted sequence.
+The host derives the playback attempt from the verified basis and checks
+that observation against the Echo terminal. The report links applied
+transitions and the first obstruction to receipts. Its reading field
+identifies the final head. A subsequent edit starts a new projection.
+This release changes the admission identity. Earlier logs still require
+the release that admitted them.
+
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,355,989
+share a semantic ceiling of 51,711,493,888
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,

@@ -149,3 +149,26 @@ test('only projected terminal frames identify graph rope authority', () => {
   }
   assert.doesNotMatch(renderReply(refused, 80), /graph rope/u);
 });
+
+test('macro projection validates both transitions and displays progress', () => {
+  const head = 'd'.repeat(64);
+  const middle = 'e'.repeat(64);
+  const priorHead = evidence.edit.head;
+  const a = { entry: 1, priorHead, head: middle, receipt: middle, attempt: middle };
+  const b = { entry: 2, priorHead: middle, head, receipt: head, attempt: head };
+  const recorded = [basis, priorHead];
+  const script = { register: 'a1', posture: 'ready', macroId: basis, recorded, applied: 0,
+    transitions: [], reading: priorHead, obstructed: null };
+  const previous = { ...settled, sequence: 2, script };
+  const result = { ...previous, basis: head, sequence: 4, requestId: 3,
+    evidence: { ...evidence, edit: { ...evidence.edit, priorHead: middle, head }, order: 4, receipt: head, attempt: head },
+    script: { ...script, posture: 'complete', applied: 2, transitions: [a, b], reading: head } };
+  assert.deepEqual(decodeReply(JSON.stringify(result), previous), result);
+  assert.match(renderReply(result, 100), /Macro a1.*2 applied/u);
+  const forged = { ...result, script: { ...result.script, posture: "recording" } };
+  assert.throws(() => decodeReply(JSON.stringify(forged), previous));
+  for (const broken of [{ ...a, head }, { ...a, receipt: head }, { ...a, priorHead: middle }]) {
+    const invalid = { ...result, script: { ...result.script, transitions: [broken, b] } };
+    assert.throws(() => decodeReply(JSON.stringify(invalid), previous));
+  }
+});

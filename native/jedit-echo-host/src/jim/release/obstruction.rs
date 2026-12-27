@@ -108,3 +108,82 @@ fn ordinary_refusal_leaves_no_terminal_to_recover() {
     assert!(recovered.realm.terminal(attempt).is_none());
     assert_eq!(recovered.projection().unwrap(), initial);
 }
+
+#[test]
+fn macro_replays_recorded_changes_after_restart() {
+    const RECORD_A: u8 = 4;
+    const REPLAY_A: &str = "@";
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = Session::open(dir.path(), "abc").unwrap();
+    let initial = live.projection().unwrap();
+    let first = live
+        .key(1, &initial.basis, "d", RECORD_A, false)
+        .expect("record deletion");
+    let second = live
+        .key(2, &first.basis, "t", RECORD_A, false)
+        .expect("record toggle");
+    assert_eq!(second.text, "Bc");
+    drop(live);
+    let mut resumed = Session::open(dir.path(), "abc").unwrap();
+    let result = resumed
+        .key(3, &second.basis, REPLAY_A, 0, false)
+        .expect("replay a");
+    assert_eq!(result.text, "C");
+    assert_eq!(result.sequence, 4);
+}
+
+#[test]
+fn macro_retains_prefix_and_refusal_after_restart() {
+    const RECORD_A: u8 = 4;
+    const REPLAY_A: &str = "@";
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = Session::open(dir.path(), "ab1").unwrap();
+    let initial = live.projection().unwrap();
+    let first = live.key(1, &initial.basis, "d", RECORD_A, false).unwrap();
+    let second = live.key(2, &first.basis, "t", RECORD_A, false).unwrap();
+    let result = live.key(3, &second.basis, REPLAY_A, 0, false).unwrap();
+    assert_eq!(result.text, "1");
+    assert_eq!(result.sequence, 3);
+    let report = result.script.as_ref().unwrap();
+    assert_eq!(report.applied, 1);
+    assert_eq!(report.obstructed.as_ref().unwrap().step.entry, 2);
+    assert_ne!(
+        report.obstructed.as_ref().unwrap().step.receipt,
+        report.transitions.first().unwrap().receipt
+    );
+    drop(live);
+    let mut restarted = Session::open(dir.path(), "ab1").unwrap();
+    assert_eq!(restarted.projection().unwrap(), result);
+    assert_eq!(
+        restarted.key(3, &second.basis, REPLAY_A, 0, false).unwrap(),
+        result
+    );
+}
+
+#[test]
+fn recorded_repeat_uses_the_resolved_policy_and_stops_on_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = Session::open(dir.path(), "abcd").unwrap();
+    let initial = live.projection().unwrap();
+    let deletion = live.key(1, &initial.basis, "d", 4, false).unwrap();
+    let repeated = live.key(2, &deletion.basis, "r", 4, false).unwrap();
+    let toggle = live.key(3, &repeated.basis, TOGGLE, 0, false).unwrap();
+    assert_eq!(toggle.text, "Cd");
+    let prefix = live.step(4, &toggle.basis, "@", 0, false).unwrap();
+    assert_eq!(prefix.text, "d");
+    drop(live);
+    let mut resumed = Session::open(dir.path(), "abcd").unwrap();
+    assert_eq!(resumed.projection().unwrap(), prefix);
+    let complete = resumed.key(4, &toggle.basis, "@", 0, false).unwrap();
+    assert_eq!(complete.text, "");
+    assert_eq!(complete.script.as_ref().unwrap().applied, 2);
+    let stopped = resumed.key(6, &complete.basis, "@", 0, false).unwrap();
+    assert_eq!(stopped.basis, complete.basis);
+    let report = stopped.script.as_ref().unwrap();
+    assert_eq!(report.applied, 0);
+    assert_eq!(report.obstructed.as_ref().unwrap().reason, "no-ascii-byte");
+    assert_eq!(report.obstructed.as_ref().unwrap().step.entry, 1);
+    drop(resumed);
+    let recovered = Session::open(dir.path(), "abcd").unwrap();
+    assert_eq!(recovered.projection().unwrap(), stopped);
+}

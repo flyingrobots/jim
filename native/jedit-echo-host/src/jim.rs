@@ -10,7 +10,9 @@ mod range;
 pub mod registers;
 pub use range::Range;
 mod release;
+mod scripts;
 mod state;
+pub use scripts::{ScriptReport, Transition};
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -56,10 +58,13 @@ pub struct Projection {
     pub sequence: u64,
     /// Absent only at genesis.
     pub evidence: Option<Evidence>,
+    /// Retained script and verified playback prefix.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script: Option<ScriptReport>,
 }
 
 /// One edit recovered from the same state atom as the register and reading.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Edit {
     /// Original TextWindow head.
@@ -277,7 +282,7 @@ impl Session {
             }
             Some(Evidence {
                 repeat: self.repeat_source(&view, terminal.order)?,
-                edit: view.edit.ok_or(INVALID)?,
+                edit: view.edit.clone().ok_or(INVALID)?,
                 attempt: hex::encode(view.attempt),
                 release: hex::encode(self.release.id),
                 reading: hex::encode(view.reading),
@@ -291,6 +296,7 @@ impl Session {
             &[self.realm.fence().realm, self.release.id, view.observation].concat(),
         );
         Ok(Projection {
+            script: self.report(&view, &hex::encode(basis))?,
             text: view.text,
             cursor: view.cursor,
             mode: view.mode,
@@ -302,12 +308,7 @@ impl Session {
         })
     }
 
-    /// Submit physical input. Repeating the last committed key returns the same receipt.
-    ///
-    /// # Errors
-    /// Refuses malformed or stale events, application obstructions, conflicts
-    /// and unavailable storage. No uncommitted candidate is returned.
-    pub fn key(
+    fn step(
         &mut self,
         sequence: u64,
         basis: &str,
@@ -331,6 +332,13 @@ impl Session {
         {
             return Ok(current);
         }
+        if current
+            .script
+            .as_ref()
+            .is_some_and(|report| report.contains(attempt))
+        {
+            return Ok(current);
+        }
         if current.basis != basis || current.sequence.checked_add(1) != Some(sequence) {
             return Err(STALE_BASIS.into());
         }
@@ -338,6 +346,18 @@ impl Session {
         match self.realm.settle(candidate).map_err(|_| STORAGE)? {
             Decision::Terminal(terminal) if terminal.attempt == self.snapshot()?.attempt => {
                 self.projection()
+            }
+            Decision::Terminal(terminal) if terminal.attempt == attempt => {
+                let view = self.projection()?;
+                if view
+                    .script
+                    .as_ref()
+                    .is_some_and(|report| report.contains(attempt))
+                {
+                    Ok(view)
+                } else {
+                    Err(INVALID.into())
+                }
             }
             Decision::Terminal(_) => Err(INVALID.into()),
             Decision::Pending(_) => {
@@ -361,6 +381,8 @@ impl Session {
             ("supportId", b(view.support)),
             ("stateId", b(state::state_id().0)),
             ("retained", b(view.retained)),
+            ("script", b(view.script)),
+            ("progress", b(view.progress)),
         ]);
         let input = encode(&map(fields))?;
         let invocation = self

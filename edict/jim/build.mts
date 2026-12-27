@@ -80,7 +80,11 @@ function program(stage: string) {
   const current = decision.slice(start, end);
   const body = entry.replace('  // Include current state', current.trimEnd());
   const source = header + (extra ? types : '') + '\nintent ';
-  return source + body.replace('  // Include TextWindow', read).replace('  // Include ReplaceRange', replace);
+  const writes = replace.indexOf('  require p.code != plan.headMalformed()');
+  assert.ok(writes > 0);
+  return source + body.replace('  // Include TextWindow', read)
+    .replace('  // Include ReplaceRange reads', replace.slice(0, writes))
+    .replace('    // Include ReplaceRange writes', replace.slice(writes));
 }
 
 function stageApplication(cwd: string, stage: string) {

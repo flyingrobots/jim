@@ -106,7 +106,14 @@ export function renderReply(reply: DisplayReply, columns?: number, selection?: F
   const why = reply.why ? line(summary(reply.why)) : '';
   if (reply.kind === OBSTRUCTED) return line(`${reply.code} ${reply.message}`) + why;
   const status = `${reply.mode}  ${TEXT_AUTHORITY}  cursor ${reply.cursor}  register ${reply.register}  pending ${reply.pending}  ^C quit`;
-  return paintPrefix(line(reply.text), selection) + line(status) + why;
+  return paintPrefix(line(reply.text), selection) + line(status) + why + macroLine(reply, line);
+}
+
+function macroLine(reply: View, line: (text: string) => string): string {
+  const report = reply.script;
+  if (!report) return '';
+  const stop = report.obstructed ? ' stopped at entry ' + report.obstructed.entry + ' ' + report.obstructed.reason : '';
+  return line('Macro ' + report.register + '  ' + report.recorded.length + ' recorded  ' + report.applied + ' applied' + stop);
 }
 
 function display(reply: DisplayReply, selection?: FileMode) {

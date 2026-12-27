@@ -33,6 +33,48 @@ const Reading = z.object({
 export const StructuralReading = Reading.readonly();
 export type StructuralReading = z.infer<typeof StructuralReading>;
 
+const PAIR = 2;
+const Transition = z.strictObject({
+  entry: Counter.positive().max(PAIR), priorHead: Digest, head: Digest, attempt: Digest, receipt: Digest,
+});
+const Script = z.strictObject({
+  register: z.literal('a1'), macroId: Digest, recorded: z.array(Digest).min(1).max(PAIR),
+  applied: Counter.max(PAIR), transitions: z.array(Transition).max(PAIR),
+  reading: Digest, obstructed: Transition.extend({ reason: z.enum(["not-ascii-letter", "no-ascii-byte"]) }).nullable(),
+  posture: z.enum(["obstructed", "recording", "ready", "complete", "in-progress"]),
+}).refine(report => {
+  const { applied, transitions, reading, obstructed } = report;
+  if (applied !== transitions.length || new Set(report.recorded).size !== report.recorded.length) return false;
+  if (!applied && !obstructed) return true;
+  return validPlayback(report.recorded, transitions, reading, obstructed);
+}).refine(report => {
+  if (report.obstructed) return report.posture === OBSTRUCTED;
+  if (report.applied === PAIR) return report.posture === "complete";
+  if (report.applied) return report.posture === "in-progress";
+  return report.posture === (report.recorded.length === PAIR ? "ready" : "recording");
+});
+
+function validPlayback(recorded: string[], transitions: z.infer<typeof Transition>[], reading: string, obstructed: z.infer<typeof Transition> | null): boolean {
+  const applied = transitions.length;
+  if (recorded.length !== PAIR || !validChain(transitions)) return false;
+  if (applied && transitions.at(-1)?.head !== reading) return false;
+  return !obstructed || validStop(obstructed, reading, transitions);
+}
+
+function validStop(obstructed: z.infer<typeof Transition>, reading: string, transitions: z.infer<typeof Transition>[]): boolean {
+  const applied = transitions.length;
+  return (obstructed.entry === applied + 1 && obstructed.priorHead === reading &&
+    obstructed.head === reading && transitions.every(step => step.receipt !== obstructed.receipt));
+}
+
+function validChain(steps: z.infer<typeof Transition>[]): boolean {
+  return steps.every((step, i) => {
+    if (step.entry !== i + 1 || step.priorHead === step.head) return false;
+    const prior = steps[i - 1];
+    return !prior || (prior.head === step.priorHead && prior.receipt !== step.receipt && prior.attempt !== step.attempt);
+  });
+}
+
 const Projection = z.strictObject({
   ...Reading.shape,
   kind: z.literal(PROJECTION),
@@ -41,6 +83,7 @@ const Projection = z.strictObject({
   register: Text,
   pending: Text,
   evidence: Evidence.nullable(),
+  script: Script.optional(),
 });
 
 const Obstruction = z.strictObject({
@@ -77,12 +120,19 @@ export function decodeReply(line: string, previous?: JimProjection, expected = p
 
 function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
   if (value.cursor > Buffer.byteLength(value.text)) return false;
-  if (value.sequence === 0) return previous == null && value.evidence == null;
+  if (value.sequence === 0) return previous == null && value.evidence == null && !value.script;
   return validChange(value, previous);
 }
 
 function validChange(value: JimProjection, previous?: JimProjection): boolean {
   if (value.evidence == null || value.evidence.order < value.sequence) return false;
+  if (value.script && !validScript(value.script, value.evidence)) return false;
+  if (previous && value.script?.obstructed?.entry === 1) return sameReading(previous, value);
+  return validEvidence(value, previous);
+}
+
+function validEvidence(value: JimProjection, previous?: JimProjection): boolean {
+  if (!value.evidence) return false;
   if (!validRepeat(value.evidence, value.sequence, previous)) return false;
   if (previous == null) return true;
   return follows(previous, value, value.evidence);
@@ -104,11 +154,36 @@ function matchesSource(source: z.infer<typeof RepeatSource>, prior: Proof): bool
   return source.attempt === prior.attempt && source.receipt === prior.receipt && source.head === prior.edit.priorHead;
 }
 
+function validScript(report: z.infer<typeof Script>, proof: Proof): boolean {
+  const last = report.transitions.at(-1);
+  return report.reading === proof.edit.head && (!last || (last.receipt === proof.receipt &&
+    last.attempt === proof.attempt && last.priorHead === proof.edit.priorHead));
+}
+
+function sameReading(previous: JimProjection, next: JimProjection): boolean {
+  return isDeepStrictEqual(next, { ...previous, requestId: next.requestId, script: next.script }) &&
+    next.script?.macroId === previous.script?.macroId && isDeepStrictEqual(next.script?.recorded, previous.script?.recorded);
+}
+
 function follows(previous: JimProjection, next: JimProjection, proof: z.infer<typeof Evidence>): boolean {
-  if (previous.sequence + 1 !== next.sequence || previous.basis === next.basis) return false;
+  if (previous.basis === next.basis) return false;
+  if (next.sequence === previous.sequence + PAIR) return followsPair(previous, next, proof);
+  if (previous.sequence + 1 !== next.sequence) return false;
   const prior = previous.evidence;
   return prior == null || (proof.order > prior.order && proof.release === prior.release &&
     proof.edit.priorHead === prior.edit.head);
+}
+
+function sameScript(left: z.infer<typeof Script>, right: z.infer<typeof Script>): boolean {
+  return left.macroId === right.macroId && isDeepStrictEqual(left.recorded, right.recorded);
+}
+
+function followsPair(previous: JimProjection, next: JimProjection, proof: Proof): boolean {
+  const prior = previous.evidence;
+  const script = next.script;
+  if (!prior || !script || !previous.script || !sameScript(script, previous.script)) return false;
+  return script.applied === PAIR && script.transitions[0]?.priorHead === prior.edit.head &&
+    proof.order >= prior.order + PAIR && proof.release === prior.release;
 }
 
 const EXPLAIN_RANGE = 'explainRange';

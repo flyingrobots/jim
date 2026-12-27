@@ -237,3 +237,27 @@ test('an idle host exit retires completed, pending and future structural reading
   children.unsubscribe(record);
   await run;
 });
+
+test('disjoint receipt binds both edits and excludes the imported gap', async () => {
+  const { decodeReply } = await importDist('adapters', 'jim-wire.js');
+  const second = { start: 3, end: 4 };
+  const pair = { ...evidence, edit: { ...edit, second } };
+  const projection = { ...view, evidence: pair, register: '' };
+  const previous = { ...view, requestId: 1, basis: digest('a'), sequence: 0, text: 'aéaé', evidence: null };
+  const read = value => decodeReply(JSON.stringify(value), previous);
+  assert.deepEqual(read(projection), projection);
+  for (const bad of [{ start: 0 }, { start: 2 }, { end: 7 }, { end: 3 }, { priorHead: digest('a') }]) {
+    const invalid = { ...edit, second: { ...second, ...bad } };
+    assert.throws(() => read({ ...projection, evidence: { ...pair, edit: invalid } }));
+  }
+  assert.throws(() => read({ ...projection, text: 'AêAé' }));
+  const changed = { ...first, evidence: pair };
+  const middle = { ...rest, end: 3, sourceEnd: 3 };
+  const tail = { ...rest, start: 4, sourceStart: 4 };
+  const fragments = [changed, middle, { ...changed, ...second }, tail];
+  const explain = parts => decodeRangeReply(JSON.stringify({ ...answer, fragments: parts }),
+    rangeRequest(projection, 0, 6, 3), projection);
+  assert.deepEqual(explain(fragments).fragments, fragments);
+  assert.throws(() => explain([changed, rest]));
+  assert.throws(() => explain([{ ...changed, end: 4 }, tail]));
+});

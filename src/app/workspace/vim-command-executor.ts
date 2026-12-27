@@ -311,7 +311,7 @@ function applyPutOperator(
   const placement = syntax.operator === VimOperatorNames.PutBefore
     ? PastePlacements.Before
     : PastePlacements.After;
-  const next = pasteRegister({ ...editor, register }, placement, syntax.count);
+  const next = pasteRegister(editor, placement, syntax.count, register);
   return withRepeat(next, syntax, options, repeatFactsForBasis(editor));
 }
 

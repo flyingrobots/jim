@@ -112,8 +112,6 @@ export function editorFromWorkspaceTextLines(
     dirty: projection.dirty,
     readOnly: projection.readOnly,
     mode: projection.existing?.mode ?? EditorModes.Normal,
-    pendingNormal: projection.existing?.pendingNormal,
-    pendingVimKeys: undefined,
     register: projection.existing?.register,
     registers: projection.existing?.registers,
     lastVimEdit: projection.existing?.lastVimEdit,
@@ -193,18 +191,32 @@ function editorCursorRow(
   return clampLine(projection.existing?.cursorRow ?? FIRST_LINE, lines);
 }
 
+// Counts, operator prefixes and register selections belong to a document head,
+// independent of the reading id and the viewport aperture.
+function pendingChord(model: WorkspaceModel, authority: WorkspaceTextAuthorityOpened) {
+  const previous = model.textAuthority;
+  const sameHead = 'bufferId' in previous && previous.bufferId === authority.bufferId
+    && previous.cache != null && previous.cache.textBasis.basisHeadId === authority.cache?.textBasis.basisHeadId;
+  return {
+    pendingNormal: sameHead ? model.editor?.pendingNormal : undefined,
+    pendingVimKeys: sameHead ? model.editor?.pendingVimKeys : undefined,
+  };
+}
+
 function editorForTextAuthority(
   model: WorkspaceModel,
   authority: WorkspaceTextAuthorityOpened,
 ): EditorState | undefined {
   if (canReadingReplaceWholeEditor(authority.cache)) {
-    return editorFromFullWorkspaceTextReadingCache({ ...authority, cache: authority.cache, existing: model.editor });
+    const editor = editorFromFullWorkspaceTextReadingCache({ ...authority, cache: authority.cache, existing: model.editor });
+    return { ...editor, ...pendingChord(model, authority) };
   }
   if (model.editor == null) {
     return undefined;
   }
   return {
     ...model.editor,
+    ...pendingChord(model, authority),
     path: authority.filePath,
     dirty: authority.dirty,
     readOnly: authority.readOnly,

@@ -67,8 +67,12 @@ function putLineUnit(register: RegisterState, index: number, lineCount: number):
   return index === lineCount ? separator + register.text : register.text + separator;
 }
 
-export function pasteRegister(editor: EditorState, placement: PastePlacement, count = SINGLE_PUT): EditorState {
-  const register = editor.register;
+export function pasteRegister(
+  editor: EditorState,
+  placement: PastePlacement,
+  count = SINGLE_PUT,
+  register = editor.register,
+): EditorState {
   if (register == null || !canMaterializePut(register, count)) {
     return editor;
   }

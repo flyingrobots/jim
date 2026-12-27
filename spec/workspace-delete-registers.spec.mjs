@@ -66,3 +66,26 @@ test('black-hole deletion leaves an initially empty register empty', async () =>
   assert.equal(editor.register, undefined);
   assert.equal(editor.registers, undefined);
 });
+
+test('a plain put after a named put uses the most recent unnamed yank', async () => {
+  const { editor, edits } = await runKeys('abc\ndef\nghi', '"ayyjyy"app');
+  assert.deepEqual(edits, ['abc\ndef\nabc\nghi', 'abc\ndef\nabc\ndef\nghi']);
+  assert.equal(editor.registers.a.text, 'abc');
+  assert.equal(editor.register.text, 'def');
+  assert.deepEqual(editor.register, editor.registers['"']);
+});
+
+test('dot repeats a counted named put before the cursor without changing the unnamed register', async () => {
+  const { editor, edits } = await runKeys('a\r\nb', '"ayyjyy"a2P.');
+  assert.deepEqual(edits, ['a\r\na\r\na\r\nb', 'a\r\na\r\na\r\na\r\na\r\nb']);
+  assert.equal(editor.registers.a.text, 'a');
+  assert.equal(editor.register.text, 'b');
+  assert.deepEqual(editor.register, editor.registers['"']);
+});
+
+test('a named character put leaves the unnamed Unicode scalar available to p', async () => {
+  const { editor, edits } = await runKeys('a🙂z', '"ayllyl"app');
+  assert.deepEqual(edits, ['a🙂az', 'a🙂a🙂z']);
+  assert.equal(editor.registers.a.text, 'a');
+  assert.equal(editor.register.text, '🙂');
+});

@@ -119,7 +119,9 @@ export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution
   const count = normalizedMotionCount(request.count);
   const cursorBefore = editorCursor(editor);
   const strategy = vimMotionStrategy(request.motion);
-  const resolved = motionDestination(editor, strategy, count);
+  const uncountedBottom = request.count == null && strategy.kind === KIND_PRIMITIVE
+    && strategy.primitiveKind === PRIMITIVE_FILE_BOTTOM;
+  const resolved = motionDestination(editor, strategy, uncountedBottom ? editor.lines.length : count);
   if (resolved == null) {
     return obstructedMotion(strategy.motion, basisDigest, obstructionForMotion(strategy));
   }
@@ -209,11 +211,8 @@ function filePrimitiveDestination(
   strategy: VimPrimitiveMotionStrategy,
   count: number,
 ): number | undefined {
-  if (strategy.primitiveKind === PRIMITIVE_FILE_TOP) {
+  if (strategy.primitiveKind === PRIMITIVE_FILE_TOP || strategy.primitiveKind === PRIMITIVE_FILE_BOTTOM) {
     return lineStartTextIndex(editor.lines, boundedRow(editor.lines, count - LINE_BREAK_LENGTH));
-  }
-  if (strategy.primitiveKind === PRIMITIVE_FILE_BOTTOM) {
-    return lineStartTextIndex(editor.lines, fileBottomRow(editor, count));
   }
   return undefined;
 }
@@ -398,12 +397,6 @@ function firstNonWhitespaceIndex(editor: EditorState): number {
 function lineEndTextIndex(editor: EditorState, row: number): number {
   const line = editor.lines[row] ?? '';
   return lineStartTextIndex(editor.lines, row) + previousUtf16Boundary(line, editableLineLength(editor.lines, row));
-}
-
-function fileBottomRow(editor: EditorState, count: number): number {
-  return count === DEFAULT_COUNT
-    ? Math.max(FIRST_INDEX, editor.lines.length - LINE_BREAK_LENGTH)
-    : boundedRow(editor.lines, count - LINE_BREAK_LENGTH);
 }
 
 function boundedRow(lines: readonly string[], row: number): number {

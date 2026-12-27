@@ -98,12 +98,9 @@ impl HostCheck {
         let (column, message) = rest.split_once(':')?;
         let row = row.parse::<usize>().ok()?.checked_sub(1)?;
         let column = column.parse::<usize>().ok()?.checked_sub(1)?;
-        let mut lines = text.split_inclusive('\n');
-        let mut offset = 0usize;
-        for _ in 0..row {
-            offset = offset.checked_add(lines.next()?.len())?;
-        }
-        let content = lines.next()?.trim_end_matches(['\r', '\n']);
+        let suffix = source_from_row(text, row)?;
+        let offset = text.len().checked_sub(suffix.len())?;
+        let content = suffix.split(['\r', '\n']).next()?;
         let scalar = content.get(column..)?.chars().next()?;
         let start = offset.checked_add(column)?;
         let end = start.checked_add(scalar.len_utf8())?;
@@ -112,4 +109,16 @@ impl HostCheck {
             message,
         ))
     }
+}
+
+/// Match Jim's row boundaries while preserving byte offsets in the original source.
+fn source_from_row(mut remaining: &str, row: usize) -> Option<&str> {
+    for _ in 0..row {
+        let boundary = remaining.find(['\r', '\n'])?;
+        let suffix = remaining.get(boundary..)?;
+        remaining = suffix
+            .strip_prefix("\r\n")
+            .or_else(|| suffix.strip_prefix(['\r', '\n']))?;
+    }
+    Some(remaining)
 }

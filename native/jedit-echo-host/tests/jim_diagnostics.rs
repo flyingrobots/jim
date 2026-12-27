@@ -63,3 +63,27 @@ fn missing_checker_is_an_obstruction() {
     ));
     assert!(run.diagnostics.is_empty());
 }
+
+#[test]
+fn diagnostic_rows_count_cr_lf_and_crlf_as_single_breaks() {
+    let root = tempdir().unwrap();
+    let output = "buf:2:1:second\nbuf:1:2:break\nbuf:2:2:break";
+    for (source, expected) in [
+        ("a\rb\nc", vec![Location::Interval(2, 3)]),
+        ("a\nb\rc", vec![Location::Interval(2, 3)]),
+        ("a\r\nb\rc", vec![Location::Interval(3, 4)]),
+        ("a\r\rb", vec![]),
+    ] {
+        let buffer = tempdir().unwrap();
+        let session = Session::open(buffer.path(), source).unwrap();
+        let run = HostCheck::new("/usr/bin/printf", [output], root.path(), "buf")
+            .run(&session)
+            .unwrap();
+        let locations: Vec<_> = run
+            .diagnostics
+            .iter()
+            .map(|report| report.jump(&session).unwrap().location)
+            .collect();
+        assert_eq!(locations, expected, "{source:?}");
+    }
+}

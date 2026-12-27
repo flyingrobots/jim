@@ -3,7 +3,7 @@ title: "HT-0208 - Rope maintenance evidence"
 legend: HT
 lane: design
 issue: "https://github.com/flyingrobots/jim/issues/208"
-status: draft
+status: accepted
 owners:
   - "@flyingrobots"
 created: "2026-12-26"
@@ -53,7 +53,7 @@ A changed node identity cannot distinguish a rewrite from a change of shape.
 
 ## Scope
 
-This proposal refines HT-0149 for a single atomic replacement under HT-0159.
+This decision refines HT-0149 for a single atomic replacement under HT-0159.
 The [ownership model](../jim-component-ownership.md) keeps balancing and
 validation in jedit.text. Echo settles the proposal and Jim projects its facts.
 
@@ -99,7 +99,7 @@ against this result, even when construction fuses the operations.
    At each new seam in left-to-right order, merge its two surviving adjacent
    leaves if their combined length fits. Recheck the merged leaf against
    the next new seam. Leave unrelated seams alone. This local packing rule
-   is proposed for [#245](https://github.com/flyingrobots/jim/issues/245).
+   is the target for [#245](https://github.com/flyingrobots/jim/issues/245).
 3. Join surviving runs left to right, retaining untouched subtrees. Descend the taller inner spine until heights
    differ by at most one. Rebuild upward. At a difference of two rotate
    toward the shorter side, first rotating the heavy child the other way
@@ -177,7 +177,7 @@ an edit invents authorship and changes undo granularity.
 
 ## Decision
 
-Recommend ordered child evidence with replay validation. This retains a
+Use ordered child evidence with replay validation. This retains a
 single undo unit and lets a reviewer verify each change of shape.
 
 ## Implementation Slices
@@ -226,5 +226,7 @@ Recording transient steps costs budget. Refuse an oversized proposal intact.
 ## Retrospective
 
 [Draft #839](https://github.com/flyingrobots/jim/pull/839) resolves the
-threshold conflict in the proposal. The examples exercise the decision on
-paper only. Human approval and runtime proof remain open.
+threshold conflict. The examples exercise the decision on
+paper only. The 4096-byte cap, left insertion affinity and parent-first,
+left-to-right split order were approved on 2026-12-26. Runtime proof remains
+open in #245.

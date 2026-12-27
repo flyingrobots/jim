@@ -230,7 +230,7 @@ mistakes in the proposal Echo is meant to witness.
 
 ### Rope law and text invariants
 
-[Maintenance evidence](0208-rope-maintenance-evidence.md) proposes how to explain structural changes under these invariants.
+[Maintenance evidence](0208-rope-maintenance-evidence.md) specifies how to explain structural changes under these invariants.
 
 - Leaves hold at most 4096 bytes, are valid UTF-8, and end on a character
   boundary.

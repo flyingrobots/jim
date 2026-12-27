@@ -144,6 +144,14 @@ test('the exact public artifact set executes', () => {
     assert.equal((result.stdout.match(/RUNTIME_CASE_OK/g) ?? []).length, count);
 });
 
+const v3Only = { skip: evidence().schema !== 'jedit.iterative-inventory/v3' };
+
+test('v3 requires the measured group before selecting provenance checks', v3Only, () => {
+    const value = evidence();
+    delete value.selectedInputs.group;
+    refused('missing-group', value, 'unsupported inventory group');
+});
+
 test('unsupported groups cannot silently omit selected runtime witnesses', () => {
     const value = evidence();
     value.selectedInputs.group = 'unrecognized';

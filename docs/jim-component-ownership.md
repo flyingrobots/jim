@@ -62,6 +62,11 @@ outside command dispatch. A caller supplies confirmation and a trusted host
 executor. Its receipts describe external effects only. Echo receives no text
 operation from this API.
 
+Jedit owns [buffer and mode reports](design/0186-buffer-mode-reports.md).
+It combines recorded Jim readings with the discovery catalog offline.
+Caller labels identify recordings locally. They cannot establish Echo
+buffer identity, persistence or export status.
+
 The examples below describe the target beyond those commands. In particular,
 `dw`, export, shared editing and the general release lifecycle remain design
 requirements. The [implementation map](#what-exists-today-and-where-it-diverges-from-the-target)
@@ -1289,6 +1294,12 @@ Optional Graft intelligence may lag. Jedit withholds syntax decorations, folds,
 or structural selections whose basis does not match the rendered buffer head.
 It does not mix `Graft@H0` with text from `H1` merely because both caches are
 locally available.
+
+The [direct client](design/0362-graft-reading.md) supplies a frozen snapshot
+of the validated text, basis, sequence and request ID to an injected provider.
+Read the result through `current()` at use time. A new projection, an obstructed
+edit or session closure retires the snapshot. Equal text does not restore it.
+The terminal does not install a parser.
 
 | Available projection state | Rendering rule |
 | --- | --- |

@@ -95,7 +95,7 @@ test('real workspace app path queues dependent inserts until Echo settles', asyn
   assert.equal('echoHistory' in harness.model, false);
 });
 
-test('real workspace app path refuses save until the edit has an Echo-observed basis', async () => {
+test('real workspace app path defers one save until the edit has an Echo-observed basis', async () => {
   const insertedText = 'x';
   const document = echoTextDocument('');
   const calls = {
@@ -174,10 +174,6 @@ test('real workspace app path refuses save until the edit has an Echo-observed b
   pendingInserts[0].pending.resolve();
   await applyWorkspaceMessage(harness, await editMessages[0]);
 
-  const observedSaveCommands = await harness.key('s', { ctrl: true });
-  assert.equal(observedSaveCommands.length, 1);
-  await harness.runAll(observedSaveCommands);
-
   assert.deepEqual(harness.savedFiles, [{ filePath: '/repo/notes.md', lines: [insertedText] }]);
   assert.equal(calls.export.length, 1);
   assert.equal(calls.checkpoint.length, 1);
@@ -187,7 +183,7 @@ test('real workspace app path refuses save until the edit has an Echo-observed b
   assert.equal(harness.model.textAuthority.dirty, false);
 });
 
-test('real workspace app path never queues a save behind an edit obstruction', async () => {
+test('real workspace app path cancels the queued save on an edit obstruction', async () => {
   const pendingInsert = deferred();
   const calls = {
     insert: [],
@@ -254,7 +250,7 @@ test('real workspace app path never queues a save behind an edit obstruction', a
   assert.equal(harness.model.textAuthority.dirty, false);
 });
 
-test('real workspace app path exports only after the edit settles', async () => {
+test('real workspace app path attempts blocked export once after the edit settles', async () => {
   const pendingInsert = deferred();
   const document = echoTextDocument('');
   const calls = {
@@ -306,11 +302,9 @@ test('real workspace app path exports only after the edit settles', async () => 
   const saveCommands = await harness.key('s', { ctrl: true });
   assert.equal(saveCommands.length, 0);
 
+  assert.equal(calls.export.length, 0);
   pendingInsert.resolve();
   await applyWorkspaceMessage(harness, await editMessage);
-  const observedSaveCommands = await harness.key('s', { ctrl: true });
-  assert.equal(observedSaveCommands.length, 1);
-  await harness.runFirst(observedSaveCommands);
 
   assert.equal(calls.insert.length, 1);
   assert.equal(calls.export.length, 1);

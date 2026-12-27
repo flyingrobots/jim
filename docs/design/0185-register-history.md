@@ -167,4 +167,14 @@ owns historical yank, including the destination receipt.
 
 ## Retrospective
 
-Pending the native witness.
+The [session witness](https://github.com/flyingrobots/jim/blob/928d063a543c176d2daa449127851dfd9d415540/native/jedit-echo-host/tests/jim_registers.rs#L9)
+initially failed to compile because Jim had no register history API.
+With the [implementation](https://github.com/flyingrobots/jim/blob/928d063a543c176d2daa449127851dfd9d415540/native/jedit-echo-host/src/jim/registers.rs#L74),
+deleting, repeating after reopen and changing case retain the displaced
+letters `a`, `b` and `c` in that order. Cycling visits the newest first.
+
+An isolated mutation that recorded every returned terminal displaced a
+newer copy on retry. The retry witness caught the duplicate. Checking
+for a fresh committed basis preserves the copy and the previous receipt.
+A fresh witness can recover the latest settled entry only. Recovering
+earlier entries still requires the caller to keep its history.

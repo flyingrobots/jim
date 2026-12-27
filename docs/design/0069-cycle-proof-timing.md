@@ -114,7 +114,7 @@ Choose B and measure before moving proof cases.
 
 ## Implementation Slices
 
-- [ ] Report file timings and avoid redundant prebuilt compilation.
+- [x] Report file timings and avoid redundant prebuilt compilation.
 
 ## Tests To Write First
 
@@ -145,4 +145,8 @@ Record any remaining runtime matrix found during measurement on #69.
 
 ## Retrospective
 
-Pending measurement.
+Node 22.23.1 reported 11 file durations and 91 passes. The schema-2
+builder took 5.0 seconds in one local run. Its seeded read-order check
+uses a deterministic model. We kept all 1,500 cases and the separate
+Echo host gate. The column proof ran against prebuilt output without
+a compiler in its checkout. File times exclude some startup costs.

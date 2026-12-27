@@ -94,7 +94,7 @@ Use local names and keep the existing nibble mask.
 
 ## Implementation Slices
 
-- [ ] Name both rules and verify unchanged output.
+- [x] Name both rules and verify unchanged output.
 
 ## Tests To Write First
 
@@ -123,4 +123,8 @@ None identified.
 
 ## Retrospective
 
-Pending validation.
+Quality, TypeScript and all 20 logo and CLI startup tests passed.
+The same 91,480 cells across eight themes and three sizes produced
+identical hashes before and after the change. Five retirement checks passed.
+The production graph check omitted jim-file-mode.ts on the baseline and
+after this refactor.

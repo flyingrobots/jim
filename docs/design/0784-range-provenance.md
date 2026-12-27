@@ -19,8 +19,8 @@ updated: "2026-12-26"
 ## Decision Summary
 
 Ask the native host for a bounded observation at the requested buffer head.
-Walk applied replacements backwards from the selected interval. A gap in
-the chain ends attribution for the bytes that still depend on that gap.
+Trace the latest committed prefix edit. Stop where the observation no longer
+proves an origin. Return those bytes with explicit unavailable coverage.
 
 ## Sponsored Human
 
@@ -34,16 +34,15 @@ that can be checked without the command history.
 
 ## Hill
 
-Import one word, insert an identical copy and discard local history.
-A query covering both copies distinguishes the import from the insertion.
+Import `aAé`, toggle the first letter and restart. Explain why the two
+letters in `AAé` have different origins.
 
 ## Current Truth
 
 The [workspace retirement](https://github.com/flyingrobots/jim/pull/826)
-removes the old production session. The direct-file observer can delete an
-ASCII byte. It cannot yet leave an inserted interval for this test.
-[Jim #828](https://github.com/flyingrobots/jim/issues/828) must establish
-a committed replacement with nonempty output before the equal-word case.
+removes the old production session. [Jim #828](https://github.com/flyingrobots/jim/issues/828)
+adds a case toggle and binds its prefix span to the observation. The direct-file
+provider exposes the latest transition and its preceding head.
 
 Echo retains submission envelopes separately from
 receipt decisions. An envelope alone cannot prove an edit occurred.
@@ -136,7 +135,7 @@ Use option B through the observer. Do not restore the workspace dispatcher. Keep
 ## Implementation Slices
 
 - [x] Check the active provider and identify the missing replacement capability.
-- [ ] Bind the query to an active head and recover interval evidence.
+- [x] Bind the query to an active head and recover interval evidence.
 - [ ] Verify invalid, stale and incomplete observations and document support.
 
 ## Tests To Write First
@@ -157,7 +156,7 @@ Record the Jim and Echo revisions with the witness.
 ## Playback / Witness
 
 Compare the same ranges before and after reopening the file. The receipt
-coordinates must agree even though the active session grant changes.
+coordinates must agree across processes at the same basis.
 
 ## Risks
 

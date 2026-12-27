@@ -32,18 +32,32 @@ function stageLawpack(cwd: string, echo: string) {
   writeFileSync(join(cwd, 'edict.lawpack.json'), JSON.stringify(lawpack, null, 2) + '\n');
 }
 
-export function verifyJim(echo: string, build: Build) {
+export const jimPrograms = Object.freeze([...stages, ...proof]);
+
+export function prepareJim(echo: string, build: Build) {
   const cwd = mkdtempSync(join(tmpdir(), 'jim-'));
   try {
     stageLawpack(cwd, echo);
     build(cwd, 'lawpack');
-    for (const stage of [...stages, ...proof]) {
-      stageApplication(cwd, stage);
-      build(cwd, 'application');
-      const bytes = checkedPackage(cwd);
-      const expected = readFileSync(join(packages, stage + '.cbor'));
-      assert.ok(bytes.equals(expected), stage + ' differs from the verified Jim package');
-    }
+    return cwd;
+  } catch (error) {
+    rmSync(cwd, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export function verifyProgram(cwd: string, stage: string, build: Build) {
+  stageApplication(cwd, stage);
+  build(cwd, 'application');
+  const bytes = checkedPackage(cwd);
+  const expected = readFileSync(join(packages, stage + '.cbor'));
+  assert.ok(bytes.equals(expected), stage + ' differs from the verified Jim package');
+}
+
+export function verifyJim(echo: string, build: Build) {
+  const cwd = prepareJim(echo, build);
+  try {
+    for (const stage of jimPrograms) verifyProgram(cwd, stage, build);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

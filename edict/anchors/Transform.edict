@@ -1,0 +1,45 @@
+package jedit.text.anchors@1;
+
+use lawpack jedit.text@1 digest "sha256:b6e741ffcca1a6c6f15fe171d389c73b7afb0db4e97f53731c63ac06588c70da" as text;
+
+type Move = {
+  basisHeadId: text.HeadId,
+  start: U64, end: U64, right: Bool,
+  editStart: U64, priorEnd: U64, resultEnd: U64,
+};
+type Position = { start: U64, end: U64, swallowed: U32 };
+
+intent transform(input: Move) returns Position
+  profile text.replaceRange
+  basis input.basisHeadId
+  budget <= text.replaceRangeBudget
+  where input.start <= input.end && input.editStart <= input.priorEnd && input.editStart <= input.resultEnd
+    && input.end <= 4096u64 && input.priorEnd <= 4096u64 && input.resultEnd <= 4096u64
+{
+  // The portion of either coordinate after priorEnd moves to resultEnd.
+  let before = input.editStart;
+  let prior = input.priorEnd;
+  let after = input.resultEnd;
+  let a = input.start;
+  let z = input.end;
+  let shiftedStart = checkedAdd(after, if prior <= a then a - prior else 0u64);
+  let shiftedEnd = checkedAdd(after, if prior <= z then z - prior else 0u64);
+  let invalid = 4097u64;
+  let atStart = if isSome(shiftedStart) then unwrap(shiftedStart) else invalid;
+  let atEnd = if isSome(shiftedEnd) then unwrap(shiftedEnd) else invalid;
+
+  // Interior points collapse to the edit start. Only insertion at the
+  // exact point consults bias. A point at the old end follows the suffix.
+  let point = a == z;
+  let stick = a == before && prior == before && !input.right;
+  let moved = if a < before || stick then a
+    else if a < prior then before else atStart;
+
+  // Exclude new bytes when the replacement touches an outer edge.
+  let left = if a < before then a else atStart;
+  let right = if z <= before then z else if z <= prior then before else atEnd;
+  let start = if point then moved else left;
+  let end = if point then moved else right;
+  let swallowed = if !point && before <= a && z <= prior then 1u32 else 0u32;
+  return { start, end, swallowed };
+}

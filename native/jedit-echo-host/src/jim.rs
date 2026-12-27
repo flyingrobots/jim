@@ -1,5 +1,7 @@
 //! Direct-file event admission, fenced publication and verified projections.
 #![deny(clippy::arithmetic_side_effects)]
+/// Persistent editor positions resolved from a verified observation.
+pub mod anchors;
 mod range;
 pub use range::Range;
 mod release;

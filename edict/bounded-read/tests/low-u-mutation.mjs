@@ -29,6 +29,7 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { stageHostPackages } from "./stage-host-packages.mts";
 import { parseCalculatedBound, CALCULATED_MARKER } from "./low-u-marker.mjs";
 import { buildAdapter, run, withBoundedReadPackage } from "./package-chain.mjs";
 
@@ -94,9 +95,7 @@ assert.deepEqual(lock.oracle, { violation: "ChargeExceedsBound", charge: M + 8, 
 
 const host = path.join(scratch, "native", "jedit-echo-host");
 const rewriter = path.join(scratch, "rewriter");
-// Retain the relative layout used by the host’s compile-time package imports.
-const packages = path.join("edict", "jim", "packages");
-await cp(path.join(projectRoot, packages), path.join(scratch, packages), { recursive: true });
+await stageHostPackages(projectRoot, scratch);
 await stageCrate(path.join(projectRoot, "native", "jedit-echo-host"), host, scratchEcho);
 await stageCrate(path.join(lowU, "package"), rewriter, scratchEcho);
 

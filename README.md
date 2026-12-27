@@ -13,6 +13,9 @@ sends a physical key to a verified program running in Echo and displays
 the committed result. You can reopen the original file and see the edit
 even though the file still contains its original bytes.
 
+The native Rust API can also export a copy to a new path and recover
+the saved head after later edits. See [native export](docs/design/0836-native-export.md).
+
 ## Distribution
 
 Build from source in a trusted checkout. Jim is an experimental observer
@@ -64,6 +67,7 @@ arguments, local controls and editor key forms.
 - [Architecture](ARCHITECTURE.md) defines the layer boundaries.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.
+- [Restart witness](docs/design/0251-restart-witness.md) covers native recovery with and without export.
 - [CI](docs/method/ci.md) explains the evidence required before merge.
 
 ## Current posture

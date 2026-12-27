@@ -22,7 +22,7 @@ pub(crate) fn one_leaf(
 ) -> HostResult<(NodeId, NodeId, u64, Vec<u8>)> {
     let head = link(s, buffer, "canonicalHead")?;
     let fact = read(s, head, "Head")?;
-    let root = s.child(head, edge("root"));
+    let root = child(s, head, "root");
     let bytes = if let Some(id) = root {
         let leaf = read(s, id, "Leaf")?;
         let V::Bytes(bytes) = get(&leaf, "bytes")? else {

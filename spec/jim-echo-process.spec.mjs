@@ -101,8 +101,6 @@ test('a slow replay cannot lose its host to a fixed response deadline', async t 
   const { openRequest } = await import('../dist/adapters/jim-wire.js');
   const cwd = process.cwd();
   const dir = workspace(t);
-  const binary = process.env.JEDIT_ECHO_HOST_BIN;
-  process.env.JEDIT_ECHO_HOST_BIN = host;
   process.chdir(dir);
   try {
     const session = jimHost(join(dir, 'one'));
@@ -117,7 +115,5 @@ test('a slow replay cannot lose its host to a fixed response deadline', async t 
     }
   } finally {
     process.chdir(cwd);
-    if (binary === undefined) delete process.env.JEDIT_ECHO_HOST_BIN;
-    else process.env.JEDIT_ECHO_HOST_BIN = binary;
   }
 });

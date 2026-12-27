@@ -8,7 +8,7 @@ import { jeditPackageVersionLine } from './jedit-package-identity.js';
 export { JEDIT_STARTUP_CLI_PRINT, type JeditStartupCliAction };
 
 const STARTUP_CLI_SINGLE_ARG_COUNT = 1;
-const STARTUP_CLI_USAGE = 'Usage: jedit [--version|-V] [--help|-h]';
+const STARTUP_CLI_USAGE = 'Usage: npm run jim -- FILE | --version | --help';
 const STARTUP_CLI_OPTIONS_HEADER = 'Options:';
 const STARTUP_CLI_VERSION_OPTION = '  -V, --version  Print the jedit package version.';
 const STARTUP_CLI_HELP_OPTION = '  -h, --help     Show this help.';

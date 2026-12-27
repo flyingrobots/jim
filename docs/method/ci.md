@@ -28,14 +28,14 @@ selects Node test shards, the job publishes `jim-authority-evidence-<attempt>`.
 The artifact contains `authority.json` and its JSON Schema
 `authority.schema.json`. The [manifest collector](../../scripts/ci/authority-manifest.ts)
 generates that schema from the same runtime definitions it uses to verify
-the file. The [design](../design/0283-authority-evidence.md) records the
-decision to use runner events.
+the file. Counts come from runner events.
 
 ### What the manifest proves
 
-`jim.authority-evidence/v1` identifies the Git commit that CI checked out.
+`jim.authority-evidence/v2` identifies the Git commit that CI checked out.
 On pull requests that is normally the proposed merge commit. The build
-also records the workflow run and attempt. Each planned gate records its
+also records the workflow run and attempt. Inputs identify the pinned
+compiler and runtime revisions, Jim source and verifier component digests. Each planned gate records its
 command, outcome, counts and required witnesses. The summary uses
 `testTotals` from the saved manifest. These are Node test counts across
 the selected shards. The standalone native witness has a separate result.
@@ -46,14 +46,10 @@ Rust, compiler and quality jobs still have their own checks.
   witness spec. Ordinary test skips remain in the totals. An absent,
   skipped or failed required witness blocks the evidence check.
 - The [native observation](../../scripts/ci/authority-observation.ts) binds
-  the authored ReplaceRange package to the rope build lock. It records
-  the replacement commit, the observed history tip and state root, and the
-  subsequent checkpoint commit. The verifier requires the replacement
-  commit to match the tip before the checkpoint advances it. It also
-  checks the reading's package hash against the generated contract.
-  The report retains opaque receipt and reading IDs and digests of tick
-  identifiers. Raw tick strings, file contents, diagnostics,
-  timestamps and machine paths stay out of the manifest.
+  the six compiler packages and the release to the observer's committed
+  basis and evidence. A second process must return the same projection,
+  register and evidence. Only opaque identifiers and refusal codes go into
+  the manifest. File contents and machine paths stay out.
 - Missing gate output appears as skipped. Invalid or stale observations
   appear as failed. Both keep the other results visible. The verifier
   rejects unexpected gates, mismatched attempts and incorrect totals.
@@ -80,14 +76,9 @@ a hand-edited report.
 
 ### Reproduce Gate E
 
-[Gate E](../design/0143-native-operation-proof.md) designates one native
-operation, the rope ReplaceRange. The aggregate and the standalone proof
-use the same [package lock](../../edict/replace-range/rope/edict.build-lock.json).
-The aggregate compares a product witness with that lock. The standalone
-proof rebuilds and runs the operation and checks both refusals.
-The aggregate’s generated GraphQL/Wesley hash identifies the reading
-contract. Its separate `edictPackage` digest identifies the compiler fixture.
-Neither digest alone proves admission, execution or bypass rejection.
+Gate E runs the [observer witness](../../scripts/ci/native-observer.ts)
+against the native host. The standalone proof also rebuilds Jim's six
+packages and checks the independent rope program's static budget.
 
 Use a clean Jim checkout with `npm ci`, Node 22.23.1 and rustup. Install
 the [locked Rust toolchain](../../edict/replace-range/edict.toolchain-lock.json).
@@ -98,19 +89,13 @@ runtime checkouts at the commits in that file. Run from Jim's root.
 node scripts/ci/native-proof.ts
 ```
 
-Exit zero means the JSON verdict is `pass`. The trace identifies the
-three commits and the [native test](../../native/jedit-echo-host/src/host/gate_e.rs).
-That test replaces the second `abc` in `abcabc` with `!`. It reads
-`abc!` from Echo and checks the invocation commit against the observed
-tip. The trace includes package and invocation admission IDs, invocation
-and receipt digests, and before and after graph hashes. The `staticBound`
-field records compiler steps and allocation bytes. Gate E checks both
-against the declared operation budgets and Echo ceilings.
-
-Both the former generated mutation and an invocation without the package
-must leave the same initial graph unchanged. The `legacy` and
-`missingPackage` records identify the two refusals. The trace digest
-is SHA-256 over UTF-8 `JSON.stringify(report.trace)` in emitted key order.
+A passing report uses `jim.native-observer-proof/v1`. The host must refuse
+to start without `--jim`. It must reject a replacement request and a
+key carrying a patch, then accept the physical key `x` at the original
+basis. The projection changes from `abc` to `bc` and the register contains
+`a`. Reopening the same realm must recover sequence 1 with the same
+basis and evidence. The trace digest is SHA-256 over the UTF-8 encoding
+of `JSON.stringify(report.trace)` in emitted key order.
 Use the digest to compare reports from trusted runs. A failure exits
 nonzero, identifies the failing stage and writes diagnostic details
 to standard error. Check the pins and clean
@@ -134,7 +119,7 @@ Use the run artifact for counts when review changes the tested commit.
 | `echo-authority` | Echo hosting, production text, restart, and release-authority specs. |
 | `misc-fast` | Small specs no narrower shard owns. |
 | `title-rendering` | Title scene, title screen, mesh, camera, and theme-rendering specs. |
-| `workspace-ui` | Workspace, drawer, key binding, footer, editor, panel, and UI interaction specs. |
+| `workspace-ui` | Entry graph, missing input, stale launch and browser retirement tests. |
 
 `scripts/ci/shard-partition.mjs` checks that the shards partition the discovered specs: no empty or unknown shard, no spec assigned twice, none assigned but not discovered, none discovered but unassigned. `npm run ci:verify-shards` reports it, and `ci:shard` and `ci:profile` refuse to launch any phase when it fails (#517).
 

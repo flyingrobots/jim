@@ -1,4 +1,4 @@
-use jedit_echo_host::records::{fact_type_id, BufferFact, HeadFact};
+use crate::records::{fact_type_id, BufferFact, HeadFact};
 
 pub fn assert_retained_basis(cases: &[serde_json::Value], case_id: &str, same_buffer: bool) {
     let case = cases

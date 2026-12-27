@@ -153,11 +153,8 @@ export function createBrailleSampleCache(
   width: number,
   height: number,
 ): BrailleSampleCache {
-  return {
-    width,
-    height,
-    samples: new Array(brailleCacheSampleCount(width, height)),
-  };
+  const samples = new Array<BrailleShaderSample | undefined>(brailleCacheSampleCount(width, height));
+  return { width, height, samples };
 }
 
 export function createBrailleSampleFrameStats(): BrailleSampleFrameStats {
@@ -427,9 +424,12 @@ function resetBrailleSampleCacheIfNeeded(
   width: number,
   height: number,
 ): void {
-  if (cache.width !== width || cache.height !== height) {
-    Object.assign(cache, createBrailleSampleCache(width, height));
+  if (cache.width === width && cache.height === height) {
+    // Matching mutable metadata cannot establish that these dimensions are valid.
+    brailleCacheSampleCount(width, height);
+    return;
   }
+  Object.assign(cache, createBrailleSampleCache(width, height));
 }
 
 function validateBrailleTraceBudget(budget: BrailleTraceBudget): void {

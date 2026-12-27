@@ -231,3 +231,15 @@ test("Braille cache empties on a zero axis and repopulates on resize", async () 
   assert.equal(sampleCache.samples.length, 16);
   assert.deepEqual(sampleCache.samples[15], litSample());
 });
+
+for (const [width, height] of [[1.5, 1], [1, 1.5], [-1, -1], [0, -1]]) {
+  test(`Braille canvas rejects invalid ${width} by ${height} even when cache dimensions match`, async () => {
+    const api = await importDist("ui", "averaging-braille-canvas.js");
+    const sampleCache = { width, height, samples: [] };
+    const shader = () => assert.fail("invalid cache dimensions reached the shader");
+    assert.throws(
+      () => api.averagingBrailleCanvas(width, height, shader, 0, { sampleCache }),
+      cacheError,
+    );
+  });
+}

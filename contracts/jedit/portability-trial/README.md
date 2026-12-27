@@ -69,6 +69,15 @@ The capture pairs each schedule's `record.json` with raw paths under `echo/` and
 
 _Table 2. Remaining gates stay with [Jim #760](https://github.com/flyingrobots/jim/issues/760). Keep L1 active until transition evidence supports an upgrade._
 
+## Echo application selection
+
+The [Echo driver](../echo-trial/run.mjs) checks the runner's portable digest against the release in Listing 1 and verifies the recipe and Core bytes. The [selector tests](../echo-trial/run.test.mjs) exercise an import of `hello world` followed by an edit of [6, 11) to `Jim`. The driver returns `Unsupported` before import with zero requests and a null executable. The Core field identifies the file bytes. [Compiler identities](../portable-build/identities.json) use separate digest domains.
+
+The missing operation must obtain live authority and the scoped head inside Echo, supply the [checked decision](../portable-build/replace.edict) with that head and its content, and settle the verdict atomically. The [existing harness](../../../native/jedit-echo-host/tests/support/replace_range_tick_harness.rs) supplies a fixed grant. The [terminal release](../../../native/jedit-echo-host/src/jim/release.rs) derives one in the host. Neither supplies the required authority for this trial.
+
+The [compiler linker](https://github.com/ambyte-lang/ambyte/blob/2bca3f16c885b120cf1798507e41ef4dc6997322/crates/amblicit-syntax/src/source_linker.rs#L451-L458) rejects imported intents. The [Echo pure adapter](https://github.com/flyingrobots/echo/blob/60bc1f2e37bf5db40111622dd5666c53329574e5/crates/echo-edict-provider-lowerer/src/executable_operation.rs#L449-L460) rejects semantic effects. These restrictions rule out directly importing the intent and adding writes to its pure profile. A separately verified application lowering remains open under [Jim #769](https://github.com/flyingrobots/jim/issues/769). [Echo #1891](https://github.com/flyingrobots/echo/issues/1891) tracks commit-time authority evidence. No executable lock, graph schema or physical mapping has been established for this release.
+
+
 ## Colophon
 
 2026-12-20. OpenAI Codex (GPT-6) prepared the schedules, answer sheet and comparison report from the accepted RFC and recorded local runs.

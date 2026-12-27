@@ -112,7 +112,7 @@ Attempt the application-specific binding. Keep selection closed wherever the evi
 ## Implementation Slices
 
 - [x] Identify the release and admission boundary.
-- [ ] Exercise selection and diagnose unsupported bindings.
+- [x] Exercise selection and diagnose unsupported bindings.
 - [ ] Prove import and replacement under one admitted release.
 
 ## Tests To Write First
@@ -141,4 +141,4 @@ A matching result from host-side evaluation would conceal an admission gap.
 
 ## Retrospective
 
-Pending runtime evidence.
+The selector identifies the portable decision and refuses before import. The positive witness remains blocked. See the [trial report](../../contracts/jedit/portability-trial/README.md#echo-application-selection).

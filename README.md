@@ -29,11 +29,15 @@ with two editing keys. Keep using your regular editor for file changes.
 npm run jim -- FILE
 ```
 
-Use Node.js, npm and Rust with Cargo. If the local TypeScript runner or a
-direct runtime dependency is missing, Jim runs `npm ci --include=dev` with
+Use Node.js 22.23.1, npm and Rust with Cargo. If `tsx`, `esbuild` or a direct
+runtime dependency is missing, Jim runs `npm ci --include=dev` with
 install scripts disabled before building Echo. This replaces `node_modules`
 from the lockfile and may need network access. Subsequent launches reuse the
 installed packages. `npm start -- FILE` uses the same launcher.
+
+Jim checks for package manifests and skips version comparisons. After a
+lockfile change, run `npm ci --include=dev --ignore-scripts` to refresh the
+installed versions.
 
 To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
@@ -70,8 +74,10 @@ arguments, local controls and editor key forms.
 For a [buffer and mode report](docs/design/0186-buffer-mode-reports.md),
 run `node scripts/jedit-buffer-mode-witness.mts --json notes < replies.jsonl`
 after `npm ci`. Supply one recorded Jim open reply followed by zero or more
-key replies, one JSON object per line, starting at request 1. Range queries
-are outside this format. Replace `notes` with a buffer label you choose.
+key replies, one JSON object per line, starting at request 1. Each successful
+key reply must advance the sequence by one and change the basis. Exact key
+retries return the previous projection, so the report rejects them even with
+a new request ID. Range queries are outside this format. Replace `notes` with a buffer label you choose.
 The label identifies the recording and carries no authority over a file.
 
 The witness prints the latest basis, retained evidence and obstruction code.

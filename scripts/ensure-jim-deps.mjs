@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
-const required = ['tsx', ...Object.keys(manifest.dependencies ?? {})];
+const required = ['tsx', 'esbuild', ...Object.keys(manifest.dependencies ?? {})];
 const installed = name => existsSync(join('node_modules', name, 'package.json'));
 
 if (!required.every(installed)) {

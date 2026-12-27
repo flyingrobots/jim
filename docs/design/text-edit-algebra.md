@@ -215,16 +215,18 @@ The footprint for that tick-admitted rewrite should be read as:
 - dynamic at the level of concrete worldline/head/range bindings and touched
   rope instances
 
-For example, the [GraphQL contract](../../contracts/jedit/echo-text.graphql)
+As a conceptual example, the [GraphQL contract](../../contracts/jedit/echo-text.graphql)
 declares `replaceRangeAsTick(input: ReplaceRangeAsTickInput!): BufferWorldline!`.
-The caller supplies the buffer, basis head, byte range and inserted text.
+In that model the caller supplies the buffer, basis head, byte range and inserted text.
 The concrete rope nodes depend on that head and range.
 
 The [rope edit law](../../edict/replace-range/rope/src/ReplaceRange.edict)
 defines the rewrite. The mutation name gives the caller no authority to
-commit a tick. The [Jim host](../../native/jedit-echo-host/src/jim/release.rs)
+commit a tick. Jim does not execute this GraphQL mutation.
+The [host protocol](../../native/jedit-echo-host/src/jim_process.rs) accepts
+physical keys with a sequence and basis. The [Jim host](../../native/jedit-echo-host/src/jim/release.rs)
 submits operation packages for admission. Echo schedules the work and
-records candidate outcomes separately from the mutation's return value.
+records candidate outcomes.
 
 ## ReplaceRange
 

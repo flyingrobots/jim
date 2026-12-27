@@ -52,6 +52,11 @@ the register update together. The terminal displays the committed projection.
 [DX-0298](design/0298-observer-cutover.md) makes this route exclusive.
 There is no workspace or browser fallback.
 
+The [command catalog](design/0183-command-catalog.md) describes the
+supported spellings and evidence for this release, including semantic
+repeat. Its offline adapter stays outside the terminal import graph.
+Discovery cannot dispatch a command, choose an operation or admit an edit.
+
 The examples below describe the target beyond those commands. In particular,
 `dw`, export, shared editing and the general release lifecycle remain design
 requirements. The [implementation map](#what-exists-today-and-where-it-diverges-from-the-target)

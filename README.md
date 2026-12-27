@@ -55,9 +55,15 @@ If the host cannot start, Jim reports an obstruction. Omitting FILE
 prints a usage error. The package always uses its own native executable.
 There is no workspace launcher or browser editor.
 
+For a machine-readable list of commands, run
+`node scripts/jedit-command-catalog-witness.mts --json` after `npm ci`.
+It needs no terminal, file or native build. The output lists startup
+arguments, local controls and editor key forms.
+
 ## Documentation
 
 - [Guide](GUIDE.md) walks through a repeatable terminal session.
+- [Command catalog design](docs/design/0183-command-catalog.md) defines the command discovery boundary.
 - [Architecture](ARCHITECTURE.md) defines the layer boundaries.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.

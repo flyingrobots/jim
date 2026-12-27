@@ -137,7 +137,7 @@ Use option B. Keep the material store out of replay and edit authority.
 
 ## Implementation Slices
 
-- [ ] Acquire, prepare and verify four roles through a real file session.
+- [x] Acquire, prepare and verify four roles through a real file session.
 
 ## Tests To Write First
 
@@ -176,4 +176,24 @@ of prepared material beyond this boundary.
 
 ## Retrospective
 
-Pending implementation in [#833](https://github.com/flyingrobots/jim/pull/833).
+[PR #833](https://github.com/flyingrobots/jim/pull/833) implements
+the [native material API](../../native/jedit-echo-host/src/jim/material.rs)
+and [versioned layout](../data-model.md#retained-file-material). The
+session uses the already locked tempfile crate for publication without
+overwriting an earlier object.
+
+The [restart witness](../../native/jedit-echo-host/tests/jim_material.rs)
+opens `aéb`, freezes it for export, deletes its first byte with a real
+key and prepares reload. Reopening recovers `éb` as the displaced version
+and `aéb` for export. The comparison still uses a host base that was
+never a Jim head. Removing that base blocks comparison and leaves reload
+available.
+
+Without address verification, a truncated file returned `ab` for `abc`
+and a damaged displaced object still allowed preparation. Without the
+role check, retry accepted host material as an export. Both cases now
+refuse. [Process interruptions](../../native/jedit-echo-host/src/jim/material/tests.rs)
+exercise the boundaries before and after file sync, publication and
+directory sync. These tests model process death on a local filesystem.
+Power loss and publication of a semantic settlement remain outside this
+witness.

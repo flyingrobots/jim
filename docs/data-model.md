@@ -26,6 +26,58 @@ unchanged import and durable state. The request identifier starts over.
 The basis and receipt remain the same. A refused key cannot advance
 the projection. See [the witness](../scripts/ci/native-observer.ts).
 
+## Retained file material
+
+The [native material API](../native/jedit-echo-host/src/jim/material.rs)
+prepares inputs for file operations. A client keeps each returned
+`Material` with the relevant observation or intent. Reopen the same
+realm and use `recover_material` to verify the bytes again. A reference
+alone cannot recover content. The session never reconstructs missing
+material from a file path or the latest projection.
+
+| Acquire | Role tag | Origin | Use |
+| --- | ---: | --- | --- |
+| `hold` | 1 | Host observation supplied by the adapter | Preserve H before comparison |
+| `comparison_base` | 2 | Same observation as the checked H | Preserve B before accepting a comparison basis |
+| `prepare_reload` | 3 | Committed local head | Keep displaced L before exposing the replacement |
+| `freeze_export` | 4 | Committed local head | Return the original bytes through `export_bytes` after later edits |
+
+The caller supplies the expected local basis for reload, reconciliation
+and export capture. `prepare_reconcile` returns B, current L and H.
+It reports `MergeBaseUnavailable` if B cannot be verified. Reload does
+not depend on B. Other unavailable objects report `MaterialUnavailable`
+with their role. A mismatched role, stale basis, oversized observation
+or invalid local evidence has its own error.
+
+### Version 1 storage and recovery
+
+Under the trusted local realm directory, each `jim-material-v1-<address>`
+file holds exactly zero to 4096 UTF-8 bytes. Keep the files private along
+with the WAL. The filename prefix identifies the format. The lowercase
+hex address is BLAKE3 over the following concatenation in order.
+
+1. The ASCII domain `jim:file-material:v1` and one zero byte.
+2. The payload length as an unsigned 64-bit little-endian integer.
+3. The payload, comprising 32 realm bytes, one role byte, 32 origin bytes
+   and the text verbatim.
+
+The exclusive session writes a scratch file beside the destination,
+syncs it, publishes without overwriting, syncs the directory and reads
+back the object before returning a reference. The filesystem must support
+these operations. A process exit before publication can leave an unused
+scratch file. After publication a complete file can remain even if the
+caller received no response. Retrying the acquisition checks the same
+address. A conflicting file refuses the operation. Directory sync failure
+also refuses the acquisition. This protocol assumes a trusted directory
+with no concurrent external writer and makes no power-loss guarantee
+for filesystems that ignore synchronization.
+
+Reads require a regular file, a bounded UTF-8 read and a matching address.
+No directory scan, automatic migration, deletion or compaction runs.
+Keep the references until their consumers have finished. The client must
+verify host freshness and settlement authority separately. See
+[the decision](design/0378-reconciliation-material.md).
+
 ## Editor anchors
 
 A native [session client](../native/jedit-echo-host/src/jim/anchors.rs)

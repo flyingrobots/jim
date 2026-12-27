@@ -959,6 +959,15 @@ grows with retained history. There is no compaction, hot upgrade, file export
 or multi-writer claim. The broader protocol, including durable pending
 operators and the illustrative `dw` example, remains a target.
 
+The native session can [retain file material](data-model.md#retained-file-material)
+under the same local lease. The host adapter identifies observations.
+Jim clients hold distinct references for comparison, reload recovery
+and export retry. Preparing these inputs neither advances Echo's graph
+nor accepts a host basis. Missing comparison material obstructs only
+operations that depend on it. The terminal has no new settlement command.
+This implements the retention portion of
+[DL-0159](design/0159-edict-rope-representation.md#retained-material).
+
 ## The active observer is a durable protocol
 
 The rest of this section describes the target protocol. A future History

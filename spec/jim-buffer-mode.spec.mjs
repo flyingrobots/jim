@@ -89,3 +89,20 @@ test('a truncated final scalar invalidates the entire report even after a good r
   const result = spawnSync(process.execPath, [script, '--json', 'notes'], { input, encoding: 'utf8' });
   assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
 });
+
+test('recorded explanations cannot contradict the reading or relax host validation', () => {
+  const why = {
+    basis: opening.basis, intent: null, sourceReceipt: null, outcome: 'blocked', target: null, reason: 'missing-source',
+  };
+  const blocked = { ...obstruction, requestId: 2, code: 'key-obstructed', why };
+  for (const frames of [
+    [{ ...opening, why }], [opening, { ...edit, why }], [opening, { ...blocked, why: null }],
+    [opening, { ...blocked, why: { ...why, basis: edit.basis } }],
+    [opening, { ...blocked, why: { ...why, reason: 'empty-buffer' } }],
+    [opening, { ...blocked, why: { ...why, injected: true } }],
+    [opening, { ...blocked, injected: true }],
+  ]) {
+    const result = run(...frames);
+    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+  }
+});

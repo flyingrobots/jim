@@ -140,3 +140,9 @@ test('terminal why shows the resolved range or the obstruction within the availa
   assert.match(renderReply({ ...refused, why: blocked }, 80), /Repeat erase blocked.*empty-buffer/u);
   assert.match(renderReply({ ...refused, why: blocked }, 12), /Repeat erase\n/u);
 });
+
+test('terminal explanations stay outside the strict host protocol', () => {
+  for (const reply of [settled, refused]) {
+    assert.throws(() => decodeReply(JSON.stringify({ ...reply, why: {} }), open), /Invalid Jim reply/u);
+  }
+});

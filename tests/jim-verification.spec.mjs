@@ -27,10 +27,12 @@ test('verification builds once and overlaps two isolated checks across the seria
   assert.equal(status, 0, stderr);
   // #928 bounds all live workers, including those outside the compiler call.
   assert.deepEqual(dispatch, { initial: 2, peak: 2, outstanding: 0 });
-  const [compiler, lawpack, ...apps] = events;
+  const [compiler, lawpack, branch, ...apps] = events;
   assert.deepEqual([compiler.name, lawpack.name], ['compiler', 'lawpack']);
+  assert.equal(branch.name, 'lawpack');
   const expected = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve',
-    'selectToggle', 'checkToggle', 'reportStop', 'transform', 'preview'];
+    'selectToggle', 'checkToggle', 'reportStop', 'branchRequest', 'branchObserve', 'branchDecide',
+    'branchApply', 'branchSettle', 'branchResolve', 'transform', 'preview'];
   assert.deepEqual(apps.map(app => app.name).sort(), expected.sort());
   assert.equal(Math.max(...apps.map(app => app.active)), 2);
   assert.equal(new Set(apps.map(app => app.cwd)).size, expected.length);

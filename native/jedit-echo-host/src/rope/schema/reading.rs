@@ -60,11 +60,8 @@ fn leaf(s: &GraphStore, id: NodeId) -> HostResult<Vec<u8>> {
     Ok(bytes.clone())
 }
 // Only full projections materialize text. Window evaluation uses support directly.
-pub(crate) fn projection(
-    s: &GraphStore,
-    buffer: NodeId,
-) -> HostResult<(NodeId, NodeId, u64, Vec<u8>)> {
-    let Support {
+pub(crate) fn projection(s: &GraphStore, buffer: NodeId) -> HostResult<(Support, u64, Vec<u8>)> {
+    let ids @ Support {
         head,
         root,
         children,
@@ -101,5 +98,5 @@ pub(crate) fn projection(
     {
         return Err(bad());
     }
-    Ok((head, root, sequence, bytes))
+    Ok((ids, sequence, bytes))
 }

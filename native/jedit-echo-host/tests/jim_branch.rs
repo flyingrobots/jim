@@ -56,3 +56,55 @@ fn leaf_window_tracks_edits() {
         "bc"
     );
 }
+
+#[test]
+fn command_after_verified_branch_window() {
+    let dir = tempdir().unwrap();
+    let seed = "a".repeat(MAX_LEAF_BYTES) + "b";
+    let mut session = Session::open(dir.path(), &seed).unwrap();
+    let initial = session.projection().unwrap();
+    let head = session.window_head().unwrap();
+    let split = u64::try_from(MAX_LEAF_BYTES).unwrap();
+    assert_eq!(session.window(head, split - 1..split + 1, 2).unwrap(), "ab");
+    let result = session.key(1, &initial.basis, "l", 0, false);
+    if result.is_err() {
+        assert_eq!(session.window_head().unwrap(), head);
+        assert_eq!(session.projection().unwrap(), initial);
+    }
+    let moved = result.unwrap();
+    assert_eq!(moved.sequence, 1);
+    assert_eq!(moved.cursor, 1);
+    assert_eq!(moved.text, seed);
+    assert_ne!(moved.basis, initial.basis);
+    assert_eq!(moved.motion.as_ref().unwrap().order, 1);
+    assert!(moved.evidence.is_none());
+    assert_eq!(session.window_head().unwrap(), head);
+    drop(session);
+    let mut reopened = Session::open(dir.path(), &seed).unwrap();
+    assert_eq!(reopened.projection().unwrap(), moved);
+    assert_eq!(
+        reopened.key(1, &initial.basis, "l", 0, false).unwrap(),
+        moved
+    );
+    assert!(reopened.key(2, &moved.basis, "l", 0, false).is_err());
+    assert_eq!(reopened.projection().unwrap(), moved);
+    assert_eq!(reopened.window_head().unwrap(), head);
+}
+
+#[test]
+fn full_branch_needs_no_window_and_never_admits_an_edit() {
+    let dir = tempdir().unwrap();
+    let seed = "ab".repeat(MAX_LEAF_BYTES);
+    let mut session = Session::open(dir.path(), &seed).unwrap();
+    let initial = session.projection().unwrap();
+    for (key, modifiers, composing) in [("x", 0, false), ("l", 1, false), ("l", 0, true)] {
+        assert!(session
+            .key(1, &initial.basis, key, modifiers, composing)
+            .is_err());
+        assert_eq!(session.projection().unwrap(), initial);
+    }
+    let moved = session.key(1, &initial.basis, "l", 0, false).unwrap();
+    assert_eq!(moved.cursor, 1);
+    assert_eq!(moved.text, seed);
+    assert_eq!(moved.motion.unwrap().order, 1);
+}

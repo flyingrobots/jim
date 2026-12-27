@@ -53,14 +53,16 @@ the register update together. The terminal displays the committed projection.
 There is no workspace or browser fallback.
 
 A physical, unmodified `l` can advance Jim from genesis to command one
-when the single leaf begins with two ASCII bytes. Echo replaces only the
+when the import begins with two ASCII bytes. Native sessions support one
+or two leaves. The terminal still imports one leaf. Echo replaces only the
 Jim state atom. The text head and support stay at revision zero. The new
 observation binds the cursor, prior reading and attempt, so the reading
 basis changes. The projection carries a `motion` receipt and null edit
 evidence. A retry of that attempt returns the committed projection.
 Recovery checks the same terminal and observation. Existing edit encodings
-and write permissions stay intact. The changed package identities pin a
-distinct release, so the previous realm requires its original host.
+and write permissions stay intact. The original single-leaf release stays
+pinned. A two-leaf realm created before [DX-921](design/DX-921.md)
+requires its original host.
 
 The native [macro preview](design/0141-macro-preview.md) binds the committed
 reading and recorded pair to a pure Jim forecast. A caller can inspect
@@ -511,7 +513,15 @@ by `Session::window_head` to `Session::window` with a half-open byte range
 and a byte budget. Echo evaluates TextWindow or [BranchWindow](../edict/observer/src/BranchWindow.edict)
 in a disposable frame. The branch operation authenticates both children,
 then joins only the requested slices. Either missing child refuses the
-whole reading. No key or receipt is published. Editing remains single-leaf.
+whole reading. No key or receipt is published.
+
+For two leaves, the host binds the [branch sequence](../edict/jim/src/BranchStep.edict)
+at genesis. Its observation stage evaluates the BranchWindow checks again
+inside the Tick. The host supplies both child IDs as hints. The command
+checks the canonical head, root and branch identity, reads the left and
+right links only on that branch, and authenticates the corresponding leaf
+attachments. Its only write replaces the Jim state attachment. A stale
+window cannot authorize motion. Editing remains single-leaf.
 For an edit the verified observer obtains a bounded reading, derives the schedule and
 invokes the authored replacement. Independent tests exercise larger rope
 rewrites. Those tests do not expand the terminal's import limit.

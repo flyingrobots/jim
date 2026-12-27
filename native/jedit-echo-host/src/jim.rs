@@ -190,9 +190,7 @@ impl Session {
     /// Refuses oversized input, incompatible genesis, unavailable storage,
     /// conflicting ownership, invalid packages and incomplete recovery.
     pub fn open(dir: &Path, initial_text: &str) -> Result<Self> {
-        if crate::rope::split_import(initial_text).is_none() {
-            return Err("file-too-large".into());
-        }
+        let (_, right) = crate::rope::split_import(initial_text).ok_or("file-too-large")?;
         fs::create_dir_all(dir).map_err(|_| STORAGE)?;
         let path = dir.canonicalize().map_err(|_| STORAGE)?;
         let id = hash(b"jim:file-realm:v1\0", path.as_os_str().as_encoded_bytes());
@@ -201,7 +199,7 @@ impl Session {
             head_id: make_head_id("jim.terminal"),
         };
         let (state, buffer) = state::genesis(id, initial_text)?;
-        let (genesis, release) = release::admit(id, head, state)?;
+        let (genesis, release) = release::admit(id, head, state, !right.is_empty())?;
         // An interrupted first write may leave a lease and scratch image.
         // Echo checks the durable initialization mark under the lease, so a
         // missing image after successful initialization still refuses create.
@@ -409,23 +407,12 @@ impl Session {
     }
 
     fn prepare(&self, key: &Key<'_>, attempt: Hash) -> Result<Candidate> {
-        let view = self.snapshot()?;
+        self.prepare_on(key, attempt, self.snapshot()?)
+    }
+
+    fn prepare_on(&self, key: &Key<'_>, attempt: Hash, view: state::Snapshot) -> Result<Candidate> {
         let fence = self.realm.fence();
-        let mut fields = key.fields();
-        let [left, right] = key.positions.unwrap_or_default();
-        fields.extend([
-            ("selected", V::Bool(key.positions.is_some())),
-            ("leftByte", V::Integer(left.into())),
-            ("rightByte", V::Integer(right.into())),
-            (
-                "boundedText",
-                b(if key.positions.is_some() {
-                    view.text.as_str()
-                } else {
-                    ""
-                }),
-            ),
-        ]);
+        let mut fields = key.command_fields(&view);
         fields.extend([
             ("anchor", b(fence.anchor(attempt))),
             ("release", b(self.release.id)),

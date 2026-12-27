@@ -9,7 +9,8 @@ const rustSource = path => source('native/jedit-echo-host/src/' + path).replace(
 const rust = path => rustSource(path).split('#[cfg(test)]')[0];
 const stages = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
 const release = rustSource('jim/release.rs');
-const packages = stages.map(name => readFileSync(new URL('../edict/jim/packages/' + name + '.cbor', import.meta.url)));
+const branchStages = stages.map(name => 'branch' + name[0].toUpperCase() + name.slice(1));
+const packages = [...stages, ...branchStages].map(name => readFileSync(new URL('../edict/jim/packages/' + name + '.cbor', import.meta.url)));
 
 // Guard every import at the terminal entry point.
 const dependencies = new Set([
@@ -70,22 +71,28 @@ function inspectNative(text) {
 // build. Here check the bytes, ordering and pin actually used at admission.
 function inspectRelease(text, bytes) {
   const paths = [...text.matchAll(/include_bytes!\s*\(\s*"([^"]+)"\s*\)/gu)].map(match => match[1]);
-  assert.deepEqual(paths, stages.map(name => '../../../../edict/jim/packages/' + name + '.cbor'), 'compiler fixtures');
-  const digest = createHash('sha256');
-  for (const component of bytes) digest.update(createHash('sha256').update(component).digest());
-  assert.equal(text.match(/const SHA256:\s*&str\s*=\s*"([a-f0-9]{64})"/u)?.[1], digest.digest('hex'), 'release digest');
+  assert.deepEqual(paths, [...stages, ...branchStages].map(name => '../../../../edict/jim/packages/' + name + '.cbor'), 'compiler fixtures');
+  const pins = [...text.matchAll(/sha256:\s*"([a-f0-9]{64})"/gu)].map(match => match[1]);
+  assert.deepEqual(pins, [bytes.slice(0, stages.length), bytes.slice(stages.length)].map(components => {
+    const digest = createHash('sha256');
+    for (const component of components) digest.update(createHash('sha256').update(component).digest());
+    return digest.digest('hex');
+  }), 'release digest');
   const compact = text.replace(/\s+/gu, '');
-  assert.match(compact, /forcomponentin\[ENTRY\]\.into_iter\(\)\.chain\(STAGES\)\.chain\(\[RESOLVE\]\)\{hash\.update\(Sha256::digest\(component\)\)/u,
+  assert.ok(compact.includes(
+    'forcomponentin[bundle.entry].into_iter().chain(bundle.stages).chain([bundle.resolve]){hash.update(Sha256::digest(component))'),
     'complete digest input');
-  assert.match(compact, /ifhex::encode\(hash\.finalize\(\)\)!=SHA256\{returnErr\(/u, 'reject bad pin');
+  assert.match(compact, /ifhex::encode\(hash\.finalize\(\)\)!=bundle\.sha256\{returnErr\(/u, 'reject bad pin');
   assert.match(compact, /EchoOperationAdmissionPolicy::exact\(echo_operation_package_id_v1\(bytes\)\.as_hash\(\),/u, 'exact package identity');
   const admit = compact.slice(compact.indexOf('fnadmit('));
-  assert.match(admit, /\{verify\(\)\?;admit_sequence\(realm,head,state,STAGES,SEQUENCE_UNITS\)\}fnadmit_sequence\(/u, 'verified stage chain');
-  assert.match(admit, /policy\(ENTRY,"jim\.application@1\.request",authority,total\)\.with_effect_sequence\(stages\.map\(pin\)\)/u,
+  assert.ok(admit.includes(
+    'letbundle=ifbranched{BRANCH}else{LEAF};verify(&bundle)?;admit_sequence(realm,head,state,bundle)}fnadmit_sequence('),
+    'verified stage chain');
+  assert.match(admit, /policy\(bundle\.entry,bundle\.request_name,authority,bundle\.total\)\.with_effect_sequence\(bundle\.stages\.map\(pin\)\)/u,
     'admitted stage chain');
   assert.match(admit, /#\[cfg\(test\)\]modobstruction;/u, 'test-only obstruction release');
-  assert.match(admit, /admit_echo_operation_package\(&sequence,ENTRY\.to_vec\(\)\)/u, 'admitted entry bytes');
-  assert.match(admit, /admit_echo_operation_package\(&terminal,RESOLVE\.to_vec\(\)\)/u, 'admitted resolver bytes');
+  assert.match(admit, /admit_echo_operation_package\(&sequence,bundle\.entry\.to_vec\(\)\)/u, 'admitted entry bytes');
+  assert.match(admit, /admit_echo_operation_package\(&terminal,bundle\.resolve\.to_vec\(\)\)/u, 'admitted resolver bytes');
 }
 
 test('direct-file input has no command interpreter or workspace fallback', () => {
@@ -109,7 +116,7 @@ test('native direct-file admission forwards the key to the pinned observer witho
   assert.match(entry, /flag == "--jim"/u);
 });
 
-test('the exact six compiler fixtures are pinned before admission', () => {
+test('both six-package compiler releases are pinned before admission', () => {
   inspectRelease(release, packages);
 });
 
@@ -144,15 +151,15 @@ for (const [name, inspect, mutation, reason] of [
 
 for (const [name, before, after, reason] of [
   ['substituted fixture', '/apply.cbor', '/manual.cbor', /compiler fixtures/u],
-  ['omitted verification', 'verify()?;', '', /verified stage chain/u],
-  ['incomplete digest', '.chain(STAGES)', '', /complete digest input/u],
-  ['ignored mismatch', '!= SHA256', '== SHA256', /reject bad pin/u],
+  ['omitted verification', 'verify(&bundle)?;', '', /verified stage chain/u],
+  ['incomplete digest', '.chain(bundle.stages)', '', /complete digest input/u],
+  ['ignored mismatch', '!= bundle.sha256', '== bundle.sha256', /reject bad pin/u],
   ['unbound policy', 'EchoOperationAdmissionPolicy::exact', 'EchoOperationAdmissionPolicy::new', /exact package identity/u],
-  ['changed stages', 'state, STAGES, SEQUENCE_UNITS', 'state, caller, SEQUENCE_UNITS', /verified stage chain/u],
+  ['changed stages', 'state, bundle)', 'state, caller)', /verified stage chain/u],
   ['changed effect pins', 'stages.map(pin)', 'caller', /admitted stage chain/u],
   ['production obstruction release', '#[cfg(test)]', '', /test-only obstruction release/u],
-  ['caller entry', 'ENTRY.to_vec()', 'caller', /admitted entry bytes/u],
-  ['caller resolver', 'RESOLVE.to_vec()', 'caller', /admitted resolver bytes/u],
+  ['caller entry', 'bundle.entry.to_vec()', 'caller', /admitted entry bytes/u],
+  ['caller resolver', 'bundle.resolve.to_vec()', 'caller', /admitted resolver bytes/u],
 ]) {
   test('release guard rejects ' + name, () => {
     assert.throws(() => inspectRelease(release.replace(before, after), packages), reason);
@@ -162,4 +169,5 @@ for (const [name, before, after, reason] of [
 test('a changed compiler artifact invalidates the release pin', () => {
   const replacement = packages.with(stages.indexOf('decide'), Buffer.from('handwritten'));
   assert.throws(() => inspectRelease(release, replacement), /release digest/u);
+  assert.throws(() => inspectRelease(release, packages.with(stages.length, packages[0])), /release digest/u);
 });

@@ -60,6 +60,7 @@ pub(super) struct Snapshot {
     pub retained: Vec<u8>,
     pub head: Hash,
     pub support: Hash,
+    pub children: Option<[NodeId; 2]>,
     pub sequence: u64,
     pub attempt: Hash,
     pub reading: Hash,
@@ -78,7 +79,8 @@ fn take(input: &mut &[u8]) -> Result<Hash> {
 }
 
 pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
-    let (head, support, sequence, text) = schema::projection(graph, buffer).map_err(|_| INVALID)?;
+    let (ids, sequence, text) = schema::projection(graph, buffer).map_err(|_| INVALID)?;
+    let (head, support) = (ids.head, ids.root);
     let Some(AttachmentValue::Atom(atom)) = graph.node_attachment(&state_id()) else {
         return Err(INVALID.into());
     };
@@ -146,6 +148,7 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         pending: String::new(),
         head: head.0,
         support: support.0,
+        children: ids.children,
         sequence,
         attempt,
         reading: window_basis(buffer, prior_head, prior_support),

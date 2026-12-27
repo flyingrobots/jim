@@ -134,6 +134,7 @@ Use settled policies so that the next toggle operates on the current letter.
 
 ## Implementation Slices
 
+- [x] Test whether Jim can retain an obstruction across restart on pinned Echo.
 - [ ] Record admitted policies and recover the script after restart.
 - [ ] Replay against current readings and expose the first obstruction.
 
@@ -177,4 +178,14 @@ No separate work proposed.
 
 ## Retrospective
 
-Implementation and runtime evidence are pending.
+The production toggle on `1` returns `key-obstructed` before settlement.
+The [test release](../../native/jedit-echo-host/src/jim/release/obstruction.rs)
+uses the production request and TextWindow with three
+[Jim proof stages](../../edict/jim/src/Obstruction.edict). Jim returns a
+successful observation containing the attempt, head, support and reason.
+Echo retains the digest. Reopening verifies the same terminal against the
+expected report and leaves the projection unchanged.
+
+The test supplies the attempt and expected reason. Production replay
+still needs a way to recover the script, position and report from retained
+evidence. The digest alone cannot reconstruct those fields.

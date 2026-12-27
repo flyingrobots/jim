@@ -95,15 +95,24 @@ pub(super) fn admit(
     head: WriterHeadKey,
     state: WorldlineState,
 ) -> Result<(Genesis, Release)> {
+    verify()?;
+    admit_sequence(realm, head, state, STAGES, SEQUENCE_UNITS)
+}
+
+fn admit_sequence(
+    realm: Hash,
+    head: WriterHeadKey,
+    state: WorldlineState,
+    stages: [&[u8]; 4],
+    total: u64,
+) -> Result<(Genesis, Release)> {
     let root = state.root();
     let graph = state.store(&root.warp_id).ok_or(INVALID)?.clone();
     let engine = EngineBuilder::new(graph, root.local_id).build();
     let host = TrustedRuntimeHost::new(WorldlineRuntime::new(), engine).map_err(|_| INVALID)?;
     let authority = hash(b"echo:operation-profile:v1\0", b"jedit.text.authority/v2");
-    verify()?;
-    let total = SEQUENCE_UNITS;
     let sequence = policy(ENTRY, "jim.application@1.request", authority, total)
-        .with_effect_sequence(STAGES.map(pin))
+        .with_effect_sequence(stages.map(pin))
         .map_err(|_| RELEASE_ERROR)?;
     let candidate = host
         .admit_echo_operation_package(&sequence, ENTRY.to_vec())
@@ -136,3 +145,6 @@ pub(super) fn admit(
         release,
     ))
 }
+
+#[cfg(test)]
+mod obstruction;

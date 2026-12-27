@@ -6,6 +6,23 @@ checks six compiled components before dispatch. A client can open a file
 projection and submit a physical key. It cannot submit a replacement or
 choose its own package.
 
+## Toggle two selected letters
+
+The native Rust session accepts
+`session.selected_key(1, &prior.basis, "~", [1, 7])` on the first
+projection of `!aéaéa.`. It returns `!AéaéA.` with one receipt.
+The two positions start one-byte spans. They must address ASCII letters
+in the same leaf and leave at least one byte between them. Jim derives
+both replacements. A stale projection returns `stale-basis`. Invalid
+positions, unsupported keys and sessions with a retained macro return
+`key-obstructed`. Keep the original view on refusal.
+
+The [native witness](../native/jedit-echo-host/tests/jim_selected.rs)
+uses the library directly. The terminal JSON protocol has no selection
+field and rejects extra fields. Earlier hosts and the browser have no
+selected-key entry point. Do not emulate it by sending two keys.
+Keep existing realms with the release that created them.
+
 ## Explain a range
 
 Use `jimHost(file).explainRange(view, start, end)` on the **same open host**

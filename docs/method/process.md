@@ -68,6 +68,9 @@ branch changes, fetch and merge the target branch normally.
 
 ## During A Cycle
 
+For a stacked PR targeting `feature/**`, [dispatch CI on the head branch](ci.md#run-ci-for-a-stacked-pull-request)
+after each push and update the PR body with the run link and full head SHA.
+
 - Keep the design checklist current as slices close.
 - Check off a slice immediately before committing that slice.
 - Each implementation slice should have one primary executable witness.

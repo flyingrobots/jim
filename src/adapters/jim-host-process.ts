@@ -1,3 +1,4 @@
+import { fileModeFor, type FileMode } from './jim-file-mode.js';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -35,7 +36,7 @@ export function jimHost(file: string) {
   };
   child.on('error', () => child.stdout.destroy());
   child.stdin.on('error', stop);
-  const session = client(frame => {
+  const session = jimClient(file, frame => {
     child.stdin.write(frame + '\n');
     return readReply(chunks);
   }, close);
@@ -61,9 +62,10 @@ function transport(send: (frame: string) => Promise<string>, close: () => Promis
 
 // Only one frame may own stdout. A failed exchange poisons the stream
 // because a late reply cannot safely be assigned to another request.
-function client(send: (frame: string) => Promise<string>, close: () => Promise<void>) {
+export function jimClient(file: string, send: (frame: string) => Promise<string>, close: () => Promise<void>) {
   let next = 1;
-  const queries = structuralQueries();
+  const fileMode = fileModeFor(file);
+  const queries = structuralQueries(fileMode);
   const { enqueue, shutdown } = transport(send, () => {
     queries.invalidate();
     return close();
@@ -71,6 +73,7 @@ function client(send: (frame: string) => Promise<string>, close: () => Promise<v
   let bufferId: string | undefined;
   return {
     close: shutdown,
+    get fileMode() { return fileMode; },
     projectStructure: queries.projectStructure,
     exchange(request: Request, previous?: JimProjection): Promise<JimReply> {
       // Transport ids count all queries. The editor sequence counts only committed keys.
@@ -106,7 +109,7 @@ async function readReply(chunks: AsyncIterator<Buffer>): Promise<string> {
   }
 }
 
-function structuralQueries() {
+function structuralQueries(fileMode: FileMode) {
   let latest: StructuralReading | undefined;
   let closed = false;
   function observe(reply: JimReply) {
@@ -117,10 +120,10 @@ function structuralQueries() {
     closed = true;
     latest = undefined;
   }
-  async function projectStructure<T>(project: (input: StructuralReading) => Promise<T>) {
+  async function projectStructure<T>(project: (input: StructuralReading, selection: FileMode) => Promise<T>) {
     const reading = latest;
     if (!reading) return { current: () => undefined };
-    const value = await project(reading);
+    const value = await project(reading, fileMode);
     const result = Object.freeze({ reading, value });
     return { current: () => latest === reading ? result : undefined };
   }

@@ -51,7 +51,7 @@ export function updateGlobalWorkspaceKey(
 }
 
 export function updatePerfWorkspaceKey(msg: KeyMsg, model: WorkspaceModel): KeyBindingResult | undefined {
-  if (msg.key !== WorkspaceKeys.Backtick) {
+  if (msg.key !== WorkspaceKeys.Backtick || insertModeActive(model)) {
     return undefined;
   }
   return [model, [() => ({ type: WorkspaceMessageTypes.TogglePerf })]];

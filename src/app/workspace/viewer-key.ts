@@ -41,7 +41,6 @@ import {
 import { workspaceCausalGutterBasisHeadId } from './workspace-causal-gutter-basis.js';
 import {
   planWorkspaceTextDeleteLine,
-  planWorkspaceTextDeleteTransition,
   planWorkspaceTextDeleteUnderCursor,
   planWorkspaceTextReplaceLine,
   planWorkspaceTextReplaceTransition,
@@ -199,10 +198,12 @@ function normalModeTransitionPlan(
   editor: NonNullable<WorkspaceModel['editor']>,
   moved: NonNullable<WorkspaceModel['editor']>,
 ): WorkspaceTextNormalPlan {
-  const range = moved.lastOperatorRange;
-  return moved.mode === EditorModes.Insert || (range != null && range.startIndex === range.endIndex)
-    ? planWorkspaceTextReplaceTransition(editor, moved)
-    : planWorkspaceTextDeleteTransition(editor, moved);
+  const plan = planWorkspaceTextReplaceTransition(editor, moved);
+  if (moved.mode === EditorModes.Insert || plan.kind !== WorkspaceTextEditPlanKinds.Replace || plan.insertText.length > 0) {
+    return plan;
+  }
+  const { startByte, endByte, cursorAfter } = plan;
+  return { kind: WorkspaceTextEditPlanKinds.Delete, startByte, endByte, cursorAfter };
 }
 
 function normalModeDeleteEdit(

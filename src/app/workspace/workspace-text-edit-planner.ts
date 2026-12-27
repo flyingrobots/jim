@@ -160,21 +160,6 @@ export function planWorkspaceTextDeleteUnderCursor(
     };
 }
 
-export function planWorkspaceTextDeleteTransition(
-  editor: EditorState,
-  nextEditor: EditorState,
-): WorkspaceTextDeletePlan | WorkspaceTextUnsupportedPlan {
-  const transition = workspaceTextTransition(editor, nextEditor);
-  return transition == null || transition.insertText.length > 0
-    ? unsupportedPlan(UNSUPPORTED_EMPTY_TRANSITION)
-    : {
-      kind: PLAN_DELETE,
-      startByte: transition.startByte,
-      endByte: transition.endByte,
-      cursorAfter: transition.cursorAfter,
-    };
-}
-
 export function planWorkspaceTextDeleteLine(
   editor: EditorState,
   nextEditor: EditorState,

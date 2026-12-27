@@ -63,6 +63,10 @@ export class MovedObligation {
     this.obligation = obligation;
     this.owner = owner;
   }
+
+  binding(_id: string) {
+    return { owner: this.owner, status: 'gap until discharged on that surface' };
+  }
 }
 
 export class RowSpec {
@@ -120,3 +124,13 @@ export function invoke(start: bigint, end: bigint, replacement: string | Bytes,
 }
 
 export type EdgeOverride = readonly (readonly [EdgeKind, TreeSpec | 'self'])[];
+
+export class Utf16Obligation extends MovedObligation {
+  constructor(obligation: string) {
+    super('utf16-derived-reading', obligation, 'tests/replace-range-schema-2-fixtures.spec.mjs');
+  }
+
+  override binding(id: string) {
+    return { owner: `${this.owner}#derived UTF-16: ${id}`, status: 'covered by derived reading fixture' };
+  }
+}

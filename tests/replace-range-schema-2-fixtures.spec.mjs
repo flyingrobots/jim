@@ -436,3 +436,38 @@ test('an addition inserting more than the envelope expects a classified envelope
     assert.notEqual(entry.expected.typedOutcome, 'ResourceLimitExceeded', `${entry.id} is retained and inside the envelope`);
   }
 });
+
+import { PostState } from './support/replace-range-schema-2/validate-committed.mjs';
+import { addUnits, leafUnits, readUnits } from './support/replace-range-schema-2/derived-utf16.mts';
+
+const overflowId = 'rope-utf16-length-overflow';
+const committed = oracle.cases.filter(({ terminal }) => terminal.posture === 'committable');
+assert.equal(committed.length, 6);
+for (const { id, terminal } of committed) {
+  test(`derived UTF-16: ${id}`, () => {
+    const fixture = row(artifact, id);
+    const state = new PostState(fixture);
+    const [root] = state.child(fixture.expected.headAfter.id, 'root');
+    assert.equal(readUnits(state, root), BigInt(terminal.result.utf16Length));
+  });
+}
+
+test(`derived UTF-16: ${overflowId}`, () => {
+  const retained = oracle.cases.find(({ id }) => id === overflowId);
+  const max = 0xffff_ffff_ffff_ffffn;
+  assert.equal(addUnits(max - 1n, 1n), max);
+  assert.throws(() => addUnits(max, leafUnits(new TextEncoder().encode('x'))),
+    { name: 'RangeError', message: retained.terminal.semanticCode });
+});
+
+test('derived UTF-16 counts a leading BOM and both surrogate units', () => {
+  assert.equal(leafUnits(new TextEncoder().encode('\uFEFF😀')), 3n);
+});
+
+for (const id of [...committed.map((entry) => entry.id), overflowId]) {
+  test(`derived UTF-16 link: ${id}`, () => {
+    const moved = row(artifact, id).movedObligations.find((entry) => entry.surface === 'utf16-derived-reading');
+    assert.equal(moved.owner, `tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: ${id}`);
+    assert.equal(moved.status, 'covered by derived reading fixture');
+  });
+}

@@ -4,14 +4,13 @@
 // hand from each case's invocation; basis shapes give each obligation
 // something to observe (an untouched sibling, a shared suffix, a rotation).
 import { repeat, utf8 } from './fixture-basis.mts';
-import { branch, buffer, ExpectCommitted, head, invoke, leaf, MovedObligation, RowSpec } from './row-spec.mts';
+import { branch, buffer, ExpectCommitted, head, invoke, leaf, MovedObligation, RowSpec, Utf16Obligation } from './row-spec.mts';
 
 /** Schema-1 committed results also carried Rewrite/Diff facts and stored UTF-16 lengths; schema 2 moves both. */
 const SCHEMA1_ONLY: readonly MovedObligation[] = [
   new MovedObligation('rewrite-diff-facts', 'The Rewrite and Diff facts schema 1 recorded for each committed edit',
     'DL-0159 Follow-On Debt (Rewrite and Diff facts in schema 2); no tracking issue yet'),
-  new MovedObligation('utf16-derived-reading', 'The stored UTF-16 length of the new head',
-    'DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet'),
+  new Utf16Obligation('The stored UTF-16 length of the new head'),
 ];
 
 const CAT_NEWLINE = utf8('猫\n');

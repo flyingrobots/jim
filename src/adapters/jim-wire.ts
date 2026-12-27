@@ -122,7 +122,13 @@ const Fragment = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal(EDIT), ...Interval, evidence: Evidence }),
   z.strictObject({ kind: z.literal(UNAVAILABLE), ...Interval, reason: z.literal('history-unavailable') }),
 ]);
+const ProofSystem = z.enum(['Verkle/IPA', 'ZK', 'DID', 'UCAN']);
+const Proof = z.discriminatedUnion('posture', [
+  z.strictObject({ posture: z.literal('none') }),
+  z.strictObject({ posture: z.enum(['descriptor-only', 'verified', 'unverified']), system: ProofSystem }),
+]);
 const Range = z.strictObject({
+  proof: Proof,
   requestId: Counter.positive(), kind: z.literal(RANGE), bufferId: Digest, basis: Digest, head: Digest,
   ...Interval, coverage: z.enum([COMPLETE, PARTIAL, UNAVAILABLE]), fragments: z.array(Fragment).min(1).max(LEAF_BYTES),
 });

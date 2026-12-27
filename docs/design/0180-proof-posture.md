@@ -112,7 +112,7 @@ Use option B for the paired wire endpoints.
 
 ## Implementation Slices
 
-- [ ] Extend the range reply and test both endpoints.
+- [x] Extend the range reply and test both endpoints.
 
 ## Tests To Write First
 
@@ -140,4 +140,7 @@ No provider is required by this slice.
 
 ## Retrospective
 
-Pending runtime evidence.
+The host omitted proof before the change and the decoder rejected explicit labels.
+All 17 process and range cases now pass, including the edited range after
+restart. The full npm run check passed. Only the decoder exercises named
+systems using fixtures. The live host reports none.

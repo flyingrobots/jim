@@ -39,9 +39,13 @@ A query covering both copies distinguishes the import from the insertion.
 
 ## Current Truth
 
-[The session adapter](https://github.com/flyingrobots/jim/blob/5faa0b79d63fd11769853216a2a3baf2daee5a00/src/adapters/workspace-production-text-session.ts#L70)
-refuses every range request. [History pages](https://github.com/flyingrobots/jim/blob/5faa0b79d63fd11769853216a2a3baf2daee5a00/src/ports/echo-history.ts#L60)
-make no range claim. Echo retains submission envelopes separately from
+The [workspace retirement](https://github.com/flyingrobots/jim/pull/826)
+removes the old production session. The direct-file observer can delete an
+ASCII byte. It cannot yet leave an inserted interval for this test.
+[Jim #828](https://github.com/flyingrobots/jim/issues/828) must establish
+a committed replacement with nonempty output before the equal-word case.
+
+Echo retains submission envelopes separately from
 receipt decisions. An envelope alone cannot prove an edit occurred.
 
 ## Problem
@@ -50,7 +54,7 @@ Equal text can have different origins. A string search cannot distinguish them.
 
 ## Scope
 
-One production session, an explicit head, UTF-8 boundaries, bounded reads,
+One verified direct-file observer session, an explicit head, UTF-8 boundaries, bounded reads,
 and visible uncertainty when a retained link is missing.
 
 ## Non-Goals
@@ -127,11 +131,11 @@ Applied edits distinguish equal words. Incomplete evidence limits coverage.
 
 ## Decision
 
-Use option B. Keep the obstruction if the provider cannot establish a link.
+Use option B through the observer. Do not restore the workspace dispatcher. Keep the obstruction if the provider cannot establish a link.
 
 ## Implementation Slices
 
-- [ ] Reproduce the production refusal and check provider capabilities.
+- [x] Check the active provider and identify the missing replacement capability.
 - [ ] Bind the query to an active head and recover interval evidence.
 - [ ] Verify invalid, stale and incomplete observations and document support.
 

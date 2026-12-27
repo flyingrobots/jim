@@ -289,7 +289,7 @@ function isMagicComparisonRuleTarget(relativePath) {
   return relativePath.startsWith('src/app/') || relativePath.startsWith('src/domain/');
 }
 
-function maxSourceLineLength(sourceText) {
+export function maxSourceLineLength(sourceText) {
   return Math.max(0, ...splitPhysicalLines(sourceText).map((line) => line.length));
 }
 

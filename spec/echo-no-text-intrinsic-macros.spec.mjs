@@ -30,7 +30,8 @@ test('a macro anywhere in the crate keeps a gated file scanned unless its defini
     [{ 'src/lib.rs': `${GENERIC}mod other;\n#[cfg(test)]\n#[path = "y.rs"]\nmod t;\n`, 'src/other.rs': 'y::decl!();\n' }, 'src/y.rs'],
     [{ 'src/lib.rs': `${GENERIC}y::decl!();\n#[cfg(test)]\n#[path = "deep/y.rs"]\nmod t;\n` }, 'src/deep/y.rs'],
     [{ 'src/lib.rs': `${GENERIC}mod deep;\ny::decl!();\n`, 'src/deep.rs': '#[cfg(test)]\nmod y;\n' }, 'src/deep/y.rs'],
-    [{ 'src/lib.rs': `${GENERIC}mod other;\n#[cfg(test)]\nmod y;\n`, 'src/other.rs': `${safe}macro_rules! d { () => { ok!(1); m!(); } }\nd!();\n` }, 'src/y.rs'],
+    [{ 'src/lib.rs': `${GENERIC}mod other;\n#[cfg(test)]\nmod y;\n`,
+      'src/other.rs': `${safe}macro_rules! d { () => { ok!(1); m!(); } }\nd!();\n` }, 'src/y.rs'],
   ];
   for (const [layout, loaded] of cases) {
     const files = { 'crates/x/Cargo.toml': '', [`crates/x/${loaded}`]: rope };
@@ -44,7 +45,8 @@ test('a macro anywhere in the crate keeps a gated file scanned unless its defini
 test('a macro that cannot load the gated file keeps both proofs', () => {
   const { echo, revision } = fixture({
     'crates/x/Cargo.toml': '', 'crates/x/src/x.rs': 'pub fn rope() {}\n', 'crates/x/src/y.rs': 'pub fn rope() {}\n',
-    'crates/h/Cargo.toml': '[package]\nname = "h"\n', 'crates/h/src/lib.rs': 'macro_rules! ok { ($e:expr) => { let _ = $e; } }\nmacro_rules! two { () => { ok!(2) } }\n',
+    'crates/h/Cargo.toml': '[package]\nname = "h"\n',
+    'crates/h/src/lib.rs': 'macro_rules! ok { ($e:expr) => { let _ = $e; } }\nmacro_rules! two { () => { ok!(2) } }\n',
     'crates/x/src/lib.rs': 'pub fn f() { assert_eq!(1, 1); println!("{}", vec![1].len()); h::two!(); }\n'
       + '#[cfg(test)]\nmod x;\n#[cfg(test)]\n#[path = "y.rs"]\nmod t;\n',
   });

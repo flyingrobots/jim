@@ -86,6 +86,25 @@ export function compiledOk({ status, output }) {
   return last !== undefined && last.status === 'ok' && last.errors === 0 && last.exitCode === 0;
 }
 
+function prepareRope(scratch, echo) {
+  const rope = path.join(scratch, 'rope');
+  cpSync(ROPE, rope, { recursive: true, filter: (source) => !source.includes(`${path.sep}.build`) });
+  cpSync(path.join(echo, 'schemas/edict-provider/package/v1'), path.join(rope, '.build/echo-provider'), { recursive: true });
+  return rope;
+}
+
+export function rebuildOperation(compiler, echo) {
+  const scratch = mkdtempSync(path.join(tmpdir(), 'rope-relock-'));
+  try {
+    const rope = prepareRope(scratch, echo);
+    const result = run(compiler, rope, 'application');
+    if (!compiledOk(result)) throw new Error('rope application build failed: ' + result.output);
+    return readFileSync(path.join(rope, '.build/application/executable-operation-package.cbor'));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /**
  * Builds the committed rope application with the pinned compiler: once at the
  * probe budget to read the whole-program static bound (core-cost v2), and
@@ -94,9 +113,7 @@ export function compiledOk({ status, output }) {
 export async function measureStaticBound(compiler, echo) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'rope-static-bound-'));
   try {
-    const rope = path.join(scratch, 'rope');
-    cpSync(ROPE, rope, { recursive: true, filter: (source) => !source.includes(`${path.sep}.build`) });
-    cpSync(path.join(echo, 'schemas/edict-provider/package/v1'), path.join(rope, '.build/echo-provider'), { recursive: true });
+    const rope = prepareRope(scratch, echo);
     const basis = run(compiler, rope, 'application', 'probe.application.json');
     if (!compiledOk(basis)) throw new Error(`basis-read build failed:\n${basis.output}`);
     verifyBasisRead(rope);

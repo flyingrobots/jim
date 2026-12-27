@@ -118,7 +118,7 @@ Use the interval and propagate Swallowed when the character disappears.
 
 ## Implementation Slices
 
-- [ ] Prove drift and obstruction through the native session.
+- [x] Prove drift and obstruction through the native session.
 
 ## Tests To Write First
 
@@ -146,4 +146,6 @@ None required for this contract.
 
 ## Retrospective
 
-Pending integration checks.
+The native witness moved b from byte one to zero after deleting a.
+A second deletion returned Swallowed for the refreshed mark and
+MissingHistory for the original. All five anchor tests passed.

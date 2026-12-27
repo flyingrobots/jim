@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { importDist, REPO_ROOT } from './workspace-helpers.mjs';
 import { openedHarness, applyWorkspaceMessage } from './workspace-echo-test-utils.mjs';
+import { productionTextObstruction } from './workspace-echo-app-harness.mjs';
 
 async function withNativeSession(filePath, hostLines, run) {
   const { createEchoTextContractHostProcess } = await importDist('adapters', 'echo-text-contract-host-process.js');
@@ -40,6 +41,34 @@ for (const text of ['x', 'Hello Jim']) {
     assert.deepEqual(readFileSync(filePath), Buffer.from(text));
     await withNativeSession(filePath, loadEditorFile(filePath).lines, async app => {
       assert.deepEqual(app.model.editor.lines, [text]);
+    });
+  });
+}
+
+for (const save of ['Ctrl-S', ':w']) {
+  test(`a fresh ${save} after a refused edit exports only the admitted head`, async () => {
+    const filePath = '/repo/notes.md';
+    await withNativeSession(filePath, ['abc'], async app => {
+      await app.key('i');
+      await app.runAll(await app.key('x'));
+      const admitted = app.model.textAuthority.cache.textBasis;
+      app.productionTextSession.insertText = async () => productionTextObstruction('refused');
+      const [pending] = await app.key('y');
+      assert.deepEqual(await app.key('s', { ctrl: true }), []);
+      await applyWorkspaceMessage(app, await pending());
+      assert.equal(app.model.textAuthority.pendingIntentStatus, 'obstructed');
+      assert.deepEqual(app.model.editor.lines, ['xabc']);
+      assert.equal(app.model.editor.dirty, true);
+      assert.deepEqual(app.savedFiles, []);
+
+      if (save === 'Ctrl-S') {
+        await app.runAll(await app.key('s', { ctrl: true }));
+      } else {
+        for (const key of ['escape', ':', 'w', 'enter']) await app.runAll(await app.key(key));
+      }
+      assert.deepEqual(app.savedFiles, [{ filePath, lines: ['xabc'] }]);
+      assert.deepEqual(app.model.textAuthority.cache.textBasis, admitted);
+      assert.equal(app.model.editor.dirty, false);
     });
   });
 }

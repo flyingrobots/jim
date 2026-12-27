@@ -46,7 +46,6 @@ function saveProductionText(
     model.textAuthority.kind !== WorkspaceTextAuthorityKinds.Opened
     || model.textAuthority.readOnly || model.editor?.readOnly
     || model.textAuthority.cache == null
-    || model.textAuthority.unobservedTextBasis != null
     || hasUnresolvedTextIntent(model.textAuthority)
   ) {
     return [model, []];
@@ -88,6 +87,8 @@ export function hasUnresolvedProductionTextIntent(model: WorkspaceModel): boolea
 }
 
 function hasUnresolvedTextIntent(authority: WorkspaceTextAuthorityOpened): boolean {
-  return authority.pendingIntentStatus != null &&
-    authority.pendingIntentStatus !== WorkspaceTextIntentStatuses.Admitted;
+  if (authority.unobservedTextBasis != null) return true;
+  const status = authority.pendingIntentStatus;
+  // A refused proposal leaves the previously observed head available for a fresh save.
+  return status != null && status !== WorkspaceTextIntentStatuses.Admitted && status !== WorkspaceTextIntentStatuses.Obstructed;
 }

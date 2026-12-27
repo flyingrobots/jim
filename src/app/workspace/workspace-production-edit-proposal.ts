@@ -1,9 +1,11 @@
 import { keyToText } from './workspace-key.js';
+import { lineSeparatorBeforeRow } from './editor-editing-core.js';
 import { CommittedText } from './committed-text.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { hasFocusablePeers } from '../../ui/panel-focus.js';
 import { focusCycleState } from './focus.js';
 import type { WorkspaceModel } from './model.js';
+import type { EditorState } from './editor/model.js';
 import { EditorKeys } from './editor/key.js';
 import {
   planWorkspaceTextBackspace,
@@ -15,11 +17,6 @@ import {
 } from './workspace-text-edit-planner.js';
 
 const INSERT_TAB_TEXT = '  ';
-const INSERT_NEWLINE_TEXT = '\n';
-const SPECIAL_INSERT_TEXT_BY_KEY = new Map<string, string>([
-  [EditorKeys.Enter, INSERT_NEWLINE_TEXT],
-  [EditorKeys.Tab, INSERT_TAB_TEXT],
-]);
 
 export interface ProductionTextEditProposal {
   readonly plan: WorkspaceTextInsertPlan | WorkspaceTextDeletePlan | WorkspaceTextUnsupportedPlan;
@@ -34,10 +31,10 @@ export function productionInsertEditProposal(
   model: WorkspaceModel,
 ): ProductionTextEditProposal | undefined {
   const editor = model.editor;
-  if (editor == null) {
+  if (editor == null || (msg.key === EditorKeys.Tab && !canEditorTabIndent(model))) {
     return undefined;
   }
-  const insertText = insertTextFromKey(msg, model);
+  const insertText = insertTextFromKey(msg, editor);
   if (insertText != null) {
     return { plan: planWorkspaceTextInsert(editor, insertText) };
   }
@@ -49,11 +46,13 @@ export function productionInsertEditProposal(
     : undefined;
 }
 
-function insertTextFromKey(msg: KeyMsg, model: WorkspaceModel): string | undefined {
-  if (msg.ctrl || msg.alt || (msg.key === EditorKeys.Tab && !canEditorTabIndent(model))) {
+function insertTextFromKey(msg: KeyMsg, editor: EditorState): string | undefined {
+  if (msg.ctrl || msg.alt) {
     return undefined;
   }
   if (msg instanceof CommittedText) return msg.text;
-  const special = SPECIAL_INSERT_TEXT_BY_KEY.get(msg.key);
-  return special ?? keyToText(msg);
+  if (msg.key === EditorKeys.Enter) {
+    return lineSeparatorBeforeRow(editor.lines, editor.cursorRow + 1);
+  }
+  return msg.key === EditorKeys.Tab ? INSERT_TAB_TEXT : keyToText(msg);
 }

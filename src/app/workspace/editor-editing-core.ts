@@ -1,5 +1,5 @@
 export { keyToText } from './workspace-key.js';
-import { clampUtf16Boundary, enclosingScalarRange } from './workspace-text-position.js';
+import { clampUtf16Boundary, editableLineLength, enclosingScalarRange } from './workspace-text-position.js';
 import { joinLines, snapshotLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState } from './editor/model.js';
@@ -28,6 +28,12 @@ export interface ReplaceCurrentLineOptions {
 
 const CRLF = '\r\n';
 const LF = '\n';
+
+/** Copy the separator before this row, borrowing the nearest one at either end. */
+export function lineSeparatorBeforeRow(lines: readonly string[], row: number): typeof CRLF | typeof LF {
+  const previous = Math.max(0, Math.min(row, lines.length - 1) - 1);
+  return editableLineLength(lines, previous) < (lines[previous]?.length ?? 0) ? CRLF : LF;
+}
 
 export function lineSeparatorAt(text: string, end: number): typeof CRLF | typeof LF {
   return text.endsWith(CRLF, end) ? CRLF : LF;

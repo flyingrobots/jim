@@ -8,7 +8,7 @@ import type { EditorState } from './editor/model.js';
 import { RegisterKinds } from './editor/model.js';
 import {
   clampNormalCol, currentLine, editorText, yankTextRange, deleteTextRange,
-  commitMutation, deleteForward, leadingWhitespace, lineSeparatorAt, lineStartTextIndex,
+  commitMutation, deleteForward, leadingWhitespace, lineSeparatorBeforeRow, lineStartTextIndex,
   nextWordStartIndex, normalPositionAtOrBeforeIndex, normalTextIndex, previousWordStartIndex, wordEndIndex,
 } from './editor-editing-core.js';
 
@@ -199,9 +199,7 @@ export function openLineAbove(editor: EditorState): EditorState {
 function openLineAt(editor: EditorState, row: number): EditorState {
   const text = editorText(editor);
   const startIndex = lineStartTextIndex(editor.lines, row);
-  // Copy the separator at this boundary, borrowing the nearest one at either end.
-  const boundary = Math.min(Math.max(1, row), editor.lines.length - 1);
-  const separator = lineSeparatorAt(text, lineStartTextIndex(editor.lines, boundary));
+  const separator = lineSeparatorBeforeRow(editor.lines, row);
   return commitMutation(editor, {
     lines: snapshotLines(text.slice(0, startIndex) + separator + text.slice(startIndex)),
     lastOperatorRange: { startIndex, endIndex: startIndex },

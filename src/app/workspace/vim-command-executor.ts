@@ -273,8 +273,10 @@ function applyChangeRange(
   target: VimOperatorTarget,
 ): EditorState {
   const register = registerFromRange(editor, target, VimOperatorNames.Change);
-  const mutationRange = changeMutationRangeForTarget(editor, target);
-  const next = deleteTextRange(editor, mutationRange.start, mutationRange.end, {
+  // A linewise register omits the final separator. Leave it in place for the replacement row.
+  const { start, end } = target.range;
+  const changeEnd = register.kind === RegisterKinds.Line ? start + register.text.length : end;
+  const next = deleteTextRange(editor, start, changeEnd, {
     mode: INSERT_MODE,
     register: register.kind,
   });
@@ -455,16 +457,6 @@ function mutationRangeForTarget(
   return target.range.end >= text.length && target.range.start > 0
     ? { start: target.range.start - lineSeparatorAt(text, target.range.start).length, end: target.range.end }
     : target.range;
-}
-
-function changeMutationRangeForTarget(
-  editor: EditorState,
-  target: VimOperatorTarget,
-): VimTextRange {
-  if (target.shape === VimResolvedTargetShapes.Linewise && target.range.end >= editorText(editor).length) {
-    return target.range;
-  }
-  return mutationRangeForTarget(editor, target);
 }
 
 function cursorIndex(editor: EditorState): number {

@@ -116,7 +116,7 @@ Use option B and keep the child process pipe solely as a test oracle.
 ## Implementation Slices
 
 - [x] Define the retry witness.
-- [ ] Exercise duplicate and stale deliveries across restarts.
+- [x] Exercise duplicate and stale deliveries across restarts.
 
 ## Tests To Write First
 
@@ -146,4 +146,8 @@ The parent knows settlement occurred. This does not simulate power loss.
 
 ## Retrospective
 
-Pending calibration.
+Disabling latest-attempt recognition made the exact retry fail with
+`stale-basis`. With production code unchanged, the four restart cases
+and ten observer tests passed. The second reopen preserved the projection,
+range explanation, checkpoint and exported bytes. The implementation
+changes only the [restart test](../../native/jedit-echo-host/tests/jim_restart.rs).

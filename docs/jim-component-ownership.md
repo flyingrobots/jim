@@ -921,6 +921,13 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
+The [register witness](data-model.md#register-history) retains up to
+eight entries for its caller. Jim still determines each settled register
+and Echo supplies the receipt. A current-range yank copies only verified
+text into caller memory. It cannot change the settled register, alter
+the repeat recipe or acquire a receipt. The terminal protocol and
+observer release remain unchanged.
+
 The [range reader](../native/jedit-echo-host/src/jim/range.rs) checks the
 same observation before attributing bytes. It can prove an import at
 genesis or translate through the first committed prefix edit. After further

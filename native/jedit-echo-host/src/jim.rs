@@ -3,6 +3,7 @@
 /// Persistent editor positions resolved from a verified observation.
 pub mod anchors;
 mod range;
+pub mod registers;
 pub use range::Range;
 mod release;
 mod state;

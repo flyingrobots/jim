@@ -133,7 +133,7 @@ Choose option B. The session remains the source of verified observations.
 
 ## Implementation Slices
 
-- [ ] Capture committed edits and read-only yanks, inspect and cycle.
+- [x] Capture committed edits and read-only yanks, inspect and cycle.
 
 ## Tests To Write First
 

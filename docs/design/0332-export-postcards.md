@@ -115,7 +115,7 @@ Choose B to preserve earlier exports across restart.
 
 ## Implementation Slices
 
-- [ ] Publish and inspect a witnessed postcard.
+- [x] Publish and inspect a witnessed postcard.
 
 ## Tests To Write First
 
@@ -144,4 +144,9 @@ No separate work planned.
 
 ## Retrospective
 
-Pending implementation.
+The native host now captures a PendingPostcard at A and publishes it after
+edits resume. Inspection checks the exact companion against the private
+witness and recovers the original material even after another export.
+The guarded native tests cover restart, changed bytes, missing material,
+altered evidence, separate occurrences and occupied destinations. They do
+not simulate power loss or prove authorship.

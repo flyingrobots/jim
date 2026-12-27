@@ -14,6 +14,24 @@ const PREBUILT_DIST_ENABLED = "1";
 // runners while still failing well before the surrounding job's timeout.
 const PROFILE_TIMEOUT_MS = 120_000;
 
+test("profile defaults to Continuum Gate without an explicit scene", () => {
+  ensureDistBuiltSync();
+  const result = runProfile([
+    "--json",
+    "--width",
+    PROFILE_WIDTH,
+    "--height",
+    PROFILE_HEIGHT,
+    "--frames",
+    "1",
+    "--warmup",
+    "0",
+  ]);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(JSON.parse(result.stdout).scene.name, "continuum-gate.jedit-scene");
+});
+
 test("title-scene profile CLI emits JSON timing and sample facts", () => {
   ensureDistBuiltSync();
   const result = runProfile([

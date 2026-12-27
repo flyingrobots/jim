@@ -23,7 +23,7 @@ function fail(message) {
   throw new CommittedCheckError(message);
 }
 
-class PostState {
+export class PostState {
   constructor(row) {
     this.nodes = new Map(row.basis.nodes.map((node) => [node.id, node]));
     this.edges = new Map(row.basis.edges.map((edge) => [edge.id, edge]));

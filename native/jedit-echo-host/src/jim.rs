@@ -15,7 +15,7 @@ mod scripts;
 mod state;
 pub mod trace;
 mod window;
-pub use scripts::{ScriptReport, Transition};
+pub use scripts::{PredictedStop, ScriptPreview, ScriptReport, Transition};
 
 use crate::{
     effect_wire::{b, hash, map, t},

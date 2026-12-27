@@ -1,4 +1,4 @@
-import { createInterface } from 'node:readline';
+import { reportLines } from './jim-report-lines.mts';
 import { jimCommandCatalog } from '../src/adapters/jim-command-catalog.ts';
 import { decodeReply, OBSTRUCTED, type JimProjection } from '../src/adapters/jim-wire.ts';
 
@@ -33,7 +33,7 @@ async function report(id: string) {
   let projection: JimProjection | undefined;
   let obstruction: string | null = null;
   let expected = FIRST_REPLY;
-  for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
+  for await (const line of reportLines(process.stdin)) {
     if (!projection && obstruction) throw new TypeError(ERROR);
     const reply = decodeReply(line, projection, expected++);
     if (reply.kind === OBSTRUCTED) {

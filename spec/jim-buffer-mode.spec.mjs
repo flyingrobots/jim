@@ -68,3 +68,24 @@ test('invalid streams fail closed without partial reports or raw input', () => {
     assert.equal(result.stderr, 'Invalid Jim report input\n');
   }
 });
+
+test('an invalid text byte cannot turn into a successful report with replacement text', () => {
+  const input = Buffer.from(JSON.stringify(opening));
+  input[input.indexOf('secret')] = 0xff;
+  const result = spawnSync(process.execPath, [script, '--json', 'notes'], { input, encoding: 'utf8' });
+  assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+});
+
+test('the report stream preserves each UTF-8 scalar split across chunks', async () => {
+  const { reportLines } = await import('../scripts/jim-report-lines.mts');
+  const line = JSON.stringify({ ...opening, text: 'é文😀' });
+  const bytes = Buffer.from(line + '\r\n');
+  const chunks = Array.from(bytes, byte => Buffer.of(byte));
+  assert.deepEqual(await Array.fromAsync(reportLines(chunks)), [line]);
+});
+
+test('a truncated final scalar invalidates the entire report even after a good reply', () => {
+  const input = Buffer.concat([Buffer.from(JSON.stringify(opening) + '\n'), Buffer.of(0xf0, 0x9f)]);
+  const result = spawnSync(process.execPath, [script, '--json', 'notes'], { input, encoding: 'utf8' });
+  assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'Invalid Jim report input\n']);
+});

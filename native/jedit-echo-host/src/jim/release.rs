@@ -6,14 +6,50 @@ use crate::{
 };
 use warp_core::{edict_pure::EvaluationLimits, fenced_realm::Genesis, *};
 
-const ENTRY: &[u8] = include_bytes!("../../../../edict/jim/packages/request.cbor");
-const STAGES: [&[u8]; 4] = [
-    include_bytes!("../../../../edict/jim/packages/observe.cbor"),
-    include_bytes!("../../../../edict/jim/packages/decide.cbor"),
-    include_bytes!("../../../../edict/jim/packages/apply.cbor"),
-    include_bytes!("../../../../edict/jim/packages/settle.cbor"),
-];
-const RESOLVE: &[u8] = include_bytes!("../../../../edict/jim/packages/resolve.cbor");
+struct Bundle {
+    entry: &'static [u8],
+    stages: [&'static [u8]; 4],
+    resolve: &'static [u8],
+    request_name: &'static str,
+    resolve_name: &'static str,
+    total: u64,
+    resolution: u64,
+    sha256: &'static str,
+}
+
+// The compiler's tariff/3 bounds and digest cover each ordered release.
+const LEAF: Bundle = Bundle {
+    entry: include_bytes!("../../../../edict/jim/packages/request.cbor"),
+    stages: [
+        include_bytes!("../../../../edict/jim/packages/observe.cbor"),
+        include_bytes!("../../../../edict/jim/packages/decide.cbor"),
+        include_bytes!("../../../../edict/jim/packages/apply.cbor"),
+        include_bytes!("../../../../edict/jim/packages/settle.cbor"),
+    ],
+    resolve: include_bytes!("../../../../edict/jim/packages/resolve.cbor"),
+    request_name: "jim.application@1.request",
+    resolve_name: "jim.application@1.resolve",
+    total: 526_613 + 1_129_408 + 832_292 + 51_710_185_158 + 794_774,
+    resolution: 70_587,
+    sha256: "f2266304372aff2146a9c85566a6256d2b8283d9dac081a87aba8fa67f079f74",
+};
+
+const BRANCH: Bundle = Bundle {
+    entry: include_bytes!("../../../../edict/jim/packages/branchRequest.cbor"),
+    stages: [
+        include_bytes!("../../../../edict/jim/packages/branchObserve.cbor"),
+        include_bytes!("../../../../edict/jim/packages/branchDecide.cbor"),
+        include_bytes!("../../../../edict/jim/packages/branchApply.cbor"),
+        include_bytes!("../../../../edict/jim/packages/branchSettle.cbor"),
+    ],
+    resolve: include_bytes!("../../../../edict/jim/packages/branchResolve.cbor"),
+    request_name: "jim.application@1.branchRequest",
+    resolve_name: "jim.application@1.branchResolve",
+    total: 538_058 + 1_911_545 + 420_819 + 326_332 + 345_218,
+    resolution: 71_163,
+    sha256: "550448ed9590279bc43f9730d9c6b0b1114e28fdbf2c0674764af61cc1fd5bc2",
+};
+
 const STEPS: u64 = 1 << 29;
 const IO_BYTES: u64 = 4 << 20;
 const MAX_RANGE_EDGES: u64 = 256;
@@ -32,18 +68,17 @@ fn pin(bytes: &[u8]) -> (Hash, Vec<u8>) {
     )
 }
 
-// The compiler's tariff/3 bounds, checked as one fixed release.
-const SEQUENCE_UNITS: u64 = 526_613 + 1_129_408 + 832_292 + 51_710_185_158 + 794_774;
-const RESOLVE_UNITS: u64 = 70_587;
-const SHA256: &str = "f2266304372aff2146a9c85566a6256d2b8283d9dac081a87aba8fa67f079f74";
-
-fn verify() -> Result<()> {
+fn verify(bundle: &Bundle) -> Result<()> {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
-    for component in [ENTRY].into_iter().chain(STAGES).chain([RESOLVE]) {
+    for component in [bundle.entry]
+        .into_iter()
+        .chain(bundle.stages)
+        .chain([bundle.resolve])
+    {
         hash.update(Sha256::digest(component));
     }
-    if hex::encode(hash.finalize()) != SHA256 {
+    if hex::encode(hash.finalize()) != bundle.sha256 {
         return Err(RELEASE_ERROR.into());
     }
     Ok(())
@@ -94,33 +129,38 @@ pub(super) fn admit(
     realm: Hash,
     head: WriterHeadKey,
     state: WorldlineState,
+    branched: bool,
 ) -> Result<(Genesis, Release)> {
-    verify()?;
-    admit_sequence(realm, head, state, STAGES, SEQUENCE_UNITS)
+    let bundle = if branched { BRANCH } else { LEAF };
+    verify(&bundle)?;
+    admit_sequence(realm, head, state, bundle)
 }
 
 fn admit_sequence(
     realm: Hash,
     head: WriterHeadKey,
     state: WorldlineState,
-    stages: [&[u8]; 4],
-    total: u64,
+    bundle: Bundle,
 ) -> Result<(Genesis, Release)> {
     let root = state.root();
     let graph = state.store(&root.warp_id).ok_or(INVALID)?.clone();
     let engine = EngineBuilder::new(graph, root.local_id).build();
     let host = TrustedRuntimeHost::new(WorldlineRuntime::new(), engine).map_err(|_| INVALID)?;
     let authority = hash(b"echo:operation-profile:v1\0", b"jedit.text.authority/v2");
-    let sequence = policy(ENTRY, "jim.application@1.request", authority, total)
-        .with_effect_sequence(stages.map(pin))
+    let sequence = policy(bundle.entry, bundle.request_name, authority, bundle.total)
+        .with_effect_sequence(bundle.stages.map(pin))
         .map_err(|_| RELEASE_ERROR)?;
     let candidate = host
-        .admit_echo_operation_package(&sequence, ENTRY.to_vec())
+        .admit_echo_operation_package(&sequence, bundle.entry.to_vec())
         .map_err(|_| RELEASE_ERROR)?;
-    let resolution = RESOLVE_UNITS;
-    let terminal = policy(RESOLVE, "jim.application@1.resolve", authority, resolution);
+    let terminal = policy(
+        bundle.resolve,
+        bundle.resolve_name,
+        authority,
+        bundle.resolution,
+    );
     let resolver = host
-        .admit_echo_operation_package(&terminal, RESOLVE.to_vec())
+        .admit_echo_operation_package(&terminal, bundle.resolve.to_vec())
         .map_err(|_| RELEASE_ERROR)?;
     let id = sequence.identity();
     let grant = hash(
@@ -129,8 +169,8 @@ fn admit_sequence(
     );
     let release = Release {
         id,
-        request: program(&candidate, grant, total),
-        resolver: program(&resolver, grant, resolution),
+        request: program(&candidate, grant, bundle.total),
+        resolver: program(&resolver, grant, bundle.resolution),
     };
     let admission = EchoOperationInvocationAdmissionPolicy::new(authority, grant, budget());
     Ok((
@@ -148,3 +188,9 @@ fn admit_sequence(
 
 #[cfg(test)]
 mod obstruction;
+
+#[cfg(test)]
+pub(super) fn branch_packages() -> [&'static [u8]; 6] {
+    let [observe, decide, apply, settle] = BRANCH.stages;
+    [BRANCH.entry, observe, decide, apply, settle, BRANCH.resolve]
+}

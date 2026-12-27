@@ -25,20 +25,25 @@ function checkedPackage(cwd: string) {
   return bytes;
 }
 
-function stageLawpack(cwd: string, echo: string) {
+function stageLawpack(cwd: string, echo: string, observer: string) {
   mkdirSync(join(cwd, 'src'));
   cpSync(join(echo, 'schemas/edict-provider/package/v1'), join(cwd, '.build/echo-provider'), { recursive: true });
-  const lawpack = ropeLawpack({ closure: false, observer: 'jim' });
+  const lawpack = ropeLawpack({ closure: false, observer });
   writeFileSync(join(cwd, 'edict.lawpack.json'), JSON.stringify(lawpack, null, 2) + '\n');
 }
 
-export const jimPrograms = Object.freeze([...stages, ...proof]);
+const branch = ['branchRequest', 'branchObserve', 'branchDecide', 'branchApply', 'branchSettle', 'branchResolve'];
+export const jimPrograms = Object.freeze([...stages, ...proof, ...branch]);
 
 export function prepareJim(echo: string, build: Build) {
   const cwd = mkdtempSync(join(tmpdir(), 'jim-'));
   try {
-    stageLawpack(cwd, echo);
-    build(cwd, 'lawpack');
+    for (const name of ['jim', 'jimBranch']) {
+      const template = join(cwd, name);
+      mkdirSync(template);
+      stageLawpack(template, echo, name);
+      build(template, 'lawpack');
+    }
     return cwd;
   } catch (error) {
     rmSync(cwd, { recursive: true, force: true });
@@ -47,6 +52,7 @@ export function prepareJim(echo: string, build: Build) {
 }
 
 export function verifyProgram(cwd: string, stage: string, build: Build) {
+  cwd = join(cwd, branch.includes(stage) ? 'jimBranch' : 'jim');
   stageApplication(cwd, stage);
   build(cwd, 'application');
   const bytes = checkedPackage(cwd);
@@ -78,6 +84,7 @@ function program(stage: string) {
   const [types, ...entries] = readFileSync(join(here, 'src/Obstruction.edict'), 'utf8').split('\nintent ');
   const extra = proof.includes(stage);
   if (extra) intents.push(...entries);
+  if (branch.includes(stage)) return branchProgram(stage, shared, intents);
   const entry = intents.find(body => body.startsWith(stage + '('));
   assert.ok(entry, 'missing Jim intent ' + stage);
   const read = operation(join(here, '../observer/src/TextWindow.edict'));
@@ -99,6 +106,31 @@ function program(stage: string) {
   return source + body.replace('  // Include TextWindow', read)
     .replace('  // Include ReplaceRange reads', replace.slice(0, writes))
     .replace('    // Include ReplaceRange writes', replace.slice(writes));
+}
+
+function branchProgram(stage: string, shared: string, intents: string[]) {
+  const [types, ...entries] = readFileSync(join(here, 'src/BranchStep.edict'), 'utf8').split('\nintent ');
+  const find = (name: string) => {
+    const entry = intents.find(body => body.startsWith(name + '('));
+    assert.ok(entry);
+    return entry;
+  };
+  const header = shared.replace(/^use lawpack .*$/m, types.slice(types.indexOf('use lawpack'), types.indexOf('type BranchRequest')).trimEnd())
+    .replace(/^use module jedit\.text\.(closure|plan|proposal)@.*\n/gm, '')
+    .replace(/type Request = [\s\S]+?(?=type Projection = )/, '')
+    .replace('type Event = {', 'type Event = { leftId: Id, rightId: Id,');
+  const resolve = find('resolve').replace('resolve(', 'branchResolve(').replaceAll('text.jim', 'text.jimBranch');
+  const entry = [...entries, resolve].find(body => body.startsWith(stage + '('));
+  assert.ok(entry);
+  const request = find('request');
+  const guards = request.slice(request.indexOf('  let canonical:'), request.indexOf('  let startByte ='));
+  const decision = find('decide');
+  const current = decision.slice(decision.indexOf('  let canonical:'), decision.indexOf('  // Terminals'));
+  const read = operation(join(here, '../observer/src/BranchWindow.edict'))
+    .replaceAll('text.outgoing({ edgeType: ids.leftEdge()', 'text.childLinks({ edgeType: ids.leftEdge()')
+    .replaceAll('text.outgoing({ edgeType: ids.rightEdge()', 'text.childLinks({ edgeType: ids.rightEdge()');
+  return header + types.slice(types.indexOf('type BranchRequest')) + '\nintent ' + entry.replace('  // Include BranchWindow', read)
+    .replace('  // Include current state', current.trimEnd()).replace('  // Include request guards', guards.trimEnd());
 }
 
 function stageApplication(cwd: string, stage: string) {

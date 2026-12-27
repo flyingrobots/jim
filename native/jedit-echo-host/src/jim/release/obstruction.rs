@@ -15,12 +15,12 @@ fn open(dir: &Path, text: &str) -> Session {
     };
     let (state, buffer) = state::genesis(realm, text).unwrap();
     let stages = [
-        STAGES[0],
+        LEAF.stages[0],
         include_bytes!("../../../../../edict/jim/packages/selectToggle.cbor"),
         include_bytes!("../../../../../edict/jim/packages/checkToggle.cbor"),
         include_bytes!("../../../../../edict/jim/packages/reportStop.cbor"),
     ];
-    let (genesis, release) = admit_sequence(realm, head, state, stages, SEQUENCE_UNITS).unwrap();
+    let (genesis, release) = admit_sequence(realm, head, state, Bundle { stages, ..LEAF }).unwrap();
     let realm = if dir.join(REALM_IMAGE).exists() {
         Realm::recover(dir, genesis)
     } else {

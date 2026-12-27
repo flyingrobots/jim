@@ -1,8 +1,8 @@
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use warp_core::{make_type_id, AttachmentValue, NodeId, TypeId};
 
-use crate::error::{HostError, HostResult};
-use crate::identity::content_node_id;
+use jedit_echo_host::error::{HostError, HostResult};
+use jedit_echo_host::identity::content_node_id;
 
 pub const BUFFER_FACT_TYPE: &str = "jedit.text.BufferWorldline.v1";
 pub const BLOB_FACT_TYPE: &str = "jedit.text.TextBlob.v1";
@@ -21,7 +21,7 @@ const REWRITE_ID_DOMAIN: &[u8] = b"jedit.text.rewrite.v1\0";
 const DIFF_ID_DOMAIN: &[u8] = b"jedit.text.diff.v1\0";
 const CHECKPOINT_ID_DOMAIN: &[u8] = b"jedit.text.checkpoint.v1\0";
 
-pub const BUFFER_NODE_ID_DOMAIN: &[u8] = b"jedit.text.buffer-key.v1\0";
+pub use jedit_echo_host::rope::BUFFER_NODE_ID_DOMAIN;
 pub const BLOB_CONTENT_HASH_DOMAIN: &[u8] = b"jedit.text.blob-content.v1\0";
 pub const EMPTY_ROOT_DIGEST_DOMAIN: &[u8] = b"jedit.text.empty-root.v1\0";
 

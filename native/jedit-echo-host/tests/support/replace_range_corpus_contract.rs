@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use crate::records::EMPTY_ROOT_DIGEST_DOMAIN;
 use jedit_echo_host::identity::hash_bytes;
-use jedit_echo_host::records::EMPTY_ROOT_DIGEST_DOMAIN;
 use serde::{Deserialize, Serialize};
 
 use super::contract::{

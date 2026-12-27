@@ -1,4 +1,4 @@
-use jedit_echo_host::records::{BufferFact, DiffFact, HeadFact, NodeIdBytes, RewriteFact};
+use crate::records::{BufferFact, DiffFact, HeadFact, NodeIdBytes, RewriteFact};
 
 use super::super::lexemes::Hex32;
 use super::super::patch_fact_contract::{

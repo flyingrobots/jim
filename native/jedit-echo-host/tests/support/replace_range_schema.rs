@@ -1,4 +1,4 @@
-use jedit_echo_host::records::{
+use crate::records::{
     BlobFact, BranchFact, BufferFact, ContentAddressedFact, DiffFact, HeadFact, LeafFact,
     RewriteFact, TypedFact, BLOB_CONTENT_HASH_DOMAIN, BUFFER_NODE_ID_DOMAIN,
     EMPTY_ROOT_DIGEST_DOMAIN,

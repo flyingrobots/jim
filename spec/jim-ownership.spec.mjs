@@ -76,8 +76,9 @@ test('native direct-file admission forwards the key to the pinned observer witho
   assert.match(session, /\("key",\s*b\(self\.key\)\)/u);
   assert.match(session, /\.release\s*\.request\s*\.invocation\(/u);
   const entry = rust('main.rs');
-  assert.match(entry, /return jim_process::serve\(/u);
-  assert.ok(entry.indexOf('return jim_process::serve') < entry.indexOf('JeditEchoHost::open'), 'route before workspace');
+  assert.match(entry, /jim_process::serve\(/u);
+  assert.doesNotMatch(entry, /JeditEchoHost|workspace|legacy|mod host/u);
+  assert.match(entry, /flag == "--jim"/u);
 });
 
 test('the exact six compiler fixtures are pinned before admission', () => {

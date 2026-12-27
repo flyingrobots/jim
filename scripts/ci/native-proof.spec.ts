@@ -17,6 +17,7 @@ function sample() {
     ...initial, requestId: 4, text: 'bc', sequence: 1, register: 'a', basis: digest('changed'),
     evidence: {
       attempt: digest('attempt'), release: RELEASE, receipt: digest('receipt'), order: 1,
+      edit: { priorHead: digest('prior'), head: digest('next'), start: 0, priorEnd: 1, resultEnd: 0 },
       reading: digest('reading'), observation: digest('observation'),
     },
   };

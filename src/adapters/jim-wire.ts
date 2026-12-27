@@ -9,7 +9,11 @@ const FIRST_REQUEST = 1;
 const Counter = z.int().nonnegative();
 const Digest = z.string().regex(/^[0-9a-f]{64}$/u);
 const Text = z.string().refine(value => value.isWellFormed() && Buffer.byteLength(value) <= LEAF_BYTES);
+const Edit = z.strictObject({
+  priorHead: Digest, head: Digest, start: z.literal(0), priorEnd: z.literal(1), resultEnd: z.literal([0, 1]),
+}).refine(span => span.priorHead !== span.head);
 const Evidence = z.strictObject({
+  edit: Edit,
   attempt: Digest,
   release: Digest,
   reading: Digest,
@@ -77,5 +81,6 @@ function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
 function follows(previous: JimProjection, next: JimProjection, proof: z.infer<typeof Evidence>): boolean {
   if (previous.sequence + 1 !== next.sequence || previous.basis === next.basis) return false;
   const prior = previous.evidence;
-  return prior == null || (proof.order > prior.order && proof.release === prior.release);
+  return prior == null || (proof.order > prior.order && proof.release === prior.release &&
+    proof.edit.priorHead === prior.edit.head);
 }

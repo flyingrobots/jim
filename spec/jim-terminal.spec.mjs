@@ -13,12 +13,13 @@ const open = {
   mode: 'normal', sequence: 0, basis, evidence: null,
 };
 const evidence = {
+  edit: { priorHead: basis, head: 'c'.repeat(64), start: 0, priorEnd: 1, resultEnd: 1 },
   attempt: basis, release: basis, reading: basis, observation: basis, receipt: basis, order: 2,
 };
 const settled = { ...open, requestId: 2, sequence: 1, basis: 'b'.repeat(64), evidence };
 const refused = { requestId: 2, kind: 'obstructed', code: 'bad-key', message: 'Unsupported key' };
 
-for (const [input, key, modifiers] of [['x', 'x', 0], ['Y', 'y', 1], ['\x18', 'x', 4], ['🎲', '🎲', 0]]) {
+for (const [input, key, modifiers] of [['x', 'x', 0], ['~', '~', 0], ['Y', 'y', 1], ['\x18', 'x', 4], ['🎲', '🎲', 0]]) {
   test(`raw ${JSON.stringify(input)} yields a physical event at the returned basis`, () => {
     assert.deepEqual(keyRequest(settled, normalizeKey(Buffer.from(input))), {
       requestId: 3, sequence: 2, basis: settled.basis, kind: 'key', key, modifiers, composing: false,
@@ -45,6 +46,9 @@ for (const reply of [settled, refused]) {
 }
 
 for (const [reason, change] of Object.entries({
+  missingEdit: { evidence: { ...evidence, edit: undefined } },
+  invalidSpan: { evidence: { ...evidence, edit: { ...evidence.edit, resultEnd: 2 } } },
+  sameHead: { evidence: { ...evidence, edit: { ...evidence.edit, head: basis } } },
   replay: { basis }, mismatch: { requestId: 5 }, gap: { sequence: 3 },
   patch: { patch: 'x' }, forged: { evidence: { ...evidence, operation: {} } },
   omitted: { evidence: null }, digest: { evidence: { ...evidence, receipt: 'A'.repeat(64) } },
@@ -104,3 +108,13 @@ for (const [id, request] of [[1, openRequest('abc')], [2, keyRequest(open, norma
     assert.equal(JSON.stringify(request).split(',')[0], `{"requestId":${id}`);
   });
 }
+
+test('a new receipt must continue the previous edit head', () => {
+  const next = {
+    ...settled, requestId: 3, sequence: 2, basis: 'd'.repeat(64),
+    evidence: { ...evidence, order: 3, receipt: 'e'.repeat(64) },
+  };
+  assert.throws(() => decodeReply(JSON.stringify(next), settled), /Stale Jim reply/u);
+  next.evidence.edit = { ...evidence.edit, priorHead: evidence.edit.head, head: 'f'.repeat(64) };
+  assert.deepEqual(decodeReply(JSON.stringify(next), settled), next);
+});

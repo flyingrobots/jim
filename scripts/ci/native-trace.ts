@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 // Release is the Echo policy identity seen on a settled key. The SHA-256
 // separately covers all six compiler fixtures, including the resolver.
-export const RELEASE = 'b7ed4c47c7e0ce45a6a0c5c6761740d4746ff191986ac2a0c9907d629c4921fd';
-const PACKAGES = '6c6dd6f6e1f0bfe61fb22ff02a0edea104d76279e61f11f403bfe5962e2fb02d';
+export const RELEASE = '9cc11d4ff402bb36c1f0c4ed9c399dfaa9377d4c59e2685913a1546d9032f86a';
+const PACKAGES = 'a785a1af1636203cc8188dfc2a6506d077ff783b88980a24642f950026116271';
 const STAGES = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
 export const WITNESS = 'jim-observer-replay';
 export const DIGEST = z.string().regex(/^[0-9a-f]{64}$/);
@@ -26,7 +26,11 @@ export function packagesSha256() {
   return z.literal(PACKAGES).parse(hash.digest('hex'));
 }
 
+const Edit = z.strictObject({
+  priorHead: DIGEST, head: DIGEST, start: z.literal(0), priorEnd: z.literal(1), resultEnd: z.literal(0),
+}).refine(edit => edit.head !== edit.priorHead);
 const Evidence = z.strictObject({
+  edit: Edit,
   attempt: DIGEST, release: z.literal(RELEASE), receipt: DIGEST,
   order: z.literal(1), reading: DIGEST, observation: DIGEST,
 });

@@ -16,7 +16,7 @@ even though the file still contains its original bytes.
 ## Distribution
 
 Build from source in a trusted checkout. Jim is an experimental observer
-with one editing key. Keep using your regular editor for file changes.
+with two editing keys. Keep using your regular editor for file changes.
 
 ## Compiling
 
@@ -30,15 +30,22 @@ To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
 npm runs Jim from the package root, even when you launch it from a
 subdirectory. Give an absolute path or a path relative to that root.
-Press `x` after each reply. Jim removes the first ASCII byte, keeps it
-in the register and shows the committed text. Ctrl-C exits. Reopen the
+Press `x` to remove the first ASCII byte. If the first byte is an ASCII
+letter, press `~` to switch its case. Wait for each reply. Both commands
+stay at byte zero and keep the displaced byte in the register.
+Ctrl-C exits. Reopen the
 unchanged source from the same package root to recover the edit. **The file on
 disk stays unchanged.** Direct file mode always stores file data and
 edits under `.jedit/jim` in the process working directory. For this npm
 command, that means the package root. Use a trusted checkout.
 This path accepts one key at a time. It rejects bracketed paste, ambiguous
-input, unsupported commands and deletion at a non-ASCII character.
-An unmarked pasted character can act as a key, including `x`.
+input, unsupported commands and edits at a non-ASCII character.
+An unmarked pasted character can act as a key, including `x` or `~`.
+
+**Earlier recovery logs require the original Jim release.** This build
+refuses them. Keep the original checkout, recovery directory and source
+file intact. To try this release, use a fresh checkout and a copy of the
+input file. There is no migration or export command.
 
 If the host cannot start, Jim reports an obstruction. Omitting FILE
 prints a usage error. The package always uses its own native executable.
@@ -69,7 +76,7 @@ been replaced by a static notice.
 
 Extend the verified observer with more commands, then prove export and
 provenance against retained history. The product goals below describe the
-target. Today's only supported edit is `x` at the start of the file.
+target. Jim supports `x` and `~` at the start of the buffer.
 
 ### Hard gates
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, symlinkSync, readFileSync, writeFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -28,7 +28,8 @@ test('the production module graph contains only startup, wire and event delivery
 
 test('retired workspace sources, generated editor and browser mounts are absent', () => {
   for (const file of ['src/app/workspace','src/main-workspace.ts','src/web','src/generated/jedit',
-    'src/adapters/echo-text-contract-host-process.ts','scripts/build-web.mjs','web-demo/vendor/echo']) {
+    'src/adapters/echo-text-contract-host-process.ts','scripts/build-web.mjs','web-demo/vendor/echo', 'prototypes/history-provider/history_probe.rs',
+    'prototypes/history-qualification/callers.rs']) {
     assert.equal(existsSync(file), false, file);
   }
 });
@@ -51,4 +52,18 @@ test('site publishing removes stale browser assets before deployment', t => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(readdirSync(join(root, 'dist/site')).sort(), ['.nojekyll', 'index.html']);
   assert.doesNotMatch(readFileSync(join(root, 'dist/site/index.html'), 'utf8'), /<script|<iframe/iu);
+});
+
+test('site cleanup never follows a linked dist into unrelated files', t => {
+  const root = mkdtempSync(join(tmpdir(), 'jim-linked-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'external/site'), { recursive: true });
+  writeFileSync(join(root, 'external/site/keep'), 'unchanged');
+  symlinkSync(join(root, 'external'), join(root, 'dist'), 'dir');
+  const script = join(root, 'scripts/build-site.mjs');
+  copyFileSync('scripts/build-site.mjs', script);
+  const result = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 3000 });
+  assert.equal(result.status, 1);
+  assert.equal(readFileSync(join(root, 'external/site/keep'), 'utf8'), 'unchanged');
 });

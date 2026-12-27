@@ -41,6 +41,12 @@ fn incompatible_genesis_and_concurrent_writers_are_refused() {
 fn obstruction_leaves_the_projection_and_sequence_available() {
     for (text, key, modifiers, composing) in [
         ("abc", "y", 0, false),
+        ("abc", "~", 4, false),
+        ("abc", "~", 0, true),
+        ("abc", "`", 0, false),
+        ("", "~", 0, false),
+        ("1", "~", 0, false),
+        ("é", "~", 0, false),
         ("abc", "x", 1, false),
         ("abc", "x", 0, true),
         ("", "x", 0, false),

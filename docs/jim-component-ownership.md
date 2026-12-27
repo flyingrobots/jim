@@ -46,12 +46,13 @@ is admitted as part of a `JimRelease`.
 
 The [direct-file observer](#direct-file-settlement) is the sole production
 editor. For an unmodified `x` at the start of a buffer, the observer checks
-the reading and can delete one ASCII byte. Echo settles the text change and
+the reading and can delete one ASCII byte. The `~` key changes the case
+of a leading ASCII letter. Echo settles the text change and
 the register update together. The terminal displays the committed projection.
 [DX-0298](design/0298-observer-cutover.md) makes this route exclusive.
 There is no workspace or browser fallback.
 
-The examples below describe the target beyond that command. In particular,
+The examples below describe the target beyond those commands. In particular,
 `dw`, export, shared editing and the general release lifecycle remain design
 requirements. The [implementation map](#what-exists-today-and-where-it-diverges-from-the-target)
 separates running code from independent proofs and future capabilities.
@@ -428,7 +429,7 @@ positive responsibility and the forbidden expansion for each participant.
 | Jedit product shell | Compose the application, adapters, UI surfaces, and package/bootstrap lifecycle | Product configuration, ports, panes, panels, lenses, process wiring | Jim's final command semantics or text authority | The CLI opens one file and starts the terminal adapter |
 | Bijou | Terminal UI substrate | Terminal event decoding support, surface lifecycle, focus, layout, paint | Modes, motions, rope law, causal truth | The terminal clips output to the available width |
 | Native adapters | Process bootstrap and raw host capabilities | Echo process lifecycle, filesystem import/export, declared materialization guarantees, package transport, raw I/O | Native Jim planner callbacks or exaggerated filesystem authority in the final composition | The Rust session seeds a bounded graph, binds events, recovers the realm and checks projections |
-| `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements the normal-mode `x` decision and settlement |
+| `jim.core` / `Jim.edict` | Active observer and editor mind | Persistent editor state, event interpretation, observation requests, operation choice, command settlement composition, result handling | Rope representation, scheduling, WAL, receipt identity, terminal or filesystem mechanics | The direct-file observer implements normal-mode `x` and `~` |
 | `jedit.text` Ambyte capability | Reusable application-owned text model, operations, and optics | Buffer and head contracts, `ReplaceRange`, `CreateBuffer`, `DeclareCheckpoint`, `TextWindow`, slices, diffs, rope invariants, and typed text outcomes | Jim modes, commands, registers, cursor policy, Echo admission, host syscalls | The schema-2 edit and [observer lawpacks](design/0173-observer-lawpacks.md) run through Echo in tests. The observer proof covers initial empty and single-leaf ropes, basis-bound windows and checkpoint propositions. |
 | `jim.external-policy` | Jim's policy for external authorities | Import, export, provider selection, expected-fingerprint, guarantee-class, conflict, and reconciliation decisions | Ambient paths, raw syscalls, or claims that an external effect committed or was authored without matching evidence | Target contract defined here; no executable provider protocol yet |
 | `JimRelease` | Immutable executable application composition | Complete transitive package, standard-library, schema, codec, entry-point, instruction-set, execution-profile, verifier, effect-protocol, migration, and command-relevant provider closure | Ambient “latest package” lookup or reinterpretation of historical events | The local session binds pinned programs. General activation and migration remain targets |
@@ -729,7 +730,7 @@ Follow the production route through these boundaries.
 | What input arrived? | [Terminal adapter](../src/adapters/jim-terminal.ts) imports one file and normalizes physical keys | Ctrl-C exits locally. Ambiguous input cannot become a command. |
 | Which history applies? | [Process adapter](../src/adapters/jim-host-process.ts) selects the local realm directory using the resolved file path | The same path under a different working directory can select a different history. |
 | Who owns the session? | [Native entry point](../native/jedit-echo-host/src/main.rs) requires `--jim`. [Session](../native/jedit-echo-host/src/jim.rs) binds the local terminal and recovers the realm | A busy lease obstructs opening. |
-| What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only the bounded `x` command can edit. The stale proposal resolver runs separately. |
+| What does the key mean? | [Jim.edict](../edict/jim/src/Jim.edict) requests the reading, decides, applies and settles | Only `x` and `~` can edit. The stale proposal resolver runs separately. |
 | What reaches the screen? | The session reconstructs the committed projection and the terminal renders it | Display state grants no write authority. |
 
 [Native process tests](../native/jedit-echo-host/tests/jim_observer.rs)
@@ -884,15 +885,22 @@ one normal-mode cursor at zero and one active buffer. The application checks
 the mode, cursor, pending-action slot and buffer in the state atom. It asks
 for the full one-leaf TextWindow, checks its authenticated head and support,
 and chooses a one-byte deletion only for an unmodified `x` when the first
-byte is ASCII. The authored decision builds a two-row schedule from the
+byte is ASCII. [DX-0828](design/0828-observer-replacement.md) adds a case
+toggle at the same cursor. The literal tilde and Shift with the grave key
+request the same change. Jim checks for an ASCII letter, replaces that byte
+and preserves the suffix. The authored decision builds a two-row schedule from the
 reading and depends on the leaf representation. Broader motions still need a text-owned
 schedule boundary. The build binds the existing TextWindow and ReplaceRange
 effect bodies into the reading and child envelopes.
 
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,706,173,521
+share a semantic ceiling of 51,706,282,623
 tariff/3 units. After a successful child, the continuation writes the new
-head, support, prior reading basis, attempt and register. It returns the
+head, support, prior reading basis, attempt, register and byte span.
+The checked projection carries `evidence.edit` with `priorHead`, `head`,
+`start`, `priorEnd` and `resultEnd`. Both ends are exclusive. The prior
+span is [0, 1). The resulting span is empty for deletion and [0, 1) for a
+case toggle. The Echo terminal binds the observation to its receipt. It returns the
 resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.

@@ -114,7 +114,7 @@ Use interval resolution and return a placement for the editor to select.
 
 ## Implementation Slices
 
-- [ ] Capture host output and navigate parsed diagnostics.
+- [x] Capture host output and navigate parsed diagnostics.
 
 ## Tests To Write First
 
@@ -130,7 +130,11 @@ Run the native integration witness, anchor tests, formatting and Clippy.
 
 ## Playback / Witness
 
-Run the jim_diagnostics integration target in native/jedit-echo-host.
+From `native/jedit-echo-host`, run `cargo test --locked --test jim_diagnostics`.
+The witness uses `HostCheck::new` with an absolute executable and working
+directory, literal arguments and a logical filename. Call `run(&session)`,
+inspect `outcome` and select a row from `diagnostics`. Its `jump(&session)`
+returns the current placement. The caller controls the visible selection.
 
 ## Risks
 
@@ -142,4 +146,7 @@ None identified.
 
 ## Retrospective
 
-Pending witness results.
+The native witness ran awk over the projected text. It retained exit code 7,
+the echoed source and a stderr report. After deletion of the preceding byte,
+the interval for é moved from 1..3 to 0..2. A separate witness deleted the
+target itself and received Swallowed. Missing executables yielded an obstruction.

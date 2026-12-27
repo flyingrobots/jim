@@ -126,7 +126,7 @@ mod tests {
             worldline_id: WorldlineId::from_bytes(realm),
             head_id: make_head_id("jim.terminal"),
         };
-        let (genesis, release) = release::admit(realm, head, state).unwrap();
+        let (genesis, release) = release::admit(realm, head, state, true).unwrap();
         let session = Session {
             realm: Realm::create(dir.path(), genesis).unwrap(),
             release,
@@ -146,8 +146,9 @@ mod command_support {
     use super::*;
     use crate::jim::{decode_canonical_cbor_v1, release, state, Key};
     use warp_core::{
-        edict_effects::EffectKeyDeclaration, fenced_realm::Realm, make_head_id, WorldlineId,
-        WriterHeadKey,
+        edict_effects::{DeclaredEffectKeys, EffectKeyClass, EffectKeyDeclaration, EffectKeyMode},
+        fenced_realm::Realm,
+        make_head_id, WorldlineId, WriterHeadKey,
     };
 
     fn field(value: V, name: &str) -> V {
@@ -161,7 +162,7 @@ mod command_support {
             .1
     }
 
-    fn ranges(package: &[u8], input: &[u8]) -> Vec<warp_core::TypeId> {
+    fn selected(package: &[u8], input: &[u8]) -> DeclaredEffectKeys {
         let V::Bytes(program) = field(decode_canonical_cbor_v1(package).unwrap(), "program") else {
             panic!("expected program")
         };
@@ -173,7 +174,10 @@ mod command_support {
             .unwrap()
             .select(input)
             .unwrap()
-            .range_edge_types()
+    }
+
+    fn ranges(package: &[u8], input: &[u8]) -> Vec<warp_core::TypeId> {
+        selected(package, input).range_edge_types()
     }
 
     #[test]
@@ -201,6 +205,80 @@ mod command_support {
     }
 
     #[test]
+    fn branch_sequence_reserves_only_live_child_ranges_and_one_state_write() {
+        let buffer = [1; 32];
+        let head = [2; 32];
+        let branch = [3; 32];
+        let left = [4; 32];
+        let right = [5; 32];
+        let state = [6; 32];
+        let warp = [7; 32];
+        let event = map(vec![
+            ("warpId", b(warp)),
+            ("bufferId", b(buffer)),
+            ("basisHeadId", b(head)),
+            ("supportId", b(branch)),
+            ("leftId", b(left)),
+            ("rightId", b(right)),
+            ("stateId", b(state)),
+        ]);
+        let input = encode(&event).unwrap();
+        let nested = encode(&map(vec![("event", event)])).unwrap();
+        let mut child_reads = Vec::new();
+        let mut writes = Vec::new();
+        let mut attachments = Vec::new();
+        for (index, package) in release::branch_packages().into_iter().enumerate() {
+            // Echo selects the entry, observation and resolver from the top-level
+            // event. Subsequent sequence stages see the nested event envelope.
+            let source = if matches!(index, 0 | 1 | 5) {
+                &input
+            } else {
+                &nested
+            };
+            let keys = selected(package, source);
+            for (path, mode) in keys.iter() {
+                assert_eq!(path.warp.0, warp);
+                if *mode == EffectKeyMode::Write {
+                    writes.push((index, path.class, path.local));
+                    continue;
+                }
+                match path.class.unwrap() {
+                    EffectKeyClass::OutgoingRange => {
+                        let local = path.local.unwrap();
+                        let edge = path.sub.unwrap();
+                        if local == branch {
+                            child_reads.push((index, edge));
+                        } else {
+                            assert!([buffer, head].contains(&local));
+                            assert!(["canonicalHead", "anchor", "root"]
+                                .map(|k| schema::edge(k).0)
+                                .contains(&edge));
+                        }
+                    }
+                    EffectKeyClass::NodeAttachment => {
+                        let local = path.local.unwrap();
+                        if [left, right].contains(&local) {
+                            attachments.push((index, local));
+                        } else {
+                            assert!([buffer, head, branch, state].contains(&local));
+                        }
+                    }
+                    EffectKeyClass::Node => {}
+                    _ => panic!("unexpected effect key"),
+                }
+            }
+        }
+        let mut ordered = ["left", "right"].map(|k| (1, schema::edge(k).0));
+        ordered.sort_unstable();
+        assert_eq!(child_reads, ordered);
+        assert_eq!(attachments, [(1, left), (1, right)]);
+        assert_eq!(
+            writes,
+            [(4, Some(EffectKeyClass::NodeAttachment), Some(state))]
+        );
+    }
+
+    #[test]
     fn malformed_live_children() {
         let mut basis = String::new();
         for fault in ["valid", "missing", "swapped", "stale"] {
@@ -211,6 +289,7 @@ mod command_support {
             let warp = world.root().warp_id;
             let mut graph = world.store(&warp).unwrap().clone();
             let support = schema::support(&graph, buffer).unwrap();
+            let trusted = state::snapshot(&graph, buffer).unwrap();
             let [left, right] = support.children.unwrap();
             let root = support.root;
             let edges = graph.edges_from(&root).cloned().collect::<Vec<_>>();
@@ -232,7 +311,7 @@ mod command_support {
             };
             let world =
                 warp_core::WorldlineState::from_root_store(graph, world.root().local_id).unwrap();
-            let (genesis, release) = release::admit(realm, head, world).unwrap();
+            let (genesis, release) = release::admit(realm, head, world, true).unwrap();
             let mut session = Session {
                 realm: Realm::create(dir.path(), genesis).unwrap(),
                 release,
@@ -263,20 +342,33 @@ mod command_support {
                 let output = decode_canonical_cbor_v1(&observed.unwrap()).unwrap();
                 assert_eq!(field(output, "bytes"), V::Bytes(vec![b'a']));
                 basis = session.projection().unwrap().basis;
-                continue;
+            } else {
+                assert_eq!(observed.unwrap_err(), INVALID, "{fault}");
             }
-            assert_eq!(observed.unwrap_err(), INVALID, "{fault}");
             let event = Key {
                 sequence: 1,
                 basis: &basis,
                 key: "l",
                 modifiers: 0,
                 composing: false,
+                positions: None,
             };
             let attempt = event.identity(realm, session.release.id).unwrap();
             let position = session.realm.position();
             assert_eq!(position, 0);
             assert!(session.realm.terminal(attempt).is_none());
+            // Replay the original IDs directly against the live graph, bypassing
+            // ingress validation so only the admitted command can reject them.
+            let candidate = session.prepare_on(&event, attempt, trusted);
+            if fault == "valid" {
+                assert!(candidate.is_ok());
+                continue;
+            }
+            assert_eq!(
+                candidate.err().as_deref(),
+                Some("key-obstructed"),
+                "{fault}"
+            );
             let result = session.key(1, &basis, "l", 0, false);
             assert_eq!(result.err().as_deref(), Some(INVALID), "{fault}");
             assert_eq!(session.realm.position(), position, "{fault}");

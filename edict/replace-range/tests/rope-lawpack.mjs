@@ -126,6 +126,7 @@ const observers = new Map([
     effects: ['readAtom', 'outgoing', 'ensureNode', 'ensureEdge', 'replaceAtom', 'replaceEdge'],
     nodes: ['Head', 'Leaf', 'Branch', 'State'], edges: ['canonicalHead', 'root', 'anchor', 'left', 'right'],
   }],
+  ['jimBranch', { effects: ['readAtom', 'outgoing', 'childLinks', 'replaceAtom'], nodes: ['State'], edges: [] }],
   ['branchWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
   ['textWindow', { effects: ['readAtom', 'outgoing'], nodes: [], edges: [] }],
   ['createBuffer', {
@@ -173,11 +174,14 @@ const types = Object.freeze({
   EdgeReplace: `Record<edgeId:${ID},expectedToId:${ID},toId:${ID},warpId:${ID}>`,
 });
 
+const outgoingRead = ['outgoing-edge-read', 'EdgeQuery', 'Edges', 'read',
+  { sourceMissing: 'edgeSourceMissing', edgeBound: 'edgeBoundExceeded', scanBound: 'edgeScanBoundExceeded' }];
+
 const effects = Object.freeze([
   ['readAtom', 'node-atom-read', 'AtomQuery', 'Atom', 'read',
     { missing: 'atomMissing', required: 'atomRequired', wrongType: 'atomTypeMismatch', tooLarge: 'atomByteBoundExceeded' }],
-  ['outgoing', 'outgoing-edge-read', 'EdgeQuery', 'Edges', 'read',
-    { sourceMissing: 'edgeSourceMissing', edgeBound: 'edgeBoundExceeded', scanBound: 'edgeScanBoundExceeded' }],
+  ['outgoing', ...outgoingRead],
+  ['childLinks', ...outgoingRead],
   ['closure', 'closure-read', 'ClosureQuery', 'Closure', 'read', {
     startMissing: 'closureStartMissing', nodeBound: 'closureNodeBoundExceeded', depthBound: 'closureDepthBoundExceeded',
     scanBound: 'closureScanBoundExceeded', workBound: 'closureWorkBoundExceeded',
@@ -201,6 +205,7 @@ const coordinate = (name) => `${LAWPACK}.${name}`;
  * `sub`. ReplaceRange reads canonicalHead and anchor. The observer
  * programs also read root to authenticate the Head. Templates apply
  * to every outgoing call, including unread pairings (read-only).
+ * Jim binds childLinks separately so only the branch reserves left and right.
  */
 export function ropeKeyTemplates(profile, observer) {
   const warp = { input: ['warpId'] };
@@ -212,6 +217,9 @@ export function ropeKeyTemplates(profile, observer) {
     [coordinate('outgoing')]: [key('read', 'node', 'nodeId'), key('read', 'node'),
       range('canonicalHead'), range('anchor'), ...(observer ? [range('root')] : []),
       ...(observer === 'branchWindow' ? [range('left'), range('right')] : [])],
+    ...(observer === 'jimBranch' ? {
+      [coordinate('childLinks')]: [key('read', 'node', 'nodeId'), key('read', 'node'), range('left'), range('right')],
+    } : {}),
     [coordinate('createNode')]: [key('write', 'node', 'nodeId'), key('write', 'nodeAttachment', 'nodeId')],
     [coordinate('ensureNode')]: [key('write', 'node'), key('write', 'nodeAttachment')],
     [coordinate('ensureEdge')]: [key('read', 'node'), key('write', 'edge'), key('write', 'outgoingRange')],
@@ -228,7 +236,8 @@ export function ropeKeyTemplates(profile, observer) {
 export function ropeLawpack({ closure = true, keys = true, observer = undefined, outputDirectory = 'vendor/jedit-text-2' } = {}) {
   const checkpoint = observer === 'declareCheckpoint';
   const facts = [...FACTS, 'Checkpoint'];
-  const profile = observer === 'jim' ? {
+  const jim = observer === 'jim' || observer === 'jimBranch';
+  const profile = jim ? {
     nodeTypes: { ...declaredProfile.nodeTypes, ...declaredTypes(['State'], () => 'jim.State') },
     atomTypes: { ...declaredProfile.atomTypes, ...declaredTypes(['State'], () => 'jim.StateFact') },
     edgeTypes: declaredProfile.edgeTypes,
@@ -246,7 +255,7 @@ export function ropeLawpack({ closure = true, keys = true, observer = undefined,
   const policy = observers.get(observer);
   if (observer && !policy) throw new Error('unrecognized observer operation');
   const bound = policy ? [create, ...effects].filter(([name]) => policy.effects.includes(name))
-    : effects.filter(([name]) => closure || name !== 'closure');
+    : effects.filter(([name]) => name !== 'childLinks' && (closure || name !== 'closure'));
   const exportedEffects = bound.map(([name, intrinsic, input, output, kind, failures]) => ({
     coordinate: coordinate(name), typeParameters: [], inputType: coordinate(input), outputType: coordinate(output),
     executionClass: 'runtime', effectKindHint: kind, footprintObligation: coordinate(operation + 'Footprint'),
@@ -311,7 +320,7 @@ export function ropeLawpack({ closure = true, keys = true, observer = undefined,
                 maxClosureDepth: envelope.maxTreeHeight + 1, closureSelector: 'select' }
               : { maxEdgeScans: 64, maxClosureNodes: 0, maxClosureDepth: 0 },
             maxInputBytes: 65536,
-            maxResultBytes: observer === 'jim' || observer === 'branchWindow' ? 16384 : observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
+            maxResultBytes: jim || observer === 'branchWindow' ? 16384 : observer ? 8192 : 4096, maxAllocatedBytes: EFFECT_ALLOCATION_CEILING,
             budgetCeiling: { steps: EFFECT_STEP_CEILING, readBytes: 4194304, writeBytes: 4194304 },
             authorityProfile: 'jedit.text.authority/v2',
           } },

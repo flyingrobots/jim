@@ -1,0 +1,74 @@
+// The branch lawpack adds a separate childLinks effect so canonicalHead,
+// anchor and root queries do not reserve child ranges on their sources.
+use lawpack jedit.text@2 digest "sha256:f94d29b6168ee1ec57d1a6314229e4c94ce7c600b727879c0609547fa6a7f0d4" as text;
+
+type BranchRequest = {
+  event: Event, anchor: Id, warpId: Id, bufferId: Id, basisHeadId: Id, supportId: Id,
+  leftId: Id, rightId: Id, startByte: U64, endByte: U64, maxBytes: U64,
+};
+type BranchReading = { event: Event, bytes: Bytes<max=8704> };
+type BranchOrder = { event: Event, bytes: Bytes<max=8704>, prior: Id };
+type BranchResult = { event: Event, bytes: Bytes<max=8704>, prior: Id, moved: Bytes<max=200> };
+
+intent branchRequest(input: Event) returns BranchRequest
+  profile text.jimBranch
+  basis input.anchor
+  budget <= text.jimBranchBudget
+{
+  // Include request guards
+  require head.byteLength <= 8192u64 else text.ResourceLimitExceeded({ check: b"window" });
+  let startByte = 0u64;
+  let endByte = head.byteLength;
+  let maxBytes = 8192u64;
+  return { event: input, anchor: input.anchor, warpId: input.warpId, bufferId: input.bufferId, basisHeadId: input.basisHeadId,
+    supportId: input.supportId, leftId: input.leftId, rightId: input.rightId, startByte, endByte, maxBytes };
+}
+
+intent branchObserve(input: BranchRequest) returns BranchReading
+  profile text.jimBranch
+  basis input.anchor
+  budget <= text.jimBranchBudget
+{
+  // Include BranchWindow
+  return { event: input.event, bytes };
+}
+
+intent branchDecide(input: BranchReading) returns BranchOrder
+  profile text.jimBranch
+  basis input.event.anchor
+  budget <= text.jimBranchBudget
+{
+  // Include current state
+  let asciiLimit = 128u8;
+  require event.key == b"l" && event.modifiers == 0u64 && !event.composing && !event.selected
+    && event.sequence == 1u64 && len(state) == initialLength()
+    && 0u64 < len(input.bytes) && at(input.bytes, 0u64) < asciiLimit
+    && 1u64 < len(input.bytes) && at(input.bytes, 1u64) < asciiLimit
+    else text.NoOp({ check: b"unsupported-key" });
+  let prior = echo.attachmentValueDigest(stateType(), state);
+  return { event, bytes: input.bytes, prior };
+}
+
+intent branchApply(input: BranchOrder) returns BranchResult
+  profile text.jimBranch
+  basis input.event.anchor
+  budget <= text.jimBranchBudget
+{
+  // Include current state
+  require input.prior == echo.attachmentValueDigest(stateType(), state) else text.BasisNotCanonical({ check: b"state" });
+  let moved = b"normal\x01\x00" + event.bufferId + event.basisHeadId + event.supportId
+    + event.basisHeadId + event.supportId + event.attempt;
+  return { event, bytes: input.bytes, prior: input.prior, moved };
+}
+
+intent branchSettle(input: BranchResult) returns Projection
+  profile text.jimBranch
+  basis input.event.anchor
+  budget <= text.jimBranchBudget
+{
+  // Include current state
+  require input.prior == echo.attachmentValueDigest(stateType(), state) else text.BasisNotCanonical({ check: b"state" });
+  let updated: text.Written = text.replaceAtom({ warpId: event.warpId, nodeId: event.stateId,
+    expectedAtomDigest: input.prior, atomType: stateType(), atomBytes: input.moved });
+  return { state: input.moved, text: input.bytes, headId: event.basisHeadId, supportId: event.supportId, sequence: event.sequence };
+}

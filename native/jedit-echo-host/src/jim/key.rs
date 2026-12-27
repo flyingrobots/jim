@@ -25,6 +25,28 @@ impl Key<'_> {
         ]
     }
 
+    pub(super) fn command_fields(&self, view: &super::state::Snapshot) -> Vec<(&'static str, V)> {
+        let mut fields = self.fields();
+        let [left, right] = self.positions.unwrap_or_default();
+        fields.extend([
+            ("selected", V::Bool(self.positions.is_some())),
+            ("leftByte", V::Integer(left.into())),
+            ("rightByte", V::Integer(right.into())),
+            (
+                "boundedText",
+                b(if self.positions.is_some() {
+                    view.text.as_str()
+                } else {
+                    ""
+                }),
+            ),
+        ]);
+        if let Some([left, right]) = view.children {
+            fields.extend([("leftId", b(left.0)), ("rightId", b(right.0))]);
+        }
+        fields
+    }
+
     pub(super) fn identity(&self, realm: Hash, release: Hash) -> Result<Hash> {
         if !(1..=KEY_BYTES).contains(&self.key.len())
             || self.modifiers > MODIFIER_MASK

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -360,8 +360,9 @@ test('nested template literals do not hide code', () => {
   assert.deepEqual(forbiddenNames('const s = `a ${ { k: "}" }.k } b`;\nreplaceRange();\n', 'x.ts').map((hit) => hit.line), [2]);
 });
 
-test('a Cargo source without a query still names its Echo revision', () => {
+test('a Cargo source without a query still names its Echo revision', t => {
   const root = mkdtempSync(path.join(tmpdir(), 'pins-'));
+  t.after(() => rmSync(root, { recursive: true }));
   git(root, 'init', '-q');
   const sha = 'a'.repeat(40);
   const lock = 'b'.repeat(40);

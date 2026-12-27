@@ -158,3 +158,61 @@ test('a tilde cannot overwrite a partial UTF-8 character or change prior committ
   assert.equal(refused.kind, 'obstructed');
   assert.deepEqual(run(dir, source)[0], { ...applied, requestId: 1 });
 });
+
+test('range evidence distinguishes identical bytes after a cold restart and exposes gaps', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'aAé' };
+  const [initial] = run(dir, seed);
+  const ask = ({ basis }, start, end) => ({ kind: 'explainRange', basis, start, end });
+  const [, imported, first] = run(dir, seed, ask(initial, 0, 4), { ...key(initial), key: '~' });
+  assert.equal(imported.kind, 'range', JSON.stringify(imported));
+  assert.match(imported.bufferId, digest);
+  assert.equal(imported.head, first.evidence.edit.priorHead);
+  assert.equal(first.text, 'AAé');
+  const query = ask(first, 0, 4);
+  const [, both, left, right, stale, split, empty, past, second] = run(dir, seed,
+    query, ask(first, 0, 1), ask(first, 1, 4), ask(initial, 0, 1), ask(first, 2, 3),
+    ask(first, 1, 1), ask(first, 0, 5), { ...key(first), key: '~' });
+  assert.deepEqual(both, {
+    ...query, requestId: 2, kind: 'range', coverage: 'complete', head: first.evidence.edit.head,
+    bufferId: imported.bufferId, fragments: [
+      { kind: 'edit', start: 0, end: 1, evidence: first.evidence },
+      { kind: 'import', start: 1, end: 4, sourceHead: imported.head, sourceStart: 1, sourceEnd: 4 },
+    ],
+  });
+  assert.deepEqual([...left.fragments, ...right.fragments], both.fragments);
+  assert.equal(stale.code, 'stale-basis');
+  for (const reply of [split, empty, past]) assert.equal(reply.code, 'invalid-range');
+  const [, partial, missing] = run(dir, seed, ask(second, 0, 4), ask(second, 1, 4));
+  assert.equal(partial.coverage, 'partial');
+  assert.equal(partial.fragments[0].evidence.receipt, second.evidence.receipt);
+  assert.equal(missing.coverage, 'unavailable');
+  assert.deepEqual(missing.fragments, [{ kind: 'unavailable', start: 1, end: 4, reason: 'history-unavailable' }]);
+  assert.deepEqual(partial.fragments.slice(1), missing.fragments);
+});
+
+test('deletion translates surviving import offsets without a synthetic insertion', t => {
+  const dir = workspace(t);
+  const [initial] = run(dir, open);
+  const [, applied] = run(dir, open, key(initial));
+  const [, span] = run(dir, open, { kind: 'explainRange', basis: applied.basis, start: 0, end: 2 });
+  assert.deepEqual(span.fragments, [{ kind: 'import', start: 0, end: 2,
+    sourceHead: applied.evidence.edit.priorHead, sourceStart: 1, sourceEnd: 3 }]);
+});
+
+test('editing one of two equal imported letters leaves the other at its original offset', t => {
+  const dir = workspace(t);
+  const seed = { ...open, initialText: 'aa' };
+  const [initial] = run(dir, seed);
+  const [, first] = run(dir, seed, { ...key(initial), key: '~' });
+  assert.equal(first.text, 'Aa');
+  const span = { kind: 'explainRange', basis: first.basis, start: 0, end: 1 };
+  const [, edited, original, reversed, forged, recovered] = run(dir, seed,
+    span, { ...span, start: 1, end: 2 }, { ...span, start: 2 }, { ...span, head: first.evidence.edit.priorHead }, span);
+  assert.deepEqual(edited.fragments, [{ kind: 'edit', start: 0, end: 1, evidence: first.evidence }]);
+  assert.deepEqual(original.fragments, [{ kind: 'import', start: 1, end: 2,
+    sourceHead: first.evidence.edit.priorHead, sourceStart: 1, sourceEnd: 2 }]);
+  assert.equal(reversed.code, 'invalid-range');
+  assert.equal(forged.code, 'invalid-protocol-request');
+  assert.deepEqual(recovered, { ...edited, requestId: recovered.requestId });
+});

@@ -1,5 +1,7 @@
 //! Direct-file event admission, fenced publication and verified projections.
 #![deny(clippy::arithmetic_side_effects)]
+mod range;
+pub use range::Range;
 mod release;
 mod state;
 
@@ -218,7 +220,10 @@ impl Session {
     /// # Errors
     /// Refuses missing or mismatched state, graph or terminal evidence.
     pub fn projection(&self) -> Result<Projection> {
-        let view = self.snapshot()?;
+        self.project(self.snapshot()?)
+    }
+
+    fn project(&self, view: state::Snapshot) -> Result<Projection> {
         let evidence = if view.sequence == 0 {
             None
         } else {

@@ -13,7 +13,7 @@ const packages = stages.map(name => readFileSync(new URL('../edict/jim/packages/
 
 // Guard every import at the terminal entry point.
 const dependencies = new Set([
-  'node:fs', 'node:path', 'node:child_process', 'node:crypto', 'zod', '@flyingrobots/bijou',
+  'node:buffer', 'node:util', 'node:fs', 'node:path', 'node:child_process', 'node:crypto', 'zod', '@flyingrobots/bijou',
   './adapters/jedit-startup-cli.js', './jim-wire.js', './jim-host-process.js', './adapters/jim-terminal.js',
 ]);
 
@@ -28,6 +28,10 @@ function inspectAuthority(node) {
   if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
     const schema = new Map([['text', 'Text'], ['receipt', 'Digest'], ['evidence', 'Evidence.nullable()']]);
     const expected = schema.get(node.name.text);
+    const field = node.name.text === 'evidence' && node.initializer?.getText() === 'Evidence';
+    const call = node.parent.parent;
+    if (field && ts.isCallExpression(call) && call.expression.getText() === 'z.strictObject' &&
+      node.parent.getText().includes('kind: z.literal(EDIT)')) return;
     if (expected) assert.equal(node.initializer?.getText(), expected, 'synthetic projection');
   }
 }

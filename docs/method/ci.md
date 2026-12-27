@@ -166,6 +166,8 @@ Open a draft, then commit one new `.changelog/fragments/<number>.md` using the d
 
 The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The gate requires two parents and the exact event head. The first parent must match the event base unless TRAIN advances. For a moving TRAIN, the fetched TRAIN first-parent history must contain the merge parent followed by the older event base. The gate extracts the scripts from that verified parent into a fresh directory and checks the merge against the same parent. Missing history blocks validation. The transition requires an exact base. [Transition PR #771](https://github.com/flyingrobots/jim/pull/771) passed both the legacy description check and the pinned bootstrap validator. Later PRs use the validator from the current base. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 write exception retired together.
 
+Use Node 22.23.1 or later with native TypeScript support. Run `node --test spec/changelog-tooling.spec.mjs spec/changelog-workflow.spec.mjs` to exercise the offline commands and workflow locally. The gate selects the TypeScript entry point from the verified scripts directory. Only a historical checkout that predates the port uses its original Python checker. A failing TypeScript check stops the job. The proposal never supplies a fallback.
+
 ### Boundary and offline release
 
 The [release configuration](../../release/changelog-cutover) identifies the first main integration that added both the format marker and [its own fragment](../../.changelog/fragments/771.md). The bootstrap validator commit identifies the code that checked that transition. Use the integration commit for releases.
@@ -177,7 +179,7 @@ From a complete local history, check out the reviewed tooling revision and recor
 ```sh
 set -euo pipefail
 CUTOVER=$(git show HEAD:release/changelog-cutover)
-python3 scripts/changelog_sections.py release "$FROM" "$TO" "$VERSION" \
+node scripts/changelog_sections.mts release "$FROM" "$TO" "$VERSION" \
   --date "$DATE" --cutover "$CUTOVER"
 ```
 

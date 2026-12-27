@@ -2,7 +2,7 @@ import { paintPrefix, type FileMode } from './jim-file-mode.js';
 import { clipToWidth } from '@flyingrobots/bijou';
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from 'node:fs';
 import { jimHost } from './jim-host-process.js';
-import { LEAF_BYTES, OBSTRUCTED, keyRequest, openRequest, type JimReply, type PhysicalKey } from './jim-wire.js';
+import { LEAF_BYTES, OBSTRUCTED, explainDot, keyRequest, openRequest, type JimProjection, type JimReply, type PhysicalKey } from './jim-wire.js';
 
 const SHIFT = 1;
 const CONTROL = 4;
@@ -51,45 +51,6 @@ export function normalizeKey(bytes: Buffer): PhysicalKey | null {
 
 const TEXT_AUTHORITY = 'graph rope';
 const DOT = '.';
-const KEY_REFUSAL = 'key-obstructed';
-const RESOLVED = 'resolved';
-const BLOCKED = 'blocked';
-const ERASE = 'erase';
-const TOGGLE = 'toggle-case';
-const MISSING_SOURCE = 'missing-source';
-const EMPTY_BUFFER = 'empty-buffer';
-const UNRESOLVED = 'target-unresolved';
-type View = Extract<JimReply, { kind: 'projection' }>;
-
-function refusal(view: View, code: string): string {
-  if (code !== KEY_REFUSAL) return code;
-  if (!view.evidence) return MISSING_SOURCE;
-  return view.text.length === 0 ? EMPTY_BUFFER : UNRESOLVED;
-}
-
-function describeSource(view: View) {
-  const prior = view.evidence;
-  if (prior?.edit.second) return { basis: view.basis, sourceReceipt: null, intent: null };
-  const sourceReceipt = prior?.repeat?.receipt ?? prior?.receipt ?? null;
-  const intent = prior && (prior.edit.resultEnd === prior.edit.start ? ERASE : TOGGLE);
-  return { basis: view.basis, sourceReceipt, intent };
-}
-
-// Describe the two span shapes admitted by this release after settlement.
-// A refusal has no new receipt and cannot disclose a private Edict check.
-function explainDot(view: View, result: JimReply) {
-  const prior = view.evidence;
-  const source = describeSource(view);
-  if (result.kind === OBSTRUCTED) {
-    return { ...source, outcome: BLOCKED, target: null, reason: refusal(view, result.code) };
-  }
-  const proof = result.evidence;
-  if (!prior || !proof?.repeat || proof.repeat.receipt !== source.sourceReceipt ||
-      proof.edit.resultEnd !== prior.edit.resultEnd) throw new TypeError('Inconsistent repeat evidence');
-  const target = { start: proof.edit.start, end: proof.edit.priorEnd };
-  return { ...source, outcome: RESOLVED, target };
-}
-
 type Explanation = ReturnType<typeof explainDot>;
 type DisplayReply = JimReply & { why?: Explanation };
 
@@ -126,7 +87,7 @@ async function deliver(host: Session, initialText: string, input: ReadableStream
     if (done) break;
     const key = normalizeKey(bytes);
     if (key == null) break;
-    const previous: View = reply;
+    const previous: JimProjection = reply;
     reply = await host.exchange(keyRequest(previous, key), previous);
     display(key.key === DOT ? { ...reply, why: explainDot(previous, reply) } : reply, host.fileMode);
     if (reply.kind === OBSTRUCTED) return FAILURE;

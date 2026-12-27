@@ -149,3 +149,9 @@ test('only projected terminal frames identify graph rope authority', () => {
   }
   assert.doesNotMatch(renderReply(refused, 80), /graph rope/u);
 });
+
+test('terminal explanations stay outside the strict host protocol', () => {
+  for (const reply of [settled, refused]) {
+    assert.throws(() => decodeReply(JSON.stringify({ ...reply, why: {} }), open), /Invalid Jim reply/u);
+  }
+});

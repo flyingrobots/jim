@@ -227,3 +227,38 @@ test('a dot without history reports the missing source', async t => {
     intent: null, sourceReceipt: null, basis: view.basis, outcome: 'blocked', target: null, reason: 'missing-source',
   });
 });
+
+function recordedBuffer(replies) {
+  const input = replies.map(reply => JSON.stringify(reply)).join('\n');
+  const result = spawnSync(process.execPath, ['scripts/jedit-buffer-mode-witness.mts', '--json', 'notes'], {
+    input, encoding: 'utf8', timeout,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout).buffer;
+}
+
+test('the report accepts a recorded successful dot and its successor obstruction', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'repeat-report'), 'ab');
+  const { replies } = await terminal(cwd, 'repeat-report', ['x', '.', '.']);
+  const [, , applied, blocked] = replies;
+  assert.equal(applied.why.outcome, 'resolved');
+  assert.equal(blocked.why.outcome, 'blocked');
+  const success = recordedBuffer(replies.slice(0, 3));
+  assert.equal(success.basis, applied.basis);
+  assert.equal(success.retainedRefs.receipt, applied.evidence.receipt);
+  assert.equal(success.obstruction, null);
+  assert.deepEqual(recordedBuffer(replies), { ...success, obstruction: blocked.code });
+});
+
+test('the report accepts a recorded dot without a source', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'missing-report'), 'a');
+  const { replies } = await terminal(cwd, 'missing-report', ['.']);
+  const [initial, blocked] = replies;
+  assert.equal(blocked.why.reason, 'missing-source');
+  const buffer = recordedBuffer(replies);
+  assert.equal(buffer.basis, initial.basis);
+  assert.equal(buffer.obstruction, blocked.code);
+  assert.equal(buffer.retainedRefs, null);
+});

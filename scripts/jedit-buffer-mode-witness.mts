@@ -1,6 +1,6 @@
 import { reportLines } from './jim-report-lines.mts';
 import { jimCommandCatalog } from '../src/adapters/jim-command-catalog.ts';
-import { decodeReply, OBSTRUCTED, type JimProjection } from '../src/adapters/jim-wire.ts';
+import { decodeRecordedReply, OBSTRUCTED, type JimProjection } from '../src/adapters/jim-wire.ts';
 
 const CLI_OFFSET = 2;
 const INVALID_INPUT = 2;
@@ -35,7 +35,7 @@ async function report(id: string) {
   let expected = FIRST_REPLY;
   for await (const line of reportLines(process.stdin)) {
     if (!projection && obstruction) throw new TypeError(ERROR);
-    const reply = decodeReply(line, projection, expected++);
+    const reply = decodeRecordedReply(line, projection, expected++);
     if (reply.kind === OBSTRUCTED) {
       obstruction = reply.code;
     } else {

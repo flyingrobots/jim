@@ -139,3 +139,41 @@ test('the real session explains equal spans after restart and keeps queries and 
     assert.deepEqual(missing.fragments, [{ ...gap, start: 3 }]);
   });
 });
+
+test('live structure expires across edits even when parsing completes late', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'jim-structure-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { force: true, recursive: true });
+  });
+  await session(dir, async (host, initial) => {
+    const parser = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = host.projectStructure(reading => {
+      started.resolve(reading);
+      return parser.promise;
+    });
+    const input = await started.promise;
+    assert.deepEqual(input, { text: 'aéAé', basis: initial.basis, sequence: 0, requestId: 1 });
+    assert.ok(Object.isFrozen(input));
+    const key = { key: '~', modifiers: 0, composing: false };
+    const edited = await host.exchange(keyRequest(initial, key), initial);
+    assert.equal(edited.text, 'AéAé');
+    const fresh = await host.projectStructure(async reading => reading.text.indexOf('A'));
+    parser.resolve(2);
+    assert.equal((await pending).current(), undefined);
+    assert.deepEqual(fresh.current(), {
+      reading: { text: 'AéAé', basis: edited.basis, sequence: 1, requestId: 2 }, value: 0,
+    });
+    const restored = await host.exchange(keyRequest(edited, key), edited);
+    assert.equal(restored.text, initial.text);
+    assert.equal(fresh.current(), undefined);
+    assert.equal((await pending).current(), undefined);
+    const afterRestore = await host.projectStructure(async reading => reading.text.length);
+    assert.equal(afterRestore.current().value, initial.text.length);
+    await host.close();
+    assert.equal(afterRestore.current(), undefined);
+  });
+});

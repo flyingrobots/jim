@@ -115,7 +115,7 @@ Use option B. Parser work stays outside the transport queue.
 
 ## Implementation Slices
 
-- [ ] Exercise and implement the host query.
+- [x] Exercise and implement the host query.
 
 ## Tests To Write First
 
@@ -143,4 +143,6 @@ Parser coverage remains outside this issue.
 
 ## Retrospective
 
-Pending implementation.
+The native session witness held the first answer across a case toggle,
+then toggled back. Both superseded handles withheld their results. The
+provider was controlled by the test. No Graft parser was installed.

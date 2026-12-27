@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import {
-  decodeRangeReply, decodeReply, rangeRequest, RANGE, type JimProjection, type JimRangeReply,
+  decodeRangeReply, decodeReply, rangeRequest, RANGE, OBSTRUCTED, StructuralReading, type JimProjection, type JimRangeReply,
   type JimReply, type keyRequest, type openRequest,
 } from './jim-wire.js';
 
@@ -61,15 +61,20 @@ function transport(send: (frame: string) => Promise<string>, close: () => Promis
 // because a late reply cannot safely be assigned to another request.
 function client(send: (frame: string) => Promise<string>, close: () => Promise<void>) {
   let next = 1;
-  const { enqueue, shutdown } = transport(send, close);
+  const queries = structuralQueries();
+  const { enqueue, shutdown } = transport(send, () => {
+    queries.invalidate();
+    return close();
+  });
   let bufferId: string | undefined;
   return {
     close: shutdown,
+    projectStructure: queries.projectStructure,
     exchange(request: Request, previous?: JimProjection): Promise<JimReply> {
       // Transport ids count all queries. The editor sequence counts only committed keys.
       const requestId = next++;
       const observed = structuredClone(previous);
-      return enqueue({ ...request, requestId }, line => decodeReply(line, observed, requestId));
+      return enqueue({ ...request, requestId }, line => queries.observe(decodeReply(line, observed, requestId)));
     },
     async explainRange(view: JimProjection, start: number, end: number): Promise<JimRangeReply> {
       const observed = structuredClone(view);
@@ -97,4 +102,25 @@ async function readReply(chunks: AsyncIterator<Buffer>): Promise<string> {
     if (end + 1 !== bytes.length) throw new TypeError('Unsolicited Jim reply');
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   }
+}
+
+function structuralQueries() {
+  let latest: StructuralReading | undefined;
+  let closed = false;
+  function observe(reply: JimReply) {
+    latest = closed || reply.kind === OBSTRUCTED ? undefined : StructuralReading.parse(reply);
+    return reply;
+  }
+  function invalidate() {
+    closed = true;
+    latest = undefined;
+  }
+  async function projectStructure<T>(project: (input: StructuralReading) => Promise<T>) {
+    const reading = latest;
+    if (!reading) return { current: () => undefined };
+    const value = await project(reading);
+    const result = Object.freeze({ reading, value });
+    return { current: () => latest === reading ? result : undefined };
+  }
+  return { observe, invalidate, projectStructure };
 }

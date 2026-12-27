@@ -1226,6 +1226,12 @@ or structural selections whose basis does not match the rendered buffer head.
 It does not mix `Graft@H0` with text from `H1` merely because both caches are
 locally available.
 
+The [direct client](design/0362-graft-reading.md) supplies a frozen snapshot
+of the validated text, basis, sequence and request ID to an injected provider.
+Read the result through `current()` at use time. A new projection, an obstructed
+edit or session closure retires the snapshot. Equal text does not restore it.
+The terminal does not install a parser.
+
 | Available projection state | Rendering rule |
 | --- | --- |
 | Jim and buffer came from one combined edit settlement | Render their declared coherent view basis |

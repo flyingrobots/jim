@@ -105,7 +105,7 @@ async function prove() {
   };
 }
 
-const schema = 'jim.native-observer-proof/v1';
+const schema = 'jim.native-observer-proof/v2';
 try {
   const trace = await prove();
   const traceSha256 = digest(JSON.stringify(trace));

@@ -115,8 +115,8 @@ test('the versioned manifest and the count summary describe the same runner resu
   const { manifest } = f;
   const schema = f.run([cli, 'schema']);
   assert.equal(schema.status, 0, schema.stderr);
-  assert.equal(JSON.parse(schema.stdout).properties.schema.const, 'jim.authority-evidence/v2');
-  assert.equal(manifest.schema, 'jim.authority-evidence/v2');
+  assert.equal(JSON.parse(schema.stdout).properties.schema.const, 'jim.authority-evidence/v3');
+  assert.equal(manifest.schema, 'jim.authority-evidence/v3');
   assert.deepEqual(manifest.build, { commit, runId: '123', attempt: '2' });
   assert.deepEqual(manifest.gates.map(gate => gate.command), ['npm run ci:shard -- echo-authority', 'npm run release-gate:jedit-echo']);
   const [shard, nativeGate] = manifest.gates;
@@ -130,6 +130,8 @@ test('the versioned manifest and the count summary describe the same runner resu
   assert.equal(manifest.inputs.verifierSha256, pins.echo.provider.verifier.sha256);
   assert.equal(nativeGate.native.packagesSha256, manifest.inputs.packagesSha256);
   assert.equal(nativeGate.native.committed.release, manifest.inputs.release);
+  assert.equal(nativeGate.native.workspace.isolated, true);
+  assert.equal(nativeGate.native.workspace.packageSha256, manifest.inputs.workspacePackageSha256);
   assert.deepEqual(nativeGate.native.committed, nativeGate.native.recovered);
   const lock = JSON.parse(readFileSync('edict/replace-range/edict.build-lock.json', 'utf8'));
   assert.equal(manifest.inputs.edictPackage, lock.artifacts.executablePackage.digest);
@@ -158,7 +160,10 @@ test('verification refuses foreign builds, wrong plans, absent witnesses and ext
     m => { m.gates[1].native.recovered.receipt = '0'.repeat(64); },
     m => { m.gates[1].native.initialBasis = m.gates[1].native.committed.basis; },
     m => { m.gates[1].native.committed.release = '0'.repeat(64); },
-    m => { m.gates[1].native.noDispatcher = false; },
+    m => { m.gates[1].native.workspace.isolated = false; },
+    m => { m.gates[1].native.workspace.packageSha256 = '0'.repeat(64); },
+    m => { m.inputs.workspacePackageSha256 = '0'.repeat(64); },
+    m => { delete m.gates[1].native.workspace; },
     m => { m.gates[1].native.corridor = 'edict'; },
     m => { m.gates[1].native.secret = 'private path'; },
     m => { m.testTotals.passed += 1; },

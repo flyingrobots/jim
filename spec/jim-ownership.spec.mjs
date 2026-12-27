@@ -95,10 +95,38 @@ function inspectRelease(text, bytes) {
   assert.match(admit, /admit_echo_operation_package\(&terminal,bundle\.resolve\.to_vec\(\)\)/u, 'admitted resolver bytes');
 }
 
+function inspectStartup(main) {
+  const file = ts.createSourceFile('main.ts', main, ts.ScriptTarget.Latest, true);
+  const route = file.statements.at(-1);
+  assert.ok(ts.isIfStatement(route) && ts.isIfStatement(route.elseStatement), 'separate startup routes');
+  const files = route.elseStatement;
+  assert.equal(files.expression.getText(), 'process.argv.length > CLI_OFFSET', 'file argument boundary');
+  assert.ok(files.thenStatement.getText().includes('await runJim(process.argv.slice(CLI_OFFSET))'), 'file entry');
+  const workspace = files.elseStatement;
+  assert.ok(ts.isBlock(workspace), 'workspace entry');
+  assert.deepEqual(workspace.statements.map(statement => statement.getText()), [
+    "const { runJeditWorkspace } = await import('./main-workspace.js');",
+    'await runJeditWorkspace();',
+  ], 'workspace entry');
+  // Only the no-argument block is exempt from the direct-file import guard.
+  inspectTerminal(main.slice(0, workspace.getStart()) + '{}');
+}
+
+function inspectDispatch(entry) {
+  const main = entry.slice(entry.indexOf('fn main()'));
+  assert.match(entry, /const JIM_FLAG: &str = "--jim";/u, 'direct flag');
+  assert.match(main, /if let Some\(flag\) = args.next\(\) \{\s*anyhow::ensure!\(\s*flag == JIM_FLAG && args.next\(\).is_none\(\)/u,
+    'only the direct flag');
+  const endpoint = 'return jim_process::serve(root.as_deref(), io::stdin().lock(), io::stdout().lock());';
+  const end = main.indexOf(endpoint);
+  assert.notEqual(end, -1, 'direct return');
+  inspectNative(main.slice(0, end));
+  assert.match(main.slice(end + endpoint.length), /^\s*\}\s*let wal_root = [^;]+;\s*let mut host = JeditEchoHost::open/u,
+    'dispatch before workspace');
+}
+
 test('direct-file input has no command interpreter or workspace fallback', () => {
-  const main = source('src/main.ts');
-  assert.ok(main.includes('await runJim('));
-  inspectTerminal(main);
+  inspectStartup(source('src/main.ts'));
   for (const adapter of ['terminal', 'wire', 'host-process']) inspectTerminal(source('src/adapters/jim-' + adapter + '.ts'), adapter);
 });
 
@@ -110,10 +138,7 @@ test('native direct-file admission forwards the key to the pinned observer witho
   inspectNative(key);
   assert.match(key, /\("key",\s*b\(self\.key\)\)/u);
   assert.match(session, /\.release\s*\.request\s*\.invocation\(/u);
-  const entry = rust('main.rs');
-  assert.match(entry, /jim_process::serve\(/u);
-  assert.doesNotMatch(entry, /JeditEchoHost|workspace|legacy|mod host/u);
-  assert.match(entry, /flag == "--jim"/u);
+  inspectDispatch(rust('main.rs'));
 });
 
 test('both six-package compiler releases are pinned before admission', () => {
@@ -121,6 +146,11 @@ test('both six-package compiler releases are pinned before admission', () => {
 });
 
 for (const [name, inspect, mutation, reason] of [
+  ['file fallback', inspectStartup, source('src/main.ts').replace('await runJim(', "await import('./main-workspace.js'); await runJim("),
+    /dynamic fallback/u],
+  ['argument inversion', inspectStartup, source('src/main.ts').replace('length >', 'length <'), /file argument boundary/u],
+  ['implicit native fallback', inspectDispatch, rust('main.rs').replace('return jim_process', 'jim_process'), /direct return/u],
+  ['extra flags', inspectDispatch, rust('main.rs').replace('args.next().is_none()', 'true'), /only the direct flag/u],
   ['command', inspectTerminal, "if (event.key === 'x') send(event)", /terminal command selection/u],
   ['toggle', inspectTerminal, "if (event.key === '~') send(event)", /terminal command selection/u],
   ['native toggle', inspectNative, 'if event.key == "~" { plan(); }', /native command planning/u],

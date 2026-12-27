@@ -167,16 +167,3 @@ fn initialization_cannot_replace_a_lost_image_after_publication() {
     assert!(matches!(Session::open(dir.path(), "abc"), Err(code) if code == "realm-unavailable"));
     assert!(!wal.try_exists().unwrap());
 }
-
-#[test]
-fn no_argument_cannot_start_another_writer() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().join("realm");
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_jedit-echo-host"))
-        .env("JEDIT_ECHO_WAL_DIR", &root)
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    assert!(!root.exists());
-    assert!(output.stdout.is_empty());
-}

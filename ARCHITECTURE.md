@@ -1,16 +1,21 @@
 # Architecture
 
-Jim is a terminal editor with one production route. The terminal opens a
-single file and sends physical keys to the verified observer. The observer
-chooses the edit. Echo settles it and the terminal renders the result.
+Jim selects a terminal session at startup. Opening the workspace and
+passing a file on the command line choose different protocols. A local
+browser embed supplies its own workspace host.
 
 The broader project doctrine is written down in
 [docs/design/project-invariants.md](docs/design/project-invariants.md).
 
 ## Layer Rules
 
-- [The launcher](src/main.ts) handles startup information and delegates editing
-  to [the terminal adapter](src/adapters/jim-terminal.ts). The adapter imports
+- [The launcher](src/main.ts) handles help and version first. With no file it
+  starts [the workspace](src/main-workspace.ts). Bijou drives the terminal
+  loop. The workspace plans commands and calls a text session through ports.
+  [The native process adapter](src/adapters/echo-text-contract-host-process.ts)
+  starts the host without arguments for workspace contract requests.
+- With a file, the launcher calls [the terminal adapter](src/adapters/jim-terminal.ts).
+  The adapter imports
   a regular UTF-8 file of at most 4,096 bytes, normalizes input and renders
   projections or typed refusals. Bijou handles display width.
 - [The process adapter](src/adapters/jim-host-process.ts) selects the local
@@ -24,11 +29,13 @@ The broader project doctrine is written down in
 - [Jim.edict](edict/jim/src/Jim.edict) defines the command decision and
   composes the text operation. Ambyte compiles the release programs.
   Echo admits, executes and records them. Only the verified programs can
-  advance editor state in response to a key.
+  advance direct-file editor state in response to a key.
 
-The [cutover decision](docs/design/0298-observer-cutover.md) makes this
-route exclusive. No workspace launcher, browser editor, generated operation
-dispatcher or native command fallback participates in production.
+The [workspace and browser boundary](docs/jim-component-ownership.md#workspace-and-browser-sessions)
+refines [DX-0298](docs/design/0298-observer-cutover.md). Keep native dispatch
+separate from `--jim` admission. A refused request ends on the selected
+protocol. The [browser module](docs/browser-bundle.md) uses a supplied Echo
+session instead of spawning a native process.
 
 ## Target Ownership
 
@@ -80,7 +87,7 @@ application behavior from either one. Handwritten TypeScript codecs, admission
 logic, receipts, local executors, metadata-only descriptors, and handwritten
 packages are forbidden substitutes.
 
-Normal-mode `x`, `~` and `.` follow one route.
+In the direct-file session, normal-mode `x`, `~` and `.` follow one route.
 
 ```text
 physical key and observed basis
@@ -189,7 +196,7 @@ single buffer and its status. Panels and lenses describe future surfaces.
 
 ## Graft Integration Posture
 
-Graft is a proposed source of structural projections. The direct-file
+The workspace uses Graft for structural projections. The direct-file
 terminal has no Graft dependency.
 
 What Graft should own:

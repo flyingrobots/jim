@@ -127,7 +127,7 @@ positions remain distinct even if their bytes compare equal.
 ## Linked Invariants
 
 [Direct file settlement](../jim-component-ownership.md#direct-file-settlement)
-and [one production route](0298-observer-cutover.md) govern the change.
+and [direct-file protocol isolation](0298-observer-cutover.md) govern the change.
 
 ## Design Alternatives Considered
 

@@ -11,9 +11,9 @@ These are proposals for evaluation. No search command ships with this study.
 
 ## What Jim can establish today
 
-- Jim starts with a file and has no workspace launcher
-  ([README](../../README.md#L53-L56)). A workspace search needs an explicit
-  root and a separate inventory source. Typing in the filter must never start
+- Jim opens the [workspace](../../GUIDE.md#interactive-workspace) without a
+  file argument. Workspace search still needs an explicit root and a separate
+  inventory source. Typing in the filter must never start
   directory traversal.
 - [The wire reading](../../src/adapters/jim-wire.ts#L30-L34) carries text,
   basis, sequence and request ID. [The host](../../src/adapters/jim-host-process.ts#L109-L127)

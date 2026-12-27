@@ -385,6 +385,3 @@ fn strict_corpus_rejects_unknown_members_codes_and_invocation_lexemes() {
         );
     }
 }
-
-#[path = "support/records.rs"]
-pub mod records;

@@ -42,8 +42,9 @@ same behavior through the existing host.
 semantic repeat. Toggle accepts a literal tilde or a physical shifted
 grave. The [startup adapter](../../src/adapters/jedit-startup-cli.ts)
 handles help and version. The [terminal](../../src/adapters/jim-terminal.ts)
-opens FILE and consumes Ctrl-C locally. The retired workspace supplies
-no public commands. This release has no Ex command line.
+opens FILE and consumes Ctrl-C locally. The catalog describes the
+direct-file session. The [interactive workspace](../../GUIDE.md#interactive-workspace)
+has its own command line and bindings.
 
 ## Problem
 

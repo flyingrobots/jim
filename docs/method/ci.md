@@ -63,10 +63,11 @@ the file. Counts come from runner events.
 
 ### What the manifest proves
 
-`jim.authority-evidence/v2` identifies the Git commit that CI checked out.
+`jim.authority-evidence/v3` identifies the Git commit that CI checked out.
 On pull requests that is normally the proposed merge commit. The build
 also records the workflow run and attempt. Inputs identify the pinned
-compiler and runtime revisions, Jim source and verifier component digests. Each planned gate records its
+compiler and runtime revisions, Jim source and verifier component digests.
+The verifier checks the workspace package against `workspacePackageSha256`. Each planned gate records its
 command, outcome, counts and required witnesses. The summary uses
 `testTotals` from the saved manifest. These are Node test counts across
 the selected shards. The standalone native witness has a separate result.
@@ -80,7 +81,10 @@ Rust, compiler and quality jobs still have their own checks.
   the six compiler packages and the release to the observer's committed
   basis and evidence. A second process must return the same projection,
   register and evidence. Only opaque identifiers and refusal codes go into
-  the manifest. File contents and machine paths stay out.
+  the manifest. File contents and machine paths stay out. The separate
+  `workspace` result binds `bufferId`, `initialHeadId`, `headId`,
+  `receiptId`, `commitId`, `packageSha256` and `readingId`. The verifier
+  also requires `isolated: true`.
 - Missing gate output appears as skipped. Invalid or stale observations
   appear as failed. Both keep the other results visible. The verifier
   rejects unexpected gates, mismatched attempts and incorrect totals.
@@ -120,9 +124,11 @@ runtime checkouts at the commits in that file. Run from Jim's root.
 node scripts/ci/native-proof.ts
 ```
 
-A passing report uses `jim.native-observer-proof/v1`. The host must refuse
-to start without `--jim`. It must reject a replacement request and a
-key carrying a patch, then accept the physical key `x` at the original
+A passing report uses `jim.native-observer-proof/v2`. Without arguments
+the native workspace host must open a buffer, replace text and observe the
+new head after restart. The observer requires `--jim` alone. Extra arguments
+must fail before opening a log. The observer must reject a workspace
+operation and a key carrying a patch, then accept the physical key `x` at the original
 basis. The projection changes from `abc` to `bc` and the register contains
 `a`. Reopening the same realm must recover sequence 1 with the same
 basis and evidence. The trace digest is SHA-256 over the UTF-8 encoding
@@ -150,7 +156,7 @@ Use the run artifact for counts when review changes the tested commit.
 | `echo-authority` | Echo hosting, production text, restart, and release-authority specs. |
 | `misc-fast` | Small specs no narrower shard owns. |
 | `title-rendering` | Title scene, title screen, mesh, camera, and theme-rendering specs. |
-| `workspace-ui` | Entry graph, missing input, stale launch and browser retirement tests. |
+| `workspace-ui` | Workspace launch, editing, browser integration and UI behavior. |
 
 `scripts/ci/shard-partition.mjs` checks that the shards partition the discovered specs: no empty or unknown shard, no spec assigned twice, none assigned but not discovered, none discovered but unassigned. `npm run ci:verify-shards` reports it, and `ci:shard` and `ci:profile` refuse to launch any phase when it fails (#517).
 

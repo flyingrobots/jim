@@ -34,7 +34,7 @@ Save one verified head and recover its identity after further edits.
 
 ## Current Truth
 
-The terminal session recovers from Echo given the original seed. The old workspace is gone.
+The direct-file session recovers from Echo given the original seed. Workspace writes use a separate protocol.
 
 ## Problem
 
@@ -46,7 +46,7 @@ One native leaf, one trusted directory, one latest saved receipt and create-only
 
 ## Non-Goals
 
-No terminal command, overwrite, multi-leaf support or restore of the retired workspace.
+No direct-file terminal command, overwrite, multi-leaf support or workspace integration.
 
 ## User Experience / Product Shape
 

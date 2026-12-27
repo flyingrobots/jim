@@ -2,8 +2,8 @@
 use super::{encode, Edit, Hash, Result, INVALID};
 use crate::{
     effect_wire::{b, hash, map},
+    import_anchor::ImportHostBasis,
     rope::schema,
-    rope::schema::ImportHostBasis,
 };
 use echo_edict_canonical::CanonicalValueV1 as V;
 use sha2::{Digest, Sha256};

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkout, checkoutEnv } from './native-checkout.ts';
@@ -22,8 +22,14 @@ function sample() {
     },
   };
   const legacy = { kind: 'obstructed', requestId: 2, code: 'invalid-protocol-request', message: 'Jim refused the request' };
+  const workspace = {
+    bufferId: digest('buffer'), initialHeadId: digest('opening'), headId: digest('changed head'),
+    receiptId: digest('applied'), commitId: digest('commit'), readingId: digest('reading'),
+    packageSha256: JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8')).packageSha256,
+    isolated: true,
+  };
   return {
-    ok: true, corridor: 'jim-observer-replay', noDispatcher: true, packagesSha256: packagesSha256(),
+    ok: true, corridor: 'jim-observer-replay', workspace, packagesSha256: packagesSha256(),
     initial, committed, legacy, patch: { ...legacy, requestId: 3 }, recovered: { ...committed, requestId: 1 },
   };
 }
@@ -32,7 +38,10 @@ test('Gate E accepts one committed key with the exact restarted projection', () 
   const trace = sample();
   assert.deepEqual(ObserverReport.parse(trace), trace);
   for (const change of [
-    { noDispatcher: false }, { packagesSha256: digest('other') }, { legacy: undefined },
+    { workspace: undefined }, { workspace: { ...trace.workspace, isolated: false } },
+    { workspace: { ...trace.workspace, packageSha256: digest('wrong') } },
+    { workspace: { ...trace.workspace, headId: trace.workspace.initialHeadId } },
+    { workspace: { ...trace.workspace, receiptId: undefined } }, { packagesSha256: digest('other') }, { legacy: undefined },
     { patch: trace.legacy }, { legacy: { ...trace.legacy, code: 'other' } },
     { initial: { ...trace.initial, basis: trace.committed.basis } }, { operation: 'replace' },
     { recovered: trace.committed }, { recovered: { ...trace.recovered, register: 'b' } },

@@ -8,14 +8,39 @@ export const TITLE_RAY_ALLOCATION_POSTURE = {
 export type TitleRayAllocationPosture =
   (typeof TITLE_RAY_ALLOCATION_POSTURE)[keyof typeof TITLE_RAY_ALLOCATION_POSTURE];
 
-export const TITLE_RAY_ALLOCATION_RENDERER = "title-braille-bunny";
+export const TITLE_RAY_ALLOCATION_RENDERER = "title-braille-full";
+const SAMPLED_RENDERER = "title-braille-sampled";
+export const FULL_PHASE_COUNT = 1;
+export const BRAILLE_PHASE_COUNTS = Object.freeze([FULL_PHASE_COUNT, 2, 4, 8]);
+export const SCENE_SOURCE = { BuiltIn: "built-in", File: "file" } as const;
+
+interface AllocationWorkload {
+  readonly sceneName: string;
+  readonly sceneSource: (typeof SCENE_SOURCE)[keyof typeof SCENE_SOURCE];
+  readonly braillePhaseCount: number;
+}
+
+function allocationWorkload(input: AllocationWorkload): AllocationWorkload {
+  const { sceneName, sceneSource, braillePhaseCount } = input;
+  if (typeof sceneName !== "string" || !sceneName.trim()) {
+    throw new RangeError("Expected a scene name.");
+  }
+  if (!Object.values(SCENE_SOURCE).includes(sceneSource)) {
+    throw new RangeError("Expected a scene source.");
+  }
+  if (!BRAILLE_PHASE_COUNTS.includes(braillePhaseCount)) {
+    throw new RangeError("Unsupported Braille phase count.");
+  }
+  return { sceneName, sceneSource, braillePhaseCount };
+}
+
 export const TITLE_RAY_ALLOCATION_RENDER_MODE = "braille";
 
 export type TitleRayAllocationRenderMode =
   typeof TITLE_RAY_ALLOCATION_RENDER_MODE;
 
-export interface TitleRayAllocationFacts {
-  readonly renderer: typeof TITLE_RAY_ALLOCATION_RENDERER;
+export interface TitleRayAllocationFacts extends AllocationWorkload {
+  readonly renderer: typeof TITLE_RAY_ALLOCATION_RENDERER | typeof SAMPLED_RENDERER;
   readonly width: number;
   readonly height: number;
   readonly renderMode: TitleRayAllocationRenderMode;
@@ -28,7 +53,7 @@ export interface TitleRayAllocationFacts {
   readonly notes: readonly string[];
 }
 
-export interface TitleRayAllocationFactsInput {
+export interface TitleRayAllocationFactsInput extends AllocationWorkload {
   readonly width: number;
   readonly height: number;
   readonly renderMode: string;
@@ -95,8 +120,12 @@ export function createTitleRayAllocationFacts(
     allocatedBytes,
     allocationEvents,
   });
+  const workload = allocationWorkload(input);
   return {
-    renderer: TITLE_RAY_ALLOCATION_RENDERER,
+    ...workload,
+    renderer: workload.braillePhaseCount === FULL_PHASE_COUNT
+      ? TITLE_RAY_ALLOCATION_RENDERER
+      : SAMPLED_RENDERER,
     width: input.width,
     height: input.height,
     renderMode: TITLE_RAY_ALLOCATION_RENDER_MODE,

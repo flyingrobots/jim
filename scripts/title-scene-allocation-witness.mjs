@@ -1,4 +1,5 @@
 import {
+  FULL_PHASE_COUNT,
   TITLE_RAY_ALLOCATION_POSTURE,
   createTitleRayAllocationFacts,
 } from "../dist/ui/title-allocation-facts.js";
@@ -59,6 +60,9 @@ export function finishTitleAllocationMeasurement(
 
 function allocationFactsBasis(options) {
   return {
+    sceneName: options.sceneName,
+    sceneSource: options.sceneSource,
+    braillePhaseCount: options.braillePhaseCount ?? FULL_PHASE_COUNT,
     width: options.width,
     height: options.height,
     renderMode: options.renderMode,

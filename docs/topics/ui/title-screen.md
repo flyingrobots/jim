@@ -87,8 +87,15 @@ the selected scene object); `--no-frame` omits the rendered frame. Without
 over `--frames` frames after `--warmup` frames. `--json` emits a report with
 `scene` (name, object count), `render` (mode, width, height, frames, primary
 samples per frame and in total), `timing` (including `minMs`, `avgMs`, and
-`maxMs`), and a `checksum` of the rendered output; without `--json` it prints a
-plain report. In Braille render mode the report also carries an `allocation`
+`maxMs`), and a `checksum` of the rendered output; without `--json` it prints a plain report.
+
+The [workload contract for #567](https://github.com/flyingrobots/jim/issues/567)
+requires each Braille allocation record to identify the scene by display name
+and source (built-in or file). Only `title-braille-full` with a
+`braillePhaseCount` of 1 qualifies as full tracing. Phase counts 2, 4 and 8
+use `title-braille-sampled`. Both workloads retain frame timings.
+
+In Braille render mode the report also carries an `allocation`
 witness from `scripts/title-scene-allocation-witness.mjs`. Its `posture` is evidence,
 not a proof of allocation behavior: it is `unmeasured` when allocation
 instrumentation is unavailable (run Node with `--expose-gc`), and also when the

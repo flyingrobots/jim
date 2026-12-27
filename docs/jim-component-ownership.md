@@ -1052,6 +1052,7 @@ This implements the retention portion of
 This target resolves the HT-0149 deferral in
 [PR #205](https://github.com/flyingrobots/jim/pull/205).
 [DX-0207](design/0207-rope-compaction.md) gives the design cases.
+[DX-0210](design/0210-rope-retention-dashboard.md) defines how to measure these obligations.
 The native session still keeps history. This policy authorizes no deletion.
 
 Before compacting, enumerate the live heads, promised recovery frontiers,

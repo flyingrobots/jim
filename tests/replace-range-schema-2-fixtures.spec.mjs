@@ -458,3 +458,19 @@ for (const entry of artifact.rows.filter((item) => item.expected.posture === 'co
     });
   }
 }
+
+for (const entry of artifact.additions.filter((item) => item.expected.posture === 'committed')) {
+  test(`${entry.id} accepts additional Rewrite and Diff evidence without a retained oracle`, () => {
+    const { basisHeadId, bufferId, startByte, endByte, replacementHex } = entry.invocation;
+    const span = {
+      basisHeadId, nextHeadId: entry.expected.headAfter.id, startByte, endByte,
+      insertedByteLength: String(replacementHex.length / 2),
+    };
+    const enriched = {
+      ...exactObservation(entry),
+      rewrite: { bufferId, ...span },
+      diff: { rewriteRowId: entry.id, ...span, deletedByteLength: String(BigInt(endByte) - BigInt(startByte)) },
+    };
+    assert.deepEqual(unmetReasons(entry, enriched), []);
+  });
+}

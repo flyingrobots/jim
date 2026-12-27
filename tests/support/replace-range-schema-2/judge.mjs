@@ -33,10 +33,13 @@ function readSetReasons(expected, observation, bounds) {
   return reasons;
 }
 
-function committedReasons(expected, observation) {
+function committedReasons(row, observation) {
+  const { expected } = row;
   const reasons = [];
-  for (const fact of ['rewrite', 'diff']) {
-    if (!same(observation[fact], expected[fact])) reasons.push(`${fact} differs`);
+  if (row.mapping === 'carry') {
+    for (const fact of ['rewrite', 'diff']) {
+      if (!same(observation[fact], expected[fact])) reasons.push(`${fact} differs`);
+    }
   }
   if (observation.textAfterHex === undefined) reasons.push('no text outcome');
   if (!same(observation.effects, expected.effects)) reasons.push('effects differ from the normalized proposal');
@@ -80,7 +83,7 @@ export function unmetReasons(row, observation, bounds) {
     reasons.push('text outcome differs');
   }
   return reasons.concat(readSetReasons(row.expected, observation, bounds), row.expected.posture === 'committed'
-    ? committedReasons(row.expected, observation)
+    ? committedReasons(row, observation)
     : obstructedReasons(row.expected, observation));
 }
 

@@ -33,9 +33,9 @@ fn pin(bytes: &[u8]) -> (Hash, Vec<u8>) {
 }
 
 // The compiler's tariff/3 bounds, checked as one fixed release.
-const SEQUENCE_UNITS: u64 = 397_120 + 964_888 + 394_515 + 51_709_502_525 + 292_623;
-const RESOLVE_UNITS: u64 = 33_570;
-const SHA256: &str = "99a5cb8c5ebd520fecf9397fc9aa892f65e1c9d783d93e17ceeed23433563b28";
+const SEQUENCE_UNITS: u64 = 526_613 + 1_129_408 + 832_293 + 51_710_185_158 + 794_774;
+const RESOLVE_UNITS: u64 = 70_587;
+const SHA256: &str = "c908e86334d6a7256f618e495fd6bc8f5a846e506e1cd7018711c2c005930d3e";
 
 fn verify() -> Result<()> {
     use sha2::{Digest, Sha256};

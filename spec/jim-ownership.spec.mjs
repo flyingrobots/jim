@@ -97,9 +97,11 @@ test('direct-file input has no command interpreter or workspace fallback', () =>
 
 test('native direct-file admission forwards the key to the pinned observer without a planner', () => {
   const session = rust('jim.rs');
+  const key = rust('jim/key.rs');
   for (const path of ['jim_process.rs', 'jim/state.rs', 'jim/release.rs']) inspectNative(rust(path));
   inspectNative(session);
-  assert.match(session, /\("key",\s*b\(self\.key\)\)/u);
+  inspectNative(key);
+  assert.match(key, /\("key",\s*b\(self\.key\)\)/u);
   assert.match(session, /\.release\s*\.request\s*\.invocation\(/u);
   const entry = rust('main.rs');
   assert.match(entry, /jim_process::serve\(/u);

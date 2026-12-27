@@ -4,6 +4,8 @@ use super::{
 };
 use serde::Serialize;
 
+mod preview;
+pub use preview::{PredictedStop, ScriptPreview};
 const PLAY: &str = "@";
 const FIRST: u8 = 1;
 const DONE: u8 = 2;
@@ -167,6 +169,7 @@ impl Session {
         }
         let pending = view.progress.first() == Some(&FIRST);
         let attempt = Key {
+            positions: None,
             sequence: view.sequence.checked_add(1).ok_or(INVALID)?,
             basis,
             key: PLAY,

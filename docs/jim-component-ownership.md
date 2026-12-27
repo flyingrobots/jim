@@ -62,6 +62,11 @@ Recovery checks the same terminal and observation. Existing edit encodings
 and write permissions stay intact. The changed package identities pin a
 distinct release, so the previous realm requires its original host.
 
+The native [macro preview](design/0141-macro-preview.md) binds the committed
+reading and recorded pair to a pure Jim forecast. A caller can inspect
+the predicted prefix and first refusal through `Session::preview_script`.
+Only playback submits attempts to Echo. A forecast carries no receipt.
+
 The [command catalog](design/0183-command-catalog.md) describes the
 supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.
@@ -974,7 +979,7 @@ This release changes the admission identity. Earlier logs still require
 the release that admitted them.
 
 The [five verified programs](../native/jedit-echo-host/src/jim/release.rs)
-share a semantic ceiling of 51,711,493,888
+share a semantic ceiling of 51,713,356,534
 tariff/3 units. After a successful child, the continuation writes the new
 head, support, prior reading basis, attempt, register and byte span.
 The checked projection carries `evidence.edit` with `priorHead`, `head`,
@@ -985,8 +990,16 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
-The reader also accepts two separated replacements of unchanged byte
-width. #786 owns their production. In the state atom, 0xff in place of
+[DX-786](design/DX-786.md) adds a native selected-key input. The two
+ordered byte positions join the physical key and projection basis in the
+attempt identity. Only Jim interprets the key. For an unmodified tilde
+and no retained macro, it checks both positions for ASCII letters and
+toggles each independently. It compares a bounded copy of the leaf with
+the authenticated TextWindow before copying the gap. One ReplaceRange
+covers both letters and that unchanged gap. No intermediate head exists.
+
+The reader accepts two separated replacements of unchanged byte
+width. In the state atom, 0xff in place of
 the ASCII register selects four big-endian u16 offsets (start and
 exclusive end for each interval), followed by the existing retained
 record. Its source attempt and head must match the current attempt and
@@ -1040,7 +1053,7 @@ sequence policy. The grant additionally binds the terminal resolver and
 realm. The reading digest names the prior buffer, head and support. Receipt
 is the terminal identity and order is the serialization coordinate.
 
-The resolver has a separate 31,797-unit budget. A stale private proposal
+The resolver has a separate 70,587-unit budget. A stale private proposal
 leaves the winning state intact. The resolver verifies the current state
 and returns the rejected outcome identity and expected and current heads
 with a stale-basis disposition. Its separate Tick closes the losing attempt

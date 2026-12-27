@@ -5,7 +5,9 @@ pub mod anchors;
 mod checkpoint;
 pub mod diagnostics;
 pub mod document;
+mod key;
 pub mod material;
+use key::Key;
 mod observer;
 mod range;
 pub mod registers;
@@ -15,7 +17,7 @@ mod scripts;
 mod state;
 pub mod trace;
 mod window;
-pub use scripts::{ScriptReport, Transition};
+pub use scripts::{PredictedStop, ScriptPreview, ScriptReport, Transition};
 
 use crate::{
     effect_wire::{b, hash, map, t},
@@ -39,8 +41,6 @@ const STORAGE: &str = "realm-unavailable";
 const STALE_BASIS: &str = "stale-basis";
 const BASIS_HEAD: &str = "basisHeadId";
 const RESOLUTION: &str = "resolution-failed";
-const KEY_BYTES: usize = 32;
-const MODIFIER_MASK: u8 = 0b1111;
 
 /// An authenticated, disposable view at one committed Jim basis.
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -181,48 +181,6 @@ fn stale_observation(input: &[u8], outcome: Hash, current: Hash) -> Result<Hash>
         ("disposition", b(STALE_BASIS)),
     ]);
     Ok(hash(b"echo:effect-observation:v1\0", &encode(&record)?))
-}
-
-struct Key<'a> {
-    sequence: u64,
-    basis: &'a str,
-    key: &'a str,
-    modifiers: u8,
-    composing: bool,
-}
-
-impl Key<'_> {
-    fn fields(&self) -> Vec<(&'static str, V)> {
-        vec![
-            ("sequence", V::Integer(self.sequence.into())),
-            ("key", b(self.key)),
-            ("modifiers", V::Integer(self.modifiers.into())),
-            ("composing", V::Bool(self.composing)),
-            ("source", b("terminal")),
-            ("principal", b("local")),
-        ]
-    }
-
-    fn identity(&self, realm: Hash, release: Hash) -> Result<Hash> {
-        if !(1..=KEY_BYTES).contains(&self.key.len())
-            || self.modifiers > MODIFIER_MASK
-            || self.sequence == 0
-            || self.basis.len() != 64
-            || !self
-                .basis
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
-            return Err("invalid-key".into());
-        }
-        let mut fields = self.fields();
-        fields.extend([
-            ("basis", b(self.basis)),
-            ("realm", b(realm)),
-            ("release", b(release)),
-        ]);
-        Ok(hash(b"jim:terminal-attempt:v1\0", &encode(&map(fields))?))
-    }
 }
 
 impl Session {
@@ -372,7 +330,36 @@ impl Session {
             key,
             modifiers,
             composing,
+            positions: None,
         };
+        self.submit(event)
+    }
+
+    /// Submit an unmodified physical key with two byte positions on one projection.
+    ///
+    /// # Errors
+    /// Refuses stale projections, unsupported input or an invalid selection.
+    pub fn selected_key(
+        &mut self,
+        sequence: u64,
+        basis: &str,
+        key: &str,
+        positions: [u16; 2],
+    ) -> Result<Projection> {
+        self.submit(Key {
+            sequence,
+            basis,
+            key,
+            modifiers: 0,
+            composing: false,
+            positions: Some(positions),
+        })
+    }
+
+    fn submit(&mut self, event: Key<'_>) -> Result<Projection> {
+        let Key {
+            sequence, basis, ..
+        } = event;
         let attempt = event.identity(self.realm.fence().realm, self.release.id)?;
         let current = self.projection()?;
         if current
@@ -425,6 +412,20 @@ impl Session {
         let view = self.snapshot()?;
         let fence = self.realm.fence();
         let mut fields = key.fields();
+        let [left, right] = key.positions.unwrap_or_default();
+        fields.extend([
+            ("selected", V::Bool(key.positions.is_some())),
+            ("leftByte", V::Integer(left.into())),
+            ("rightByte", V::Integer(right.into())),
+            (
+                "boundedText",
+                b(if key.positions.is_some() {
+                    view.text.as_str()
+                } else {
+                    ""
+                }),
+            ),
+        ]);
         fields.extend([
             ("anchor", b(fence.anchor(attempt))),
             ("release", b(self.release.id)),

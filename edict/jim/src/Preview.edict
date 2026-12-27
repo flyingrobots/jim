@@ -1,0 +1,50 @@
+package jedit.text.preview@1;
+
+use lawpack jedit.text@1 digest "sha256:b6e741ffcca1a6c6f15fe171d389c73b7afb0db4e97f53731c63ac06588c70da" as text;
+
+type Pair = { basisHeadId: text.HeadId, first: U64, second: U64, left: U64, right: U64, resume: Bool };
+type Forecast = { prefix: U64, reason: U64 };
+
+fn erasePolicy() -> U64 { return 1u64; }
+fn togglePolicy() -> U64 { return 2u64; }
+
+fn noRefusal() -> U64 { return 0u64; }
+fn noAsciiByte() -> U64 { return 1u64; }
+fn notAsciiLetter() -> U64 { return 2u64; }
+
+fn emptyPrefix() -> U64 { return 0u64; }
+fn firstPrefix() -> U64 { return 1u64; }
+fn fullPrefix() -> U64 { return 2u64; }
+
+fn recordedPolicy(op: U64) -> Bool {
+  return op == erasePolicy() || op == togglePolicy();
+}
+
+// Like Jim.decide, erase accepts ASCII and toggle requires a letter.
+// A missing byte arrives as 256, outside the ASCII range.
+fn refusal(op: U64, byte: U64) -> U64 {
+  let asciiUpperA = 65u64;
+  let asciiUpperZ = 90u64;
+  let asciiLowerA = 97u64;
+  let asciiLowerZ = 122u64;
+  let asciiLimit = 128u64;
+  let upper = asciiUpperA <= byte && byte <= asciiUpperZ;
+  let lower = asciiLowerA <= byte && byte <= asciiLowerZ;
+  let invalidToggle = op == togglePolicy() && !(upper || lower);
+  return if asciiLimit <= byte then noAsciiByte() else if invalidToggle then notAsciiLetter() else noRefusal();
+}
+
+intent preview(input: Pair) returns Forecast
+  profile text.replaceRange
+  basis input.basisHeadId
+  budget <= text.replaceRangeBudget
+  where recordedPolicy(input.first) && recordedPolicy(input.second)
+{
+  let first = if input.resume then noRefusal() else refusal(input.first, input.left);
+  // Toggle preserves letter membership. Only deletion exposes a new byte.
+  let next = if !input.resume && input.first == erasePolicy() then input.right else input.left;
+  let second = refusal(input.second, next);
+  let prefix = if first != noRefusal() then emptyPrefix() else if second != noRefusal() then firstPrefix() else fullPrefix();
+  let reason = if first != noRefusal() then first else second;
+  return { prefix, reason };
+}

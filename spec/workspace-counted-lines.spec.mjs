@@ -13,7 +13,7 @@ async function applyKeys(hostLines, keys) {
   const productionTextSession = createWorkspaceProductionTextSession(createEchoWasmHost(echo));
   const harness = await openedHarness({ hostLines, productionTextSession });
   for (const key of keys) {
-    await harness.runAll(await harness.key(key));
+    await harness.runAll(await harness.key(key, { shift: key.length === 1 && key !== key.toLowerCase() }));
   }
   return harness.model.editor;
 }
@@ -43,4 +43,22 @@ test('a single line change still enters insert mode on the following line', asyn
 test('the browser opens CRLF text and edits row two without changing terminators', async () => {
   const editor = await applyKeys(['abc\r', 'def\r', ''], 'jiZ');
   assert.equal(editor.lines.join('\n'), 'abc\r\nZdef\r\n');
+});
+
+for (const [keys, expected] of [
+  [['A', 'Z'], 'abcZ\r\ndef\r\nghi\r\n'],
+  [['d', 'd'], 'def\r\nghi\r\n'],
+  [['j', 'i', 'backspace'], 'abcdef\r\nghi\r\n'],
+  [['A', 'backspace'], 'ab\r\ndef\r\nghi\r\n'],
+  [['G', 'd', 'd'], 'abc\r\ndef\r\nghi'],
+]) {
+  test(`browser ${keys.join(' ')} keeps CRLF pairs intact`, async () => {
+    const editor = await applyKeys(['abc\r', 'def\r', 'ghi\r', ''], keys);
+    assert.equal(editor.lines.join('\n'), expected);
+  });
+}
+
+test('append enters insert mode before the CRLF pair', async () => {
+  const editor = await applyKeys(['abc\r', 'def'], 'A');
+  assert.equal(editor.cursorCol, 3);
 });

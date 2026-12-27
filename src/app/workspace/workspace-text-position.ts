@@ -13,6 +13,7 @@ import { joinLines } from '../editor-lines.js';
 
 const FIRST_LINE = 0;
 const FIRST_COLUMN = 0;
+const CARRIAGE_RETURN = '\r';
 const LINE_FEED = '\n';
 const HIGH_SURROGATE_START = 0xd800;
 const HIGH_SURROGATE_END = 0xdbff;
@@ -41,13 +42,18 @@ export function positionAfterInsertedText(
   };
 }
 
+export function editableLineLength(lines: readonly string[], row: number): number {
+  const line = lines[row] ?? '';
+  return row + 1 < lines.length && line.endsWith(CARRIAGE_RETURN) ? line.length - 1 : line.length;
+}
+
 export function previousTextPosition(
   lines: readonly string[],
   position: TextPosition,
 ): TextPosition {
   const row = clampRow(lines, position.row);
   const line = lines[row] ?? '';
-  const column = Math.max(FIRST_COLUMN, Math.min(position.column, line.length));
+  const column = Math.max(FIRST_COLUMN, Math.min(position.column, editableLineLength(lines, row)));
   if (column > FIRST_COLUMN) {
     return {
       row,
@@ -62,7 +68,7 @@ export function previousTextPosition(
   }
   return {
     row: row - 1,
-    column: (lines[row - 1] ?? '').length,
+    column: editableLineLength(lines, row - 1),
   };
 }
 
@@ -89,8 +95,7 @@ export function lineColumnForTextPosition(
   position: TextPosition,
 ): LineColumn {
   const row = clampRow(lines, position.row);
-  const line = lines[row] ?? '';
-  const column = Math.max(FIRST_COLUMN, Math.min(position.column, line.length));
+  const column = Math.max(FIRST_COLUMN, Math.min(position.column, editableLineLength(lines, row)));
   return makeLineColumn(
     requiredCoordinate(makeZeroBasedLineIndex(row), 'UI row is not a valid line index'),
     requiredCoordinate(makeUtf16Offset(column), 'UI column is not a valid UTF-16 offset'),

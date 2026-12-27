@@ -1,4 +1,4 @@
-import { clampUtf16Boundary, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
+import { clampUtf16Boundary, editableLineLength, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingOperators, type PendingOperator } from './editor/mode.js';
@@ -171,7 +171,7 @@ export function enterInsertAtLineEnd(editor: EditorState): EditorState {
   return {
     ...editor,
     mode: INSERT_MODE,
-    cursorCol: currentLine(editor).length,
+    cursorCol: editableLineLength(editor.lines, editor.cursorRow),
     pendingNormal: undefined,
   };
 }

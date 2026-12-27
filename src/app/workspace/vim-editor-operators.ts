@@ -1,4 +1,4 @@
-import { normalizeLines } from '../editor-lines.js';
+import { snapshotLines } from '../editor-lines.js';
 import type { EditorState } from './editor/model.js';
 import { EditorModes } from './editor/mode.js';
 import {
@@ -64,7 +64,7 @@ export function applyVimCaseTransform(
     return editor;
   }
   const nextText = `${text.slice(FIRST_INDEX, from)}${replacement}${text.slice(to)}`;
-  const nextLines = normalizeLines(nextText);
+  const nextLines = snapshotLines(nextText);
   const position = normalPositionAtOrBeforeIndex(nextLines, from);
   return commitMutation(editor, {
     lines: nextLines,

@@ -10,6 +10,7 @@ import {
 } from './editor-editing-core.js';
 import {
   byteOffsetForTextPosition,
+  editableLineLength,
   nextByteOffset,
   positionAfterInsertedText,
   previousByteOffset,
@@ -179,7 +180,7 @@ export function planWorkspaceTextReplaceTransition(
 function editorTextPosition(editor: EditorState): TextPosition {
   return {
     row: editor.cursorRow,
-    column: editor.cursorCol,
+    column: Math.min(editor.cursorCol, editableLineLength(editor.lines, editor.cursorRow)),
   };
 }
 

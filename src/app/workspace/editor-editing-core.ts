@@ -1,6 +1,6 @@
 export { keyToText } from './workspace-key.js';
 import { clampUtf16Boundary, enclosingScalarRange } from './workspace-text-position.js';
-import { joinLines, normalizeLines } from '../editor-lines.js';
+import { joinLines, snapshotLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind } from './editor/model.js';
 import { PastePlacements, type PastePlacement } from './editor/key.js';
@@ -50,7 +50,7 @@ export function pasteRegister(editor: EditorState, placement: PastePlacement): E
   const scalar = enclosingScalarRange(text, index, currentLine(editor).length === 0 ? index : index + 1);
   const insertionIndex = placement === PastePlacements.Before ? scalar.start : scalar.end;
   const nextText = `${text.slice(0, insertionIndex)}${register.text}${text.slice(insertionIndex)}`;
-  const nextLines = normalizeLines(nextText);
+  const nextLines = snapshotLines(nextText);
   const end = insertionIndex + register.text.length;
   const position = normalPositionAtOrBeforeIndex(nextLines, enclosingScalarRange(nextText, end - 1, end).start);
 
@@ -99,7 +99,7 @@ export function deleteTextRange(
   }
 
   const nextText = `${text.slice(0, from)}${text.slice(to)}`;
-  const nextLines = normalizeLines(nextText);
+  const nextLines = snapshotLines(nextText);
   const position = options.mode === INSERT_MODE
     ? insertPositionAtIndex(nextLines, from)
     : normalPositionAtOrBeforeIndex(nextLines, from);

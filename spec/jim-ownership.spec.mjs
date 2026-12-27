@@ -11,11 +11,10 @@ const stages = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve'];
 const release = rust('jim/release.rs');
 const packages = stages.map(name => readFileSync(new URL('../edict/jim/packages/' + name + '.cbor', import.meta.url)));
 
-// Guard the direct-file dependency boundary. Workspace commands still exist
-// outside this path. Process tests exercise both actual sides of this wire.
+// Guard every import at the terminal entry point.
 const dependencies = new Set([
   'node:fs', 'node:path', 'node:child_process', 'node:crypto', 'zod', '@flyingrobots/bijou',
-  './jim-wire.js', './jim-host-process.js', './adapters/jim-terminal.js',
+  './adapters/jedit-startup-cli.js', './jim-wire.js', './jim-host-process.js', './adapters/jim-terminal.js',
 ]);
 
 function inspectTerminal(text) {
@@ -65,9 +64,8 @@ function inspectRelease(text, bytes) {
 
 test('direct-file input has no command interpreter or workspace fallback', () => {
   const main = source('src/main.ts');
-  const direct = main.match(/else if [^{]+\{([\s\S]*?)\n\} else \{/u)?.[1];
-  assert.match(direct, /runJim\(/u);
-  inspectTerminal(direct);
+  assert.ok(main.includes('await runJim('));
+  inspectTerminal(main);
   for (const adapter of ['terminal', 'wire', 'host-process']) inspectTerminal(source('src/adapters/jim-' + adapter + '.ts'));
 });
 

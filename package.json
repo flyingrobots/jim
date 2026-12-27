@@ -6,13 +6,12 @@
   "scripts": {
     "echo:build": "cargo build --manifest-path native/jedit-echo-host/Cargo.toml",
     "echo:test": "cargo test --manifest-path native/jedit-echo-host/Cargo.toml",
-    "echo:atom-write:prove": "cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test atom_write_recovery",
     "lawpack:replace-range:check": "cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_oracle && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema_conformance && cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_corpus_conformance",
-    "lawpack:replace-range:update": "JEDIT_UPDATE_REPLACE_RANGE_SCHEMA=1 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema published_schema_and_codec_vectors_regenerate_byte_for_byte -- --exact --test-threads=1 && JEDIT_UPDATE_REPLACE_RANGE_ORACLE=1 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_oracle replace_range_oracle_matches_the_committed_corpus -- --exact --test-threads=1 && npm run lawpack:replace-range:check",
+    "lawpack:replace-range:update": "JEDIT_UPDATE_REPLACE_RANGE_SCHEMA=1 cargo test --locked --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_schema published_schema_and_codec_vectors_regenerate_byte_for_byte -- --exact --test-threads=1 && npm run lawpack:replace-range:check",
     "jim": "npm run echo:build && tsx src/main.ts",
     "clean": "node scripts/clean-dist.mjs",
     "build": "npm run echo:build && npm run clean && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
-    "start": "node dist/main.js",
+    "start": "npm run jim --",
     "title:preview": "npm run build && node scripts/title-scene-preview.mjs",
     "title:profile": "npm run build && node scripts/title-scene-profile.mjs",
     "title:record": "npm run build && node scripts/title-scene-record.mjs",
@@ -27,20 +26,11 @@
     "ci:verify-shards": "node scripts/ci/verify-test-shards.mjs",
     "check": "npm run test:all && npm run quality",
     "test:edict-rope": "node --test edict/replace-range/tests/rope-sources.spec.mjs edict/replace-range/tests/runtime-cases.spec.mjs edict/replace-range/tests/flat-cut.spec.mjs edict/replace-range/tests/edit-schedule-vectors.spec.mjs edict/replace-range/tests/rope-static-bound.spec.mjs",
-    "build:web": "node scripts/build-web.mjs",
     "build:site": "node scripts/build-site.mjs"
   },
   "dependencies": {
     "@flyingrobots/bijou": "8.1.0-alpha.2",
-    "@flyingrobots/bijou-i18n": "8.1.0-alpha.2",
-    "@flyingrobots/bijou-node": "8.1.0-alpha.2",
     "@flyingrobots/bijou-tui": "8.1.0-alpha.2",
-    "@flyingrobots/bijou-tui-app": "8.1.0-alpha.2",
-    "@flyingrobots/bijou-web": "8.1.0-alpha.2",
-    "@flyingrobots/graft": "0.11.1",
-    "diff": "9.0.0",
-    "tree-sitter-wasms": "0.1.13",
-    "web-tree-sitter": "0.20.8",
     "zod": "4.6.7"
   },
   "devDependencies": {

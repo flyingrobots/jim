@@ -1,5 +1,5 @@
 import type { Cmd, RuntimeIssue } from '@flyingrobots/bijou-tui';
-import { RuntimeIssueLevels, RuntimeIssueSources } from './workspace/runtime-issue.js';
+import { RuntimeIssueLevels, RuntimeIssueSources } from './runtime-issue.js';
 
 export interface ProfilerFrame {
   readonly time: number;

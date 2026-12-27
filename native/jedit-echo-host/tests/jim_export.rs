@@ -116,3 +116,27 @@ fn foreign_unsaved_record_cannot_hide_a_saved_head() {
         "invalid-export-record"
     );
 }
+
+#[test]
+fn exclusive_export_preserves_a_competing_writer_and_the_last_checkpoint() {
+    let root = tempdir().unwrap();
+    let mut doc = Document::create(&root.path().join("realm"), "aL").unwrap();
+    let basis = doc.session().projection().unwrap().basis;
+    let saved = doc.export(&basis, &root.path().join("first")).unwrap();
+    let basis = doc.key(1, &basis, "x", 0, false).unwrap().basis;
+    let target = root.path().join("copy");
+    for original in [Some(b"B"), None] {
+        if let Some(bytes) = original {
+            fs::write(&target, bytes).unwrap();
+            assert_eq!(fs::read(&target).unwrap(), bytes);
+        } else {
+            assert!(!target.try_exists().unwrap());
+        }
+        fs::write(&target, b"X").unwrap();
+        let refusal = doc.export(&basis, &target).unwrap_err();
+        assert_eq!(fs::read(&target).unwrap(), b"X");
+        assert_eq!(doc.checkpoint().unwrap().as_ref(), Some(&saved));
+        assert_eq!(refusal, "ExportGuaranteeUnavailable");
+        fs::remove_file(&target).unwrap();
+    }
+}

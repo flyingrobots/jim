@@ -93,8 +93,8 @@ Keep the difference in preview and Enter behaviour explicit in the scene.
 ## Implementation Slices
 
 - [x] Define the comparison.
-- [ ] Port the witness and both exercises.
-- [ ] Verify the commands and document differences.
+- [x] Port the witness and both exercises.
+- [x] Verify the commands and document differences.
 
 ## Tests To Write First
 
@@ -122,4 +122,8 @@ The parent audit remains in #683.
 
 ## Retrospective
 
-Pending verification.
+The original check and the TypeScript witness passed. A live-text substitution
+failed at S02. In isolated terminals, 13 captures per exercise at each of
+100 × 24, 76 × 18, 48 × 18 and 24 × 12 matched TRAIN in visible text.
+The comparison excludes styling and latency. The Node processes ran with
+an empty executable search path. The pinned study remains unchanged.

@@ -140,7 +140,8 @@ for await (const line of createInterface({ input: process.stdin })) {
   }
 });
 
-test("the wire contract: requestId is the first field, exactly as `{\"requestId\":N,`; anything else is refused, and a payload the host cannot decode keeps its id", async () => {
+test("the wire contract: requestId is the first field, exactly as `{\"requestId\":N,`;"
+  + " anything else is refused, and a payload the host cannot decode keeps its id", async () => {
   await withHost(async ({ wal }) => {
     const tick = (id) => `{"requestId":${id},"kind":"bounded-read-tick","sessionKey":"k"}`;
     const pad = "x".repeat(9_000_000);

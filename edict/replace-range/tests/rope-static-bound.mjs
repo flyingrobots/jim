@@ -5,6 +5,7 @@
 // that budget under Echo's authored-effect ceilings (#465).
 // Usage: ECHO_REPO=<pinned Echo> node edict/replace-range/tests/rope-static-bound.mjs <compiler binary>
 import { spawnSync } from 'node:child_process';
+import { verifyBasisRead } from './basis-read.mts';
 import { verifyOperation } from "./operation-lock.mts";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -65,11 +66,11 @@ export function parseStaticBound(output) {
   return match ? { steps: Number(match[1]), allocatedBytes: Number(match[2]) } : null;
 }
 
-const settings = (field) => `${JSON.stringify({ schema: 'edict.compiler.settings/v1', type: 'compilerSettings',
-  operation: 'build', [field]: `edict.${field}.json` })}\n`;
+const settings = (field, manifest = `edict.${field}.json`) => `${JSON.stringify({ schema: 'edict.compiler.settings/v1', type: 'compilerSettings',
+  operation: 'build', [field]: manifest })}\n`;
 
-function run(compiler, cwd, field) {
-  const result = spawnSync(compiler, [], { cwd, input: settings(field), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+function run(compiler, cwd, field, manifest) {
+  const result = spawnSync(compiler, [], { cwd, input: settings(field, manifest), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw result.error;
   return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
@@ -113,6 +114,9 @@ export async function measureStaticBound(compiler, echo) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'rope-static-bound-'));
   try {
     const rope = prepareRope(scratch, echo);
+    const basis = run(compiler, rope, 'application', 'probe.application.json');
+    if (!compiledOk(basis)) throw new Error(`basis-read build failed:\n${basis.output}`);
+    verifyBasisRead(rope);
     const committed = run(compiler, rope, 'application');
     if (compiledOk(committed)) {
       verifyOperation(readFileSync(path.join(rope, ".build/application/executable-operation-package.cbor")));

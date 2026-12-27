@@ -121,7 +121,8 @@ await withBoundedReadPackage({
     // The guard's price is intact: the only outcome calibration accepts. The
     // rewriter must then return the compiled package byte for byte.
     assert.ok(unchanged, "with the guard priced the rewriter must return the package unchanged");
-    fail(`calculated=${calculated} unchanged=${unchanged}: mutation mode, but the calculated bound is the unmutated U = M + 8, not M + 7 = ${MUTATED_BOUND}: the guard's price is intact`);
+    fail(`calculated=${calculated} unchanged=${unchanged}: mutation mode, `
+      + `but the calculated bound is the unmutated U = M + 8, not M + 7 = ${MUTATED_BOUND}: the guard's price is intact`);
     return;
   }
   assert.equal(calculated, MUTATED_BOUND, `the calculated bound is neither U = ${UNMUTATED_BOUND} nor M + 7`);
@@ -131,7 +132,10 @@ await withBoundedReadPackage({
   // violation the parent and frontier are unchanged, no observation or commit
   // was retained, and a lookup of the submission returns the violation again.
   const runtime = cargo(
-    ["test", "--manifest-path", path.join(host, "Cargo.toml"), "--lib", "--", "--ignored", "--exact", "bounded_read::tests::w9_low_u_violation_retains_nothing", "--nocapture"],
+    [
+      "test", "--manifest-path", path.join(host, "Cargo.toml"), "--lib", "--", "--ignored", "--exact",
+      "bounded_read::tests::w9_low_u_violation_retains_nothing", "--nocapture",
+    ],
     { cwd: host, env: { JEDIT_W9_LOW_U_PACKAGE: lowPackage } },
   );
   assert.ok(runtime.includes(RUNTIME_MARKER) && /test result: ok\. 1 passed/u.test(runtime), "the runtime check did not run");

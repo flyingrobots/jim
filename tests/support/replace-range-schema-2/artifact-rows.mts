@@ -191,6 +191,19 @@ function writtenRanges(proposal: Proposal, writtenEdges: readonly string[], buff
   return [...keys].sort(([a], [b]) => byCodeUnit(a, b)).map(([, key]) => key);
 }
 
+/** Each retained row names a single Rewrite. Diff refers to it by row id. */
+function editFacts(id: string, invocation: Invocation, nextHeadId: string) {
+  const span = {
+    basisHeadId: hex(invocation.basisHeadId), nextHeadId,
+    startByte: String(invocation.start), endByte: String(invocation.end),
+    insertedByteLength: String(invocation.replacement.length),
+  };
+  return {
+    rewrite: { bufferId: hex(invocation.bufferId), ...span },
+    diff: { rewriteRowId: id, ...span, deletedByteLength: String(invocation.end - invocation.start) },
+  };
+}
+
 export function committedJson(row: RowSpec, expected: ExpectCommitted, basis: Basis, model: ReplaceRangeModel): Json {
   const result = model.run();
   if (!(result instanceof ModelCommit)) {
@@ -223,6 +236,7 @@ export function committedJson(row: RowSpec, expected: ExpectCommitted, basis: Ba
   const writtenEdges = [...proposal.createdEdges.keys()].filter((id) => !basis.graph.edges.has(id));
   return {
     posture: 'committed',
+    ...(row.mapping === 'carry' ? editFacts(row.id, invocation, hex(proposal.headId)) : {}),
     headAfter: { id: hex(proposal.headId), fact: factJson('Head', proposal.created.get(hex(proposal.headId))!.atom) },
     bufferAfter: factJson('Buffer', proposal.bufferAtom),
     createdNodes: [...proposal.created.values()].sort((a, b) => byCodeUnit(hex(a.id), hex(b.id))).map((node) => ({

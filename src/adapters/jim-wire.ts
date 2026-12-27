@@ -27,16 +27,19 @@ const Evidence = z.strictObject({
   order: Counter.positive(),
 });
 
+const Reading = z.object({
+  requestId: Counter.positive(), text: Text, basis: Digest, sequence: Counter,
+});
+export const StructuralReading = Reading.readonly();
+export type StructuralReading = z.infer<typeof StructuralReading>;
+
 const Projection = z.strictObject({
-  requestId: Counter.positive(),
+  ...Reading.shape,
   kind: z.literal(PROJECTION),
-  text: Text,
   cursor: Counter,
   mode: z.literal('normal'),
   register: Text,
   pending: Text,
-  basis: Digest,
-  sequence: Counter,
   evidence: Evidence.nullable(),
 });
 

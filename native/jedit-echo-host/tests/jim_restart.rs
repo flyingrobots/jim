@@ -211,6 +211,38 @@ fn assert_unacknowledged(document: &Document, view: &Projection, opening: &Value
     }
 }
 
+fn assert_redelivery(
+    root: &Path,
+    opening: &Value,
+    first: &Value,
+    view: &Projection,
+    saved: &Value,
+) {
+    let store = root.join(STORE);
+    let mut document = Document::reopen(&store).unwrap();
+    let prior = first["basis"].as_str().unwrap();
+    let initial = opening["initial"]["basis"].as_str().unwrap();
+    let retry = document.key(view.sequence, prior, "~", 0, false).unwrap();
+    assert_eq!(&retry, view);
+
+    // Neither a changed payload nor an older delivered request is the latest attempt.
+    for (sequence, basis, key) in [(view.sequence, prior, "x"), (1, initial, "~")] {
+        assert_eq!(
+            document.key(sequence, basis, key, 0, false).unwrap_err(),
+            "stale-basis"
+        );
+    }
+    assert_eq!(&document.session().projection().unwrap(), view);
+    drop(document);
+
+    let recovered = Document::reopen(&store).unwrap();
+    let durable = recovered.session().projection().unwrap();
+    assert_eq!(&durable, view);
+    assert_explanation(&recovered, &durable);
+    assert_eq!(&checkpoint(&recovered), saved);
+    assert_eq!(fs::read(root.join(OUTPUT)).unwrap(), CHANGED.as_bytes());
+}
+
 fn check_recovery(stop: Stop, name: &str) {
     if env::var_os(WRITER).is_some() {
         writer(stop);
@@ -274,6 +306,8 @@ fn check_recovery(stop: Stop, name: &str) {
         assert_eq!(view.sequence, 2);
         assert_eq!(view.text, ORIGINAL);
         assert_eq!(view.register, "A");
+        drop(document);
+        assert_redelivery(root, &opening, first, &view, &saved);
         let evidence = view.evidence.unwrap();
         assert_eq!(evidence.edit.prior_head, saved["head"]);
         assert_ne!(evidence.edit.head, saved["head"]);

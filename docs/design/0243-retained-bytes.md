@@ -93,7 +93,7 @@ Inspect every graph node after each committed edit and check the text against a 
 
 ## Implementation Slices
 
-- [ ] Calibrate and run the retained-byte witness.
+- [x] Calibrate and run the retained-byte witness.
 
 ## Tests To Write First
 
@@ -122,4 +122,13 @@ None introduced.
 
 ## Retrospective
 
-Pending calibration.
+Run `cargo test --locked --test replace_range_retention -- --nocapture`
+from `native/jedit-echo-host`. Sixteen distinct 4,096-byte insertions
+extend the four-byte fixture to 65,540 bytes. The 32 substitutions visit
+each inserted block twice at different offsets.
+
+Charging each projection as retained payload failed on edit one. With
+separate counters, payload grew from 65,540 to 196,612 bytes and other
+atom bytes from 3,110 to 9,880. The 32 projections totaled 2,097,280
+bytes. These counts exclude graph indexes, edges and in-memory object
+overhead. They describe the graph returned by the host after each Tick.

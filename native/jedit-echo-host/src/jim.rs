@@ -3,6 +3,7 @@
 /// Persistent editor positions resolved from a verified observation.
 pub mod anchors;
 mod checkpoint;
+pub mod diagnostics;
 pub mod document;
 pub mod material;
 mod range;

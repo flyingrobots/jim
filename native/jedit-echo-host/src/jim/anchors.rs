@@ -57,6 +57,8 @@ pub enum Consumer {
     Diagnostic,
     /// Agent's intended target. Resolution grants no write authority.
     AgentTarget,
+    /// A marked character, represented by one scalar interval.
+    Mark,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -142,11 +144,14 @@ pub struct Placement {
 }
 
 impl Location {
-    fn check(self, text: &str) -> Result<(), AnchorError> {
+    fn check(self, text: &str, consumer: Consumer) -> Result<(), AnchorError> {
         let (a, z) = self.bounds();
         let offset = |n| usize::try_from(n).map_err(|_| AnchorError::InvalidLocation);
-        if matches!(self, Self::Interval(..)) && a >= z
-            || text.get(offset(a)?..offset(z)?).is_none()
+        let selected = text
+            .get(offset(a)?..offset(z)?)
+            .ok_or(AnchorError::InvalidLocation)?;
+        if matches!(self, Self::Interval(..)) && selected.is_empty()
+            || consumer == Consumer::Mark && selected.chars().count() != 1
         {
             return Err(AnchorError::InvalidLocation);
         }
@@ -165,6 +170,35 @@ impl Session {
         consumer: Consumer,
         location: Location,
     ) -> Result<Anchor, AnchorError> {
+        self.capture(basis, consumer, |_| Ok(location))
+    }
+
+    /// Mark the scalar beginning at this byte in the observed text.
+    ///
+    /// # Errors
+    /// Rejects stale observations, split scalars and offsets at or beyond EOF.
+    pub fn mark(&self, basis: &str, start: u64) -> Result<Anchor, AnchorError> {
+        self.capture(basis, Consumer::Mark, |text| {
+            let offset = usize::try_from(start).map_err(|_| AnchorError::InvalidLocation)?;
+            let scalar = text
+                .get(offset..)
+                .and_then(|tail| tail.chars().next())
+                .ok_or(AnchorError::InvalidLocation)?;
+            let width =
+                u64::try_from(scalar.len_utf8()).map_err(|_| AnchorError::InvalidLocation)?;
+            let end = start
+                .checked_add(width)
+                .ok_or(AnchorError::InvalidLocation)?;
+            Ok(Location::Interval(start, end))
+        })
+    }
+
+    fn capture(
+        &self,
+        basis: &str,
+        consumer: Consumer,
+        locate: impl FnOnce(&str) -> Result<Location, AnchorError>,
+    ) -> Result<Anchor, AnchorError> {
         let snapshot = self.snapshot().map_err(|_| AnchorError::InvalidEvidence)?;
         let head = snapshot.head;
         let view = self
@@ -173,7 +207,8 @@ impl Session {
         if basis != view.basis {
             return Err(AnchorError::StaleBasis);
         }
-        location.check(&view.text)?;
+        let location = locate(&view.text)?;
+        location.check(&view.text, consumer)?;
         Anchor::new(Record {
             realm: self.realm.fence().realm,
             buffer: self.buffer.0,
@@ -212,7 +247,9 @@ impl Session {
                 .text
                 .get(usize::from(span.result_end)..)
                 .ok_or(AnchorError::InvalidEvidence)?;
-            record.location.check(&(view.register + suffix))?;
+            record
+                .location
+                .check(&(view.register + suffix), record.consumer)?;
             let edit = [
                 span.start.into(),
                 span.prior_end.into(),
@@ -223,7 +260,7 @@ impl Session {
                 Some(evidence),
             )
         };
-        location.check(&view.text)?;
+        location.check(&view.text, record.consumer)?;
         Ok(Placement {
             id: anchor.id,
             consumer: record.consumer,

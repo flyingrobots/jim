@@ -16,7 +16,7 @@
     "files": [
       {
         "path": "package.json",
-        "sha256": "e84a11704472b287a2c340f382143395c820c3894d0551113a483a1bc3a52b1d"
+        "sha256": "9b15e63c78472a450026ba2cca098ea69d69536cb8d8c453699251bcd1799e69"
       },
       {
         "path": "package-lock.json",

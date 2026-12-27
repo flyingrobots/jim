@@ -1,3 +1,4 @@
+import './local-shards.ts';
 import path from 'node:path';
 import { REPO_ROOT } from '../scripts/ci/repo-root.mjs';
 import assert from 'node:assert/strict';

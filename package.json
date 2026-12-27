@@ -25,6 +25,7 @@
     "ci:shard": "node scripts/ci/run-shard.mjs",
     "ci:verify-shards": "node scripts/ci/verify-test-shards.mjs",
     "check": "npm run test:all && npm run quality",
+    "check:sharded": "npm run build && node scripts/ci/local-shards.ts",
     "test:edict-rope": "node --test edict/replace-range/tests/rope-sources.spec.mjs edict/replace-range/tests/runtime-cases.spec.mjs edict/replace-range/tests/flat-cut.spec.mjs edict/replace-range/tests/edit-schedule-vectors.spec.mjs edict/replace-range/tests/rope-static-bound.spec.mjs",
     "build:site": "node scripts/build-site.mjs"
   },

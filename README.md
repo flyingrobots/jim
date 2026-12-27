@@ -68,6 +68,7 @@ arguments, local controls and editor key forms.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.
 - [Restart witness](docs/design/0251-restart-witness.md) covers native recovery with and without export.
+- [Key redelivery](docs/design/0086-key-redelivery.md) describes retries after writer termination.
 - [CI](docs/method/ci.md) explains the evidence required before merge.
 
 ## Current posture

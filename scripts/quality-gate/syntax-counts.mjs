@@ -123,11 +123,14 @@ function functionBodyLineCount(sourceFile, node) {
   );
 }
 
+export function splitPhysicalLines(text) {
+  return text.split(/\r\n|[\r\n\u2028\u2029]/u);
+}
+
 function codeLineCount(sourceFile, startPosition, endPosition) {
   const startLine = sourceFile.getLineAndCharacterOfPosition(startPosition).line;
   const endLine = sourceFile.getLineAndCharacterOfPosition(endPosition).line;
-  return sourceFile.text
-    .split(/\r?\n/)
+  return splitPhysicalLines(sourceFile.text)
     .slice(startLine, endLine + 1)
     .filter(isCountedCodeLine)
     .length;
@@ -287,7 +290,7 @@ function isMagicComparisonRuleTarget(relativePath) {
 }
 
 export function maxSourceLineLength(sourceText) {
-  return Math.max(0, ...sourceText.split(/\r?\n/).map((line) => line.length));
+  return Math.max(0, ...splitPhysicalLines(sourceText).map((line) => line.length));
 }
 
 function isMagicComparisonLiteral(node) {

@@ -18,7 +18,7 @@ updated: "2026-12-26"
 
 ## Decision Summary
 
-Count each LF or CRLF once and include a final unterminated line.
+Count each ECMAScript line break once, including CRLF as one break, and include a final unterminated line.
 
 ## Sponsored Human
 
@@ -30,7 +30,7 @@ A caller reading max-lines diagnostics from the JSON report.
 
 ## Hill
 
-Save a 500-line file with either newline convention and pass the size check.
+Save a 500-line file with any supported newline convention and pass the size check.
 
 ## Current Truth
 
@@ -103,7 +103,7 @@ Trimming discards real blank lines.
 
 ### Option B: Count physical lines
 
-Exclude only the empty segment after the final LF.
+Exclude only the empty segment after the final line break.
 
 ## Decision
 
@@ -115,7 +115,7 @@ Use option B in both loops.
 
 ## Tests To Write First
 
-Generate LF and CRLF files at 500 and 501 lines and exercise a path exception.
+Generate LF, CRLF, CR, line separator and paragraph separator files at 500 and 501 lines and exercise a path exception.
 
 ## Acceptance Criteria
 
@@ -140,6 +140,8 @@ No additional work identified.
 ## Retrospective
 
 Four of six boundary cases failed before the fix. All six passed afterward.
+A later check found that lone CR broke both width and line counting.
+The gate now uses the same line boundaries for width, file size and function size.
 The three reviewed files measured one line shorter without a source change.
 With the old limits, all three copies passed after gaining a blank line.
 The gate now rejects that growth at 537, 817 and 518 lines respectively for

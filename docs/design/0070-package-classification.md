@@ -80,7 +80,7 @@ Temporary repositories exercise Git and parsing without planner setup.
 Use option B and keep the dependency direction from planner to classifier.
 
 ## Implementation Slices
-- [ ] Extract the classifier under direct fixture coverage.
+- [x] Extract the classifier under direct fixture coverage.
 
 ## Tests To Write First
 Compare manifest versions, lock identity fields, unrelated and mixed changes,
@@ -102,4 +102,5 @@ A circular import could break CLI startup. Exercise the actual CLI.
 None identified.
 
 ## Retrospective
-Pending fixture runs.
+Eight Git fixtures passed ten consecutive runs. All eleven planner tests passed.
+Shard verification covered 90 specs and quality reported no regressions.

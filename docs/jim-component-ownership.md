@@ -969,6 +969,12 @@ confers no grant. The read adds no WAL entry, command or observer stage.
 [DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
 [DX-0137](design/0137-causal-marks.md) defines character marks on that law.
 
+[WF-0119](design/0119-quickfix.md) distinguishes navigation from correction.
+A native diagnostic can follow an edit for navigation. Its correction preview
+requires the original anchor identity and projection basis. Applying that
+preview checks the basis again and returns a text copy. Only the ordinary
+editor input path can publish a change.
+
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local
 terminal input. Attempt identity includes those fields, basis, realm and

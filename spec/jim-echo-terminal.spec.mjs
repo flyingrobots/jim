@@ -244,3 +244,14 @@ test('single physical keys record and replay two semantic entries through the CL
   assert.deepEqual(await terminal(cwd, 'one'), { status: 0, replies: [{ ...last, requestId: 1 }] });
   assert.equal(readFileSync(join(cwd, 'one'), 'utf8'), 'abc');
 });
+
+test('retrying a second-entry stop returns the retained prefix through the CLI', async t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'retry'), 'ab1');
+  const run = await terminal(cwd, 'retry', ['\x04', '\x14', '@', '@', ctrlC]);
+  const [, , , stopped, retry] = run.replies;
+  assert.equal(stopped.script.obstructed.entry, 2);
+  assert.equal(stopped.text, '1');
+  assert.deepEqual(retry, { ...stopped, requestId: 5 });
+  assert.equal(run.status, 0);
+});

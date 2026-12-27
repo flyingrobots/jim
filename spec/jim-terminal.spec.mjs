@@ -172,3 +172,19 @@ test('macro projection validates both transitions and displays progress', () => 
     assert.throws(() => decodeReply(JSON.stringify(invalid), previous));
   }
 });
+
+test('only the retained first transition can recover a second-entry stop', () => {
+  const head = evidence.edit.head;
+  const first = { entry: 1, priorHead: basis, head, attempt: basis, receipt: basis };
+  const script = { register: 'a1', posture: 'in-progress', macroId: basis, recorded: [basis, head],
+    applied: 1, transitions: [first], reading: head, obstructed: null };
+  const previous = { ...settled, script };
+  const stop = { entry: 2, priorHead: head, head, attempt: head, receipt: head, reason: 'not-ascii-letter' };
+  const next = { ...previous, requestId: 3, script: { ...script, posture: 'obstructed', obstructed: stop } };
+  assert.deepEqual(decodeReply(JSON.stringify(next), previous), next);
+  for (const altered of [{ transitions: [{ ...first, receipt: head }] }, { recorded: [head, basis] },
+    { obstructed: { ...stop, receipt: settled.basis } }]) {
+    const forged = { ...next, requestId: 4, script: { ...next.script, ...altered } };
+    assert.throws(() => decodeReply(JSON.stringify(forged), next));
+  }
+});

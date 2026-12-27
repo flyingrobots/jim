@@ -163,12 +163,13 @@ impl History {
         modifiers: u8,
         composing: bool,
     ) -> Result<Projection> {
-        let next = self.next(&session.projection()?.basis)?;
-        let committed = session.key(sequence, basis, key, modifiers, composing)?;
-        if committed.basis != self.basis {
-            self.settled(&committed, next)?;
-        }
-        Ok(committed)
+        self.next(&session.projection()?.basis)?;
+        session.key_with(sequence, basis, key, modifiers, composing, |view| {
+            if view.basis != self.basis {
+                self.settled(view, self.next(&self.basis)?)?;
+            }
+            Ok(())
+        })
     }
 
     /// Copy a nonempty current range into this history only.

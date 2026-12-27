@@ -140,7 +140,7 @@ function isSuccessor(value: JimProjection, previous?: JimProjection): boolean {
 function validChange(value: JimProjection, previous?: JimProjection): boolean {
   if (value.evidence == null || value.evidence.order < value.sequence) return false;
   if (value.script && !validScript(value.script, value.evidence)) return false;
-  if (previous && value.script?.obstructed?.entry === 1) return sameReading(previous, value);
+  if (previous && value.script?.obstructed) return followsStop(previous, value);
   return validEvidence(value, previous);
 }
 
@@ -200,9 +200,22 @@ function validScript(report: z.infer<typeof Script>, proof: Proof): boolean {
     last.attempt === proof.attempt && last.priorHead === proof.edit.priorHead));
 }
 
+function followsStop(previous: JimProjection, next: JimProjection): boolean {
+  if (previous.basis === next.basis) return sameReading(previous, next);
+  return next.script?.obstructed?.entry === PAIR && validEvidence(next, previous);
+}
+
 function sameReading(previous: JimProjection, next: JimProjection): boolean {
-  return isDeepStrictEqual(next, { ...previous, requestId: next.requestId, script: next.script }) &&
-    next.script?.macroId === previous.script?.macroId && isDeepStrictEqual(next.script?.recorded, previous.script?.recorded);
+  const prior = previous.script;
+  const script = next.script;
+  if (!prior || !script || !sameScript(prior, script)) return false;
+  if (script.applied && !retainedPrefix(prior, script)) return false;
+  return isDeepStrictEqual(next, { ...previous, requestId: next.requestId, script });
+}
+
+function retainedPrefix(prior: z.infer<typeof Script>, script: z.infer<typeof Script>): boolean {
+  return isDeepStrictEqual(prior.transitions, script.transitions) &&
+    (!prior.obstructed || isDeepStrictEqual(prior.obstructed, script.obstructed));
 }
 
 function follows(previous: JimProjection, next: JimProjection, proof: z.infer<typeof Evidence>): boolean {

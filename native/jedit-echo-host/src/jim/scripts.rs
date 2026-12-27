@@ -91,19 +91,34 @@ impl Session {
         modifiers: u8,
         composing: bool,
     ) -> Result<Projection> {
+        self.key_with(sequence, basis, key, modifiers, composing, |_| Ok(()))
+    }
+
+    pub(super) fn key_with(
+        &mut self,
+        sequence: u64,
+        basis: &str,
+        key: &str,
+        modifiers: u8,
+        composing: bool,
+        mut observe: impl FnMut(&Projection) -> Result<()>,
+    ) -> Result<Projection> {
         let first = self.step(sequence, basis, key, modifiers, composing)?;
+        observe(&first)?;
         if first
             .script
             .as_ref()
             .is_some_and(|report| report.applied == 1 && report.obstructed.is_none())
         {
-            return self.step(
+            let second = self.step(
                 first.sequence.checked_add(1).ok_or(INVALID)?,
                 &first.basis,
                 key,
                 modifiers,
                 composing,
-            );
+            )?;
+            observe(&second)?;
+            return Ok(second);
         }
         Ok(first)
     }

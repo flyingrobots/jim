@@ -117,3 +117,44 @@ test('a slow replay cannot lose its host to a fixed response deadline', async t 
     process.chdir(cwd);
   }
 });
+
+function assertEdit(view, end) {
+  const { priorHead, head, start, priorEnd, resultEnd } = view.evidence.edit;
+  assert.match(priorHead, digest);
+  assert.match(head, digest);
+  assert.notEqual(priorHead, head);
+  assert.deepEqual([start, priorEnd, resultEnd], [0, 1, end]);
+}
+
+test('tilde replaces only the first of two resulting equal substrings and replays the receipt', t => {
+  const dir = workspace(t);
+  const source = { ...open, initialText: 'aéAé' };
+  const [initial] = run(dir, source);
+  const toggle = { ...key(initial), key: '~' };
+  const [, applied, duplicate] = run(dir, source, toggle, toggle);
+  check(applied, 'AéAé', 'a', 1);
+  assertEdit(applied, 1);
+  assert.deepEqual(duplicate, { ...applied, requestId: 3 });
+  const [recovered, stale] = run(dir, source, { ...toggle, sequence: 2 });
+  assert.deepEqual(recovered, { ...applied, requestId: 1 });
+  assert.equal(stale.code, 'stale-basis');
+  const [unchanged, next] = run(dir, source, { ...key(applied), key: '`', modifiers: 1 });
+  assert.deepEqual(unchanged, recovered);
+  check(next, source.initialText, 'A', 2);
+  assertEdit(next, 1);
+  assert.equal(next.evidence.edit.priorHead, applied.evidence.edit.head);
+  assert.notEqual(next.evidence.receipt, applied.evidence.receipt);
+  assert.deepEqual(run(dir, source)[0], { ...next, requestId: 1 });
+});
+
+test('a tilde cannot overwrite a partial UTF-8 character or change prior committed evidence', t => {
+  const dir = workspace(t);
+  const source = { ...open, initialText: 'aé' };
+  const [initial] = run(dir, source);
+  const [, applied] = run(dir, source, key(initial));
+  check(applied, 'é', 'a', 1);
+  assertEdit(applied, 0);
+  const [, refused] = run(dir, source, { ...key(applied), key: '~' });
+  assert.equal(refused.kind, 'obstructed');
+  assert.deepEqual(run(dir, source)[0], { ...applied, requestId: 1 });
+});

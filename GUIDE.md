@@ -21,11 +21,17 @@ npm run jim -- "$sample"
 ```
 
 The file still says `amuse`. Jim shows `muse` and register `a` again.
-Press Ctrl-C to exit. There is no save command. The temporary file and
+Press `~` once. Jim shows `Muse` and register `m`. Press Ctrl-C to exit.
+There is no save command. The temporary file and
 the recovery data have separate lifetimes.
 
+**Use the original release to reopen older logs.** Jim refuses a recovery
+directory created with an incompatible observer. The original checkout,
+source file and recovery directory must stay together.
+
 Jim accepts one regular UTF-8 file of at most 4,096 bytes. It refuses
-to delete a non-ASCII first character. Wait for a response before sending
+to edit a non-ASCII first character. Only ASCII letters can change case.
+Wait for a response before sending
 another key. Avoid pasting because a single unmarked byte can act as a
 keystroke. With piped output each reply is a JSON line.
 

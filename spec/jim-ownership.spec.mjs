@@ -42,7 +42,7 @@ function inspectTerminal(text) {
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.text === 'require')) {
       assert.ok(dependencies.has(node.arguments[0]?.text), 'dynamic fallback');
     }
-    if (ts.isStringLiteralLike(node)) assert.doesNotMatch(node.text, /^(?:x|replace)$/iu, 'terminal command selection');
+    if (ts.isStringLiteralLike(node)) assert.doesNotMatch(node.text, /^(?:x|~|\x60|replace)$/iu, 'terminal command selection');
     if (ts.isStringLiteralLike(node) || ts.isIdentifier(node)) {
       assert.doesNotMatch(node.text, /^(?:delete|operation|patch|command)$|replaceRange|deleteChar|runJeditWorkspace|vimCommand/iu,
         'terminal command selection');
@@ -54,7 +54,7 @@ function inspectTerminal(text) {
 
 function inspectNative(text) {
   assert.doesNotMatch(text, /planner_callback|install_callback|invoke_callback/iu, 'native callback');
-  assert.doesNotMatch(text, /["']x["']|replace_?range|delete_?char|plan_?edit|plan_replace|MutationPlan|edit_?schedule|start_?byte|insert_?text/iu,
+  assert.doesNotMatch(text, /["'][x~\x60]["']|replace_?range|delete_?char|plan_?edit|plan_replace|MutationPlan|edit_?schedule|start_?byte|insert_?text/iu,
     'native command planning');
   assert.doesNotMatch(text, /JeditEchoHost|HostRequest|::authored|::contract|::host::|fallback/iu, 'legacy fallback');
   assert.doesNotMatch(text, /build_.*package\s*\(|ExecutableOperationPackage\s*\{|encode_.*package\s*\(/u, 'handcrafted package');
@@ -104,6 +104,8 @@ test('the exact six compiler fixtures are pinned before admission', () => {
 
 for (const [name, inspect, mutation, reason] of [
   ['command', inspectTerminal, "if (event.key === 'x') send(event)", /terminal command selection/u],
+  ['toggle', inspectTerminal, "if (event.key === '~') send(event)", /terminal command selection/u],
+  ['native toggle', inspectNative, 'if event.key == "~" { plan(); }', /native command planning/u],
   ['operation tag', inspectTerminal, "send({ kind: 'replace' })", /terminal command selection/u],
   ['direct operation', inspectTerminal, 'host.replaceRange(edit)', /terminal command selection/u],
   ['static import', inspectTerminal, "import { select } from './planner.js'", /external command path/u],

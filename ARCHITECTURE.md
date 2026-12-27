@@ -80,7 +80,7 @@ application behavior from either one. Handwritten TypeScript codecs, admission
 logic, receipts, local executors, metadata-only descriptors, and handwritten
 packages are forbidden substitutes.
 
-For the supported normal-mode `x` command, the current route is
+Normal-mode `x` and `~` follow one route.
 
 ```text
 physical key and observed basis

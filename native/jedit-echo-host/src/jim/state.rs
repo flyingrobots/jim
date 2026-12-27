@@ -1,5 +1,5 @@
 //! Only the immutable genesis and the decoder live here. Jim.edict writes every successor.
-use super::{encode, Hash, Result, INVALID};
+use super::{encode, Edit, Hash, Result, INVALID};
 use crate::{
     effect_wire::{b, hash, map},
     rope::schema,
@@ -52,6 +52,7 @@ pub(super) fn genesis(realm: Hash, text: &str) -> Result<(WorldlineState, NodeId
 }
 
 pub(super) struct Snapshot {
+    pub edit: Option<Edit>,
     pub head: Hash,
     pub support: Hash,
     pub sequence: u64,
@@ -90,11 +91,29 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
     let prior_head = take(&mut body)?;
     let prior_support = take(&mut body)?;
     let attempt = take(&mut body)?;
-    match (sequence, body) {
-        (0, []) if [prior_head, prior_support, attempt] == [GENESIS; 3] => {}
-        (1.., [byte]) if byte.is_ascii() => {}
+    let (register, edit) = match (sequence, body) {
+        (0, []) if [prior_head, prior_support, attempt] == [GENESIS; 3] => (String::new(), None),
+        (1.., [byte, start, prior_end, result_end])
+            if byte.is_ascii()
+                && prior_head != head.0
+                && *start == HOME
+                && *prior_end == 1
+                && *result_end <= *prior_end
+                && text
+                    .get(..usize::from(*result_end))
+                    .is_some_and(<[u8]>::is_ascii) =>
+        {
+            let edit = Edit {
+                prior_head: hex::encode(prior_head),
+                head: hex::encode(head.0),
+                start: *start,
+                prior_end: *prior_end,
+                result_end: *result_end,
+            };
+            (char::from(*byte).to_string(), Some(edit))
+        }
         _ => return Err(INVALID.into()),
-    }
+    };
     let observation = encode(&map(vec![
         ("state", b(&atom.bytes)),
         ("text", b(&text)),
@@ -116,6 +135,7 @@ pub(super) fn snapshot(graph: &GraphStore, buffer: NodeId) -> Result<Snapshot> {
         ),
         observation: hash(b"echo:effect-observation:v1\0", &observation),
         text: String::from_utf8(text).map_err(|_| INVALID)?,
-        register: std::str::from_utf8(body).map_err(|_| INVALID)?.to_owned(),
+        register,
+        edit,
     })
 }

@@ -169,6 +169,7 @@ struct Key<'a> {
     key: &'a str,
     modifiers: u8,
     composing: bool,
+    positions: Option<[u16; 2]>,
 }
 
 impl Key<'_> {
@@ -196,6 +197,12 @@ impl Key<'_> {
             return Err("invalid-key".into());
         }
         let mut fields = self.fields();
+        if let Some([first, second]) = self.positions {
+            fields.push((
+                "positions",
+                b([first.to_be_bytes(), second.to_be_bytes()].concat()),
+            ));
+        }
         fields.extend([
             ("basis", b(self.basis)),
             ("realm", b(realm)),
@@ -334,7 +341,36 @@ impl Session {
             key,
             modifiers,
             composing,
+            positions: None,
         };
+        self.submit(event)
+    }
+
+    /// Submit an unmodified physical key with two byte positions on one projection.
+    ///
+    /// # Errors
+    /// Refuses stale projections, unsupported input or an invalid selection.
+    pub fn selected_key(
+        &mut self,
+        sequence: u64,
+        basis: &str,
+        key: &str,
+        positions: [u16; 2],
+    ) -> Result<Projection> {
+        self.submit(Key {
+            sequence,
+            basis,
+            key,
+            modifiers: 0,
+            composing: false,
+            positions: Some(positions),
+        })
+    }
+
+    fn submit(&mut self, event: Key<'_>) -> Result<Projection> {
+        let Key {
+            sequence, basis, ..
+        } = event;
         let attempt = event.identity(self.realm.fence().realm, self.release.id)?;
         let current = self.projection()?;
         if current
@@ -383,6 +419,20 @@ impl Session {
         let view = self.snapshot()?;
         let fence = self.realm.fence();
         let mut fields = key.fields();
+        let [left, right] = key.positions.unwrap_or_default();
+        fields.extend([
+            ("selected", V::Bool(key.positions.is_some())),
+            ("leftByte", V::Integer(left.into())),
+            ("rightByte", V::Integer(right.into())),
+            (
+                "boundedText",
+                b(if key.positions.is_some() {
+                    view.text.as_str()
+                } else {
+                    ""
+                }),
+            ),
+        ]);
         fields.extend([
             ("anchor", b(fence.anchor(attempt))),
             ("release", b(self.release.id)),

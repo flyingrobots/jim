@@ -6,6 +6,7 @@ fn recovery_resolves_the_lost_race_in_a_separate_tick() {
     let mut live = Session::open(dir.path(), "abc").unwrap();
     let initial = live.projection().unwrap();
     let event = Key {
+        positions: None,
         sequence: 1,
         basis: &initial.basis,
         key: "x",

@@ -169,6 +169,7 @@ impl Session {
         }
         let pending = view.progress.first() == Some(&FIRST);
         let attempt = Key {
+            positions: None,
             sequence: view.sequence.checked_add(1).ok_or(INVALID)?,
             basis,
             key: PLAY,

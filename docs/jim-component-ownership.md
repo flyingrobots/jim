@@ -57,6 +57,11 @@ supported spellings and evidence for this release, including semantic
 repeat. Its offline adapter stays outside the terminal import graph.
 Discovery cannot dispatch a command, choose an operation or admit an edit.
 
+The [native file preview](design/0190-host-previews.md) checks host proposals
+outside command dispatch. A caller supplies confirmation and a trusted host
+executor. Its receipts describe external effects only. Echo receives no text
+operation from this API.
+
 Jedit owns [buffer and mode reports](design/0186-buffer-mode-reports.md).
 It combines recorded Jim readings with the discovery catalog offline.
 Caller labels identify recordings locally. They cannot establish Echo
@@ -962,6 +967,7 @@ the [compiled position law](../edict/anchors/Transform.edict) without
 effects. The consumer retains the placement descriptor. Its identity
 confers no grant. The read adds no WAL entry, command or observer stage.
 [DX-0359](design/0359-anchor-law.md) supersedes the TypeScript point helper.
+[DX-0137](design/0137-causal-marks.md) defines character marks on that law.
 
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local
@@ -1295,6 +1301,11 @@ of the validated text, basis, sequence and request ID to an injected provider.
 Read the result through `current()` at use time. A new projection, an obstructed
 edit or session closure retires the snapshot. Equal text does not restore it.
 The terminal does not install a parser.
+
+The direct client selects a [file mode](design/0360-filetype.md) from the
+resolved path at open. Terminal paint and the second argument to the structural
+provider share that frozen selection. Unrecognized extensions use plain text.
+The selection has no role in edit settlement or reading freshness.
 
 | Available projection state | Rendering rule |
 | --- | --- |

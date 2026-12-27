@@ -71,3 +71,18 @@ fn damaged_or_missing_receipts_are_distinct_from_never_saved() {
     fs::remove_file(dir.join("origin")).unwrap();
     assert_eq!(Document::reopen(&dir).err().unwrap(), "missing-import");
 }
+
+#[test]
+fn a_bare_filename_resolves_against_the_working_directory() {
+    let root = tempdir().unwrap();
+    let mut doc = Document::create(&root.path().join("realm"), "abc").unwrap();
+    let view = doc.session().projection().unwrap();
+    let reserved = tempfile::NamedTempFile::new_in(".").unwrap();
+    let name = reserved.path().file_name().unwrap().to_owned();
+    reserved.close().unwrap();
+    doc.export(&view.basis, std::path::Path::new(&name))
+        .unwrap();
+    let bytes = fs::read(&name).unwrap();
+    fs::remove_file(name).unwrap();
+    assert_eq!(bytes, b"abc");
+}

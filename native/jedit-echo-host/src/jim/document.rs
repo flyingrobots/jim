@@ -169,7 +169,8 @@ impl Document {
             return Err(STALE_BASIS.into());
         }
         self.checkpoint()?;
-        let parent = target
+        let absolute = std::path::absolute(target).map_err(|_| OUTPUT)?;
+        let parent = absolute
             .parent()
             .ok_or(OUTPUT)?
             .canonicalize()
@@ -178,6 +179,11 @@ impl Document {
             return Err(OUTPUT.into());
         }
         let destination = parent.join(target.file_name().ok_or(OUTPUT)?);
+        let pending = self.session.freeze_export(basis).map_err(|_| STORAGE)?;
+        let frozen = self.session.export_bytes(pending).map_err(|_| STORAGE)?;
+        if frozen != view.text.as_bytes() {
+            return Err(INVALID.into());
+        }
         let state = self.session.snapshot()?;
         let terminal = self
             .session
@@ -193,7 +199,7 @@ impl Document {
             terminal,
         };
         let bytes = record(Some(&saved))?;
-        publish(&destination, view.text.as_bytes(), false).map_err(|_| OUTPUT)?;
+        publish(&destination, &frozen, false).map_err(|_| OUTPUT)?;
         publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE)?;
         Ok(saved)
     }

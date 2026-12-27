@@ -81,3 +81,31 @@ fn motion_has_one_authenticated_terminal_across_recovery() {
     assert_eq!(recovered.realm.position(), 1);
     assert_eq!(recovered.realm.terminal(snapshot.attempt), Some(&terminal));
 }
+
+#[test]
+fn motion_and_retry_preserve_local_register_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = Session::open(dir.path(), "ab").unwrap();
+    let before = live.projection().unwrap();
+    let mut history = registers::History::new(&live).unwrap();
+    history.yank(&live, &before.basis, 0..1).unwrap();
+    let prior = history.head().unwrap().clone();
+
+    let moved = history
+        .key(&mut live, 1, &before.basis, "l", 0, false)
+        .unwrap();
+    assert_eq!(live.realm.position(), 1);
+    assert!(history.entries().eq([&prior]));
+    let retry = history
+        .key(&mut live, 1, &before.basis, "l", 0, false)
+        .unwrap();
+    assert_eq!(retry, moved);
+    assert_eq!(live.realm.position(), 1);
+    assert!(history.entries().eq([&prior]));
+
+    history.yank(&live, &moved.basis, 1..2).unwrap();
+    let latest = history.head().unwrap();
+    assert_eq!(latest.sequence, prior.sequence + 1);
+    assert_eq!(latest.text, "b");
+    assert!(history.entries().eq([latest, &prior]));
+}

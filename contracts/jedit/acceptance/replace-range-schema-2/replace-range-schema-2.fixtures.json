@@ -174,8 +174,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: empty-unicode-insert",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -480,8 +480,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: middle-ascii-insert",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -974,8 +974,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: whole-buffer-delete",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -1282,8 +1282,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: unicode-replacement",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -1776,8 +1776,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: cross-leaf-rebalance",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -2965,8 +2965,8 @@
         {
           "surface": "utf16-derived-reading",
           "obligation": "The stored UTF-16 length of the new head",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: replacement-larger-than-leaf",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",
@@ -9846,13 +9846,13 @@
       "retainedCaseIndex": 36,
       "obligation": "Stored UTF-16 metric is removed; resolve derived-reading versus operation coverage explicitly",
       "retainedSemanticCode": "arithmetic-overflow",
-      "decision": "Schema 2 stores no UTF-16 metric, so the operation does no UTF-16 arithmetic. Its operation-level counterpart is that a leaf atom still carrying utf16Length is not the closed record and is rejected. The checked UTF-16 arithmetic moves to the derived reading and stays a gap there.",
+      "decision": "Schema 2 stores no UTF-16 metric, so the operation does no UTF-16 arithmetic. Its operation-level counterpart is that a leaf atom still carrying utf16Length is not the closed record and is rejected. The checked UTF-16 arithmetic moves to the derived reading and is exercised there.",
       "movedObligations": [
         {
           "surface": "utf16-derived-reading",
           "obligation": "Checked UTF-16 length of a derived reading cached by subtree identity and conversion version",
-          "owner": "DL-0159 Coordinates and Follow-On Debt (UTF-16 derived reading); no tracking issue yet",
-          "status": "gap until discharged on that surface"
+          "owner": "tests/replace-range-schema-2-fixtures.spec.mjs#derived UTF-16: rope-utf16-length-overflow",
+          "status": "covered by derived reading fixture"
         }
       ],
       "status": "unexecuted",

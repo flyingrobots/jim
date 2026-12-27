@@ -1,8 +1,8 @@
 {
   "maxLines": {
-    "spec/graph-rope-contract.spec.mjs": 537,
-    "spec/title-scene.spec.mjs": 817,
-    "spec/title-screen.spec.mjs": 518
+    "spec/graph-rope-contract.spec.mjs": 536,
+    "spec/title-scene.spec.mjs": 816,
+    "spec/title-screen.spec.mjs": 517
   },
   "forbiddenTypeKeywords": {},
   "booleanParameters": {}

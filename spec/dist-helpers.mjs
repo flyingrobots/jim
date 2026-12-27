@@ -11,7 +11,33 @@ const PREBUILT_DIST_ENV = 'JEDIT_DIST_PREBUILT';
 const PREBUILT_DIST_ENABLED = '1';
 const DIST_MAIN_PATH = path.join(REPO_ROOT, 'dist', 'main.js');
 
-let distBuildPromise;
+const builder = createDistBuilder(compileDist);
+
+function compileDist() {
+  const build = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+}
+
+export function createDistBuilder(compile) {
+  let pending;
+  function build() {
+    if (pending) return pending;
+    const attempt = Promise.resolve().then(compile).catch((error) => {
+      if (pending === attempt) pending = undefined;
+      throw error;
+    });
+    pending = attempt;
+    return attempt;
+  }
+  function buildSync() {
+    compile();
+    pending = Promise.resolve();
+  }
+  return { build, buildSync };
+}
 
 export function isPrebuiltDistEnabled() {
   return process.env[PREBUILT_DIST_ENV] === PREBUILT_DIST_ENABLED;
@@ -22,16 +48,7 @@ export async function ensureDistBuilt() {
     assert.ok(existsSync(DIST_MAIN_PATH), `${DIST_MAIN_PATH} should exist when ${PREBUILT_DIST_ENV}=1`);
     return;
   }
-  if (distBuildPromise == null) {
-    distBuildPromise = Promise.resolve().then(() => {
-      const build = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-      });
-      assert.equal(build.status, 0, build.stderr || build.stdout);
-    });
-  }
-  await distBuildPromise;
+  await builder.build();
 }
 
 export function ensureDistBuiltSync() {
@@ -39,12 +56,7 @@ export function ensureDistBuiltSync() {
     assert.ok(existsSync(DIST_MAIN_PATH), `${DIST_MAIN_PATH} should exist when ${PREBUILT_DIST_ENV}=1`);
     return;
   }
-  const build = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-  });
-  assert.equal(build.status, 0, build.stderr || build.stdout);
-  distBuildPromise = Promise.resolve();
+  builder.buildSync();
 }
 
 export async function importDist(...parts) {

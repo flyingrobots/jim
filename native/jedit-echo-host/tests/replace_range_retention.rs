@@ -78,21 +78,26 @@ fn retained_bytes_follow_changed_leaves() {
         "BASIS payload={} metadata={} length={length}",
         basis.payload, basis.metadata
     );
+    let mut previous = basis;
     let mut projected = 0;
     for step in 1..=EDITS {
         let offset = (step % BLOCKS) * LEAF_BYTES + step;
         let (retained, bytes) = commit(offset, offset + 1, vec![b'X']);
         projected += bytes;
         assert_eq!(bytes, length);
-        assert!(retained.payload > basis.payload);
+        assert!(retained.payload > previous.payload);
         println!(
             "EDIT {step} payload={} metadata={} projected={projected}",
             retained.payload, retained.metadata
         );
         assert!(
-            retained.payload <= basis.payload + step * LEAF_BYTES,
+            retained.payload <= previous.payload + LEAF_BYTES,
             "full snapshot at edit {step}"
         );
-        assert!(retained.metadata <= basis.metadata + step * METADATA_BUDGET);
+        assert!(
+            retained.metadata <= previous.metadata + METADATA_BUDGET,
+            "metadata budget exceeded at edit {step}"
+        );
+        previous = retained;
     }
 }

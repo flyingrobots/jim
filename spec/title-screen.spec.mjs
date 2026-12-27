@@ -10,7 +10,7 @@ import {
   loadTitleModules,
   positionedCells,
 } from "./title-screen-helpers.mjs";
-import { importDist } from "./workspace-helpers.mjs";
+import { importDist } from "./dist-helpers.mjs";
 
 const TITLE_WIDTH = 96;
 const TITLE_HEIGHT = 28;

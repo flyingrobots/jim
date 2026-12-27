@@ -1,21 +1,31 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { buildCompiler } from '../../edict/replace-range/tests/compiler.mjs';
-import { budgetFindings, declaredBudget, echoCeilings, measureStaticBound } from '../../edict/replace-range/tests/rope-static-bound.mjs';
+import { budgetFindings, compileObserver, declaredBudget, echoCeilings, measureStaticBound } from '../../edict/replace-range/tests/rope-static-bound.mjs';
 import { digest, SHA } from './authority-observation.ts';
-import { WITNESS, traceFromCargo } from './native-trace.ts';
+import { verifyJim } from '../../edict/jim/build.mts';
+import { observe } from './native-observer.ts';
+import { DIGEST, SOURCE, sourceSha256, WITNESS } from './native-trace.ts';
 import { checkout } from './native-checkout.ts';
 
 const HOST = 'native/jedit-echo-host/Cargo.toml';
 const ROPE = 'edict/replace-range/rope';
 const PIN = z.object({ commit: SHA });
+const Provider = z.object({ verifier: z.object({ sha256: DIGEST }) });
+const VERIFIER = 'schemas/edict-provider/package/v1/components/verifier.echo-dpo.component.wasm';
 const Toolchain = z.object({
   schema: z.literal('jedit.edict-toolchain-lock/v1'),
-  edict: PIN, echo: PIN, rust: z.object({ toolchain: z.string().min(1) }),
+  edict: PIN, echo: PIN.extend({ provider: Provider }), rust: z.object({ toolchain: z.string().min(1) }),
 });
 const Source = z.object({ name: z.string(), source: z.string().nullable() });
 const Metadata = z.object({ packages: z.array(Source) });
+const Executable = z.object({
+  reason: z.literal('compiler-artifact'),
+  target: z.object({ kind: z.tuple([z.literal('bin')]), name: z.literal('jedit-echo-host') }),
+  executable: z.string().min(1),
+});
 const BUILD_TIMEOUT_MS = 600_000;
 
 function cargo(toolchain: string, command: string, args: string[]) {
@@ -30,6 +40,18 @@ function checkEcho(toolchain: string, commit: string) {
   const engines = packages.filter(pkg => pkg.name === 'warp-core');
   const source = 'git+https://github.com/flyingrobots/echo?rev=' + commit + '#' + commit;
   if (engines.length !== 1 || engines[0]?.source !== source) throw Error('unexpected Echo runtime');
+}
+
+// Use Cargo's emitted path even when a target triple or custom target directory is configured.
+function buildHost(toolchain: string) {
+  const output = cargo(toolchain, 'build', ['--bin', 'jedit-echo-host', '--message-format=json-render-diagnostics']);
+  const binaries = output.trim().split('\n').flatMap(line => {
+    const artifact = Executable.safeParse(JSON.parse(line));
+    return artifact.success ? [artifact.data.executable] : [];
+  });
+  const [binary] = binaries;
+  if (!binary || binaries.length !== 1) throw Error('Expected one Jim host executable');
+  return binary;
 }
 
 function requiredPath(name: string) {
@@ -53,6 +75,9 @@ async function prove() {
   const lock = Toolchain.parse(JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8')));
   const toolchain = lock.rust.toolchain;
   checkInputs(edict, echo, lock);
+  stage = 'verifier';
+  const verifierSha256 = digest(readFileSync(join(echo, VERIFIER)));
+  if (verifierSha256 !== lock.echo.provider.verifier.sha256) throw Error('Echo verifier differs from lock');
   stage = 'echo-runtime';
   checkEcho(toolchain, lock.echo.commit);
   stage = 'compilation';
@@ -64,21 +89,23 @@ async function prove() {
   const budget = declaredBudget(JSON.parse(readFileSync(ROPE + '/edict.lawpack.json', 'utf8')));
   const findings = budgetFindings(build.bound, budget, echoCeilings(echo));
   if (findings.length) throw Error(findings.join(', '));
+  stage = 'observer-compilation';
+  verifyJim(echo, compileObserver(compiler));
   stage = 'native-witness';
-  const output = cargo(toolchain, 'test', ['--lib', WITNESS, '--', '--exact', '--nocapture']);
+  const binary = buildHost(toolchain);
   stage = 'trace';
-  const operation = traceFromCargo(output);
+  const observer = observe(binary);
   stage = 'final-checkout';
   checkout('.', jim);
   checkInputs(edict, echo, lock);
   return {
     jim, echo: lock.echo.commit, edict: lock.edict.commit,
-    source: ROPE + '/src/ReplaceRange.edict', buildLock: ROPE + '/edict.build-lock.json',
-    witness: WITNESS, staticBound: build.bound, operations: [operation],
+    source: SOURCE, sourceSha256: sourceSha256(), verifierSha256, ropeBuildLock: ROPE + '/edict.build-lock.json',
+    witness: WITNESS, staticBound: build.bound, observer,
   };
 }
 
-const schema = 'jim.native-operation-proof/v1';
+const schema = 'jim.native-observer-proof/v1';
 try {
   const trace = await prove();
   const traceSha256 = digest(JSON.stringify(trace));

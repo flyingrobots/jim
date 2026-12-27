@@ -5,56 +5,55 @@ import { join } from 'node:path';
 import { checkout, checkoutEnv } from './native-checkout.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { digest, replacePackageSha256 } from './authority-observation.ts';
-import { traceFromCargo } from './native-trace.ts';
+import { digest } from './authority-observation.ts';
+import { ObserverReport, packagesSha256, RELEASE } from './native-trace.ts';
 
-// Synthetic parser input. The Rust witness owns the live values.
 function sample() {
-  const before = digest('abcabc');
-  const commit = digest('commit');
+  const initial = {
+    kind: 'projection', requestId: 1, text: 'abc', sequence: 0, basis: digest('initial'),
+    mode: 'normal', pending: '', cursor: 0, register: '', evidence: null,
+  };
+  const committed = {
+    ...initial, requestId: 4, text: 'bc', sequence: 1, register: 'a', basis: digest('changed'),
+    evidence: {
+      attempt: digest('attempt'), release: RELEASE, receipt: digest('receipt'), order: 1,
+      reading: digest('reading'), observation: digest('observation'),
+    },
+  };
+  const legacy = { kind: 'obstructed', requestId: 2, code: 'invalid-protocol-request', message: 'Jim refused the request' };
   return {
-    coordinate: 'jedit.text.replace_range@2.replaceRange',
-    packageSha256: replacePackageSha256(),
-    packageAdmission: digest('admission'), invocationAdmission: digest('accepted'),
-    invocation: digest('invocation'), receipt: digest('receipt'), commit, tip: commit,
-    before, after: digest('abc!'), text: 'abc!',
-    legacy: { before, after: before, code: 'generated-operation-unavailable' },
-    missingPackage: { before, after: before, code: 'echo-obstructed', reason: 'OperationUnavailable' },
+    ok: true, corridor: 'jim-observer-replay', noDispatcher: true, packagesSha256: packagesSha256(),
+    initial, committed, legacy, patch: { ...legacy, requestId: 3 }, recovered: { ...committed, requestId: 1 },
   };
 }
 
-function cargo(record: object) {
-  return 'running 1 test\nGATE_E ' + JSON.stringify(record) + '\n';
-}
-
-test('Gate E requires exactly one observed native operation', () => {
-  const output = cargo(sample());
-  assert.deepEqual(traceFromCargo(output), sample());
-  assert.throws(() => traceFromCargo('running 0 tests'));
-  assert.throws(() => traceFromCargo(output + output));
+test('Gate E accepts one committed key with the exact restarted projection', () => {
+  const trace = sample();
+  assert.deepEqual(ObserverReport.parse(trace), trace);
+  for (const change of [
+    { noDispatcher: false }, { packagesSha256: digest('other') }, { legacy: undefined },
+    { patch: trace.legacy }, { legacy: { ...trace.legacy, code: 'other' } },
+    { initial: { ...trace.initial, basis: trace.committed.basis } }, { operation: 'replace' },
+    { recovered: trace.committed }, { recovered: { ...trace.recovered, register: 'b' } },
+  ]) assert.equal(ObserverReport.safeParse({ ...trace, ...change }).success, false, JSON.stringify(change));
 });
 
-test('Gate E rejects a direct edit and incomplete or inconsistent evidence', () => {
+test('Gate E rejects inconsistent recovery and identical but invalid commits', () => {
   const trace = sample();
   for (const change of [
-    { coordinate: 'legacy' }, { packageSha256: digest('other') },
-    { packageAdmission: undefined }, { invocationAdmission: undefined }, { invocation: undefined },
-    { receipt: undefined }, { tip: digest('other') }, { after: trace.before }, { text: 'wrong' },
-    { legacy: undefined }, { missingPackage: undefined },
-    { legacy: { ...trace.legacy, after: trace.after } },
-    { missingPackage: { ...trace.missingPackage, reason: 'BasisMismatch' } },
-    { missingPackage: { ...trace.missingPackage, after: trace.after } },
+    { sequence: 2 }, { text: 'wrong' }, { register: '' }, { basis: trace.initial.basis },
+    { evidence: { ...trace.committed.evidence, release: digest('other') } },
+    { evidence: { ...trace.committed.evidence, receipt: undefined } },
+    { evidence: { ...trace.committed.evidence, order: 0 } },
   ]) {
-    assert.throws(() => traceFromCargo(cargo({ ...trace, ...change })), JSON.stringify(change));
+    const committed = { ...trace.committed, ...change };
+    const recovered = { ...trace.recovered, ...change };
+    assert.equal(ObserverReport.safeParse({ ...trace, committed, recovered }).success, false, JSON.stringify(change));
   }
-});
-
-test('Gate E accepts the serial libtest prefix only for this witness', () => {
-  const line = cargo(sample()).split('\n')[1];
-  const serial = 'test host::gate_e::native_trace ... ' + line;
-  assert.deepEqual(traceFromCargo(serial), sample());
-  assert.throws(() => traceFromCargo('test other ... ' + line));
-  assert.throws(() => traceFromCargo(serial + '\n' + line));
+  for (const key of ['attempt', 'receipt', 'reading', 'observation']) {
+    const recovered = { ...trace.recovered, evidence: { ...trace.recovered.evidence, [key]: digest('other') } };
+    assert.equal(ObserverReport.safeParse({ ...trace, recovered }).success, false, key);
+  }
 });
 
 test('Gate E explains the failing input on stderr', () => {

@@ -11,28 +11,6 @@ const ORACLE_SUPPORT_PATH = path.join(
   "tests",
   "support",
 );
-const RECORDS_PATH = path.join(
-  process.cwd(),
-  "native",
-  "jedit-echo-host",
-  "src",
-  "records.rs",
-);
-const ROPE_FACADE_PATH = path.join(
-  process.cwd(),
-  "native",
-  "jedit-echo-host",
-  "src",
-  "rope.rs",
-);
-const RETAINED_FACT_READER_PATH = path.join(
-  process.cwd(),
-  "native",
-  "jedit-echo-host",
-  "src",
-  "rope",
-  "fact_read.rs",
-);
 const LAWPACK_PATH = path.join(
   process.cwd(),
   "contracts",
@@ -103,41 +81,13 @@ test("ReplaceRange oracle support modules stay within the Rust file budget", () 
   assert.deepEqual(oversized, []);
 });
 
-test("strict retained fact reading stays outside the rope facade", () => {
-  const facade = fs.readFileSync(ROPE_FACADE_PATH, "utf8");
-  assert.match(facade, /^mod fact_read;$/m);
-  assert.doesNotMatch(facade, /fn read_content_fact</);
-
-  const reader = fs.readFileSync(RETAINED_FACT_READER_PATH, "utf8");
-  assert.match(reader, /pub\(super\) fn read_content_fact</);
-  assert.match(reader, /content_node_id\(F::ID_DOMAIN, &bytes\)/);
-});
-
-test("fact decoding invariant names its selected reader scope", () => {
-  const source = fs.readFileSync(new URL(import.meta.url), "utf8");
-  const decoderTestNames = [
-    ...source.matchAll(/^test\("([^"\n]*fact byte decoding[^"\n]*)"/gm),
-  ].map((match) => match[1]);
-
-  assert.deepEqual(decoderTestNames, [
-    "attached, pending, and strict retained fact byte decoding is shared",
-  ]);
-});
-
-test("attached, pending, and strict retained fact byte decoding is shared", () => {
-  const records = fs.readFileSync(RECORDS_PATH, "utf8");
-  const facade = fs.readFileSync(ROPE_FACADE_PATH, "utf8");
-  const reader = fs.readFileSync(RETAINED_FACT_READER_PATH, "utf8");
-  const recordsRawDecoderCount =
-    records.match(/serde_json::from_slice/g)?.length ?? 0;
-
-  assert.equal(recordsRawDecoderCount, 1);
-  assert.match(records, /pub\(crate\) fn decode_fact_bytes</);
-  assert.match(records, /decode_fact_bytes\(payload\.bytes\.as_ref\(\)\)/);
-  assert.match(facade, /decode_fact_bytes::<F>\(&pending\.bytes\)/);
-  assert.doesNotMatch(facade, /fn decode_pending|serde_json::from_slice/);
-  assert.match(reader, /decode_fact_bytes::<F>\(&bytes\)/);
-  assert.doesNotMatch(reader, /fn decode_fact_bytes|serde_json::from_slice/);
+test("the frozen oracle and its planner stay outside the production host", () => {
+  const host = path.join("native", "jedit-echo-host", "src");
+  for (const name of ["host.rs", "records.rs", "rope/fact_read.rs", "rope/edit_schedule.rs", "generated/contract.rs"]) {
+    assert.equal(fs.existsSync(path.join(host, name)), false, name);
+  }
+  const corpus = JSON.parse(fs.readFileSync(path.join(LAWPACK_PATH, PUBLISHED_ARTIFACTS[2]), "utf8"));
+  assert.equal(corpus.sourceSet.digestHex, "7b736bafa1350b0ab8f5739eeddbbce0329c568a3559d4ef832fa6c4b082cca0");
 });
 
 test("ReplaceRange updater isolates writers before committed-resource readers", () => {
@@ -151,10 +101,7 @@ test("ReplaceRange updater isolates writers before committed-resource readers", 
     update,
     /JEDIT_UPDATE_REPLACE_RANGE_SCHEMA=1 cargo test --locked .* published_schema_and_codec_vectors_regenerate_byte_for_byte -- --exact --test-threads=1/,
   );
-  assert.match(
-    update,
-    /JEDIT_UPDATE_REPLACE_RANGE_ORACLE=1 cargo test --locked .* replace_range_oracle_matches_the_committed_corpus -- --exact --test-threads=1/,
-  );
+  assert.doesNotMatch(update, /JEDIT_UPDATE_REPLACE_RANGE_ORACLE/);
   assert.match(update, /&& npm run lawpack:replace-range:check$/);
   for (const target of [
     "replace_range_schema",

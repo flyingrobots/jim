@@ -3,7 +3,7 @@ use std::fmt;
 #[path = "support/replace_range_contract.rs"]
 mod contract;
 
-use jedit_echo_host::records::{
+use crate::records::{
     fact_type_id, BlobFact, BranchFact, BufferFact, DiffFact, HeadFact, LeafFact, NodeIdBytes,
     RewriteFact, TypedFact,
 };
@@ -394,3 +394,6 @@ fn schema_qualifies_local_oracle_identifiers_by_the_top_level_warp() {
         "every footprint and patch identifier is qualified by top-level warpId"
     );
 }
+
+#[path = "support/records.rs"]
+pub mod records;

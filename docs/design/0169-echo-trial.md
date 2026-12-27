@@ -18,7 +18,7 @@ updated: "2026-12-20"
 
 ## Decision Summary
 
-Measure the existing Echo target with synthetic edits and retained outcomes. Require explicit support for the shared profile. Keep the compatibility host and the authored rope package distinguishable throughout.
+Measure the existing Echo target with synthetic edits and retained outcomes. Require explicit support for the shared profile. Keep the authored rope proof separate from the shared profile.
 
 ## Sponsored Human
 
@@ -126,11 +126,12 @@ Echo orders simultaneous candidates by ingress identity. Report the actual sched
 
 ## Retrospective
 
-[Pull request 767](https://github.com/flyingrobots/jim/pull/767) adds two separate witnesses. The compatibility run can exercise the native text contract. The authored run covers the actual compiled edit on a seeded Echo graph. Neither runtime surface establishes the complete portable profile.
+The portable runner stops before opening a host. The authored rope program
+has its own physical proof and cannot certify portable conformance.
 
 ### Reproduce the controls
 
-Run the following from the repository root with installed Node dependencies, a built native host and the pinned Cargo dependencies. If you use a separate Cargo target directory, set `JEDIT_ECHO_HOST_BIN` to the corresponding debug host executable.
+Run from the repository root with installed Node dependencies and the pinned Cargo dependencies.
 
 ```bash
 node --test contracts/jedit/echo-trial/run.test.mjs
@@ -140,11 +141,12 @@ cargo test --locked --offline --manifest-path native/jedit-echo-host/Cargo.toml 
 
 _Listing 1. The Node tests cover wire responses and lawpack generation. The Rust probes check real settlement, recovery, package integrity and read permission._
 
-For a single scenario feed a JSON line to `node contracts/jedit/echo-trial/run.mjs`. Set `TRIAL_EVIDENCE_DIR` to a fresh private directory to retain raw responses. Default selection returns `Unsupported` before native intake. Add `--compatibility` only to measure the native baseline. It counts response bytes, starts a new process on each step, and retains the log alongside the evidence. Its raw diagnostics can include the winning head and must stay outside the public projection.
+For one scenario feed a JSON line to `node contracts/jedit/echo-trial/run.mjs`.
+Set `TRIAL_EVIDENCE_DIR` to a fresh private directory to retain the refusal.
+The runner returns `Unsupported` with no host requests, including when
+given the retired compatibility option.
 
 ### Observed results
-
-The shortening scenario from the shared fixture at `4da4b1eb` imported `hello world` and applied `Jim` on the compatibility host. Its stale reply lacked a witnessed decision. The adapter retained the original `stale-basis` reply and stopped with `Unsupported`. A separate run read the historical bytes and recovered `hello Jim` after restart.
 
 The authored witness used Echo `d1701c13`, the Ambyte `1f46a521` candidate and [its provenance](../../native/jedit-echo-host/tests/fixtures/replace-range-candidate/provenance.json). It inserted `hello world` into a seeded empty buffer. Two distinct envelopes passed preflight before either settled. Echo selected the Jim edit in ingress order on tick 2. The Desk edit received `RefusedStale` for zero tariff units on tick 3. This changed the evidence coordinate while preserving the graph root and text head. Reopening the log recovered both decisions. Exact redelivery returned both original submission IDs without another tick.
 

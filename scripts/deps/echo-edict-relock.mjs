@@ -45,7 +45,6 @@ export const ECHO_PINNED_MANIFESTS = Object.freeze([
 export const MANAGED_PATHS = Object.freeze([
   'native/jedit-echo-host/Cargo.toml',
   'native/jedit-echo-host/Cargo.lock',
-  'native/jedit-echo-host/src/generated',
   'contracts/jedit/lawpacks/replace-range-v1',
   'edict/replace-range/edict.lawpack.json',
   'edict/replace-range/edict.toolchain-lock.json',
@@ -282,14 +281,7 @@ function moveCargoPins(manifestPath, echoCommit) {
   run('cargo', ['update', '--manifest-path', manifestPath, ...packages]);
 }
 
-function regenerateHostBindings(echoRepository) {
-  const generated = path.join(HOST_ROOT, 'src', 'generated', 'contract.rs');
-  run('cargo', [
-    'run', '-q', '-p', 'echo-wesley-gen', '--',
-    '--schema', path.join(PROJECT_ROOT, 'contracts', 'jedit', 'echo-text.graphql'),
-    '--contract-host', '--out', generated,
-  ], { cwd: echoRepository });
-  run('rustfmt', ['--edition', '2021', generated]);
+function buildObserver() {
   run('cargo', ['build', '--manifest-path', path.join(HOST_ROOT, 'Cargo.toml'), '--all-targets']);
 }
 
@@ -365,7 +357,7 @@ function relock({ echoRepository, edictRepository, echoCommit, edictCommit }) {
   // The schema-2 row runner is built only by its own test; move its lock here.
   run('cargo', [`+${toolchain}`, 'update', '--manifest-path', path.join(PROJECT_ROOT, ROPE_RUNTIME_MANIFEST),
     '-p', 'echo-edict-canonical', '-p', 'warp-core'], { cwd: PROJECT_ROOT });
-  regenerateHostBindings(echoRepository);
+  buildObserver();
   run('npm', ['run', '-s', 'lawpack:replace-range:update'], { cwd: PROJECT_ROOT });
 
   const lawpackPath = path.join(APPLICATION_ROOT, 'edict.lawpack.json');

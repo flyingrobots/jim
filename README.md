@@ -8,61 +8,22 @@
 
 Jim is a **_Vim_**-shaped modal editor for people and agents who are tired of pretending that mutable files are the whole story.
 
-It keeps the parts of Vim that belong in your hands — modes, operators, motions, text objects, registers, command-line workflows — and relocates the strange part beneath the floorboards. Under the visible editor lives causal history, command provenance, bounded observation, and Echo-backed text authority. Jim is not trying to become a larger Vim, a terminal IDE, or a protocol cosplay performance. It is trying to become a small, sharp editor with a memory and the decency to explain itself.
-
-Most editors act as if the file on disk is the truth and everything else is a rumor. Jim comes from a different place. In Jim, files are materialized projections over causal history: real, useful, necessary, but not sovereign. The surface stays direct. The ontology gets weirder. The runtime can answer questions ordinary editors mostly dodge: what changed, why it changed, what evidence supports that answer, what the buffer looked like before, and whether the thing you are looking at is current head, retained history, or a bounded projection with a narrower claim.
-
-### The post-Unix philosophy
-
-Unix says: everything is a file.  
-Jim says: files are a useful fiction, but they are not the base reality.
-
-The point is not to force users to think about runtime substrate lore every time they type `dw`. The point is the opposite. The hands should stay calm. The semantics should stay familiar. The weirdness should be concentrated below the product boundary, where it can do actual work: preserving provenance, making history inspectable, keeping observations bounded, and making destructive edits less magical.
-
-Many features already exist or are in the process of being dragged into honesty: graph-rope domain law, command provenance through `:why`, Graft-backed syntax highlighting and outlines, witness scripts, and a growing Jim/Vim command surface. The former local history drawer and Echo-shaped TypeScript runtime were deleted because they could not support their causal claims. Vim compatibility is preserved where it matters. If Vim is already in your fingers, Jim should feel less like a betrayal and more like a suspiciously well-behaved fork from a better timeline.
-
-### Is this just Vim + Git?
-
-No, [get outta here](https://github.com/flyingrobots/echo#is-this-just-git).
-
-### How Vim-like is Jim?
-
-See `docs/vi_diff.txt` for differences from Vim.
-
-### Should I use Jim?
-
-Probably not yet, unless you enjoy living near the active edge of a weird — but ambitious — editor.
-
-That said, I have started dogfooding it and pushing it toward daily-driver territory. Jim is especially useful for editing programs and other plain text where trust, auditability, and recoverability matter. All core commands use ordinary keyboard characters. The editing surface is meant to stay quiet, direct, and fast. The editor should not scream just because the runtime underneath it knows more than most editors dare to remember.
-
-Jim aims to remain lightweight at the surface even as the machinery beneath it becomes causally explicit. Echo hosts the production text path. The native process installs the authored Ambyte ReplaceRange package for single-range edits. Wesley bindings still serve buffer import, checkpoint declaration and bounded observations. Echo owns admission, scheduling, graph state, receipts and recovery. Unsupported operations fail closed.
-
-Jim lives at [flyingrobots/jim](https://github.com/flyingrobots/jim). The packages, contracts, release gates, and internal APIs still use the name `jedit`.
+Try one edit and watch it survive a restart. Jim reads a short file,
+sends a physical key to a verified program running in Echo and displays
+the committed result. You can reopen the original file and see the edit
+even though the file still contains its original bytes.
 
 ## Distribution
 
-Maybe one day Jim will arrive through ordinary package channels, all civilized and respectable.
-
-For now, build it from source. Run the development scripts. Read the witnesses. Treat the repository as what it presently is: an editor, a proof harness, a design lab, and a pressure vessel for the Echo stack. If Echo cannot host a real editor without cheating, then Echo does not get to pretend it is ready.
-
-Check out the repository from GitHub. It includes the terminal application,
-command provenance projections, production cutover guards, and an honest Echo
-kernel smoke witness. The former local Echo-shaped session scripts were deleted.
+Build from source in a trusted checkout. Jim is an experimental observer
+with one editing key. Keep using your regular editor for file changes.
 
 ## Compiling
 
 ```bash
 npm ci
 npm run build
-node dist/main.js
-```
-
-The build and witness tooling live in the repository and the `scripts/` directory. Read `GUIDE.md` for operational guidance, `ARCHITECTURE.md` for layer rules and dependency posture, and `ADVANCED_GUIDE.md` for the render and authority path. [Current posture](#current-posture) below is the statement of current truth.
-
-To run Jim directly from source after `npm ci`, use the command below. It builds the native Echo host and starts the terminal editor.
-
-```bash
-npm run jim
+npm run jim -- FILE
 ```
 
 To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
@@ -79,143 +40,36 @@ This path accepts one key at a time. It rejects bracketed paste, ambiguous
 input, unsupported commands and deletion at a non-ASCII character.
 An unmarked pasted character can act as a key, including `x`.
 
-If the host cannot start, text operations fail closed. There is no local
-text-authority fallback. `JEDIT_ECHO_HOST_BIN` may select another compatible
-binary. Only the no-argument workspace honors a caller-supplied
-`JEDIT_ECHO_WAL_DIR` for its filesystem log.
-
-## Installation
-
-See [Build And Startup](docs/jedit-echo-end-to-end.md#build-and-startup) for building the native Echo host and launching the editor.
-
-At the moment, setup is aimed less at “install this polished public editor” and more at “prove this Echo-backed edit/read path is real, bounded, and honest.” This is not a bug in the README. The product should earn its myths.
+If the host cannot start, Jim reports an obstruction. Omitting FILE
+prints a usage error. The package always uses its own native executable.
+There is no workspace launcher or browser editor.
 
 ## Documentation
 
-Start here:
-
-- `GUIDE.md` — how to run, build, validate, and inspect the Echo cutover posture.
-- `ADVANCED_GUIDE.md` — how the visible editor, projections, and Echo authority fit together.
-- `ARCHITECTURE.md` — the layer rules, dependency graph, and product vocabulary.
-- `docs/browser-demo.md` — the static browser demo page and what it does and does not claim.
-- `docs/browser-bundle.md` — how `npm run build:web` builds the browser bundle from source.
-- `docs/jim-component-ownership.md` — who owns what across Jim, Jedit, Ambyte, and Echo, now and in the target.
-- [ADR 0002](docs/adr/0002-portable-application-semantics.md) — the accepted application model and the [Echo and journal trial](docs/rfc/jim-rfc-0002.md#11-trial-contract).
-- `docs/design/` — active design documents and accepted doctrine.
-- `docs/design/echo-identity-doctrine.md` — canonical Echo identity, scope, and transport doctrine.
-- `docs/method/` — process, roadmap, documentation, CI, and proof policy.
-- `docs/jedit-echo-end-to-end.md` — the current jedit-plus-Echo proof path.
-
-Inside the editor, the command surface continues to grow. The roadmap is not “become all of Vim and then add lore.” The roadmap is accountable editing through a product loop with teeth: explain, preview, admit, recover.
+- [Guide](GUIDE.md) walks through a repeatable terminal session.
+- [Architecture](ARCHITECTURE.md) defines the layer boundaries.
+- [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
+- [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.
+- [CI](docs/method/ci.md) explains the evidence required before merge.
 
 ## Current posture
 
-This section is the repository's statement of current truth and of the order of work. Keep it current when execution gravity changes; historical implementation claims belong in Git history.
+The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295).
+The terminal imports bytes and forwards physical input. Jim's verified
+packages choose the edit. Echo admits the event, settles the change and
+returns evidence. A fresh host recovers the same projection and receipt.
+The [cutover](docs/design/0298-observer-cutover.md) removes both the
+frontend command planner and native compatibility dispatcher.
 
-Direct file launch now runs a bounded `Jim.edict` observer in Echo. The no-argument workspace still submits individual operations. Do not add editor vocabulary to Echo or move Jim's semantic state machine into a generated TypeScript client.
-
-The [iterative rope capability inventory](docs/design/0162-iterative-rope-capability-inventory.md)
-measures remaining source/provider boundaries against exact public artifacts.
-Its results inform the authored-rope work; they do not establish ReplaceRange
-acceptance or change the production package pins.
-
-What you get right now includes:
-
-- Vim-shaped editing with Normal and Insert behavior, plus a growing command surface.
-- A trusted native Rust host, `jedit-echo-host`, linked to Echo. Production startup launches it; there is no TypeScript text runtime or generic WASM facade in the product text path.
-- Buffer open/create, insert, replace, delete, checkpoint declaration, bounded text-window reads, scheduler receipts, and restart recovery.
-- Native [basis-pinned snapshot export](docs/echo-application-hosting-guide.md#native-snapshot-export) through a complete Echo reading. Browser export, multi-range editing, range `:why`, causal line-diff, and undo/redo still return typed obstructions.
-- No local history drawer or undo stack; those surfaces remain unavailable until they can read retained, basis-pinned Echo evidence.
-- Graft-backed syntax highlighting, outlines, diagnostics, and structural projections where available.
-- Witness scripts and JSON-reporting evidence tools for CI, agents, and release-gate work.
-- Agent-oriented interfaces for bounded, inspectable editing workflows.
-
-How the workspace text path works today
-
-- `contracts/jedit/echo-text.graphql` declares buffer creation, single-range replacement, checkpoint declaration, and bounded text-window observation.
-- Echo's `echo-wesley-gen --contract-host` output supplies canonical EINT codecs, operation identities, registry evidence, generated rules, and the query observer plan under `native/jedit-echo-host/src/generated/`.
-- The native host registers that package, submits EINT envelopes through Echo's WAL-acknowledged app capability, asks Echo's trusted host to derive installed-operation admission evidence, runs scheduler-owned ticks, and returns opaque receipt and reading identities.
-- Buffer authority is an immutable graph rope stored in Echo's worldline graph. Narrow edits path-copy touched nodes and retain untouched subtree identity.
-- Restart reconstructs witnessed submissions, graph state, and receipts from Echo's filesystem runtime WAL. The recovered host can continue editing.
-- TypeScript currently owns the JSONL process adapter, request/result mapping, coordinate branding, and disposable UI projections. Its request mapping is explicit migration debt: in the target corridor TypeScript normalizes canonical events and transports artifacts, but has zero semantic authority to interpret commands, choose operations, derive ranges, advance Jim state, or optimistically mutate visible text.
-- Jim owns `RopeCheckpointDeclared` semantics. Echo admits and schedules the generated declaration, persists its Jim fact in the graph/WAL history, and returns the opaque receipt and tick identities. Declaration validates that its basis head belongs to the stated Jim buffer worldline and does not mint a text head, rewrite, diff, or causal anchor. A Jim checkpoint declaration and an Echo causal anchor remain separate propositions; no anchor association is created automatically.
-- The native host checks an edit against its observed head before WAL submission. It reports the compiled package digest and verifies the committed effect against Echo’s history tip. The remaining generated operations use `0.1.0-wesley-compat`.
-- Checkpoint reason remains a transitional GraphQL `String` because the pinned Wesley contract-host enum emitter produces Rust that does not compile for this enum shape. The installed native Jim contract still admits exactly `manual-save`, `autosave`, `retention-boundary`, `export`, and `import`; an arbitrary string is not an admitted checkpoint proposition.
-- The full-snapshot runtime, local graph-rope executor, local admission loop, locally manufactured receipts, fake production transports, and optimistic text mutation path remain deleted.
-- Test doubles are permitted only under test code and only through explicit injection. The production cutover guard scans TypeScript, executable scripts, and native host Rust for forbidden local authority.
-
-The current wedge is not “more editor.” It is accountable editing.
-
-Jim is the product shape I am using to apply pressure to a broader causal computing vision. What sets it apart is that it is trying to do one thing most editors barely attempt: explain what happened in terms stronger than “because the buffer changed.” That is where `:why`, historical basis preview, proposal strands, and strand/braid/worldline UX are headed. The editor should not merely let you act. It should be able to account for the act afterwards.
-
-This does not mean Jim currently claims full causal omniscience. It does not. Some parts of the story already exist. Some are actively being proven. Some are still roadmap. The weirdness here is intentional, but it is not supposed to be fake.
-
-### Authority boundary
-
-The no-argument workspace uses the following mutation path.
-
-```text
-Jim command
--> Jim-owned validated request
--> Echo host process port
--> Authored ReplaceRange action or generated compatibility operation
--> Echo WAL-acknowledged submission
--> Echo-owned installed-operation admission
--> Echo scheduler-owned tick
--> Jim graph-rope facts + opaque Echo receipt
--> Echo bounded query observation
--> disposable Jim UI projection
-```
-
-In the target Ambyte corridor, Jedit normalizes physical input into one canonical event envelope with stable event, source, ordering, normalized-input, and admission coordinates. Echo admits and transports the envelope without inspecting Jim or Jedit fields. Only `jim.core`, authored from `Jim.edict`, interprets editor meaning. [Jim: Components, Responsibilities, and Ownership](docs/jim-component-ownership.md) holds the frozen ownership and causal-settlement contract.
-
-```text
-terminal bytes
--> Jedit adapter emits one canonical event envelope
--> Echo realm admits and delivers it opaquely under an exact JimRelease
--> jim.core interprets the event and durably retains any command attempt
--> jim.core requests jedit.text TextWindow.edict
--> Echo returns a basis-bound Reading
--> jim.core composes jedit.text ReplaceRange.edict
--> Echo privately evaluates one combined Jim-and-buffer candidate
--> one realm and epoch atomically settles Jim, Buffer, result, and evidence
-   or retains a distinct CandidateSettlementRejected outcome
--> Jedit renders one declared causal view basis
-```
-
-A generated client may encode events, install or address verified packages, transport readings/outcomes/receipts, and decode typed projections. It is a syscall stub, not Jim. A direct generated-client invocation of `ReplaceRange` is permitted only in an explicitly test-only operation conformance harness.
-
-### Artifact boundaries
-
-These artifacts are intentionally not interchangeable:
-
-| Artifact | Role |
-| --- | --- |
-| `jedit.text.schema@1` | Application fact shapes, codecs, and identity rules |
-| `jedit.text.ReplaceRange.oracle@1` | Independent expected-behavior evidence |
-| `ReplaceRange.edict` | `jedit.text`-authored operation semantics composed by `jim.core` |
-| Echo Target IR and verified package | Compiler-produced generic executable meaning |
-| Echo receipt | Evidence of one admitted execution against one basis |
-
-The oracle is never a program. Echo must not synthesize an evaluator or package from the schema or oracle.
-
-Runtime identity follows [the Echo identity doctrine](docs/design/echo-identity-doctrine.md). Jim must not copy Echo identity domains, admission policy, scheduler behavior, WAL evidence, or support-policy logic.
+The standalone rope and bounded-read proofs exercise independent
+operations. They do not add editor commands. The old browser demo has
+been replaced by a static notice.
 
 ### Roadmap
 
-The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295). In order:
-
-1. Keep the narrow create/replace/checkpoint/read corridor green against Echo-owned WAL, admission, scheduling, graph state, receipts, and restart recovery.
-2. Avoid restoring broad editor feature parity through transitional APIs.
-3. Keep the native persistent-rope `ReplaceRange.edict` cutover verified against the package build lock and Echo receipts. The flat-text reference is already authored, built through the pinned Ambyte package chain, and verified in Echo; it is the logical-text reference for the persistent-rope differential gate, not graph admission or recovery evidence.
-4. Build it through Ambyte's public application-build boundary and let the first honest compiler or target-profile failure route work to its owning repo.
-5. Extend Echo only for generic bounded-program capabilities proven necessary by the compiler-produced package; prove the result against the independent Jedit oracle.
-6. Preserve the direct-file observer proof across compiler and Echo pin changes.
-7. Move production Jedit to canonical event submission and disposable rendering; make frontend operation orchestration and the Wesley/native planner route unreachable, then delete them.
-8. Migrate create/open and checkpoint lawpacks under the same ownership model.
-9. Add optional causal-anchor association as a proposition separate from checkpoint declaration only when a concrete consumer requires it.
-10. Extend native snapshot export to a recoverable save protocol through Jim-authored operations, then derive undo/redo candidates from retained Echo history and invoke generated inverse operations through basis-pinned Echo observations.
-11. Delete the remaining compatibility host package and semantic JSONL glue; retain only raw event/artifact transport required by the final membrane.
+Extend the verified observer with more commands, then prove export and
+provenance against retained history. The product goals below describe the
+target. Today's only supported edit is `x` at the start of the file.
 
 ### Hard gates
 
@@ -225,8 +79,7 @@ The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/29
 - Do not manufacture Echo receipts, ticks, admissions, anchors, or identities.
 - Do not make the UI claim causal evidence that Echo cannot return.
 - Do not treat a cache, WAL mirror, queue, map, or materialization as semantic authority beside Echo history.
-- Do not widen the handwritten compatibility protocol for feature parity.
-- Do not describe the Wesley compatibility package as the final Ambyte design.
+- Keep the retired compatibility dispatcher out of executable builds.
 - Do not put `ReplaceRange`, rope operations, `Buffer`, or `TextWindow` semantics in Echo production code.
 - Do not let TypeScript map commands to operations in final production composition.
 
@@ -310,17 +163,9 @@ Latest news, design notes, and witness surfaces live in the repository. For deep
 
 ### Useful entry points
 
-- `scripts/jedit-command-provenance-witness.mjs` — command provenance witness.
-- `scripts/jedit-echo-host-witness.mjs` — authored operation, Echo tick, and
-  bounded-reading witness.
-- `npm run echo:atom-write:prove` — one atom written through Echo's
-  `tick_once`, its receipt checked against the commit, and recovery by a fresh
-  process after the writer is killed at a WAL boundary.
-- `cargo test --locked --release --manifest-path native/jedit-echo-host/Cargo.toml --test replace_range_tick -- --nocapture --test-threads=1` — ReplaceRange edits (inside one leaf
-  and across a leaf boundary) through Echo's `tick_once`, checked against a
-  reference model and recovered from a WAL without a second apply.
-- `scripts/jedit-production-cutover-guard.mjs` — rejects local production
-  authority and fake compatibility paths.
+- `npm run witness:echo` submits one key and verifies recovery.
+- `node scripts/ci/native-proof.ts` runs [Gate E](docs/method/ci.md#reproduce-gate-e).
+- `npm run test:edict-rope` exercises the independent rope proof.
 
 If something goes wrong, read the relevant design docs, run the nearest witness, and then open an issue.
 

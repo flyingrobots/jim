@@ -1,3 +1,4 @@
+import { isolatedCli } from './jim-install.mjs';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -81,9 +82,9 @@ for (const [reason, args, code] of [
   ['missing file', ['dist/main.js/unavailable'], 'jim-import'],
   ['host cannot start', ['src/main.ts'], 'jim-host'],
 ]) {
-  test(`CLI obstructs ${reason} without launching a workspace`, () => {
-    const result = spawnSync(process.execPath, ['dist/main.js', ...args], {
-      encoding: 'utf8', timeout: 3000, env: { JEDIT_ECHO_HOST_BIN: 'dist/main.js/unavailable' },
+  test(`CLI obstructs ${reason} without launching a workspace`, t => {
+    const result = spawnSync(process.execPath, [isolatedCli(t), ...args], {
+      encoding: 'utf8', timeout: 3000, env: { JEDIT_ECHO_HOST_BIN: process.execPath },
     });
     assert.equal(result.status, 1, String(result.error ?? result.stderr));
     assert.equal(result.stderr, '');

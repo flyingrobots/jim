@@ -13,7 +13,7 @@ type Request = ReturnType<typeof keyRequest | typeof openRequest>;
 export function jimHost(file: string) {
   const identity = createHash('sha256').update(file).digest('hex');
   const authority = join(process.cwd(), '.jedit', 'jim', identity);
-  const binary = process.env['JEDIT_ECHO_HOST_BIN'] ?? resolve(HOST_PATH);
+  const binary = resolve(import.meta.dirname, '..', '..', HOST_PATH);
   const child = spawn(binary, [HOST_FLAG], {
     stdio: ['pipe', 'pipe', 'ignore'],
     env: { ...process.env, JEDIT_ECHO_WAL_DIR: authority },

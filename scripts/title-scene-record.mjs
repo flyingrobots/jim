@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createTitleSceneLoaderPort } from "../dist/adapters/title-scene-loader.js";
-import { loadStartupTitleMeshes } from "../dist/adapters/workspace-title-meshes.js";
+import { loadStartupTitleMeshes } from "../dist/adapters/title-meshes.js";
 import {
   TITLE_SCENE_PREVIEW_RENDER_MODE,
   createTitleScenePreviewModel,

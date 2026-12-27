@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 
 
 export const { createEchoBoundedReadHostProcess } = await import(
-  pathToFileURL(path.join(process.env.JEDIT_BOUNDED_READ_DIST, "adapters", "echo-text-contract-host-process.js")).href
+  pathToFileURL(path.join(process.env.JEDIT_BOUNDED_READ_DIST, "adapters", "bounded-read-proof.js")).href
 );
 
 export const ECHO_PACKAGE_SHA256 = "a38f1b6694a577d71ce7ff89903a8a014fd8670ab2367bc1f75b93a4d72c0e84";

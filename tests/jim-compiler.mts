@@ -4,7 +4,7 @@ import child from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
-import { getEnvironmentData, isMainThread, parentPort, setEnvironmentData } from 'node:worker_threads';
+import threads, { getEnvironmentData, isMainThread, parentPort, setEnvironmentData } from 'node:worker_threads';
 import { encode } from 'cbor-x';
 import { canonicalArtifactDigest } from '../edict/replace-range/tests/verification-evidence.mjs';
 
@@ -19,6 +19,24 @@ const shared = getEnvironmentData(counter);
 if (!(shared instanceof SharedArrayBuffer)) throw new Error('Missing shared counter');
 const active = new Int32Array(shared);
 const events = join(root, 'events');
+if (isMainThread) {
+  const dispatch = join(root, 'dispatch');
+  let outstanding = 0;
+  let peak = 0;
+  let initial = 0;
+  class TrackedWorker extends threads.Worker {
+    constructor(...args: ConstructorParameters<typeof threads.Worker>) {
+      super(...args);
+      outstanding++;
+      peak = Math.max(peak, outstanding);
+      // Snapshot the first synchronous batch before worker exit callbacks can run.
+      if (peak === 1 && initial === 0) queueMicrotask(() => { initial = outstanding; });
+      this.once('exit', () => { outstanding--; });
+    }
+  }
+  Object.defineProperty(threads, 'Worker', { value: TrackedWorker });
+  process.once('exit', () => writeFileSync(dispatch, JSON.stringify({ initial, peak, outstanding })));
+}
 const ok = { type: 'status', status: 'ok', errors: 0, exitCode: 0 };
 
 function cargo(args: string[]) {

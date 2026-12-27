@@ -15,15 +15,18 @@ function verify(fault = '') {
     const result = spawnSync(process.execPath, args, { cwd: REPO_ROOT, env, encoding: 'utf8', timeout: 30000 });
     if (result.error) throw result.error;
     const events = readFileSync(join(root, 'events'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-    return { ...result, events };
+    const dispatch = JSON.parse(readFileSync(join(root, 'dispatch'), 'utf8'));
+    return { ...result, events, dispatch };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
 test('verification builds once and overlaps two isolated checks across the serial package set', () => {
-  const { status, stderr, events } = verify();
+  const { status, stderr, events, dispatch } = verify();
   assert.equal(status, 0, stderr);
+  // #928 bounds all live workers, including those outside the compiler call.
+  assert.deepEqual(dispatch, { initial: 2, peak: 2, outstanding: 0 });
   const [compiler, lawpack, ...apps] = events;
   assert.deepEqual([compiler.name, lawpack.name], ['compiler', 'lawpack']);
   const expected = ['request', 'observe', 'decide', 'apply', 'settle', 'resolve',

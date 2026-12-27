@@ -905,6 +905,13 @@ resulting text and state. The host reconstructs that observation from
 committed facts, compares its digest with Echo's terminal record and only
 then sends the projection. Refusal publishes no partial text or state.
 
+The [range reader](../native/jedit-echo-host/src/jim/range.rs) checks the
+same observation before attributing bytes. It can prove an import at
+genesis or translate through the first committed prefix edit. After further
+edits only the latest replacement has a verified origin in this bounded
+view. Untraced bytes stay visible as gaps. The terminal keeps no second
+history. See the [query contract](echo-application-hosting-guide.md#explain-a-range).
+
 The terminal sends the observed basis, next sequence, physical key, modifiers
 and composition flag. The process binds source and principal to local
 terminal input. Attempt identity includes those fields, basis, realm and

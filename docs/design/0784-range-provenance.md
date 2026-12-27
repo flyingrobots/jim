@@ -136,7 +136,7 @@ Use option B through the observer. Do not restore the workspace dispatcher. Keep
 
 - [x] Check the active provider and identify the missing replacement capability.
 - [x] Bind the query to an active head and recover interval evidence.
-- [ ] Verify invalid, stale and incomplete observations and document support.
+- [x] Verify invalid, stale and incomplete observations and document support.
 
 ## Tests To Write First
 
@@ -168,4 +168,15 @@ Keep browser qualification and UI changes in their existing issues.
 
 ## Retrospective
 
-Pending the production witness.
+The [first process run](https://github.com/flyingrobots/jim/blob/1620fa767f5436de1c29daa2142ed348c70d042d/native/jedit-echo-host/src/jim_process.rs)
+returned `invalid-protocol-request`. The verified native session now
+distinguishes the changed and untouched letters in both `aa` → `Aa` and
+`aAé` → `AAé` after restart. Deletion translates surviving offsets by one.
+A second toggle restores the original text but only the latest replacement
+has a retained link. The rest of the interval reports unavailable history.
+
+The [process and client witnesses](https://github.com/flyingrobots/jim/tree/8648f7663fa575fef208cf748009ae9dfe90cdaf/spec)
+ran with [Echo 60bc1f2e](https://github.com/flyingrobots/echo/commit/60bc1f2e37bf5db40111622dd5666c53329574e5).
+Build the native host and TypeScript with `npm run build`, then run
+`JEDIT_DIST_PREBUILT=1 node --test spec/jim-echo-process.spec.mjs spec/jim-range-client.spec.mjs`.
+The client serializes transport requests separately from the editor's key sequence.

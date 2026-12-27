@@ -17,6 +17,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode } from 'cbor-x';
 import { relockMutationLock } from './low-u-mutation-relock.mjs';
+import { checkedOperation, operationPath, provenancePath } from '../../edict/replace-range/tests/operation-lock.mts';
+import { rebuildOperation } from '../../edict/replace-range/tests/rope-static-bound.mjs';
 import { buildCompiler } from '../../edict/replace-range/tests/compiler.mjs';
 import { buildArtifact } from '../../tests/support/replace-range-schema-2/build-artifact.mts';
 import { ARTIFACT_PATH, retainedIds } from '../../tests/support/replace-range-schema-2/generate.mts';
@@ -43,6 +45,8 @@ export const ECHO_PINNED_MANIFESTS = Object.freeze([
   LOW_U_PACKAGE_MANIFEST,
 ]);
 export const MANAGED_PATHS = Object.freeze([
+  operationPath,
+  provenancePath,
   'native/jedit-echo-host/Cargo.toml',
   'native/jedit-echo-host/Cargo.lock',
   'contracts/jedit/lawpacks/replace-range-v1',
@@ -317,7 +321,15 @@ function republishApplication({ echoRepository, edictRepository, toolchain }) {
   mkdirSync(path.join(buildRoot, 'echo-provider'), { recursive: true });
   cpSync(path.join(echoRepository, PROVIDER_PACKAGE), path.join(buildRoot, 'echo-provider'), { recursive: true });
   edictBuild(compiler, { application: 'edict.application.json' });
-  return cliVersion;
+  return { compiler, cliVersion };
+}
+
+export function refreshOperation(root, bytes) {
+  const { lock, provenance, pins, toolchainLockSha256 } = checkedOperation(root, bytes);
+  provenance.echo.commit = pins.echo.commit;
+  provenance.ambyte.commit = pins.edict.commit;
+  writeJson(path.join(root, operationPath), { ...lock, toolchainLockSha256 });
+  writeJson(path.join(root, provenancePath), provenance);
 }
 
 function parseArguments(argv) {
@@ -371,8 +383,9 @@ function relock({ echoRepository, edictRepository, echoCommit, edictCommit }) {
   writeFileSync(path.join(PROJECT_ROOT, ARTIFACT_PATH), schema2.artifact);
   writeFileSync(path.join(PROJECT_ROOT, SCHEMA_2_SIDECAR), schema2.sidecar);
   writeJson(lawpackPath, withAdapterTargets(withOracle, adapterTargets(path.join(echoRepository, PROVIDER_PACKAGE))));
-  const cliVersion = republishApplication({ echoRepository, edictRepository, toolchain });
+  const { compiler, cliVersion } = republishApplication({ echoRepository, edictRepository, toolchain });
   relockToolchain(lockPath, { echoRepository, echoCommit, edictCommit, cliVersion });
+  refreshOperation(PROJECT_ROOT, rebuildOperation(compiler, echoRepository));
   // The W9 low-U mutation run's lock and vendored patch move with the Echo pin.
   relockMutationLock({ lowUDirectory: LOW_U_DIRECTORY, echoRepository, echoCommit });
   run(process.execPath, [path.join(APPLICATION_ROOT, 'tests', 'assert-build-output.mjs'),

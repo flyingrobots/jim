@@ -33,7 +33,6 @@ pub struct Checkpoint {
     pub checkpoint_id: String,
     /// SHA-256 of the exact exported bytes.
     pub digest: String,
-    realm: Hash,
     terminal: Option<(Hash, Hash)>,
 }
 
@@ -68,8 +67,8 @@ fn publish(path: &Path, bytes: &[u8], replace: bool) -> std::io::Result<()> {
     File::open(parent)?.sync_all()
 }
 
-fn record(value: Option<&Checkpoint>) -> Result<Vec<u8>> {
-    let mut bytes = serde_json::to_vec(&value).map_err(|_| INVALID)?;
+fn record(realm: Hash, value: Option<&Checkpoint>) -> Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec(&(realm, value)).map_err(|_| INVALID)?;
     bytes.extend(Sha256::digest(&bytes));
     Ok(bytes)
 }
@@ -86,8 +85,13 @@ impl Document {
         fs::create_dir(dir).map_err(|_| STORAGE)?;
         let dir = dir.canonicalize().map_err(|_| STORAGE)?;
         publish(&dir.join(ORIGIN), initial_text.as_bytes(), false).map_err(|_| STORAGE)?;
-        publish(&dir.join(SAVED), &record(None)?, false).map_err(|_| STORAGE)?;
         let session = Session::open(&dir, initial_text)?;
+        publish(
+            &dir.join(SAVED),
+            &record(session.realm.fence().realm, None)?,
+            false,
+        )
+        .map_err(|_| STORAGE)?;
         File::open(dir.parent().ok_or(STORAGE)?)
             .and_then(|parent| parent.sync_all())
             .map_err(|_| STORAGE)?;
@@ -143,11 +147,12 @@ impl Document {
         if Sha256::digest(body)[..] != *checksum {
             return Err(INVALID.into());
         }
-        let saved: Option<Checkpoint> = serde_json::from_slice(body).map_err(|_| INVALID)?;
+        let (realm, saved): (Hash, Option<Checkpoint>) =
+            serde_json::from_slice(body).map_err(|_| INVALID)?;
+        if realm != self.session.realm.fence().realm {
+            return Err(INVALID.into());
+        }
         if let Some(value) = &saved {
-            if value.realm != self.session.realm.fence().realm {
-                return Err(INVALID.into());
-            }
             if let Some((attempt, receipt)) = value.terminal {
                 let terminal = self.session.realm.terminal(attempt).ok_or(INVALID)?;
                 if receipt != terminal.identity {
@@ -169,6 +174,14 @@ impl Document {
             return Err(STALE_BASIS.into());
         }
         self.checkpoint()?;
+        let name = target.file_name().ok_or(OUTPUT)?;
+        if !target
+            .as_os_str()
+            .as_encoded_bytes()
+            .ends_with(name.as_encoded_bytes())
+        {
+            return Err(OUTPUT.into());
+        }
         let absolute = std::path::absolute(target).map_err(|_| OUTPUT)?;
         let parent = absolute
             .parent()
@@ -178,7 +191,7 @@ impl Document {
         if parent.starts_with(&self.dir) {
             return Err(OUTPUT.into());
         }
-        let destination = parent.join(target.file_name().ok_or(OUTPUT)?);
+        let destination = parent.join(name);
         let pending = self.session.freeze_export(basis).map_err(|_| STORAGE)?;
         let frozen = self.session.export_bytes(pending).map_err(|_| STORAGE)?;
         if frozen != view.text.as_bytes() {
@@ -195,10 +208,9 @@ impl Document {
             basis: view.basis,
             checkpoint_id: checkpoint::declare(&self.session)?,
             digest: hex::encode(Sha256::digest(view.text.as_bytes())),
-            realm: self.session.realm.fence().realm,
             terminal,
         };
-        let bytes = record(Some(&saved))?;
+        let bytes = record(self.session.realm.fence().realm, Some(&saved))?;
         publish(&destination, &frozen, false).map_err(|_| OUTPUT)?;
         publish(&self.dir.join(SAVED), &bytes, true).map_err(|_| STORAGE)?;
         Ok(saved)

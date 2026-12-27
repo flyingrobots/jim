@@ -11,6 +11,7 @@ pub mod registers;
 pub use range::Range;
 mod release;
 mod state;
+pub mod trace;
 
 use crate::{
     effect_wire::{b, hash, map, t},

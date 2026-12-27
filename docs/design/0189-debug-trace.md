@@ -114,7 +114,7 @@ Reuse the host adapter with the exact projection retained by the trace.
 
 ## Implementation Slices
 
-- [ ] Capture, inspect and navigate host checks.
+- [x] Capture, inspect and navigate host checks.
 
 ## Tests To Write First
 
@@ -131,7 +131,7 @@ Run native trace and diagnostic tests, formatting and Clippy.
 
 ## Playback / Witness
 
-Planned from native/jedit-echo-host with cargo test --locked --test jim_trace.
+From `native/jedit-echo-host`, run `cargo test --locked --test jim_trace`.
 
 ## Risks
 
@@ -143,4 +143,7 @@ None identified.
 
 ## Retrospective
 
-Pending the native witness.
+The witness retained exit 7 and the original UTF-8 input. After one edit,
+the first report returned Swallowed and the second moved to byte zero.
+After two edits the original anchor returned MissingHistory. A committed
+source receipt changed neither the successful nor obstructed host replay level.

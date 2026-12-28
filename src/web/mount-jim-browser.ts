@@ -1,6 +1,6 @@
 import { createBrowserChanges, type BrowserChangeHandler } from './browser-changes.js';
 import type { Surface } from '@flyingrobots/bijou';
-import type { Cmd, KeyMsg } from '@flyingrobots/bijou-tui';
+import { QUIT, type Cmd, type KeyMsg } from '@flyingrobots/bijou-tui';
 import { createWorkspaceRuntime } from '../app/workspace/runtime.js';
 import { createJimBrowserRuntime } from './jim-browser-runtime.js';
 import { CELL_W, CELL_H } from './canvas-presenter.js';
@@ -95,9 +95,13 @@ function runCommands(
   commands: readonly Cmd<WorkspaceRuntimeMsg>[],
   dispatch: (msg: WorkspaceRuntimeMsg) => void,
   capabilities: WebCmdCapabilities,
+  onQuit: () => void,
 ) {
   for (const cmd of commands) {
-    void Promise.resolve(cmd(dispatch, capabilities)).then((out) => {
+    const result = cmd(dispatch, capabilities);
+    if (result === QUIT) return onQuit();
+    void Promise.resolve(result).then((out) => {
+      if (out === QUIT) return onQuit();
       if (typeof out === 'object' && out !== null && 'type' in out) dispatch(out);
     });
   }
@@ -132,6 +136,7 @@ function createRuntimeDriver(
   runtime: ReturnType<typeof createWorkspaceRuntime>,
   canvas: HTMLCanvasElement,
   sources: RefreshDependencies,
+  onQuit: () => void,
   onChange?: BrowserChangeHandler,
 ) {
   let [model, cmds] = runtime.init();
@@ -142,7 +147,7 @@ function createRuntimeDriver(
     const changed = next !== model;
     model = next;
     if (changed) paint();
-    runCommands(commands, dispatch, capabilities);
+    runCommands(commands, dispatch, capabilities, onQuit);
   };
   const refresh = createBrowserRefresh(sources, { current, stopped, apply });
   const changes = onChange && createBrowserChanges(onChange, () => model.textAuthority, sendKey);
@@ -156,10 +161,12 @@ function createRuntimeDriver(
   function sendKey(key: KeyMsg): void {
     if (!refresh.defer(() => changes?.input(key))) dispatch(key);
   }
-  paint();
-  runCommands(cmds, dispatch, capabilities);
   return {
-    paint, dispatch, input: changes?.input ?? dispatch, refreshFile: refresh.refreshFile,
+    start() {
+      paint();
+      runCommands(cmds, dispatch, capabilities, onQuit);
+    },
+    stopped, paint, dispatch, input: changes?.input ?? dispatch, refreshFile: refresh.refreshFile,
     stop() { changes?.stop(); stop(); },
   };
 }
@@ -260,16 +267,15 @@ export function mountJimBrowser(container: HTMLElement, options: MountJimBrowser
     linkOpener: options.linkOpener ?? browserLinkOpener,
   });
   const runtime = createJimBrowserRuntime(deps, { fsBundle, initialFile: options.initialFile });
-  const driver = createRuntimeDriver(runtime, canvas, { deps, fsBundle }, options.onChange);
+  const driver = createRuntimeDriver(runtime, canvas, { deps, fsBundle }, stop, options.onChange);
   const stopInput = bindBrowserInput(container, canvas, driver.input);
   const stopWatching = watchLayout(container, grid, driver.dispatch, driver.paint);
-  return {
-    paint: driver.paint,
-    refreshFile: driver.refreshFile,
-    stop() {
-      driver.stop();
-      stopWatching();
-      stopInput();
-    },
-  };
+  function stop() {
+    if (driver.stopped()) return;
+    driver.stop();
+    stopWatching();
+    stopInput();
+  }
+  driver.start();
+  return { paint: driver.paint, refreshFile: driver.refreshFile, stop };
 }

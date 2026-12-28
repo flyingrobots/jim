@@ -381,7 +381,7 @@ test("huge word counts stop at the boundary and nonfinite counts are rejected", 
 
 for (const [name, check] of [
   ["paragraph", 'assert.equal(paragraph(["x"], 0, 0, "paragraphForward", count), 1)'],
-  ["paragraph object", 'assert.equal(object({ editor, scope: "inner", target: "paragraph", count }).targetRange.end, 1)'],
+  ["paragraph object", 'assert.ok("obstruction" in object({ editor, scope: "inner", target: "paragraph", count }))'],
   ["search", 'assert.equal(search("aaa", 0, "nextSearch", count, prior).destination, count % 3)'],
 ]) {
   test("large counts stay bounded for " + name, async () => {

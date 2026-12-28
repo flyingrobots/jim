@@ -397,6 +397,64 @@ describe('browser mount layout and painting', () => {
     handle.stop();
   });
 
+  for (const [name, keys] of [
+    ['confirmed quit', [{ key: 'q' }, { key: 'y' }]],
+    ['force quit', [...':q!'].map(key => ({ key })).concat({ key: 'Enter' })],
+    ['Ctrl-C', [{ key: 'c', ctrlKey: true }]],
+  ]) {
+    it(name + ' releases the mounted browser and rejects further input', async () => {
+      const dom = installFakeDom();
+      const cancelled = [];
+      const dprListeners = new Set();
+      window.cancelAnimationFrame = id => cancelled.push(id);
+      window.matchMedia = () => ({
+        addEventListener: (_, fn) => dprListeners.add(fn),
+        removeEventListener: (_, fn) => dprListeners.delete(fn),
+      });
+      const edits = [];
+      const file = '/workspace/a.txt';
+      const handle = mountJimBrowser(dom.container, {
+        echoAuthority: withEchoReceiptLog(createWebEchoHost((_, text) => edits.push(text))),
+        files: { [file]: { content: 'hi' } }, initialFile: file,
+        onChange: name === 'Ctrl-C' ? () => {} : undefined,
+      });
+      await new Promise(setImmediate);
+      assert.ok(dom.keys.size);
+      assert.equal(dprListeners.size, 1);
+      for (const event of keys) dom.send('keydown', event);
+      dom.send('keydown', { key: 'x' });
+      await new Promise(setImmediate);
+      assert.deepEqual(edits, []);
+      assert.equal(await handle.refreshFile(file, 'ignored'), 'stopped');
+      assert.equal(dom.keys.size, 0);
+      assert.equal(dom.listeners.size, 0);
+      assert.equal(dom.textarea.removed, true);
+      assert.deepEqual(dom.observers[0].observing, []);
+      const { fills } = dom.ctxCalls;
+      handle.paint();
+      dom.observers[0].cb();
+      assert.equal(dom.ctxCalls.fills, fills);
+      handle.stop();
+      assert.equal(dprListeners.size, 0);
+      assert.deepEqual(cancelled, [1]);
+    });
+  }
+
+  it('dismissing quit leaves the browser editable', async () => {
+    const dom = installFakeDom();
+    const edits = [];
+    const file = '/workspace/a.txt';
+    const handle = mountJimBrowser(dom.container, {
+      echoAuthority: withEchoReceiptLog(createWebEchoHost((_, text) => edits.push(text))),
+      files: { [file]: { content: 'hi' } }, initialFile: file,
+    });
+    await new Promise(setImmediate);
+    for (const key of ['q', 'Escape', 'x']) dom.send('keydown', { key });
+    await new Promise(setImmediate);
+    assert.deepEqual(edits, ['i']);
+    handle.stop();
+  });
+
   it('leaves the canvas alone when an update does not change the model', async () => {
     const dom = installFakeDom();
     const handle = mountJimBrowser(dom.container, {

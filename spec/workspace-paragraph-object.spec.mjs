@@ -48,3 +48,39 @@ for (const [keys, after] of [
     assert.deepEqual(edits, [after]);
   });
 }
+
+for (const separator of ['\n', '\r\n']) {
+  for (const [keys, after, captured, mode] of [
+    ['d2ip', ['bar', '', 'baz'], ['foo', ''], 'normal'],
+    ['d3ip', ['', 'baz'], ['foo', '', 'bar'], 'normal'],
+    ['2d2ip', ['baz'], ['foo', '', 'bar', ''], 'normal'],
+    ['c2ip', ['', 'bar', '', 'baz'], ['foo', ''], 'insert'],
+    ['y2ip', ['foo', '', 'bar', '', 'baz'], ['foo', ''], 'normal'],
+    ['d2ap', ['baz'], ['foo', '', 'bar', ''], 'normal'],
+  ]) {
+    test(`${keys} counts paragraph runs with ${JSON.stringify(separator)}`, async () => {
+      const text = ['foo', '', 'bar', '', 'baz'].join(separator);
+      const { editor, edits } = await runKeys(text, keys);
+      assert.deepEqual(edits, keys.startsWith('y') ? [] : [after.join(separator)]);
+      assert.equal(editor.register.text, captured.join(separator));
+      assert.equal(editor.mode, mode);
+    });
+  }
+}
+
+test('inner paragraph counts from the beginning of the current run through the entire separator', async () => {
+  const { edits } = await runKeys('one\ntwo\n\n\t \n\nthree\nfour', 'j2dip');
+  assert.deepEqual(edits, ['three\nfour']);
+});
+
+for (const keys of ['d6ip', 'jd5ip', 'd4ap']) {
+  test(`${keys} refuses an incomplete paragraph count`, async () => {
+    const { edits } = await runKeys('foo\n\nbar\n\nbaz', keys);
+    assert.deepEqual(edits, []);
+  });
+}
+
+test('around paragraph counts include the whole trailing separator run', async () => {
+  const { edits } = await runKeys('foo\n\nbar\n\n\nbaz', 'd2ap');
+  assert.deepEqual(edits, ['baz']);
+});

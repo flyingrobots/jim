@@ -61,11 +61,6 @@ interface CandidateRange {
   readonly start: number;
 }
 
-interface ParagraphEndIndexRequest {
-  readonly endRow: number;
-  readonly includeBlankLine: boolean;
-}
-
 const DEFAULT_COUNT = 1;
 const FIRST_INDEX = 0;
 const INNER_OFFSET = 1;
@@ -342,36 +337,16 @@ function paragraphRange(
   editor: EditorState,
   scope: VimTextObjectScope,
   count: number,
-): VimTextRange {
-  const row = editor.cursorRow;
-  if (blankLine(editor.lines[row])) return blankParagraphRange(editor, scope, count);
-  let startRow = row;
-  let endRow = row + INNER_OFFSET;
-  while (startRow > FIRST_INDEX && !blankLine(editor.lines[startRow - INNER_OFFSET])) {
-    startRow -= INNER_OFFSET;
-  }
-  while (endRow < editor.lines.length && !blankLine(editor.lines[endRow])) {
-    endRow += INNER_OFFSET;
-  }
-  endRow = countedParagraphEndRow(editor.lines, endRow, count);
-  const includeBlank = scope === SCOPE_AROUND && endRow < editor.lines.length;
-  return {
-    start: lineStartTextIndex(editor.lines, startRow),
-    end: paragraphEndIndex(editor, {
-      endRow,
-      includeBlankLine: includeBlank,
-    }),
-  };
-}
-
-function blankParagraphRange(editor: EditorState, scope: VimTextObjectScope, count: number): VimTextRange {
+): VimTextRange | undefined {
   const { lines, cursorRow } = editor;
+  const blank = blankLine(lines[cursorRow]);
   let start = cursorRow;
-  while (start > FIRST_INDEX && blankLine(lines[start - INNER_OFFSET])) start -= INNER_OFFSET;
+  while (start > FIRST_INDEX && blankLine(lines[start - INNER_OFFSET]) === blank) start -= INNER_OFFSET;
 
-  // From a blank row, ip counts runs and ap pairs each run with the following paragraph.
+  // ip counts individual runs. ap pairs each run with the next run when available.
   let end = start;
-  for (let step = FIRST_INDEX; step < count && end < lines.length; step += INNER_OFFSET) {
+  for (let step = FIRST_INDEX; step < count; step += INNER_OFFSET) {
+    if (end >= lines.length) return undefined;
     end = rowRunEnd(lines, end);
     if (scope === SCOPE_AROUND && end < lines.length) end = rowRunEnd(lines, end);
   }
@@ -383,35 +358,6 @@ function rowRunEnd(lines: readonly string[], row: number): number {
   let end = row + INNER_OFFSET;
   while (end < lines.length && blankLine(lines[end]) === blank) end += INNER_OFFSET;
   return end;
-}
-
-function countedParagraphEndRow(
-  lines: readonly string[],
-  firstEndRow: number,
-  count: number,
-): number {
-  let endRow = firstEndRow;
-  for (let step = DEFAULT_COUNT; step < count && endRow < lines.length; step += INNER_OFFSET) {
-    while (endRow < lines.length && blankLine(lines[endRow])) {
-      endRow += INNER_OFFSET;
-    }
-    while (endRow < lines.length && !blankLine(lines[endRow])) {
-      endRow += INNER_OFFSET;
-    }
-  }
-  return endRow;
-}
-
-function paragraphEndIndex(
-  editor: EditorState,
-  request: ParagraphEndIndexRequest,
-): number {
-  const cappedRow = request.includeBlankLine ? request.endRow + INNER_OFFSET : request.endRow;
-  const row = Math.min(cappedRow, editor.lines.length);
-  if (row >= editor.lines.length) {
-    return editorText(editor).length;
-  }
-  return lineStartTextIndex(editor.lines, row);
 }
 
 function delimiterPair(target: VimTextObjectTarget): DelimiterPair | undefined {

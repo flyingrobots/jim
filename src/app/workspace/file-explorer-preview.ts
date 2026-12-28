@@ -5,7 +5,7 @@ import { FilePreviewKinds, FILE_PREVIEW_MAX_LINES, type FilePreviewSource, type 
 import { FileEntryKinds, type FileEntry } from '../../ports/file-system.js';
 import { fileExplorerHasFocus, selectedFileSearchEntry } from './file-search.js';
 import { findWorkspaceBufferRecordByPath } from './workspace-buffer-registry.js';
-import { isWorkspaceTextAuthorityOpened, type WorkspaceTextAuthorityOpened } from './workspace-text-authority.js';
+import { hasPendingProductionTextProposal, isWorkspaceTextAuthorityOpened, type WorkspaceTextAuthorityOpened } from './workspace-text-authority.js';
 import type { WorkspaceTextReadingCache } from './workspace-text-reading-cache.js';
 import { WorkspaceMessageTypes, type WorkspaceMsg } from './msg.js';
 import type { WorkspaceModel } from './model.js';
@@ -30,12 +30,19 @@ export function synchronizeFileExplorerPreview(result: Result, source: FilePrevi
   const [model, commands] = result;
   const entry = fileExplorerHasFocus(model) ? selectedFileSearchEntry(model) : undefined;
   if (entry?.kind !== FileEntryKinds.File) return clearFileExplorerPreview(result);
-  if (model.fileExplorerPreview?.entry === entry) return result;
-  const requestId = (model.fileExplorerPreviewRequestId ?? 0) + 1;
-  const preview = { requestId, entry, result: bufferPreview(model, entry.path) };
-  if (preview.result == null && source == null) return result;
-  const next = { ...model, fileExplorerPreviewRequestId: requestId, fileExplorerPreview: preview };
+  const preview = nextPreview(model, entry);
+  if (preview == null || (preview.result == null && source == null)) return result;
+  const next = { ...model, fileExplorerPreviewRequestId: preview.requestId, fileExplorerPreview: preview };
   return [next, [...commands, ...previewLoadCommands(preview, source, highlighter)]];
+}
+
+function nextPreview(model: WorkspaceModel, entry: FileEntry): FileExplorerPreview | undefined {
+  const sameEntry = model.fileExplorerPreview?.entry === entry;
+  if (sameEntry && model.fileExplorerPreview?.result?.kind !== FilePreviewKinds.UnsavedBuffer) return undefined;
+  const current = bufferPreview(model, entry.path);
+  if (sameEntry && current?.kind !== FilePreviewKinds.Loaded) return undefined;
+  const requestId = (model.fileExplorerPreviewRequestId ?? 0) + 1;
+  return { requestId, entry, result: current };
 }
 
 export function applyFileExplorerPreview(model: WorkspaceModel, msg: FileExplorerPreviewMessage): WorkspaceModel {
@@ -75,15 +82,13 @@ function openedBuffer(model: WorkspaceModel, path: string): OpenedBuffer | undef
   return record == null ? undefined : { authority: record.textAuthority, projection: record.editorProjection };
 }
 
-// `dirty` on the authority is the durability view (a pending edit is not yet
-// dirty); the editor projection's own flag is also honoured. Disk is only a
-// faithful preview when neither reports unsaved text.
-// An edit the authority has not yet admitted is not in its reading, even at the
-// file head: a pending client sequence, or a dirty projection over a clean
-// authority, means the head reading would show pre-edit text.
+// An admitted edit retains its client sequence. Its head reading is safe once
+// observed, provided there is no newer proposal or unadmitted projection.
 function pendingProjectionPreview(buffer: OpenedBuffer): FilePreviewResult | undefined {
-  const pendingEdit = buffer.authority.pendingClientSeq != null;
-  const unadmittedEdit = buffer.projection?.dirty === true && !buffer.authority.dirty;
+  const { authority } = buffer;
+  const missingStatus = authority.pendingClientSeq != null && authority.pendingIntentStatus == null;
+  const pendingEdit = missingStatus || hasPendingProductionTextProposal(authority) || authority.unobservedTextBasis != null;
+  const unadmittedEdit = buffer.projection?.dirty === true && !authority.dirty;
   return pendingEdit || unadmittedEdit ? { kind: FilePreviewKinds.UnsavedBuffer } : undefined;
 }
 

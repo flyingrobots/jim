@@ -35,10 +35,17 @@ export function findWorkspaceBufferRecordByPath(
   return Object.values(workspaceBuffers(model)).find((record) => record.pathBinding === pathBinding);
 }
 
+function activeRegisters(model: WorkspaceModel): WorkspaceModel['carriedRegisters'] {
+  if (!model.editor) return model.carriedRegisters;
+  const { register, registers } = model.editor;
+  return { register, registers };
+}
+
 export function clearActiveWorkspaceBuffer(model: WorkspaceModel): WorkspaceModel {
   return {
     ...model,
     activeBufferId: undefined,
+    carriedRegisters: activeRegisters(model),
     editor: undefined,
     sourceHighlight: undefined,
     sourceHighlightLoading: false,
@@ -54,8 +61,10 @@ export function activateWorkspaceBufferRecord(
   record: WorkspaceBufferRecord,
   atMs: number,
 ): WorkspaceModel {
+  const editor = { ...record.editorProjection, ...activeRegisters(model) };
   const activated = {
     ...record,
+    editorProjection: editor,
     lastActivatedAt: atMs,
   };
   return {
@@ -65,7 +74,8 @@ export function activateWorkspaceBufferRecord(
       ...workspaceBuffers(model),
       [record.bufferId]: activated,
     },
-    editor: record.editorProjection,
+    editor,
+    carriedRegisters: undefined,
     textAuthority: record.textAuthority,
     viewMode: ViewModes.Source,
     focusPane: FocusPanes.Editor,

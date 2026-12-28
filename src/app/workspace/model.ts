@@ -46,6 +46,8 @@ export interface WorkspaceModel
   readonly fileExplorerPreview?: FileExplorerPreview;
   readonly fileExplorerPreviewRequestId: number;
   readonly editor?: EditorState;
+  /** Only while a file switch has detached the previous editor. */
+  readonly carriedRegisters?: Pick<EditorState, 'register' | 'registers'>;
   readonly queuedInput?: QueuedInput;
   readonly buffers: WorkspaceBufferRegistry;
   readonly activeBufferId?: string;

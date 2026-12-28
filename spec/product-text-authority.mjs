@@ -131,6 +131,7 @@ const slots = {
     ].join(' '),
     'FileExplorerPreview': 'fileExplorerPreview',
     'EditorState': 'editor',
+    "Pick<EditorState,'register' | 'registers'>": 'carriedRegisters',
     'WorkspaceBufferRegistry': 'buffers',
     'TextRuntimeProfile': 'textRuntimeProfile',
     'WorkspaceTextAuthority': 'textAuthority',

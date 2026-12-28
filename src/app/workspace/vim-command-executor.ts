@@ -1,3 +1,4 @@
+import { beginChangeRepeat, replayChange } from './vim-change-repeat.js';
 import { editableLineLength, enclosingScalarRange, nextUtf16Boundary } from './workspace-text-position.js';
 import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState, type VimRepeatTargetState } from './editor/model.js';
 import { EditorModes } from './editor/mode.js';
@@ -87,7 +88,9 @@ export function repeatLastVimEdit(editor: EditorState): EditorState {
   if (repeat == null) {
     return clearVimPending(editor);
   }
-  return applyVimChordSyntaxToEditor(editor, parseVimChordSyntax(repeat.keys));
+  if (repeat.change && !('replacement' in repeat.change)) return clearVimPending(editor);
+  const resolved = applyVimChordSyntaxToEditor(editor, parseVimChordSyntax(repeat.keys));
+  return repeat.change ? replayChange(resolved, repeat.change.replacement) : resolved;
 }
 
 function applyCompleteCommand(
@@ -407,6 +410,7 @@ function withRepeat(
       ...editor,
       lastVimEdit: {
         keys: syntax.keys,
+        ...(editor.mode === INSERT_MODE ? { change: beginChangeRepeat(editor) } : {}),
         description: repeatDescription(syntax),
         replayPolicy: 'resolve-current-basis',
         ...(facts.sourceBasisDigest == null ? {} : { sourceBasisDigest: facts.sourceBasisDigest }),

@@ -1,3 +1,4 @@
+import { finishChangeRepeat } from './vim-change-repeat.js';
 import { clampUtf16Boundary, editableLineLength, previousUtf16Boundary } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
@@ -195,7 +196,7 @@ export function updateInsertMode(
   };
 
   if (msg.key === EDITOR_KEY.Escape) {
-    return ensureEditorVisible(enterNormalMode(editor), viewport.width, viewport.height);
+    return ensureEditorVisible(enterNormalMode(finishChangeRepeat(editor)), viewport.width, viewport.height);
   }
   if (editor.readOnly) {
     return editor;

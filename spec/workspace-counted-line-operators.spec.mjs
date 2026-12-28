@@ -56,10 +56,45 @@ test('dot repeats a counted D at the next row', async () => {
   assert.deepEqual(edits, ['\nc\nd\ne', '\n\ne']);
 });
 
-test('dot repeats a counted C and restores Insert mode', async () => {
+test('dot repeats a completed counted C in Normal mode', async () => {
   const { editor, edits } = await runKeys('a\r\nb\r\nc\r\nd\r\ne', ['2', 'C', 'escape', 'j', '.']);
   assert.deepEqual(edits, ['\r\nc\r\nd\r\ne', '\r\n\r\ne']);
-  assert.equal(editor.mode, 'insert');
+  assert.equal(editor.mode, 'normal');
   assert.equal(editor.cursorRow, 1);
   assert.equal(editor.cursorCol, 0);
+});
+
+for (const [change, inserted, expected] of [
+  ['cc', ['h', 'i'], 'hi'],
+  ['C', ['🙂'], '🙂'],
+  ['c$', ['x', 'y', 'backspace'], 'x'],
+  ['cc', [], ''],
+]) {
+  test(`dot repeats ${change} with the settled replacement ${JSON.stringify(expected)}`, async () => {
+    const { editor } = await runKeys('abc\ndef\nghi', [...change, ...inserted, 'escape', 'j', '0', '.', 'j', '0', '.']);
+    assert.deepEqual(editor.lines, [expected, expected, expected]);
+    assert.equal(editor.mode, 'normal');
+    assert.equal(editor.register.text, 'ghi');
+  });
+}
+
+test('cchi Escape j dot replaces the next row and returns to Normal mode', async () => {
+  const { editor, edits } = await runKeys('abc\ndef', ['c', 'c', 'h', 'i', 'escape', 'j', '.']);
+  assert.deepEqual(edits, ['\ndef', 'h\ndef', 'hi\ndef', 'hi\nhi']);
+  assert.deepEqual(editor.lines, ['hi', 'hi']);
+  assert.equal(editor.mode, 'normal');
+  assert.equal(editor.cursorRow, 1);
+  assert.equal(editor.cursorCol, 1);
+});
+
+test('dot resolves a fresh text object before replaying its replacement', async () => {
+  const { editor } = await runKeys('one!\nlonger!', ['c', 'i', 'w', 'x', 'escape', 'j', '.']);
+  assert.deepEqual(editor.lines, ['x!', 'x!']);
+  assert.equal(editor.register.text, 'longer');
+});
+
+test('dot preserves multiline replacement text', async () => {
+  const { editor } = await runKeys('abc\ndef', ['c', 'c', 'a', 'enter', 'b', 'escape', 'j', '.']);
+  assert.deepEqual(editor.lines, ['a', 'b', 'a', 'b']);
+  assert.equal(editor.mode, 'normal');
 });

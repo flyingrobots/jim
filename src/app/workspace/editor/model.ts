@@ -27,6 +27,7 @@ export interface VimRepeatTargetState {
   readonly shape: VimRepeatTargetShape;
 }
 export interface VimRepeatState {
+  readonly change?: { readonly start: number; readonly lines: readonly string[] } | { readonly replacement: string };
   readonly description: string;
   readonly keys: readonly string[];
   readonly replayPolicy?: 'resolve-current-basis';

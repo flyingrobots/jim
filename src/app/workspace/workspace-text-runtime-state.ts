@@ -124,16 +124,18 @@ export function openedTextModel(
     importHeadId: result.importHeadId,
     cache: result.cache,
   });
+  const editor = editorFromWorkspaceTextLines({
+    filePath: result.filePath,
+    readOnly: result.readOnly,
+    dirty: textAuthority.dirty,
+    lines: result.initialLines,
+    existing: model.editor,
+  });
   return {
     ...model,
     textAuthority: { ...textAuthority, lastHostRequestId: model.textRequestId },
-    editor: editorFromWorkspaceTextLines({
-      filePath: result.filePath,
-      readOnly: result.readOnly,
-      dirty: textAuthority.dirty,
-      lines: result.initialLines,
-      existing: model.editor,
-    }),
+    carriedRegisters: undefined,
+    editor: { ...editor, ...model.carriedRegisters },
     viewMode: ViewModes.Source,
     focusPane: FOCUS_PANE_EDITOR,
     fileSearchEditing: false,

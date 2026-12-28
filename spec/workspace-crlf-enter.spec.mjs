@@ -46,3 +46,16 @@ test('literal committed line feeds remain unchanged in a CRLF document', async (
   await app.runAll(commands);
   assert.equal(app.model.textAuthority.cache.projection.text, literal + 'abc\r\ndef');
 });
+
+for (const separator of ['\n', '\r\n']) {
+  test(`Insert Right crosses ${JSON.stringify(separator)} and steps over the next scalar`, async () => {
+    const app = await insertAt('abc' + separator + '🙂ef', 'A');
+    await app.runAll(await app.key('right'));
+    assert.equal(app.model.editor.cursorRow, 1);
+    assert.equal(app.model.editor.cursorCol, 0);
+    await app.runAll(await app.key('right'));
+    assert.equal(app.model.editor.cursorCol, 2);
+    await app.runAll(await app.key('x'));
+    assert.equal(app.model.textAuthority.cache.projection.text, 'abc' + separator + '🙂xef');
+  });
+}

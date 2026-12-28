@@ -282,7 +282,7 @@ export function moveCursorLeftInsert(editor: EditorState): EditorState {
 
 export function moveCursorRightInsert(editor: EditorState): EditorState {
   const line = currentLine(editor);
-  if (editor.cursorCol < line.length) {
+  if (editor.cursorCol < editableLineLength(editor.lines, editor.cursorRow)) {
     return {
       ...editor,
       cursorCol: nextUtf16Boundary(line, editor.cursorCol),

@@ -176,3 +176,12 @@ test('T2 rejects document storage inside queued input', () => {
     'interface QueuedInput {', ' readonly shadow: string;');
   assert.throws(() => auditTerminal(extra), /shadow/);
 });
+
+test('pending Vim metadata cannot retain the entire editor', () => {
+  const path = 'app/workspace/workspace-text-authority';
+  const field = 'readonly pendingVimState?:';
+  const sourceText = terminal(path);
+  const widened = sourceText.replace(/readonly pendingVimState\?: [^;]+;/, field + ' EditorState;');
+  assert.notEqual(widened, sourceText);
+  assert.throws(() => auditTerminal(name => name === path ? widened : terminal(name)), /pendingVimState:EditorState/);
+});

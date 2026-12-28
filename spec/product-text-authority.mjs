@@ -205,6 +205,7 @@ const slots = {
     'WorkspaceTextPendingCommandKind': 'pendingCommandKind',
     'JeditPlannedCommandEvent': 'pendingCommandEvent',
     'EditorMode': 'pendingEditorMode',
+    "Pick<EditorState,'register' | 'registers' | 'lastVimEdit' | 'marks' | 'lastSearch'>": 'pendingVimState',
     'WorkspaceTextIntentStatus': 'pendingIntentStatus',
     'RuntimeIssue': 'lastObstruction',
     'JeditCommandEvent': 'lastCommandEvent',

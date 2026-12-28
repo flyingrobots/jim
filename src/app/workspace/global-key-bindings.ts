@@ -8,7 +8,7 @@ import {
 } from '@flyingrobots/bijou-tui';
 import { beginGraftRefresh } from './editor-session.js';
 import { closeDrawer, toggleDrawer } from './drawer.js';
-import { focusCycleState, withFocusPane } from './focus.js';
+import { clearPendingNormal, focusCycleState, withFocusPane } from './focus.js';
 import { cycleFocusPane, FocusPanes, hasFocusablePeers } from '../../ui/panel-focus.js';
 import { isFooterToggleKey } from '../../ui/feedback.js';
 import { DrawerKinds, type DrawerKind } from '../../ui/drawer-layout.js';
@@ -145,4 +145,11 @@ function toggleWorkspaceDrawer(
   return toggleDrawer(model, kind, (nextModel, options) => (
     beginGraftRefresh(nextModel, options, context.deps.graftSession)
   ), context.createDrawerAnimationCmd);
+}
+
+// A workspace shortcut interrupts the editor command even if focus stays on the same pane.
+export function cancelEditorChord(model: WorkspaceModel): WorkspaceModel {
+  if (!model.editor) return model;
+  const editor = clearPendingNormal(model.editor);
+  return editor === model.editor ? model : { ...model, editor };
 }

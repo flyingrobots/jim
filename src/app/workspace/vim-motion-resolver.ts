@@ -109,6 +109,23 @@ const SHAPE_LINEWISE = VimMotionTargetShapeKinds.Linewise;
 const TARGET_SHAPE_CHARWISE = VimResolvedTargetShapes.Charwise;
 const TARGET_SHAPE_LINEWISE = VimResolvedTargetShapes.Linewise;
 
+function resolveDestination(request: VimMotionRequest) {
+  const { editor } = request;
+  const count = normalizedMotionCount(request.count);
+  const strategy = vimMotionStrategy(request.motion);
+  const uncountedBottom = request.count == null && strategy.kind === KIND_PRIMITIVE
+    && strategy.primitiveKind === PRIMITIVE_FILE_BOTTOM;
+  const resolved = motionDestination(editor, strategy, uncountedBottom ? editor.lines.length : count);
+  return { count, strategy, resolved };
+}
+
+export function resolveVimCursor(request: VimMotionRequest): VimTextCursor | undefined {
+  const { lines } = request.editor;
+  if (lines.length === EMPTY_LENGTH) return undefined;
+  const { resolved } = resolveDestination(request);
+  return resolved == null ? undefined : cursorAtTextIndex(lines, resolved.destination);
+}
+
 export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution {
   const editor = request.editor;
   const basisDigest = vimMotionBasisDigest(editor.lines);
@@ -116,12 +133,7 @@ export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution
     return obstructedMotion(request.motion, basisDigest, 'empty-buffer');
   }
 
-  const count = normalizedMotionCount(request.count);
-  const cursorBefore = editorCursor(editor);
-  const strategy = vimMotionStrategy(request.motion);
-  const uncountedBottom = request.count == null && strategy.kind === KIND_PRIMITIVE
-    && strategy.primitiveKind === PRIMITIVE_FILE_BOTTOM;
-  const resolved = motionDestination(editor, strategy, uncountedBottom ? editor.lines.length : count);
+  const { count, strategy, resolved } = resolveDestination(request);
   if (resolved == null) {
     return obstructedMotion(strategy.motion, basisDigest, obstructionForMotion(strategy));
   }
@@ -131,7 +143,7 @@ export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution
     basisDigest,
     count,
     cursorAfter: cursorAtTextIndex(editor.lines, resolved.destination),
-    cursorBefore,
+    cursorBefore: editorCursor(editor),
     motion: strategy.motion,
     ...(resolved.searchMatch == null ? {} : { searchMatch: resolved.searchMatch }),
     ...(resolved.structuralPair == null ? {} : { structuralPair: resolved.structuralPair }),

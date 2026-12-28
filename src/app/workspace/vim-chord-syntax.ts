@@ -7,7 +7,6 @@ import {
   type VimMarkToken,
   type VimModeSwitchName,
   type VimMotionName,
-  type VimMotionToken,
   type VimOperatorName,
   type VimOperatorToken,
   type VimTextObjectScope,
@@ -31,6 +30,7 @@ import {
   isVisualPrefixToken,
 } from './vim-chord-token-guards.js';
 import {
+  INCOMPLETE_PREFIX_KEYS, LINEWISE_OPERATOR_KEYS,
   TEXT_OBJECT_AROUND_PREFIX,
   TEXT_OBJECT_INNER_PREFIX,
   VimOperatorNames,
@@ -41,7 +41,7 @@ export type VimChordSyntaxKind = 'complete' | 'invalid' | 'pending';
 export type VimChordSyntaxFamily = 'commandLine' | 'macro' | 'mark' | 'modeSwitch' | 'modifier' | 'motion' | 'operatorCommand'
   | 'operatorMotion' | 'operatorTextObject' | 'prefix' | 'put' | 'textObject' | 'unknown' | 'visualPrefix';
 
-export type VimChordObstruction = 'empty' | 'strayTextObject' | 'trailingTokens' | 'unexpectedCommandLineToken'
+export type VimChordObstruction = 'invalidCount' | 'empty' | 'strayTextObject' | 'trailingTokens' | 'unexpectedCommandLineToken'
   | 'unexpectedOperatorTarget' | 'unknownToken';
 
 export interface VimTextObjectSyntax {
@@ -103,6 +103,7 @@ export const VimChordSyntaxFamilies = Object.freeze({
 
 export const VimChordObstructions = Object.freeze({
   Empty: 'empty',
+  InvalidCount: 'invalidCount',
   StrayTextObject: 'strayTextObject',
   TrailingTokens: 'trailingTokens',
   UnexpectedCommandLineToken: 'unexpectedCommandLineToken',
@@ -258,47 +259,42 @@ function parseNonActionSyntax(context: ParserContext, token: VimGrammarToken): V
 }
 
 function parseOperatorSyntax(context: ParserContext, operator: VimOperatorToken): VimChordSyntax {
-  const target = context.tokens[context.primaryIndex + 1];
-  if (target == null) {
-    return isStandaloneOperator(operator.operator)
-      ? completeOperatorCommand(context, operator)
-      : pendingSyntax(operatorDraft(context, operator, FAMILY_OPERATOR_COMMAND));
-  }
-  if (isMotionToken(target)) {
-    return completeOperatorTarget(context, operator, target);
-  }
+  if (isStandaloneOperator(operator.operator)) return completeOperatorCommand(context, operator);
+  const index = context.primaryIndex + 1;
+  const token = context.tokens[index];
+  if (!isCountToken(token)) return parseOperatorTarget(context, operator, index);
+  const count = (context.modifiers.count ?? 1) * token.value;
+  const modifiers = { ...context.modifiers, count };
+  return parseOperatorTarget({ ...context, modifiers }, operator, index + 1);
+}
+
+function parseOperatorTarget(context: ParserContext, operator: VimOperatorToken, index: number): VimChordSyntax {
+  const target = context.tokens[index];
+  const draft = operatorDraft(context, operator, FAMILY_OPERATOR_COMMAND);
   if (isTextObjectToken(target)) {
-    return completeOperatorTextObject(context, operator, target);
+    return completeOrTrailing(context, index + 1, {
+      ...draft, family: FAMILY_OPERATOR_TEXT_OBJECT, textObject: textObjectSyntax(target),
+    });
   }
-  if (!isStandaloneOperator(operator.operator) && isPendingTextObjectScopeToken(target)) {
-    return pendingSyntax(operatorDraft(context, operator, FAMILY_OPERATOR_COMMAND));
+  if (target == null) return pendingSyntax(draft);
+  if (isPendingTextObjectScopeToken(target) || isPendingMotionPrefix(target)) {
+    return index + 1 === context.tokens.length
+      ? pendingSyntax(draft)
+      : invalidSyntax({ ...draft, obstruction: OBSTRUCTION_UNEXPECTED_OPERATOR_TARGET });
   }
-  if (isStandaloneOperator(operator.operator)) {
-    return completeOperatorCommand(context, operator);
-  }
-  return invalidSyntax(operatorDraft(context, operator, FAMILY_OPERATOR_COMMAND, OBSTRUCTION_UNEXPECTED_OPERATOR_TARGET));
+  const motion = isMotionToken(target) ? target.motion : repeatedLineMotion(operator, target);
+  return motion == null
+    ? invalidSyntax({ ...draft, obstruction: OBSTRUCTION_UNEXPECTED_OPERATOR_TARGET })
+    : completeOrTrailing(context, index + 1, { ...draft, family: FAMILY_OPERATOR_MOTION, motion });
 }
 
-function completeOperatorTarget(
-  context: ParserContext,
-  operator: VimOperatorToken,
-  motion: VimMotionToken,
-): VimChordSyntax {
-  return completeOrTrailing(context, context.primaryIndex + 2, {
-    ...operatorDraft(context, operator, FAMILY_OPERATOR_MOTION),
-    motion: motion.motion,
-  });
+function repeatedLineMotion(operator: VimOperatorToken, target: VimGrammarToken): VimMotionName | undefined {
+  return isOperatorToken(target) && target.operator === operator.operator && LINEWISE_OPERATOR_KEYS.has(operator.raw.join(''))
+    ? 'lineCurrent' : undefined;
 }
 
-function completeOperatorTextObject(
-  context: ParserContext,
-  operator: VimOperatorToken,
-  textObject: VimTextObjectToken,
-): VimChordSyntax {
-  return completeOrTrailing(context, context.primaryIndex + 2, {
-    ...operatorDraft(context, operator, FAMILY_OPERATOR_TEXT_OBJECT),
-    textObject: textObjectSyntax(textObject),
-  });
+function isPendingMotionPrefix(token: VimGrammarToken): boolean {
+  return isPrefixToken(token) && INCOMPLETE_PREFIX_KEYS.has(token.raw.join(''));
 }
 
 function completeOperatorCommand(context: ParserContext, operator: VimOperatorToken): VimChordSyntax {
@@ -404,6 +400,11 @@ function textObjectDraft(
 }
 
 function completeSyntax(draft: SyntaxDraft): VimChordSyntax {
+  // Consume the entire chord before rejecting an overflow, so its target cannot run as a new command.
+  const count = draft.modifiers.count;
+  if (count != null && (!Number.isSafeInteger(count) || count <= 0)) {
+    return invalidSyntax({ ...draft, obstruction: VimChordObstructions.InvalidCount });
+  }
   return syntaxWithKind(KIND_COMPLETE, draft);
 }
 

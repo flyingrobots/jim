@@ -31,7 +31,7 @@ export function readingCache(
   bufferId: string,
   reading: WorkspaceTextObservedReading,
 ): WorkspaceTextReadingCache {
-  const lines = cacheLines(reading);
+  const lines = Object.freeze(cacheLines(reading));
   const returnedLineCount = reading.lines.length;
   const startLine = readingStartLine(reading);
   const totalLineCount = reading.totalLineCount ?? Math.max(reading.lineCount, startLine + returnedLineCount);

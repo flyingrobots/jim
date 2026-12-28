@@ -32,6 +32,7 @@ import {
 import {
   currentLineRange, forwardWordOperatorTarget,
   lastCountedRow,
+  resolveVimCursor,
   resolveVimMotion,
   type VimResolvedMotion,
   type VimResolvedTargetShape,
@@ -116,15 +117,8 @@ function applyResolvedMotion(
   motion: VimMotionName,
   count: number | undefined,
 ): EditorState {
-  const resolved = resolveVimMotion({ editor, motion, count });
-  if ('obstruction' in resolved) {
-    return editor;
-  }
-  return {
-    ...editor,
-    cursorRow: resolved.cursorAfter.row,
-    cursorCol: resolved.cursorAfter.column,
-  };
+  const cursor = resolveVimCursor({ editor, motion, count });
+  return cursor == null ? editor : { ...editor, cursorRow: cursor.row, cursorCol: cursor.column };
 }
 
 function applyOperatorMotion(

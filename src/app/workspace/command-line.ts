@@ -1,3 +1,4 @@
+import { nextUtf16Boundary, previousUtf16Boundary } from "./workspace-text-position.js";
 import type { InlineCompletionReplacement } from "../../ui/inline-completion-popup.js";
 import { FocusPanes } from "../../ui/panel-focus.js";
 import type { WorkspaceModel } from "./model.js";
@@ -29,7 +30,6 @@ export interface WorkspaceCommandLineState {
 
 const COMMAND_LINE_INITIAL_CURSOR_INDEX = 0;
 const COMMAND_LINE_INITIAL_COMPLETION_INDEX = 0;
-const COMMAND_LINE_BACKSPACE_DELETE_COUNT = 1;
 const COMMAND_LINE_COMPLETION_MIN_COUNT = 1;
 const COMMAND_LINE_TITLE_SCREEN_OPEN = true;
 
@@ -85,8 +85,7 @@ export function backspaceWorkspaceCommandLineInput(
   if (model.commandLine.cursorIndex === COMMAND_LINE_INITIAL_CURSOR_INDEX) {
     return model;
   }
-  const nextCursorIndex =
-    model.commandLine.cursorIndex - COMMAND_LINE_BACKSPACE_DELETE_COUNT;
+  const nextCursorIndex = previousUtf16Boundary(model.commandLine.input, model.commandLine.cursorIndex);
   return updateWorkspaceCommandLineInput(
     model,
     `${model.commandLine.input.slice(0, nextCursorIndex)}${model.commandLine.input.slice(model.commandLine.cursorIndex)}`,
@@ -98,19 +97,15 @@ export function moveWorkspaceCommandLineCursor(
   model: WorkspaceModel,
   delta: number,
 ): WorkspaceModel {
-  return {
-    ...model,
-    commandLine: {
-      ...model.commandLine,
-      cursorIndex: Math.max(
-        COMMAND_LINE_INITIAL_CURSOR_INDEX,
-        Math.min(
-          model.commandLine.input.length,
-          model.commandLine.cursorIndex + delta,
-        ),
-      ),
-    },
-  };
+  const { input } = model.commandLine;
+  let { cursorIndex } = model.commandLine;
+  const step = delta < COMMAND_LINE_INITIAL_CURSOR_INDEX ? previousUtf16Boundary : nextUtf16Boundary;
+  for (let remaining = Math.abs(delta); remaining > 0; remaining -= 1) {
+    const next = step(input, cursorIndex);
+    if (next === cursorIndex) break;
+    cursorIndex = next;
+  }
+  return { ...model, commandLine: { ...model.commandLine, cursorIndex } };
 }
 
 export function moveWorkspaceCommandLineCompletion(

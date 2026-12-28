@@ -441,3 +441,23 @@ test("enter dispatches edit commands outside the cwd hierarchy", async () => {
   assert.equal(message.type, "text-open-result");
   assert.equal(message.result.kind, "opened");
 });
+
+for (const [keys, expected, column] of [
+  [["backspace"], "e ", 2],
+  [["left", "x"], "e x🦀", 3],
+  [["left", "right", "x"], "e 🦀x", 5],
+  [["left", "right", "backspace", "x"], "e x", 3],
+]) {
+  test("command-line filename stays intact after " + keys.join(" "), async () => {
+    const { updateFromKey } = await importDist("app", "workspace", "key-bindings.js");
+    const title = await importDist("ui", "title-screen.js");
+    const mode = await importDist("app", "workspace", "editor", "mode.js");
+    const context = mockKeyBindingContext();
+    let model = mockTitleScreenModel(title, { editor: mockEditor(mode), focusPane: "editor" });
+    for (const key of [":", "e", " ", "🦀", ...keys]) {
+      [model] = updateFromKey({ type: "key", key, ctrl: false, alt: false, shift: false }, model, context);
+    }
+    assert.equal(model.commandLine.input, expected);
+    assert.equal(model.commandLine.cursorIndex, column);
+  });
+}

@@ -9,6 +9,7 @@ import {
   editorText,
   lineSeparatorAt,
   lineStartTextIndex,
+  normalPositionAtOrBeforeIndex,
   pasteRegister,
   registerPayload,
   yankTextRange,
@@ -47,6 +48,7 @@ export interface VimExecutionOptions {
 }
 
 interface VimOperatorTarget {
+  readonly destination?: VimResolvedMotion['cursorAfter'];
   readonly basisDigest: string;
   readonly range: VimTextRange;
   readonly shape: VimResolvedTargetShape;
@@ -292,7 +294,12 @@ function applyYankRange(
   const range = start === end ? target.range : enclosingScalarRange(editorText(editor), start, end);
   const register = registerFromRange(editor, { ...target, range }, VimOperatorNames.Yank);
   const next = yankTextRange(editor, range.start, range.end, register.kind);
-  return withRegisters(editor, next, syntax.register, register);
+  const cursor = target.destination;
+  const position = register.kind === RegisterKinds.Char
+    ? normalPositionAtOrBeforeIndex(editor.lines, range.start)
+    : cursor && cursor.row < editor.cursorRow ? { row: cursor.row, col: cursor.column } : undefined;
+  const placed = position ? { ...next, cursorRow: position.row, cursorCol: position.col } : next;
+  return withRegisters(editor, placed, syntax.register, register);
 }
 
 function applyPutOperator(
@@ -322,6 +329,7 @@ function targetFromMotion(editor: EditorState, syntax: VimChordSyntax, resolved:
   return {
     basisDigest: resolved.basisDigest,
     range,
+    destination: resolved.cursorAfter,
     shape: resolved.targetShape,
   };
 }

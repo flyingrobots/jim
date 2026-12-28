@@ -154,3 +154,26 @@ test('a linewise yank still captures an empty final row', async () => {
   assert.equal(editor.register.kind, 'line');
   assert.equal(editor.register.text, '');
 });
+
+for (const [keys, text, copied, row, column] of [
+  ['lyh', 'abc', 'a', 0, 0],
+  ['lyh', '🙂bc', '🙂', 0, 0],
+  ['lyiw', 'abc def', 'abc', 0, 0],
+  ['lyl', 'abc', 'b', 0, 1],
+  ['lyy', 'abc', 'abc', 0, 1],
+  ['lyj', 'abc\ndef', 'abc\ndef', 0, 1],
+  ['jlyk', 'abc\ndef', 'abc\ndef', 0, 1],
+  ['jlygg', 'abc\ndef', 'abc\ndef', 0, 0],
+]) {
+  test(`${keys} places the yank cursor in ${JSON.stringify(text)} without editing`, async () => {
+    const { editor, edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, []);
+    assert.equal(editor.register.text, copied);
+    assert.deepEqual([editor.cursorRow, editor.cursorCol], [row, column]);
+  });
+}
+
+test('a put after a backward yank uses the start of the copied text', async () => {
+  const { edits } = await runKeys('abc', 'lyhp');
+  assert.deepEqual(edits, ['aabc']);
+});

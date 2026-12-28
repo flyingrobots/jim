@@ -30,7 +30,7 @@ import {
   vimCaseTransformForOperator,
 } from './vim-editor-operators.js';
 import {
-  currentLineRange,
+  currentLineRange, wordDeletionTarget,
   lastCountedRow,
   resolveVimMotion,
   type VimResolvedMotion,
@@ -320,6 +320,9 @@ function applyPutOperator(
 }
 
 function targetFromMotion(editor: EditorState, syntax: VimChordSyntax, resolved: VimResolvedMotion): VimOperatorTarget {
+  if (syntax.operator === VimOperatorNames.Delete && isForwardWordMotion(resolved.motion)) {
+    return wordDeletionTarget(editor, resolved);
+  }
   const range = syntax.operator === VimOperatorNames.Change && isForwardWordMotion(resolved.motion)
     ? changeWordRange(editorText(editor), resolved.target)
     : resolved.target;

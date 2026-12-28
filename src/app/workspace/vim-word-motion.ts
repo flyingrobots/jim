@@ -157,3 +157,20 @@ function boundedTextIndex(text: string, index: number): number {
 function isWhitespaceTextChar(char: string | undefined): boolean {
   return char == null || /\s/.test(char);
 }
+
+// Empty rows count as a word for deletion even when navigation skipped over them.
+export function lastDeletionStep(text: string, motion: VimMotionName, start: number, count: number) {
+  let cursor = start;
+  let next = nextWordMotionIndex(text, cursor, motion) ?? cursor;
+  const limit = Math.min(count, text.length + DEFAULT_STEP);
+  for (let step = DEFAULT_STEP; step < limit && cursor < next; step += DEFAULT_STEP) {
+    const blank = text.slice(cursor, next).search(/\n(?=\r?\n)/);
+    if (blank >= FIRST_INDEX) {
+      cursor += blank + DEFAULT_STEP;
+      continue;
+    }
+    cursor = next;
+    next = nextWordMotionIndex(text, cursor, motion) ?? cursor;
+  }
+  return { cursor, next };
+}

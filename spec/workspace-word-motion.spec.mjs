@@ -74,3 +74,34 @@ test('ordinary dw still consumes the separator before the next word', async () =
   assert.deepEqual(editor.lines, ['def']);
   assert.equal(editor.register.text, 'abc ');
 });
+
+for (const [keys, text, remaining, register, kind] of [
+  ['dw', 'abc\ndef', '\ndef', 'abc', 'char'],
+  ['dW', 'a.b  \r\n  def', '\r\n  def', 'a.b  ', 'char'],
+  ['dw', '🙂\r\n  def', '\r\n  def', '🙂', 'char'],
+  ['dw', 'abc\n\ndef', '\n\ndef', 'abc', 'char'],
+  ['dw', 'abc\n', '\n', 'abc', 'char'],
+  ['dw', '  \ndef', '\ndef', '  ', 'char'],
+  ['dw', '\n  abc', '  abc', '', 'line'],
+  ['2dw', 'abc def\nghi', '\nghi', 'abc def', 'char'],
+  ['2dW', 'a.b def\r\nghi', '\r\nghi', 'a.b def', 'char'],
+  ['l2dw', 'abc\ndef\nghi', 'a\nghi', 'bc\ndef', 'char'],
+  ['2dw', 'abc\ndef\nghi', 'ghi', 'abc\ndef', 'line'],
+  ['2dw', 'abc\r\n\r\nghi xyz', 'ghi xyz', 'abc\r\n', 'line'],
+  ['2dw', 'abc\ndef ghi', 'ghi', 'abc\ndef ', 'char'],
+]) {
+  test(`browser ${keys} on ${JSON.stringify(text)} respects the last word's row`, async () => {
+    const editor = await applyKeys(text.split('\n'), keys);
+    assert.equal(editor.lines.join('\n'), remaining);
+    assert.equal(editor.register.text, register);
+    assert.equal(editor.register.kind, kind);
+  });
+}
+
+for (const key of ['w', 'W']) {
+  test(`browser ${key} still crosses to the first word on the next line`, async () => {
+    const editor = await applyKeys(['abc\r', '  def'], key);
+    assert.equal(editor.cursorRow, 1);
+    assert.equal(editor.cursorCol, 2);
+  });
+}

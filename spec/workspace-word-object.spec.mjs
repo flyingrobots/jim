@@ -77,3 +77,10 @@ for (const [keys, text] of [['llldaw', 'foo   '], ['lll2daw', 'foo  bar']]) {
     assert.deepEqual(edits, []);
   });
 }
+
+test('a bare carriage return cannot satisfy a second around-word step without advancing', async () => {
+  const text = 'foo \rbar';
+  const { editor, edits } = await runKeys(text, 'lll2daw');
+  assert.deepEqual(edits, []);
+  assert.equal(editor.lines.join('\n'), text);
+});

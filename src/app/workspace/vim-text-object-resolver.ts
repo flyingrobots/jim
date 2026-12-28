@@ -159,7 +159,7 @@ function whitespaceAroundRange(text: string, cursor: number, target: VimTextObje
   let end = start;
   for (let step = FIRST_INDEX; step < count; step += INNER_OFFSET) {
     const next = aroundWordEnd(text, end, target);
-    if (next == null) return undefined;
+    if (next == null || next <= end) return undefined;
     end = next;
   }
   return { start, end };

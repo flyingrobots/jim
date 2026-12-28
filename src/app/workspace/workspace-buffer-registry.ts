@@ -69,6 +69,9 @@ export function activateWorkspaceBufferRecord(
   };
   return {
     ...model,
+    // An inactive refresh records its host request without superseding the active editor's pending work.
+    // Advance on activation so the next save is newer than that refresh.
+    textRequestId: Math.max(model.textRequestId, record.textAuthority.lastHostRequestId ?? model.textRequestId),
     activeBufferId: record.bufferId,
     buffers: {
       ...workspaceBuffers(model),

@@ -10,6 +10,7 @@ import {
   type SourceLineNumberMode,
 } from './source-line-number-mode.js';
 import { createSourceWindowReadingFromLines, sourceCellOffset, type SourceWindowReading } from './source-window.js';
+import { SOURCE_CONTINUATION } from './source-cells.js';
 import { paintHighlightedSourceWindow } from './source-highlight.js';
 
 const NORMAL_MODE = 'normal';
@@ -153,6 +154,7 @@ function paintSourceViewerCursor(
   ) {
     const cell = surface.get(cursorX, cursorY);
     const token = editor.mode === NORMAL_MODE ? options.theme.cursor.normal : options.theme.cursor.insert;
+    paintCursorContinuation(surface, cursorX + 1, cursorY, viewport.x + viewport.width, token);
     surface.set(cursorX, cursorY, {
       ...cell,
       char: cell.char.length > 0 ? cell.char : cursorFallbackChar(editor.mode),
@@ -160,6 +162,12 @@ function paintSourceViewerCursor(
       empty: false,
     });
   }
+}
+
+function paintCursorContinuation(surface: Surface, x: number, y: number, limit: number, token: JeditStyleToken) {
+  if (x >= limit) return;
+  const cell = surface.get(x, y);
+  if (cell.char === SOURCE_CONTINUATION) surface.set(x, y, { ...cell, ...cellStyle(token) });
 }
 
 interface SourceViewerGutter {

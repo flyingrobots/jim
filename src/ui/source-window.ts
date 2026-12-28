@@ -1,5 +1,5 @@
 import type { TextWindowReading } from '../ports/text-authority-evidence.js';
-import { fitLine } from './fit-line.js';
+import { sourceCells } from './source-cells.js';
 
 const ZERO_INDEX = 0;
 const MIN_VISIBLE_COUNT = 1;
@@ -11,20 +11,7 @@ export function sourceScalarStart(text: string, column: number): number {
   return previous > MAX_BMP_CODE_POINT ? column - 1 : column;
 }
 
-export function sourceCellOffset(text: string, scrollCol: number, column: number): number {
-  const start = sourceScalarStart(text, scrollCol);
-  const end = sourceScalarStart(text, column);
-  if (end < start) {
-    return end - start;
-  }
-  let cells = end - start;
-  for (let index = start; index < end && index < text.length; index += 1) {
-    if ((text.codePointAt(index) ?? ZERO_INDEX) > MAX_BMP_CODE_POINT) {
-      cells -= 1;
-    }
-  }
-  return cells;
-}
+export { sourceCellOffset } from './source-cells.js';
 
 type TextWindowLine = TextWindowReading['lines'][number];
 
@@ -84,7 +71,7 @@ export function sourceWindowRows(
 
   for (let row = ZERO_INDEX; row < safeHeight; row += 1) {
     const sourceLine = reading.lines[row]?.text ?? '';
-    rows.push(fitLine(sourceLine.slice(sourceScalarStart(sourceLine, safeScrollCol)), safeWidth));
+    rows.push(Array.from(sourceCells(sourceLine, safeScrollCol, safeWidth), cell => cell.char).join(''));
   }
 
   return rows;

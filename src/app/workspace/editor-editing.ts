@@ -1,5 +1,6 @@
+import { leftmostVisibleOffset, sourceGlyphAt } from '../../ui/source-cells.js';
 import { finishChangeRepeat } from './vim-change-repeat.js';
-import { clampUtf16Boundary, editableLineLength, previousUtf16Boundary } from './workspace-text-position.js';
+import { clampUtf16Boundary, editableLineLength } from './workspace-text-position.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { clampIndex } from './viewport.js';
 import { EditorModes, PendingNormals, PendingOperators as PENDING_OPERATOR, type PendingNormal, type PendingOperator } from './editor/mode.js';
@@ -133,14 +134,6 @@ const NORMAL_COMMAND_MAP = new Map<string, NormalCommandDefinition['run']>(
   [...NORMAL_COMMANDS, ...NORMAL_MOTIONS].map((command) => [keyDescriptorId(command), command.run]),
 );
 
-function leftmostVisibleOffset(line: string, end: number, width: number): number {
-  let start = end;
-  for (let cells = 1; cells < width && start > 0; cells += 1) {
-    start = previousUtf16Boundary(line, start);
-  }
-  return start;
-}
-
 export function ensureEditorVisible(editor: EditorState, width: number, height: number): EditorState {
   const normalized = normalizeEditor(editor);
   const line = currentLine(normalized);
@@ -148,7 +141,7 @@ export function ensureEditorVisible(editor: EditorState, width: number, height: 
   const safeHeight = Math.max(1, height);
 
   let scrollRow = normalized.scrollRow;
-  let scrollCol = clampUtf16Boundary(line, normalized.scrollCol);
+  let scrollCol = sourceGlyphAt(line, clampUtf16Boundary(line, normalized.scrollCol)).start;
 
   if (normalized.cursorRow < scrollRow) {
     scrollRow = normalized.cursorRow;
@@ -157,8 +150,8 @@ export function ensureEditorVisible(editor: EditorState, width: number, height: 
   }
 
   if (normalized.cursorCol < scrollCol) {
-    scrollCol = normalized.cursorCol;
-  } else if (normalized.cursorCol >= scrollCol + safeWidth) {
+    scrollCol = sourceGlyphAt(line, normalized.cursorCol).start;
+  } else {
     scrollCol = Math.max(scrollCol, leftmostVisibleOffset(line, normalized.cursorCol, safeWidth));
   }
 

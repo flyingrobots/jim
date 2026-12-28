@@ -5,11 +5,11 @@ import type {
   SourceHighlightSpan,
 } from "../ports/source-highlighter.js";
 import type { JeditStyleToken, JeditTheme } from "./jedit-theme.js";
-import { sourceScalarStart, type SourceWindowReading } from "./source-window.js";
+import { sourceCells } from "./source-cells.js";
+import type { SourceWindowReading } from "./source-window.js";
 
 const ZERO_INDEX = 0;
 const MIN_RENDER_SIZE = 1;
-const SPACE_CHAR = " ";
 
 type CellStyle = Pick<Cell, "fg" | "bg" | "fgRGB" | "bgRGB" | "modifiers">;
 
@@ -37,22 +37,11 @@ export function paintHighlightedSourceWindow(
     const sourceText = sourceLine?.text ?? "";
     const sourceRow = sourceLine?.lineNumber ?? reading.startLine + row;
 
-    let sourceCol = sourceScalarStart(sourceText, safeScrollCol);
-    const scalars = sourceText.slice(sourceCol)[Symbol.iterator]();
-    for (let col = ZERO_INDEX; col < safeWidth; col += 1) {
-      const char = scalars.next().value ?? SPACE_CHAR;
-      const style = sourceHighlightStyleAt(
-        highlight?.spans ?? [],
-        sourceRow,
-        sourceCol,
-        options.theme,
-      );
-      sourceCol += char.length;
-      surface.set(options.x + col, options.y + row, {
-        char,
-        ...style,
-        empty: false,
-      });
+    let col = options.x;
+    for (const { char, start } of sourceCells(sourceText, safeScrollCol, safeWidth)) {
+      const style = sourceHighlightStyleAt(highlight?.spans ?? [], sourceRow, start, options.theme);
+      surface.set(col, options.y + row, { char, ...style, empty: false });
+      col += 1;
     }
   }
 }

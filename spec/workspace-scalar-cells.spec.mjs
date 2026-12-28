@@ -9,7 +9,7 @@ const theme = mockJeditTheme();
 theme.sourceRoleMap = new Map([["keyword", "keyword"]]);
 theme.source = new Map([["keyword", { fg: "#ff00ff" }]]);
 
-function paint(editor, width = 4) {
+function paint(editor, width = 6) {
   const gutter = sourceViewerGutterWidth(1);
   const viewport = { width: width + gutter, height: 1 };
   const surface = createSurface(viewport.width, viewport.height);
@@ -22,27 +22,62 @@ function paint(editor, width = 4) {
 
 const editor = { lines: ["🙂x🚀y"], cursorCol: 0, cursorRow: 0, scrollRow: 0, scrollCol: 0, mode: "normal" };
 
-test("each source cell holds a scalar and highlight spans keep UTF-16 offsets", () => {
+test("wide source glyphs reserve continuation cells and highlight spans keep UTF-16 offsets", () => {
   const cells = paint(editor);
-  assert.deepEqual(cells.map(cell => cell.char), ["🙂", "x", "🚀", "y"]);
+  assert.deepEqual(cells.map(cell => cell.char), ["🙂", "", "x", "🚀", "", "y"]);
   assert.equal(cells[0].bg, theme.cursor.normal.bg);
-  assert.equal(cells[1].fg, "#ff00ff");
-  assert.equal(cells[2].fg, theme.surface.workspace.fg);
+  assert.equal(cells[2].fg, "#ff00ff");
+  assert.equal(cells[3].fg, theme.surface.workspace.fg);
 });
 
 test("cursor and scroll offsets inside a pair snap to its start", () => {
   const cells = paint({ ...editor, scrollCol: 1, cursorCol: 4 });
-  assert.deepEqual(cells.map(cell => cell.char), ["🙂", "x", "🚀", "y"]);
-  assert.equal(cells[2].bg, theme.cursor.normal.bg);
+  assert.deepEqual(cells.map(cell => cell.char), ["🙂", "", "x", "🚀", "", "y"]);
+  assert.equal(cells[3].bg, theme.cursor.normal.bg);
   const scrolled = paint({ ...editor, scrollCol: 2, cursorCol: 5 });
-  assert.equal(scrolled[2].char, "y");
-  assert.equal(scrolled[2].bg, theme.cursor.normal.bg);
+  assert.equal(scrolled[3].char, "y");
+  assert.equal(scrolled[3].bg, theme.cursor.normal.bg);
 });
 
 test("horizontal scrolling fills the available cells before an insertion cursor", () => {
-  const visible = ensureEditorVisible({ ...editor, cursorCol: 6, mode: "insert" }, 3, 1);
+  const visible = ensureEditorVisible({ ...editor, cursorCol: 6, mode: "insert" }, 4, 1);
   assert.equal(visible.scrollCol, 3);
-  const cells = paint(visible, 3);
-  assert.deepEqual(cells.map(cell => cell.char), ["🚀", "y", " "]);
-  assert.equal(cells[2].fg, theme.cursor.insert.fg);
+  const cells = paint(visible, 4);
+  assert.deepEqual(cells.map(cell => cell.char), ["🚀", "", "y", " "]);
+  assert.equal(cells[3].fg, theme.cursor.insert.fg);
+});
+
+for (const [glyph, width] of [["界", 2], ["🙂", 2], ["é", 1], ["👩‍💻", 2], ["𐐨", 1]]) {
+  test("cursor and cells match terminal width for " + glyph, async () => {
+    const { sourceCellOffset } = await importDist("ui", "source-window.js");
+    const line = glyph + "x";
+    const cells = paint({ ...editor, lines: [line], cursorCol: glyph.length });
+    assert.equal(sourceCellOffset(line, 0, glyph.length), width);
+    assert.equal(cells[0].char, glyph);
+    if (width === 2) assert.equal(cells[1].char, "");
+    assert.equal(cells[width].char, "x");
+    assert.equal(cells[width].bg, theme.cursor.normal.bg);
+    const onGlyph = paint({ ...editor, lines: [line] });
+    assert.equal(onGlyph[width - 1].bg, theme.cursor.normal.bg);
+  });
+}
+
+test("a wide cursor scrolls fully into view and clipped glyphs leave a space", () => {
+  const state = { ...editor, lines: ["a界b"], cursorCol: 1 };
+  assert.deepEqual(paint(state, 2).map(cell => cell.char), ["a", " "]);
+  const visible = ensureEditorVisible(state, 2, 1);
+  assert.equal(visible.scrollCol, 1);
+  assert.deepEqual(paint(visible, 2).map(cell => cell.char), ["界", ""]);
+  const next = ensureEditorVisible({ ...visible, cursorCol: 2 }, 2, 1);
+  assert.equal(next.scrollCol, 2);
+  assert.equal(paint(next, 2)[0].char, "b");
+});
+
+test("horizontal scrolling keeps combined glyphs intact and leaves one cell for a tab", () => {
+  const state = { ...editor, lines: ["👩‍💻\tx"], cursorCol: 6 };
+  const visible = ensureEditorVisible(state, 4, 1);
+  assert.equal(visible.scrollCol, 0);
+  const cells = paint(visible, 4);
+  assert.deepEqual(cells.map(cell => cell.char), ["👩‍💻", "", " ", "x"]);
+  assert.equal(cells[3].bg, theme.cursor.normal.bg);
 });

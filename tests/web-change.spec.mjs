@@ -33,7 +33,7 @@ function installDom(cleanup) {
     replaceChildren(child) { child.parentElement = this; },
     appendChild(child) { child.parentElement = this; },
   };
-  const key = (key) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key }));
+  const key = (key, ctrlKey = false) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, ctrlKey }));
   return { container, key };
 }
 
@@ -259,4 +259,30 @@ test('an overflowing input backlog reports the failure and discards the batch', 
   await turn();
   assert.equal(edit.requests.length, 1);
   assert.deepEqual(changes, [[path, 'x' + schema]]);
+});
+
+for (const backlog of [1, 257]) {
+  test(`Ctrl-C stops the mount with ${backlog} buffered inputs before the host replies`, async t => {
+    const edit = holdEdit();
+    const { key, handle, changes } = await open(t, edit);
+    t.after(edit.release);
+    key('i');
+    key('x');
+    await turn();
+    assert.equal(edit.requests.length, 1);
+    for (let i = 0; i < backlog; i++) key('y');
+    key('c', true);
+    assert.equal(await handle.refreshFile(path, 'ignored'), 'stopped');
+    edit.release();
+    await turn();
+    assert.deepEqual(changes, []);
+    assert.equal(edit.requests.length, 1);
+  });
+}
+
+test('Ctrl-C bypasses refresh deferral', async t => {
+  const { key, handle } = await open(t);
+  const refresh = handle.refreshFile(path, 'changed');
+  key('c', true);
+  assert.equal(await refresh, 'stopped');
 });

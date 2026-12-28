@@ -1,3 +1,4 @@
+import { isWorkspaceForceQuitKey } from '../app/workspace/workspace-key.js';
 import type { KeyMsg } from '@flyingrobots/bijou-tui';
 import { WorkspaceMessageTypes } from '../app/workspace/msg.js';
 import type { WorkspaceRuntimeMsg } from '../app/workspace/workspace-runtime-dependencies.js';
@@ -90,7 +91,11 @@ export function createBrowserChanges(
   };
   return {
     settle,
-    input: keys.input,
+    input(key: KeyMsg) {
+      if (stopped) return;
+      if (isWorkspaceForceQuitKey(key)) dispatch(key);
+      else keys.input(key);
+    },
     stop() { stopped = true; keys.clear(); },
   };
 }

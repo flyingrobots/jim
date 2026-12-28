@@ -1,3 +1,4 @@
+import { isWorkspaceForceQuitKey } from '../app/workspace/workspace-key.js';
 import { createBrowserChanges, type BrowserChangeHandler } from './browser-changes.js';
 import type { Surface } from '@flyingrobots/bijou';
 import { QUIT, type Cmd, type KeyMsg } from '@flyingrobots/bijou-tui';
@@ -151,6 +152,7 @@ function createRuntimeDriver(
   };
   const refresh = createBrowserRefresh(sources, { current, stopped, apply });
   const changes = onChange && createBrowserChanges(onChange, () => model.textAuthority, sendKey);
+  const input = changes?.input ?? sendKey;
   function dispatch(msg: WorkspaceRuntimeMsg): void {
     if (stopped() || refresh.defer(() => dispatch(msg))) return;
     const before = model.textAuthority;
@@ -159,14 +161,16 @@ function createRuntimeDriver(
   }
   // A callback can start an import while queued keys drain. Replay through the admission queue.
   function sendKey(key: KeyMsg): void {
-    if (!refresh.defer(() => changes?.input(key))) dispatch(key);
+    if (stopped()) return;
+    if (isWorkspaceForceQuitKey(key)) return apply(runtime.update(key, model));
+    if (!refresh.defer(() => input(key))) dispatch(key);
   }
   return {
     start() {
       paint();
       runCommands(cmds, dispatch, capabilities, onQuit);
     },
-    stopped, paint, dispatch, input: changes?.input ?? dispatch, refreshFile: refresh.refreshFile,
+    stopped, paint, dispatch, input, refreshFile: refresh.refreshFile,
     stop() { changes?.stop(); stop(); },
   };
 }

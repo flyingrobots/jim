@@ -16,7 +16,7 @@ import { insertModeActive, pendingEditorChord } from './editor-state.js';
 import type { WorkspaceKeyBindingContext } from './key-binding-context.js';
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceMessageTypes, type WorkspaceMsg } from './msg.js';
-import { WorkspaceKeys } from './workspace-key.js';
+import { isWorkspaceForceQuitKey, WorkspaceKeys } from './workspace-key.js';
 import { updateSaveKey } from './workspace-save-key.js';
 import { updateMarkdownPreviewKey, updateThemeKey } from './workspace-view-mode-keys.js';
 
@@ -63,7 +63,7 @@ export function updateHardGlobalWorkspaceKey(msg: KeyMsg, model: WorkspaceModel)
 }
 
 export function updateForceQuitWorkspaceKey(msg: KeyMsg, model: WorkspaceModel): KeyBindingResult | undefined {
-  return msg.ctrl && msg.key === WorkspaceKeys.C
+  return isWorkspaceForceQuitKey(msg)
     ? [{ ...model, quitConfirmOpen: false }, [quit<WorkspaceMsg>()]]
     : undefined;
 }

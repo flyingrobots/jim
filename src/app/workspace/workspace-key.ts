@@ -115,3 +115,7 @@ function isSingleScalar(key: string): boolean {
 export function literalInputText(msg: KeyMsg): string | undefined {
   return msg instanceof CommittedText ? msg.text : keyToText(msg);
 }
+
+export function isWorkspaceForceQuitKey(msg: KeyMsg): boolean {
+  return msg.ctrl && msg.key === WorkspaceKeys.C;
+}

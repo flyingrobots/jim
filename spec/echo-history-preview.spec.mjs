@@ -7,7 +7,7 @@ import { mockJeditTheme, surfaceText } from './workspace-helpers.mjs';
 import { createEchoTextContractHostProcess } from '../dist/adapters/echo-text-contract-host-process.js';
 import { createWorkspaceProductionTextDependencies } from '../dist/adapters/workspace-production-text-dependencies.js';
 import { createWorkspaceProductionTextSession } from '../dist/adapters/workspace-production-text-session.js';
-import { openedWorkspaceTextAuthority } from '../dist/app/workspace/workspace-text-authority.js';
+import { openedWorkspaceTextAuthority, WorkspaceTextIntentStatuses } from '../dist/app/workspace/workspace-text-authority.js';
 import { defaultWorkspaceTextAperture } from '../dist/app/workspace/workspace-text-commands.js';
 import { readingCache } from '../dist/app/workspace/workspace-text-observed-reading.js';
 import { editorFromWorkspaceTextLines } from '../dist/app/workspace/workspace-text-reading-cache.js';
@@ -231,4 +231,23 @@ test('mismatched, refused and incomplete observations never expose another docum
     assert.equal(preview.consume({ key: 'enter' }), true);
   }
   assert.deepEqual(receipts(), before);
+});
+
+test('a retained sequence allows history preview only after observation and admission', async t => {
+  const { session, live, target } = await history(t);
+  const preview = new HistoryPreview(session);
+  const authority = { ...live.textAuthority, pendingClientSeq: 2 };
+  const admitted = { ...authority, pendingIntentStatus: WorkspaceTextIntentStatuses.Admitted };
+  for (const textAuthority of [
+    authority,
+    { ...authority, pendingIntentStatus: WorkspaceTextIntentStatuses.Submitted },
+    { ...admitted, unobservedTextBasis: authority.cache.textBasis },
+  ]) {
+    const model = { ...live, textAuthority };
+    await preview.select(model, target);
+    assert.equal(preview.view(model), undefined);
+  }
+  const model = { ...live, textAuthority: admitted };
+  await preview.select(model, target);
+  assert.deepEqual(preview.view(model)?.editor.lines, ['earlier β']);
 });

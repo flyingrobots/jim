@@ -46,7 +46,8 @@ interface PreviewRequest extends LiveBasis {
 function confirmedCache(model: WorkspaceModel) {
   const authority = model.textAuthority;
   if (authority.kind !== WorkspaceTextAuthorityKinds.Opened || !model.editor) return;
-  if (authority.unobservedTextBasis || authority.pendingClientSeq !== undefined || hasVisibleOptimisticText(authority)) return;
+  const missingStatus = authority.pendingClientSeq !== undefined && authority.pendingIntentStatus == null;
+  if (authority.unobservedTextBasis || missingStatus || hasVisibleOptimisticText(authority)) return;
   if (model.editor.path !== authority.filePath || !projectedSourceWindow(authority)) return;
   return authority.cache;
 }

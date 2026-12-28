@@ -31,7 +31,16 @@ for (const [keys, text, expected, removed] of [
   ['2diw', 'one::two', 'two', 'one::'],
   ['l2daw', 'a::foo  bar', 'abar', '::foo  '],
   ['l3diw', 'a::foo.!bar', 'abar', '::foo.!'],
-  ['ldiw', 'a  -> b', 'a   b', '->'],
+  ['ldiw', 'a  -> b', 'a-> b', '  '],
+  ['llldiw', 'foo   bar', 'foobar', '   '],
+  ['lllldiW', 'foo \t bar', 'foobar', ' \t '],
+  ['ldiw', '🙂\u2003\tβ', '🙂β', '\u2003\t'],
+  ['l2diw', 'a  ->b', 'ab', '  ->'],
+  ['l2diW', 'a  ->b c', 'a c', '  ->b'],
+  ['l3diw', 'a   b  c d', 'a d', '   b  c'],
+  ['jdiw', 'a  \n  b', 'a  \nb', '  '],
+  ['ldiw', 'a  \r\n  b', 'a\r\n  b', '  '],
+  ['diW', '\t \r\nb', '\r\nb', '\t '],
   ['2diw', 'one\n::two', 'two', 'one\n::'],
   ['2diw', 'one\r\n::two', 'two', 'one\r\n::'],
   ['ldiW', 'a::b c', ' c', 'a::b'],
@@ -40,5 +49,14 @@ for (const [keys, text, expected, removed] of [
     const { editor, edits } = await runKeys(text, keys);
     assert.deepEqual(edits, [expected]);
     assert.equal(editor.register.text, removed);
+  });
+}
+
+for (const separator of ['\n', '\r\n']) {
+  test(`inner word on an empty row preserves the next row after ${JSON.stringify(separator)}`, async () => {
+    const text = separator + 'next';
+    const { editor, edits } = await runKeys(text, 'diw');
+    assert.deepEqual(edits, []);
+    assert.equal(editor.lines.join('\n'), text);
   });
 }

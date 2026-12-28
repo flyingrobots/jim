@@ -9,7 +9,7 @@ import {
 import { moveSettingsFocusIndex } from '../settings-session.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
-import { editorViewport } from './editor-session.js';
+import { editorViewport, ensureEditorVisible } from './editor-session.js';
 import { settingsRows } from './settings.js';
 import type { SourceHighlighter } from '../../ports/source-highlighter.js';
 import { ViewModes } from './view-mode.js';
@@ -71,7 +71,8 @@ function updateEditorFromMouse(
     return [model, []];
   }
   const viewport = editorViewport(model);
-  const editor = scrollTextViewport(model.editor, deltaRows, viewport.height);
+  const scrolled = scrollTextViewport(model.editor, deltaRows, viewport.height);
+  const editor = ensureEditorVisible(scrolled, viewport.width, viewport.height);
   const next = { ...model, editor };
   return model.viewMode === ViewModes.Source
     ? beginWorkspaceSourceHighlightRefresh(next, viewport, sourceHighlighter)

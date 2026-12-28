@@ -136,8 +136,8 @@ function wordObjectRange(
 ): VimTextRange | undefined {
   const text = editorText(editor);
   const cursor = cursorIndex(editor);
-  const at = nearestWordIndex(text, cursor);
-  if (at == null) {
+  const at = scope === SCOPE_AROUND ? nearestWordIndex(text, cursor) : cursor;
+  if (at == null || at >= text.length || isLineBreak(text[at])) {
     return undefined;
   }
   const base = countedWordRange(text, at, target, count);
@@ -154,7 +154,12 @@ function nearestWordIndex(text: string, cursor: number): number | undefined {
   return undefined;
 }
 
-function wordObjectClass(text: string, index: number, target: VimTextObjectTarget): WordClass {
+function isLineBreak(char: string | undefined): boolean {
+  return char != null && /[\r\n]/.test(char);
+}
+
+function wordObjectClass(text: string, index: number, target: VimTextObjectTarget): WordClass | undefined {
+  if (isLineBreak(text[index])) return undefined;
   const scalar = text.slice(index, nextUtf16Boundary(text, index));
   const kind = classifyWordChar(scalar);
   if (kind !== WordClasses.Punct) return kind;
@@ -431,7 +436,7 @@ function cursorIndex(editor: EditorState): number {
 }
 
 function isInlineWhitespace(char: string | undefined): boolean {
-  return char != null && /[^\S\r\n]/.test(char);
+  return char != null && !isLineBreak(char) && classifyWordChar(char) === WordClasses.Space;
 }
 
 function blankLine(line: string | undefined): boolean {

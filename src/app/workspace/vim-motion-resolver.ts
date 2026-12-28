@@ -309,7 +309,8 @@ function motionTargetRange(
   }
   const cursor = normalTextIndex(editor);
   if (strategy.rangePolicy === RANGE_INCLUSIVE_CHARWISE) {
-    return inclusiveCharwiseMotionRange(cursor, destination);
+    const { start, end } = charwiseMotionRange(cursor, destination);
+    return { start, end: nextUtf16Boundary(editorText(editor), end) };
   }
   return charwiseMotionRange(
     cursor,
@@ -390,12 +391,6 @@ function charwiseMotionRange(start: number, end: number): VimTextRange {
   return start <= end
     ? { start, end }
     : { start: end, end: start };
-}
-
-function inclusiveCharwiseMotionRange(start: number, end: number): VimTextRange {
-  return start <= end
-    ? { start, end: end + LINE_BREAK_LENGTH }
-    : { start: end, end: start + LINE_BREAK_LENGTH };
 }
 
 function targetShape(strategy: VimMotionStrategy): VimResolvedTargetShape {

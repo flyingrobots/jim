@@ -1,5 +1,5 @@
 export { keyToText } from './workspace-key.js';
-import { clampUtf16Boundary, editableLineLength, enclosingScalarRange } from './workspace-text-position.js';
+import { clampUtf16Boundary, editableLineLength, enclosingScalarRange, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import { joinLines, snapshotLines } from '../editor-lines.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
 import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState } from './editor/model.js';
@@ -319,83 +319,49 @@ export function normalPositionAtOrBeforeIndex(lines: readonly string[], index: n
 }
 
 export function nextWordStartIndex(text: string, index: number, allowEnd = false): number {
-  if (text.length === 0) {
-    return 0;
-  }
-
-  let cursor = Math.max(0, Math.min(index, text.length - 1));
-  if (classifyWordChar(text[cursor]) === WordClasses.Space) {
-    cursor = skipWordClassForward(text, cursor, WordClasses.Space);
-  } else {
-    const currentClass = classifyWordChar(text[cursor]);
-    cursor = skipWordClassForward(text, cursor, currentClass);
-    cursor = skipWordClassForward(text, cursor, WordClasses.Space);
-  }
-
-  if (allowEnd) {
-    return Math.max(0, Math.min(text.length, cursor));
-  }
-
-  return Math.max(0, Math.min(text.length - 1, cursor));
+  const start = clampUtf16Boundary(text, index);
+  const end = skipWordClassForward(text, start, wordClassAt(text, start));
+  const next = skipWordClassForward(text, end, WordClasses.Space);
+  return allowEnd ? next : clampNormalCol(next, text);
 }
 
 function skipWordClassForward(text: string, start: number, wordClass: WordClass): number {
   let cursor = start;
-  while (cursor < text.length && classifyWordChar(text[cursor]) === wordClass) {
-    cursor += 1;
+  while (cursor < text.length && wordClassAt(text, cursor) === wordClass) {
+    cursor = nextUtf16Boundary(text, cursor);
   }
   return cursor;
 }
 
 export function previousWordStartIndex(text: string, index: number): number {
-  if (text.length === 0) {
-    return 0;
+  let cursor = previousUtf16Boundary(text, index);
+  while (cursor > 0 && wordClassAt(text, cursor) === WordClasses.Space) {
+    cursor = previousUtf16Boundary(text, cursor);
   }
-
-  let cursor = Math.max(0, Math.min(index, text.length - 1));
-  if (cursor === 0) {
-    return 0;
+  const kind = wordClassAt(text, cursor);
+  while (cursor > 0) {
+    const previous = previousUtf16Boundary(text, cursor);
+    if (wordClassAt(text, previous) !== kind) break;
+    cursor = previous;
   }
-
-  cursor -= 1;
-  while (cursor > 0 && classifyWordChar(text[cursor]) === WordClasses.Space) {
-    cursor -= 1;
-  }
-
-  const currentClass = classifyWordChar(text[cursor]);
-  while (cursor > 0 && classifyWordChar(text[cursor - 1]) === currentClass) {
-    cursor -= 1;
-  }
-
   return cursor;
 }
 
 export function wordEndIndex(text: string, index: number): number {
-  if (text.length === 0) {
-    return 0;
-  }
+  const start = skipWordClassForward(text, clampUtf16Boundary(text, index), WordClasses.Space);
+  const end = skipWordClassForward(text, start, wordClassAt(text, start));
+  return previousUtf16Boundary(text, end);
+}
 
-  let cursor = Math.max(0, Math.min(index, text.length - 1));
-  while (cursor < text.length && classifyWordChar(text[cursor]) === WordClasses.Space) {
-    cursor += 1;
-  }
-  if (cursor >= text.length) {
-    return text.length - 1;
-  }
-
-  const currentClass = classifyWordChar(text[cursor]);
-  while (cursor < text.length - 1 && classifyWordChar(text[cursor + 1]) === currentClass) {
-    cursor += 1;
-  }
-
-  return cursor;
+export function wordClassAt(text: string, index: number): WordClass {
+  return classifyWordChar(text.slice(index, nextUtf16Boundary(text, index)));
 }
 
 export function classifyWordChar(char: string | undefined): WordClass {
-  if (char == null || /\s/.test(char)) {
+  if (!char || /\s/.test(char)) {
     return WordClasses.Space;
   }
-  if (/[A-Za-z0-9_]/.test(char)) {
+  if (/[\p{L}\p{M}\p{N}_]/u.test(char)) {
     return WordClasses.Word;
   }
   return WordClasses.Punct;

@@ -95,9 +95,9 @@ export function applyWordMotionOperator(
   const start = normalTextIndex(editor);
   const end = motion === WordMotions.Start
     ? nextWordStartIndex(text, start, true)
-    : Math.min(text.length, wordEndIndex(text, start) + 1);
+    : nextUtf16Boundary(text, wordEndIndex(text, start));
 
-  const safeEnd = Math.max(start + 1, end);
+  const safeEnd = Math.max(nextUtf16Boundary(text, start), end);
   return applyCharwiseOperator(editor, operator, start, Math.min(text.length, safeEnd));
 }
 

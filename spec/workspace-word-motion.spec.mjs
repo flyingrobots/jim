@@ -105,3 +105,35 @@ for (const key of ['w', 'W']) {
     assert.equal(editor.cursorCol, 2);
   });
 }
+
+for (const [keys, text, column] of [
+  ['w', 'café noir', 5],
+  ['w', 'A𐐨b!z', 4],
+  ['2w', 'e\u0301cole.α', 7],
+  ['$b', 'x a𐐨b', 2],
+  ['$b', 'x १२_a', 2],
+  ['e', 'café noir', 3],
+  ['e', 'aβ𐐨!z', 2],
+  ['2e', 'café 漢字🙂', 6],
+]) {
+  test(`${keys} follows Unicode word boundaries in ${text}`, async () => {
+    const editor = await applyKeys([text], keys);
+    assert.equal(editor.cursorCol, column);
+  });
+}
+
+for (const [keys, text, remaining, removed] of [
+  ['dw', 'café noir', 'noir', 'café '],
+  ['dw', '𐐨é_a🙂b', '🙂b', '𐐨é_a'],
+  ['2dw', 'abcé Δx\r\nz', '\r\nz', 'abcé Δx'],
+  ['$db', 'x a𐐨b', 'x b', 'a𐐨'],
+  ['de', 'aβ𐐨!z', '!z', 'aβ𐐨'],
+  ['de', 'e\u0301cole noir', ' noir', 'e\u0301cole'],
+  ['cw', 'café noir', ' noir', 'café'],
+]) {
+  test(`${keys} retains the full Unicode register range in ${JSON.stringify(text)}`, async () => {
+    const editor = await applyKeys(text.split('\n'), keys);
+    assert.equal(editor.lines.join('\n'), remaining);
+    assert.equal(editor.register.text, removed);
+  });
+}

@@ -1,6 +1,7 @@
 import { nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
 import {
   classifyWordChar,
+  wordClassAt,
   editorText,
   lineStartTextIndex,
   WordClasses,
@@ -148,7 +149,7 @@ function nearestWordIndex(text: string, cursor: number): number | undefined {
   const separator = text.startsWith(CRLF, cursor) ? CRLF : LINE_BREAK_TEXT;
   const start = text.startsWith(separator, cursor) ? cursor + separator.length : cursor;
   for (let index = start; index < text.length; index = nextUtf16Boundary(text, index)) {
-    if (classifyWordChar(text[index]) !== WordClasses.Space) return index;
+    if (wordClassAt(text, index) !== WordClasses.Space) return index;
     if (text[index] === LINE_BREAK_TEXT) break;
   }
   return undefined;
@@ -160,10 +161,8 @@ function isLineBreak(char: string | undefined): boolean {
 
 function wordObjectClass(text: string, index: number, target: VimTextObjectTarget): WordClass | undefined {
   if (isLineBreak(text[index])) return undefined;
-  const scalar = text.slice(index, nextUtf16Boundary(text, index));
-  const kind = classifyWordChar(scalar);
-  if (kind !== WordClasses.Punct) return kind;
-  return target === WORD_BIG_TARGET || /[\p{L}\p{M}\p{N}]/u.test(scalar) ? WordClasses.Word : kind;
+  const kind = wordClassAt(text, index);
+  return target === WORD_BIG_TARGET && kind === WordClasses.Punct ? WordClasses.Word : kind;
 }
 
 function contiguousWordRange(

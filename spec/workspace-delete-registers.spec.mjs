@@ -116,3 +116,19 @@ for (const [text, keys, expected] of [
     assert.deepEqual(edits, expected);
   });
 }
+
+for (const [keys, text, expected, removed, mode] of [
+  ['ld%', '(🦀)', ')', '(🦀', 'normal'],
+  ['lc%', '(🦀) next', ') next', '(🦀', 'insert'],
+  ['2ld%', 'é[🙂]\r\nz', 'é]\r\nz', '[🙂', 'normal'],
+  ['jd%', '(\r\n🦀)', ')', '(\r\n🦀', 'normal'],
+  ['d%', '(🦀) next', ' next', '(🦀)', 'normal'],
+  ['$d%', '(🦀)', '', '(🦀)', 'normal'],
+]) {
+  test(`browser ${keys} includes both scalar endpoints in ${JSON.stringify(text)}`, async () => {
+    const { editor, edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, [expected]);
+    assert.equal(editor.register.text, removed);
+    assert.equal(editor.mode, mode);
+  });
+}

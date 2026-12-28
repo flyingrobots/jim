@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { openedHarness } from './workspace-echo-test-utils.mjs';
 import { importDist, mockRuntime } from './workspace-helpers.mjs';
 async function setup(overrides = {}) {
   const { createWorkspaceRuntime } = await importDist('app', 'workspace', 'runtime.js');
@@ -134,11 +135,33 @@ test('Explorer opens a temporary footer filter, retains a header indicator, and 
   next = runtime.update({ type: 'key', key: 'escape' }, next)[0];
   assert.equal(workspaceFooterRows(next), 0);
 });
-test('A hidden footer reserves the prompt row only while the filter prompt owns input', async () => {
+test('A hidden footer shows command input and completions until Escape releases the prompt row', async () => {
+  const { workspaceFooterRows, workspaceBodyHeight } = await importDist('app', 'workspace', 'viewport.js');
+  const app = await openedHarness();
+  await app.runAll(await app.key('?'));
+  const height = workspaceBodyHeight(app.model);
+  assert.equal(workspaceFooterRows(app.model), 0);
+  await app.runAll(await app.key(':'));
+  assert.equal(app.model.footerVisible, false);
+  assert.equal(workspaceFooterRows(app.model), 1);
+  assert.equal(workspaceBodyHeight(app.model), height - 1);
+  assert.match(app.renderWorkspaceText().split('\n').at(-1), /^:/);
+  await app.runAll(await app.key('w'));
+  const rows = app.renderWorkspaceText().split('\n');
+  assert.match(rows.at(-1), /^:w/);
+  assert.match(rows.slice(0, -1).join('\n'), /› write\s+cmd/);
+  await app.runAll(await app.key('escape'));
+  assert.equal(app.model.footerVisible, false);
+  assert.equal(workspaceFooterRows(app.model), 0);
+  assert.equal(workspaceBodyHeight(app.model), height);
+  assert.doesNotMatch(app.renderWorkspaceText(), /› write\s+cmd|^:w/m);
+});
+test('A hidden footer reserves a single row for the active filter or command prompt', async () => {
   const { workspaceFooterRows } = await importDist('app', 'workspace', 'viewport.js');
   const editing = { footerVisible: false, fileSearchEditing: true, fileDrawerOpen: true, focusPane: 'files' };
   assert.equal(workspaceFooterRows(editing), 1);
-  for (const overlay of [{ quitConfirmOpen: true }, { settingsOpen: true }, { startupFileModalOpen: true }, { commandLine: { active: true } }]) {
+  assert.equal(workspaceFooterRows({ ...editing, commandLine: { active: true } }), 1);
+  for (const overlay of [{ quitConfirmOpen: true }, { settingsOpen: true }, { startupFileModalOpen: true }]) {
     assert.equal(workspaceFooterRows({ ...editing, ...overlay }), 0, JSON.stringify(overlay));
   }
 });

@@ -103,7 +103,6 @@ function commandLineCompletionAnchorIndex(model: WorkspaceModel): number {
 function shouldRenderCommandLineCompletionPopup(model: WorkspaceModel): boolean {
   return (
     model.commandLine.active &&
-    model.footerVisible &&
     model.columns >= MIN_COLUMNS &&
     model.rows >= MIN_ROWS
   );

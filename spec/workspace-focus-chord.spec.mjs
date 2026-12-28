@@ -51,3 +51,17 @@ test('clicking a file cancels the pending editor command', async () => {
   assert.equal(next.editor.pendingNormal, undefined);
   assert.equal(next.editor.pendingVimKeys, undefined);
 });
+
+for (const [key, resume] of [['f2', 'escape'], ['f3', 'f3'], ['?'], ['t']]) {
+  test(`workspace shortcut ${key} interrupts a pending delete`, async () => {
+    const productionTextSession = createWorkspaceProductionTextSession(createWebEchoHost());
+    const hostLines = ['one two three'];
+    const app = await openedHarness({ hostLines, productionTextSession });
+    await app.runAll(await app.key('d'));
+    await app.runAll(await app.key(key, { ctrl: key === 't' }));
+    if (resume) await app.runAll(await app.key(resume));
+    await app.runAll(await app.key('w'));
+    assert.deepEqual(app.model.editor.lines, hostLines);
+    assert.equal(app.model.editor.cursorCol, 4);
+  });
+}

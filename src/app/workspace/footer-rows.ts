@@ -15,11 +15,8 @@ export interface FooterRowsState extends FileExplorerFocusState {
   readonly footerLayout?: FooterLayout;
 }
 
-/**
- * A hidden footer reserves one row only while the Files filter prompt owns
- * input, by the same predicate the footer presentation uses to paint it.
- */
+/** A hidden footer still makes room for the active command or Files filter prompt. */
 export function footerRowsFor(state: FooterRowsState): number {
   if (state.footerVisible) return footerLayoutRows(state.footerLayout);
-  return fileSearchHasFocus(state) ? ONE_ROW : NO_ROWS;
+  return state.commandLine?.active || fileSearchHasFocus(state) ? ONE_ROW : NO_ROWS;
 }

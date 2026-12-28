@@ -1,3 +1,4 @@
+import { clearPendingNormal } from './focus.js';
 import type { Cmd, KeyMsg } from '@flyingrobots/bijou-tui';
 import { updateCommandLineKey } from './command-line-key-bindings.js';
 import { updateFocusedPaneKey } from './focused-pane-key-bindings.js';
@@ -25,15 +26,16 @@ export function updateFromKey(
   model: WorkspaceModel,
   context: WorkspaceKeyBindingContext,
 ): KeyBindingResult {
-  const result = updatePriorityKey(msg, model, context)
+  const shortcut = updatePriorityKey(msg, model, context)
     ?? updateFileSearchInputKey(msg, model)
     ?? updateHardGlobalWorkspaceKey(msg, model)
     ?? updateWorkspaceOverlayKey(msg, model, context)
-    ?? updateGlobalWorkspaceKey(msg, model, context)
-    ?? updateFocusedPaneKey(msg, model, context);
+    ?? updateGlobalWorkspaceKey(msg, model, context);
+  const [next, effects] = shortcut ?? updateFocusedPaneKey(msg, model, context);
+  const workspace = shortcut ? cancelEditorChord(next) : next;
   return [
-    clearWorkspaceInlinePanelAfterKey(msg, result[0]),
-    result[1],
+    clearWorkspaceInlinePanelAfterKey(msg, workspace),
+    effects,
   ];
 }
 
@@ -57,4 +59,11 @@ function updateWorkspaceOverlayKey(
     ?? updateSettingsKey(msg, model, context)
     ?? updateCommandLineKey(msg, model, context)
     ?? updateTitleScreenKey(msg, model);
+}
+
+// A workspace shortcut interrupts the editor command even if focus stays on the same pane.
+function cancelEditorChord(model: WorkspaceModel): WorkspaceModel {
+  if (!model.editor) return model;
+  const editor = clearPendingNormal(model.editor);
+  return editor === model.editor ? model : { ...model, editor };
 }

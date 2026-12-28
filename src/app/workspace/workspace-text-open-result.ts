@@ -1,3 +1,6 @@
+import { canReadingReplaceWholeEditor } from './workspace-text-reading-cache.js';
+import { textByteRangesEqual } from '../../domain/graph-rope-coordinates.js';
+import type { TextWindowBasis } from '../../ports/text-authority-evidence.js';
 import type { WorkspaceTextOpenBasis } from './workspace-text-open-basis.js';
 import type { WorkspaceTextObservedReading } from './workspace-text-observed-reading.js';
 import { readingCache } from './workspace-text-observed-reading.js';
@@ -27,4 +30,10 @@ export function openedWorkspaceTextResult(
     initialLines: cache.lines,
     cache,
   };
+}
+
+export function completeOpenReading(result: WorkspaceTextOpenedResult, basis: TextWindowBasis): boolean {
+  return canReadingReplaceWholeEditor(result.cache)
+    && result.cache.textBasis.basisHeadId === basis.basisHeadId
+    && textByteRangesEqual(result.cache.textBasis.byteRange, basis.byteRange);
 }

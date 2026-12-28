@@ -183,12 +183,16 @@ for (const [name, bytes] of [
 }
 
 async function openForSave(request, maxBytes) {
-  const { openWorkspaceText } = await import('../dist/app/workspace/workspace-text-commands.js');
-  const { openedTextModel } = await import('../dist/app/workspace/workspace-text-runtime-state.js');
+  const { openWorkspaceText, createWorkspaceTextReadCmd } = await import('../dist/app/workspace/workspace-text-commands.js');
+  const { openedTextModel, applyWorkspaceTextMessage } = await import('../dist/app/workspace/workspace-text-runtime-state.js');
   const aperture = { cursorLine: 0, viewportLineCount: 1, beforeLines: 0, afterLines: 0, maxBytes };
   const opened = await openWorkspaceText({ ...request, aperture });
   assert.equal(opened.kind, 'opened', opened.issue?.message);
-  return openedTextModel({ textRequestId: 1 }, opened);
+  const model = openedTextModel({ textRequestId: request.requestId }, opened);
+  const read = createWorkspaceTextReadCmd({ ...request, ...opened.cache.textBasis, aperture });
+  const [windowed] = applyWorkspaceTextMessage(request, await read(), model);
+  assert.deepEqual(windowed.editor.lines, opened.initialLines);
+  return windowed;
 }
 
 test('save from a bounded native reading exports the complete selected head', async t => {
@@ -196,6 +200,7 @@ test('save from a bounded native reading exports the complete selected head', as
   const { request, insert } = await workspace(t, text);
   const admitted = await insert('x');
   const model = await openForSave(request, 4);
+  assert.deepEqual(model.editor.lines, ['x' + text]);
   assert.equal(model.textAuthority.cache.projection.text, 'xabc');
   const [, [save]] = saveWorkspace(model, { deps: request, nowMs: () => 5 });
   const { result } = await save();

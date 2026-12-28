@@ -37,10 +37,11 @@ import {
   type WorkspaceTextOpenBasis,
 } from './workspace-text-open-basis.js';
 import { readingCache } from './workspace-text-observed-reading.js';
-import { openedWorkspaceTextResult } from './workspace-text-open-result.js';
+import { completeOpenReading, openedWorkspaceTextResult } from './workspace-text-open-result.js';
 import { observeWorkspaceCausalLineChanges } from './workspace-causal-line-change-observation.js';
 const ISSUE_LEVEL_ERROR = RuntimeIssueLevels.Error;
 const ISSUE_SOURCE_COMMAND = RuntimeIssueSources.Command;
+const INCOMPLETE_OPEN = 'Text open requires a complete reading of the opened head.';
 const OPEN_FAILURE_PREFIX = 'Text open failed';
 const EDIT_FAILURE_PREFIX = 'Text edit failed';
 const CHECKPOINT_FAILURE_PREFIX = 'Text checkpoint failed';
@@ -196,10 +197,14 @@ export function createWorkspaceTextExportCmd(
   });
 }
 
+function wholeEditorAperture(basis: TextWindowBasis, aperture = defaultWorkspaceTextAperture()): ProductionTextViewportAperture {
+  const maxBytes = Math.max(aperture.maxBytes, basis.byteRange.endByte.value);
+  return { ...aperture, maxBytes, wholeEditor: true };
+}
+
 /** Recovery must project the whole admitted extent before installing its cursor. */
 export function createWorkspaceTextRecoveryCmd(request: WorkspaceTextReadCommandRequest): Cmd<WorkspaceMsg> {
-  const maxBytes = Math.max(request.aperture.maxBytes, request.byteRange.endByte.value);
-  return createWorkspaceTextReadCmd({ ...request, aperture: { ...request.aperture, maxBytes, wholeEditor: true } });
+  return createWorkspaceTextReadCmd({ ...request, aperture: wholeEditorAperture(request, request.aperture) });
 }
 
 export function createWorkspaceTextReadCmd(
@@ -227,13 +232,16 @@ export async function openWorkspaceText(
     }
     const observed = await request.productionTextSession.observeWindow({
       bufferId: opened.bufferId, ...opened.textBasis,
-      aperture: request.aperture ?? defaultWorkspaceTextAperture(),
+      aperture: wholeEditorAperture(opened.textBasis, request.aperture),
       atMs: request.atMs,
     });
     if (observed.kind === ProductionTextSessionOutcomeKinds.Obstructed) {
       return obstructedOpen(request.filePath, observed.obstruction.issue);
     }
     const result = openedWorkspaceTextResult(request, basis, opened.bufferId, observed.observed.value, opened.importAnchor.headId);
+    if (!completeOpenReading(result, opened.textBasis)) {
+      return obstructedOpen(request.filePath, runtimeIssue(INCOMPLETE_OPEN, request.atMs));
+    }
     return opened.history ? { ...result, history: opened.history } : result;
   } catch (cause) {
     return obstructedOpen(

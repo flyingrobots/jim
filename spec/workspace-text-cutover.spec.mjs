@@ -11,7 +11,7 @@ import {
   openedTextOutcome,
 } from "./workspace-text-cutover-fixtures.mjs";
 
-test("file open routes through production text session and applies initial bounded reading", async () => {
+test("file open routes through production text session and applies initial complete reading", async () => {
   const [initModule, fileTree, fileSystem, runtimeModule, authority, results] =
     await Promise.all([
       importDist("app", "workspace", "init.js"),
@@ -116,6 +116,7 @@ test("file open routes through production text session and applies initial bound
         beforeLines: 0,
         afterLines: 0,
         maxBytes: 1048576,
+        wholeEditor: true,
       },
       atMs: 123,
     },
@@ -137,7 +138,7 @@ test("file open routes through production text session and applies initial bound
   assert.equal(openedModel.editor.readOnly, false);
 });
 
-test("opening a long file renders only the basis-pinned Echo window", async () => {
+test("opening a long file refuses a partial Echo window as the editor snapshot", async () => {
   const [initModule, fileTree, fileSystem, runtimeModule, authority] =
     await Promise.all([
       importDist("app", "workspace", "init.js"),
@@ -195,10 +196,9 @@ test("opening a long file renders only the basis-pinned Echo window", async () =
 
   assert.equal(
     openedModel.textAuthority.kind,
-    authority.WorkspaceTextAuthorityKinds.Opened,
+    authority.WorkspaceTextAuthorityKinds.Obstructed,
   );
-  assert.equal(openedModel.textAuthority.cache.coverage, "window");
-  assert.deepEqual(openedModel.editor.lines, hostLines.slice(0, 24));
+  assert.equal(openedModel.editor, model.editor);
 });
 
 test("viewer renders production text from full reading cache instead of stale editor lines", async () => {

@@ -74,14 +74,15 @@ function sameHeadProjection(model: WorkspaceModel, result: WorkspaceTextOpenedRe
 }
 
 async function reconcile(
-  { deps }: RefreshDependencies, driver: BrowserDriver, model: WorkspaceModel, path: string,
+  { deps }: RefreshDependencies, driver: BrowserDriver, current: () => WorkspaceModel, path: string,
 ): Promise<BrowserRefreshResult> {
-  const active = isActive(model, path);
-  const requestId = model.textRequestId + 1;
   const result = await openWorkspaceText({
-    filePath: path, requestId, atMs: deps.nowMs(),
+    filePath: path, requestId: driver.current().textRequestId + 1, atMs: deps.nowMs(),
     productionTextSession: deps.productionTextSession, editorFile: deps.editorFile,
   });
+  const model = current();
+  const active = isActive(model, path);
+  const requestId = model.textRequestId + 1;
   const cleared = clearActiveWorkspaceBuffer({
     ...model, textRequestId: requestId,
     sourceHighlightRequestId: model.sourceHighlightRequestId + 1, graftRequestId: model.graftRequestId + 1,
@@ -125,8 +126,13 @@ async function refresh(
   const exists = fsBundle.hasFile(path);
   const admitted = await fsBundle.importFile({ ...request, expectedHeadId });
   if (!admitted) return Status.Refused;
-  const next = exists ? model : includeNewFile(model, path, fsBundle.fileSystem);
-  if (record || isActive(model, path)) return reconcile(sources, driver, next, path);
+  // A driver can settle an unrelated edit during either the import or the subsequent read.
+  const current = () => {
+    const latest = syncActiveWorkspaceBufferRecord(driver.current());
+    return exists ? latest : includeNewFile(latest, path, fsBundle.fileSystem);
+  };
+  const next = current();
+  if (findWorkspaceBufferRecordByPath(next, path) || isActive(next, path)) return reconcile(sources, driver, current, path);
   driver.apply(reproject(sources.deps, [next, []], path));
   return Status.Applied;
 }

@@ -2,9 +2,9 @@ import { createSurface, stringToSurface, type Surface } from "@flyingrobots/bijo
 import { clipToWidth } from "@flyingrobots/bijou-tui";
 import { I18N_TEXT_DIRECTION, type I18nPort } from "../ports/i18n.js";
 import { JEDIT_TEXT_MODIFIER, type JeditStyleToken } from "./jedit-theme.js";
+import { leftmostVisibleOffset, sourceCellOffset, sourceCells } from "./source-cells.js";
 import { visibleLineLength } from "./fit-line.js";
 import {
-  applyBackground,
   fillSurface,
   fitLine,
 } from "./workspace-footer-surface-utils.js";
@@ -31,6 +31,7 @@ interface CommandLineDispatchPosture {
 
 export interface WorkspaceCommandLineFooterState {
   readonly active: boolean;
+  readonly cursorIndex: number;
   readonly input: string;
   readonly dispatchPosture?: CommandLineDispatchPosture;
 }
@@ -67,7 +68,7 @@ export function renderWorkspaceCommandLineFooter(
   const primary = commandLinePrimaryLine(state, width, background);
   const secondary = footerLineSurface(
     state.contextLine,
-    [],
+    MIN_FOOTER_CONTENT_WIDTH,
     width,
     background,
     state.i18n.direction,
@@ -90,58 +91,34 @@ function commandLinePrimaryLine(
   width: number,
   background: JeditStyleToken,
 ): FooterLine {
-  return commandLineInvalid(state)
-    ? invalidCommandLineSurface(state, width, background)
-    : footerLineSurface(
-        `${COMMAND_LINE_PREFIX}${state.commandLine.input}`,
-        [],
-        width,
-        background,
-        state.i18n.direction,
-      );
-}
-
-function invalidCommandLineSurface(
-  state: WorkspaceCommandLineFooterRenderState,
-  width: number,
-  background: JeditStyleToken,
-): FooterLine {
-  const message = state.i18n.t(COMMAND_LINE_INVALID_MESSAGE_KEY);
-  const text = [
-    COMMAND_LINE_PREFIX,
-    state.commandLine.input,
-    COMMAND_LINE_INVALID_SEPARATOR,
-    message,
-  ].join("");
-  return footerLineSurface(
-    text,
-    invalidCommandLineStyleRanges(state, message, background),
+  const { input, cursorIndex } = state.commandLine;
+  const prefix = width > MIN_FOOTER_CONTENT_WIDTH ? COMMAND_LINE_PREFIX : "";
+  const capacity = width - prefix.length;
+  const cursor = Math.min(input.length, Math.max(FOOTER_ORIGIN, cursorIndex));
+  const start = leftmostVisibleOffset(input, cursor, capacity);
+  const column = prefix.length + sourceCellOffset(input, start, cursor);
+  const cells = Array.from(sourceCells(input, start, capacity));
+  const text = prefix + cells.filter(cell => cell.start < input.length).map(cell => cell.char).join("");
+  const invalid = commandLineInvalid(state);
+  const message = invalid ? state.i18n.t(COMMAND_LINE_INVALID_MESSAGE_KEY) : "";
+  const line = footerLineSurface(
+    invalid ? text + COMMAND_LINE_INVALID_SEPARATOR + message : text,
+    column + MIN_FOOTER_CONTENT_WIDTH,
     width,
     background,
     state.i18n.direction,
   );
-}
-
-function invalidCommandLineStyleRanges(
-  state: WorkspaceCommandLineFooterRenderState,
-  message: string,
-  background: JeditStyleToken,
-): readonly FooterStyleRange[] {
-  const inputStart = COMMAND_LINE_PREFIX.length;
-  const inputEnd = inputStart + state.commandLine.input.length;
-  const messageStart = inputEnd + COMMAND_LINE_INVALID_SEPARATOR.length;
-  return [
-    {
-      start: inputStart,
-      end: inputEnd,
-      token: state.commandLineError ?? background,
-    },
-    {
-      start: messageStart,
-      end: messageStart + message.length,
-      token: invalidMessageToken(background),
-    },
-  ];
+  if (invalid) {
+    const end = visibleLineLength(text);
+    const messageStart = end + COMMAND_LINE_INVALID_SEPARATOR.length;
+    applyStyleRange(line.surface, { start: prefix.length, end, token: state.commandLineError ?? background });
+    applyStyleRange(line.surface, { start: messageStart, end: line.surface.width, token: invalidMessageToken(background) });
+  }
+  const cell = line.surface.get(column, FOOTER_ORIGIN);
+  line.surface.set(column, FOOTER_ORIGIN, {
+    ...cell, modifiers: [...(cell.modifiers ?? []), JEDIT_TEXT_MODIFIER.Underline],
+  });
+  return line;
 }
 
 function invalidMessageToken(background: JeditStyleToken): JeditStyleToken {
@@ -159,14 +136,14 @@ function commandLineInvalid(
 
 function footerLineSurface(
   text: string,
-  ranges: readonly FooterStyleRange[],
+  minimumWidth: number,
   width: number,
   background: JeditStyleToken,
   direction: I18nPort["direction"],
 ): FooterLine {
   const content = footerLineContent(text, width);
   const contentWidth = Math.max(
-    MIN_FOOTER_CONTENT_WIDTH,
+    minimumWidth,
     Math.min(width, visibleLineLength(content)),
   );
   const lineSurface = stringToSurface(
@@ -174,8 +151,10 @@ function footerLineSurface(
     contentWidth,
     FOOTER_LINE_HEIGHT,
   );
-  applyBackground(lineSurface, background);
-  applyStyleRanges(lineSurface, ranges);
+  for (let x = FOOTER_ORIGIN; x < contentWidth; x += 1) {
+    const cell = lineSurface.get(x, FOOTER_ORIGIN);
+    lineSurface.set(x, FOOTER_ORIGIN, { ...cell, bg: background.bg, bgRGB: background.bgRGB, empty: false });
+  }
 
   return {
     surface: lineSurface,
@@ -183,15 +162,6 @@ function footerLineSurface(
       ? width - lineSurface.width
       : FOOTER_ORIGIN,
   };
-}
-
-function applyStyleRanges(
-  surface: Surface,
-  ranges: readonly FooterStyleRange[],
-): void {
-  for (const range of ranges) {
-    applyStyleRange(surface, range);
-  }
 }
 
 function applyStyleRange(surface: Surface, range: FooterStyleRange): void {

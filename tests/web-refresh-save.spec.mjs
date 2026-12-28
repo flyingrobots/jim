@@ -9,11 +9,11 @@ import { createBrowserRefresh } from '../dist/web/browser-refresh.js';
 import { createJimBrowserRuntime } from '../dist/web/jim-browser-runtime.js';
 import { createWebWorkspaceDependencies } from '../dist/web/web-workspace-deps.js';
 import * as echo from '../web-demo/vendor/echo/warp_wasm.js';
-import { runCommand, settle, startedModel } from './support/jim-runtime-driver.mjs';
+import { press, runCommand, settle, startedModel } from './support/jim-runtime-driver.mjs';
 
 echo.initSync({ module: readFileSync(new URL('../web-demo/vendor/echo/warp_wasm_bg.wasm', import.meta.url)) });
 
-async function openTwoFiles() {
+async function openTwoFiles(pauseAt) {
   const first = '/workspace/a.txt';
   const second = '/workspace/b.txt';
   const saved = [];
@@ -40,16 +40,35 @@ async function openTwoFiles() {
   model = await open(second);
 
   let next;
-  const refresh = createBrowserRefresh({ fsBundle, deps }, {
+  const paused = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  const pause = operation => async request => {
+    paused.resolve();
+    await resume.promise;
+    return operation(request);
+  };
+  const sources = { fsBundle, deps };
+  if (pauseAt === 'import') sources.fsBundle = { ...fsBundle, importFile: pause(fsBundle.importFile) };
+  if (pauseAt === 'read') {
+    const session = deps.productionTextSession;
+    sources.deps = { ...deps, productionTextSession: { ...session, observeWindow: pause(session.observeWindow) } };
+  }
+  const refresh = createBrowserRefresh(sources, {
     current: () => model, stopped: () => false, apply(result) { next = result; },
   });
-  const updateFirst = async current => {
+  const updateFirst = async (current, target = first) => {
     model = current;
-    assert.equal(await refresh.refreshFile(first, 'updated'), 'applied');
+    assert.equal(await refresh.refreshFile(target, 'updated'), 'applied');
     model = await settle(runtime, next);
     return model;
   };
-  return { first, second, runtime, model, saved, updateFirst, activateFirst: () => open(first) };
+  const settleWhilePaused = async commands => {
+    await paused.promise;
+    model = await settle(runtime, [model, commands]);
+    resume.resolve();
+    return model;
+  };
+  return { first, second, runtime, model, saved, updateFirst, activateFirst: () => open(first), settleWhilePaused };
 }
 
 it('settles :wq after activating a buffer refreshed while inactive', async () => {
@@ -79,3 +98,22 @@ it('keeps a pending active edit eligible to settle during an inactive refresh', 
   assert.deepEqual(settled.editor.lines, ['ther']);
   assert.equal(settled.textAuthority.pendingIntentStatus, 'admitted');
 });
+
+for (const [pauseAt, target] of [['import', '/workspace/new.txt'], ['import', '/workspace/a.txt'], ['read', '/workspace/a.txt']]) {
+  it('preserves an active edit settled during ' + pauseAt + ' of ' + target, async () => {
+    const app = await openTwoFiles(pauseAt);
+    const [editing, commands] = app.runtime.update({ type: 'key', key: 'x', ctrl: false, shift: false, alt: false }, app.model);
+    const pending = app.updateFirst(editing, target);
+    const edited = await app.settleWhilePaused(commands);
+    assert.deepEqual(edited.editor.lines, ['ther']);
+    const refreshed = await pending;
+    assert.equal(refreshed.editor.path, app.second);
+    assert.deepEqual(refreshed.editor.lines, ['ther']);
+    assert.equal(refreshed.textAuthority.dirty, true);
+    assert.equal(refreshed.textAuthority.pendingIntentStatus, 'admitted');
+    assert.deepEqual(refreshed.buffers[refreshed.activeBufferId].editorProjection.lines, ['ther']);
+    assert.deepEqual((await press(app.runtime, refreshed, 'x')).editor.lines, ['her']);
+    if (target === app.first) assert.deepEqual((await app.activateFirst()).editor.lines, ['updated']);
+    else assert.ok(refreshed.entries.some(entry => entry.path === target));
+  });
+}

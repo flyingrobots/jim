@@ -131,3 +131,40 @@ test('Ctrl-C emits the quit command even while confirmation owns the keyboard', 
   assert.equal(await commands[0](), await quit()());
   assert.equal(app.model.quitConfirmOpen, false);
 });
+
+test('x after a register prefix selects register x until the command arrives', async () => {
+  const app = await open();
+  const request = app.model.textRequestId;
+  for (const key of '"x') assert.deepEqual(await app.key(key), []);
+  assert.deepEqual(app.model.editor.pendingVimKeys, ['"', 'x']);
+  for (const key of 'yy') await app.runAll(await app.key(key));
+  assert.equal(app.model.editor.registers.x.text, 'abc');
+  assert.equal(app.model.textRequestId, request);
+  assert.deepEqual(app.model.editor.lines, ['abc']);
+});
+
+test('x names a mark and jumps to it without submitting a deletion', async () => {
+  const app = await open(['abc', 'def']);
+  const request = app.model.textRequestId;
+  for (const key of "mxj'x") assert.deepEqual(await app.key(key), []);
+  assert.equal(app.model.editor.cursorRow, 0);
+  assert.equal(app.model.editor.marks.x.row, 0);
+  assert.equal(app.model.textRequestId, request);
+  assert.deepEqual(app.model.editor.lines, ['abc', 'def']);
+});
+
+test('an invalid dx clears the chord and only the following standalone x deletes', async () => {
+  const app = await open();
+  for (const key of 'dx') assert.deepEqual(await app.key(key), []);
+  assert.equal(app.model.editor.pendingVimKeys, undefined);
+  await app.runAll(await app.key('x'));
+  assert.deepEqual(app.model.editor.lines, ['bc']);
+  assert.equal(app.model.editor.register.text, 'a');
+});
+
+test('a register named x can receive an x deletion', async () => {
+  const app = await open(['🙂abc']);
+  for (const key of '"xx') await app.runAll(await app.key(key));
+  assert.deepEqual(app.model.editor.lines, ['abc']);
+  assert.equal(app.model.editor.registers.x.text, '🙂');
+});

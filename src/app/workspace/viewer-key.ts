@@ -16,7 +16,6 @@ import {
   plannedWorkspaceCommandEventForQueuedEdit,
 } from './workspace-history-commands.js';
 import { EditorModes, type EditorMode } from './editor/mode.js';
-import { EditorKeys } from './editor/key.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
 import { ViewModes } from './view-mode.js';
@@ -40,7 +39,6 @@ import {
 } from './workspace-text-authority.js';
 import { workspaceCausalGutterBasisHeadId } from './workspace-causal-gutter-basis.js';
 import {
-  planWorkspaceTextDeleteUnderCursor,
   planWorkspaceTextReplaceTransition,
   WorkspaceTextEditPlanKinds,
   type WorkspaceTextDeletePlan,
@@ -113,31 +111,14 @@ function productionNormalModeEdit(
   model: WorkspaceModel,
   productionTextSession: ProductionTextSession,
   editor: NonNullable<WorkspaceModel['editor']>,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] | undefined {
-  const normalEdit = productionNormalModeLocalEdit(msg, model, productionTextSession, editor);
-  if (normalEdit != null) {
-    return normalEdit;
-  }
-  const deleteEdit = normalModeDeleteEdit(msg, model, productionTextSession);
-  if (deleteEdit != null) {
-    return deleteEdit;
-  }
-  return productionNormalModeNavigation(msg, model, productionTextSession, editor);
-}
-
-function productionNormalModeLocalEdit(
-  msg: KeyMsg,
-  model: WorkspaceModel,
-  productionTextSession: ProductionTextSession,
-  editor: NonNullable<WorkspaceModel['editor']>,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] | undefined {
+): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   if (isNormalModeHistoryKey(msg)) {
     return [model, []];
   }
   const viewport = editorViewport(model);
   const moved = updateNormalMode(editor, msg, viewport.width, viewport.height);
   if (moved.lines === editor.lines) {
-    return undefined;
+    return moved === editor ? [model, []] : updateProductionTextView(model, productionTextSession, moved);
   }
   if (hasPendingProductionTextProposal(model.textAuthority)) {
     return [model, []];
@@ -193,16 +174,6 @@ function normalModeTransitionPlan(
   }
   const { startByte, endByte, cursorAfter } = plan;
   return { kind: WorkspaceTextEditPlanKinds.Delete, startByte, endByte, cursorAfter };
-}
-
-function normalModeDeleteEdit(
-  msg: KeyMsg,
-  model: WorkspaceModel,
-  productionTextSession: ProductionTextSession,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] | undefined {
-  return msg.key === EditorKeys.X && !msg.ctrl && !msg.alt
-    ? productionDeleteUnderCursor(model, productionTextSession)
-    : undefined;
 }
 
 function productionNormalModeNavigation(
@@ -299,20 +270,6 @@ function updateProductionTextView(
       aperture: workspaceTextApertureFromEditor(editor, editorViewport(nextModel).height),
     }),
   ]];
-}
-
-function productionDeleteUnderCursor(
-  model: WorkspaceModel,
-  productionTextSession: ProductionTextSession,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] | undefined {
-  const editor = model.editor;
-  if (editor == null) {
-    return undefined;
-  }
-  const plan = planWorkspaceTextDeleteUnderCursor(editor);
-  return plan.kind === WorkspaceTextEditPlanKinds.Unsupported
-    ? [model, []]
-    : queueProductionTextPlan(model, productionTextSession, plan);
 }
 
 function queueProductionTextPlan(

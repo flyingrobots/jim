@@ -11,7 +11,9 @@ import {
   findWorkspaceBufferRecordByPath,
   syncActiveWorkspaceBufferRecord,
 } from '../app/workspace/workspace-buffer-registry.js';
-import { obstructedWorkspaceTextAuthority, WorkspaceTextAuthorityKinds } from '../app/workspace/workspace-text-authority.js';
+import {
+  hasPendingProductionTextProposal, obstructedWorkspaceTextAuthority, WorkspaceTextAuthorityKinds,
+} from '../app/workspace/workspace-text-authority.js';
 import { openWorkspaceText } from '../app/workspace/workspace-text-commands.js';
 import { WorkspaceTextResultKinds, type WorkspaceTextOpenedResult } from '../app/workspace/workspace-text-results.js';
 import { openedTextModel } from '../app/workspace/workspace-text-runtime-state.js';
@@ -41,8 +43,9 @@ function isActive({ textAuthority }: WorkspaceModel, path: string) {
 }
 
 function conflicts(record?: WorkspaceBufferRecord) {
-  const target = record?.textAuthority;
-  return target?.dirty || target?.pendingClientSeq != null || target?.unobservedTextBasis || record?.editorProjection.dirty;
+  if (!record) return false;
+  const target = record.textAuthority;
+  return target.dirty || record.editorProjection.dirty || target.unobservedTextBasis != null || hasPendingProductionTextProposal(target);
 }
 
 function inputInProgress(record?: WorkspaceBufferRecord) {

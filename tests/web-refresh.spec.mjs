@@ -321,3 +321,50 @@ it('adds a new collapsed directory after its sibling and expands it on request',
   await setImmediate();
   assert.deepEqual(changes, [[artifact, 'xgenerated']]);
 });
+
+for (const dirty of [false, true]) {
+  it(`refresh after a refused edit respects the prior ${dirty ? 'dirty' : 'clean'} head`, async t => {
+    let refuse = false;
+    const api = { ...echo, edit_propose(...args) {
+      if (refuse) throw new Error('edit refused');
+      return echo.edit_propose(...args);
+    } };
+    const { handle, entries, key, screen } = await embed(t, { api });
+    if (dirty) {
+      key('x');
+      await setImmediate();
+    }
+    refuse = true;
+    key('x');
+    await setImmediate();
+    assert.equal(entries().at(-1).kind, 'refused');
+    refuse = false;
+    const result = await handle.refreshFile(path, 'updated');
+    if (dirty) {
+      assert.equal(result, 'conflict');
+      assert.match(screen(), /\briginal\b/);
+      assert.deepEqual(entries().map(entry => entry.kind), ['applied', 'refused']);
+    } else {
+      assert.equal(result, 'applied');
+      assert.match(screen(), /updated/);
+      assert.deepEqual(entries().map(entry => entry.kind), ['refused', 'applied']);
+    }
+  });
+}
+
+it('refresh cannot overwrite an admitted edit still awaiting read-back', async t => {
+  let unavailable = false;
+  const api = { ...echo, edit_read(...args) {
+    if (unavailable) throw new Error('read unavailable');
+    return echo.edit_read(...args);
+  } };
+  const { handle, entries, key } = await embed(t, { api });
+  unavailable = true;
+  key('x');
+  await setImmediate();
+  const before = entries().map(entry => entry.kind);
+  assert.deepEqual(before, ['applied', 'refused', 'refused']);
+  unavailable = false;
+  assert.equal(await handle.refreshFile(path, 'overwrite'), 'conflict');
+  assert.deepEqual(entries().map(entry => entry.kind), before);
+});

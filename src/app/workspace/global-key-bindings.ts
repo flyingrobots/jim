@@ -8,7 +8,7 @@ import {
 } from '@flyingrobots/bijou-tui';
 import { beginGraftRefresh } from './editor-session.js';
 import { closeDrawer, toggleDrawer } from './drawer.js';
-import { focusCycleState } from './focus.js';
+import { focusCycleState, withFocusPane } from './focus.js';
 import { cycleFocusPane, FocusPanes, hasFocusablePeers } from '../../ui/panel-focus.js';
 import { isFooterToggleKey } from '../../ui/feedback.js';
 import { DrawerKinds, type DrawerKind } from '../../ui/drawer-layout.js';
@@ -91,7 +91,7 @@ function updateFocusKey(msg: KeyMsg, model: WorkspaceModel): KeyBindingResult | 
   if (msg.key !== WorkspaceKeys.Tab || !hasFocusablePeers(focusState)) {
     return undefined;
   }
-  return [{ ...model, focusPane: cycleFocusPane(focusState), fileSearchEditing: false }, []];
+  return [{ ...withFocusPane(model, cycleFocusPane(focusState)), fileSearchEditing: false }, []];
 }
 
 function updateDrawerKey(

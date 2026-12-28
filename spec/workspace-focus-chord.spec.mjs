@@ -6,21 +6,24 @@ import { openedHarness } from './workspace-echo-test-utils.mjs';
 
 const { createWorkspaceProductionTextSession } = await importDist('adapters', 'workspace-production-text-session.js');
 
-for (const [target, keyName, modifiers] of [['drawer', 'b', { ctrl: true }], ['command line', ':', {}]]) {
+for (const [target, keyName, modifiers] of [['drawer', 'b', { ctrl: true }], ['command line', ':', {}], ['open drawer via Tab', 'tab', {}]]) {
   const command = target === 'command line';
   for (const prefix of ['d', '2', '"a2']) {
-    test(`opening the ${target} cancels pending ${prefix} before the next motion`, async () => {
+    test(`switching to the ${target} cancels pending ${prefix} before the next motion`, async () => {
       const productionTextSession = createWorkspaceProductionTextSession(createWebEchoHost());
       const hostLines = ['one two three'];
       const app = await openedHarness({ hostLines, productionTextSession });
+      const cycling = keyName === 'tab';
+      if (cycling) app.setModel({ ...app.model, fileDrawerOpen: true });
       for (const key of prefix) await app.runAll(await app.key(key));
       assert.deepEqual(app.model.editor.pendingVimKeys, [...prefix]);
       await app.runAll(await app.key(keyName, modifiers));
       assert.equal(app.model.commandLine.active, command);
       assert.equal(app.model.fileDrawerOpen, !command);
+      assert.equal(app.model.focusPane, command ? 'editor' : 'files');
       assert.equal(app.model.editor.pendingNormal, undefined);
       assert.equal(app.model.editor.pendingVimKeys, undefined);
-      await app.runAll(await app.key('escape'));
+      await app.runAll(await app.key(cycling ? 'tab' : 'escape'));
       assert.equal(app.model.focusPane, 'editor');
       assert.equal(app.model.commandLine.active, false);
       await app.runAll(await app.key('w'));

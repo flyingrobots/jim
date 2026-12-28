@@ -137,3 +137,30 @@ for (const [keys, text, remaining, removed] of [
     assert.equal(editor.register.text, removed);
   });
 }
+
+for (const [keys, text, copied, kind] of [
+  ['yw', 'abc\ndef', 'abc', 'char'],
+  ['yW', 'a.b  \r\n  def', 'a.b  ', 'char'],
+  ['yw', '🙂\r\n  def', '🙂', 'char'],
+  ['yw', '  \ndef', '  ', 'char'],
+  ['yw', '\n  def', '', 'line'],
+  ['yw', 'abc def\nghi', 'abc ', 'char'],
+  ['2yw', 'abc def\nghi', 'abc def', 'char'],
+  ['2yW', 'a.b def\r\nghi', 'a.b def', 'char'],
+  ['2yw', 'abc\ndef\nghi', 'abc\ndef', 'char'],
+  ['l2yw', 'abc\r\ndef\r\nghi', 'bc\r\ndef', 'char'],
+  ['2yw', 'abc\r\n\r\nghi xyz', 'abc\r\n', 'line'],
+  ['2yw', 'abc\ndef ghi', 'abc\ndef ', 'char'],
+]) {
+  test(`browser ${keys} on ${JSON.stringify(text)} yanks the Vim word range`, async () => {
+    const editor = await applyKeys(text.split('\n'), keys);
+    assert.equal(editor.lines.join('\n'), text);
+    assert.equal(editor.register.text, copied);
+    assert.equal(editor.register.kind, kind);
+  });
+}
+
+test('put after yw on the last word keeps the destination row intact', async () => {
+  const editor = await applyKeys(['abc', 'def'], 'ywp');
+  assert.deepEqual(editor.lines, ['aabcbc', 'def']);
+});

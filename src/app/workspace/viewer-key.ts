@@ -99,6 +99,9 @@ function updateProductionTextEditFromKey(
   const recovery = rereadAdmittedHead(model, productionTextSession);
   if (recovery) return recovery;
   const editor = model.editor;
+  if ((editor.readOnly || model.textAuthority.readOnly) && editor.mode === EditorModes.Normal) {
+    return productionNormalModeNavigation(msg, model, productionTextSession, { ...editor, readOnly: true });
+  }
   if (editor.mode === EditorModes.Insert) {
     return productionInsertModeEdit(msg, model, productionTextSession);
   }

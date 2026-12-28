@@ -6,7 +6,7 @@ import { EditorModes, PendingNormals, PendingOperators as PENDING_OPERATOR, type
 import { EditorKeys as EDITOR_KEY, PastePlacements as PASTE_PLACEMENT } from './editor/key.js';
 import type { EditorState } from './editor/model.js';
 import * as editingHelpers from './editor-editing-helpers.js';
-import { parseVimChordSyntax, VimChordSyntaxKinds, type VimChordSyntax } from './vim-chord-syntax.js';
+import { parseVimChordSyntax, VimChordSyntaxFamilies, VimChordSyntaxKinds, type VimChordSyntax } from './vim-chord-syntax.js';
 import { applyVimChordSyntaxToEditor, repeatLastVimEdit } from './vim-command-executor.js';
 import { VimOperatorNames, VimRepeatKey } from './vim-grammar-vocabulary.js';
 
@@ -296,14 +296,14 @@ export function updateNormalMode(
     return ensureEditorVisible(clearNormalPending(editor), viewport.width, viewport.height);
   }
 
-  if (editor.readOnly) {
-    const motion = NORMAL_MOTION_MAP.get(keyDescriptorId(msg));
-    return ensureEditorVisible(motion?.(editor, viewport) ?? editor, viewport.width, viewport.height);
-  }
-
   const vimResult = updateVimNormalCommand(editor, msg, viewport);
   if (vimResult != null) {
     return vimResult;
+  }
+
+  if (editor.readOnly) {
+    const motion = NORMAL_MOTION_MAP.get(keyDescriptorId(msg));
+    return ensureEditorVisible(motion?.(editor, viewport) ?? editor, viewport.width, viewport.height);
   }
 
   const pendingResult = applyPendingNormal(editor, msg, viewport);
@@ -334,9 +334,15 @@ function updateVimNormalCommand(
       : ensureEditorVisible(clearNormalPending(editor), viewport.width, viewport.height);
   }
   if (key === VimRepeatKey && editor.pendingVimKeys == null) {
-    return ensureEditorVisible(repeatLastVimEdit(editor), viewport.width, viewport.height);
+    const repeated = editor.readOnly ? clearNormalPending(editor) : repeatLastVimEdit(editor);
+    return ensureEditorVisible(repeated, viewport.width, viewport.height);
   }
   return applyVimSyntaxResult(editor, parseVimChordSyntax(nextVimKeys(editor, key)), viewport);
+}
+
+function allowedReadOnlyChord(syntax: VimChordSyntax): boolean {
+  return syntax.family === VimChordSyntaxFamilies.Motion || syntax.family === VimChordSyntaxFamilies.Mark
+    || syntax.operator === VimOperatorNames.Yank || syntax.operator === VimOperatorNames.YankLine;
 }
 
 function applyVimSyntaxResult(
@@ -348,7 +354,10 @@ function applyVimSyntaxResult(
     return ensureEditorVisible(pendingVimEditor(editor, syntax), viewport.width, viewport.height);
   }
   if (syntax.kind === VIM_COMPLETE_KIND) {
-    return ensureEditorVisible(applyVimChordSyntaxToEditor(editor, syntax), viewport.width, viewport.height);
+    const next = editor.readOnly && !allowedReadOnlyChord(syntax)
+      ? clearNormalPending(editor)
+      : applyVimChordSyntaxToEditor(editor, syntax);
+    return ensureEditorVisible(next, viewport.width, viewport.height);
   }
   return editor.pendingVimKeys == null
     ? undefined

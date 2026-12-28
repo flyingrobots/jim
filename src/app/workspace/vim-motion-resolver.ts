@@ -1,5 +1,5 @@
 import { editableLineLength, nextUtf16Boundary, previousUtf16Boundary } from './workspace-text-position.js';
-import type { VimMotionName } from './vim-grammar-vocabulary.js';
+import { VimOperatorNames, type VimMotionName } from './vim-grammar-vocabulary.js';
 import {
   vimMatchingPairMotionDestination,
   type VimStructuralPairMotion,
@@ -28,7 +28,7 @@ import {
   normalTextIndex,
 } from './editor-editing-core.js';
 import type { EditorState } from './editor/model.js';
-import { lastDeletionStep, vimWordMotionDestination } from './vim-word-motion.js';
+import { lastWordOperatorStep, vimWordMotionDestination } from './vim-word-motion.js';
 
 export type VimResolvedTargetShape = 'charwise' | 'linewise';
 export const VimResolvedTargetShapes = Object.freeze({
@@ -344,16 +344,21 @@ export function currentLineRange(editor: EditorState, count: number | undefined)
   return rowsRange(editor, editor.cursorRow, lastCountedRow(editor, count));
 }
 
-export function wordDeletionTarget(editor: EditorState, resolved: VimResolvedMotion) {
-  const { cursor, next } = lastDeletionStep(editorText(editor), resolved.motion, resolved.target.start, resolved.count);
+export function forwardWordOperatorTarget(
+  editor: EditorState,
+  resolved: VimResolvedMotion,
+  operator: typeof VimOperatorNames.Delete | typeof VimOperatorNames.Yank,
+) {
+  const { cursor, next } = lastWordOperatorStep(editorText(editor), resolved.motion, resolved.target.start, resolved.count);
   const { row } = insertPositionAtIndex(editor.lines, cursor);
   const length = editableLineLength(editor.lines, row);
   const limit = lineStartTextIndex(editor.lines, row) + length;
   const { basisDigest, target: { start } } = resolved;
   const end = Math.min(limit, next);
-  // A delete spanning complete rows from the indentation is linewise in Vim.
+  // Vim promotes a whole-row deletion to linewise. A yank stays characterwise unless it ends on an empty row.
+  const wholeRows = length === EMPTY_LENGTH || (operator === VimOperatorNames.Delete && row > editor.cursorRow);
   const prefix = (editor.lines[editor.cursorRow] ?? '').slice(FIRST_INDEX, editor.cursorCol);
-  if (end === limit && (row > editor.cursorRow || length === EMPTY_LENGTH) && prefix.trim().length === EMPTY_LENGTH) {
+  if (end === limit && wholeRows && prefix.trim().length === EMPTY_LENGTH) {
     return { basisDigest, range: rowsRange(editor, editor.cursorRow, row), shape: VimResolvedTargetShapes.Linewise };
   }
   return { basisDigest, range: { start, end }, shape: resolved.targetShape };

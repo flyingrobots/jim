@@ -124,7 +124,7 @@ function editorFileLoadResult(filePath, options) {
   }
   return {
     lines: options.hostLinesByPath?.get(filePath) ?? options.hostLines ?? ['host import'],
-    readOnly: false,
+    readOnly: options.readOnly ?? false,
   };
 }
 

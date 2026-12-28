@@ -158,8 +158,8 @@ function isWhitespaceTextChar(char: string | undefined): boolean {
   return char == null || /\s/.test(char);
 }
 
-// Empty rows count as a word for deletion even when navigation skipped over them.
-export function lastDeletionStep(text: string, motion: VimMotionName, start: number, count: number) {
+// Empty rows count as a word for deletion and yank even when navigation skipped over them.
+export function lastWordOperatorStep(text: string, motion: VimMotionName, start: number, count: number) {
   let cursor = start;
   let next = nextWordMotionIndex(text, cursor, motion) ?? cursor;
   const limit = Math.min(count, text.length + DEFAULT_STEP);

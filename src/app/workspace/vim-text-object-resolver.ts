@@ -137,6 +137,9 @@ function wordObjectRange(
 ): VimTextRange | undefined {
   const text = editorText(editor);
   const cursor = cursorIndex(editor);
+  if (scope === SCOPE_AROUND && isInlineWhitespace(text[cursor])) {
+    return whitespaceAroundRange(text, cursor, target, count);
+  }
   const at = scope === SCOPE_AROUND ? nearestWordIndex(text, cursor) : cursor;
   if (at == null || at >= text.length || isLineBreak(text[at])) {
     return undefined;
@@ -145,9 +148,40 @@ function wordObjectRange(
   return scope === SCOPE_AROUND ? aroundWordRange(text, base) : base;
 }
 
-function nearestWordIndex(text: string, cursor: number): number | undefined {
+function afterInlineWhitespace(text: string, cursor: number): number {
+  let end = cursor;
+  while (isInlineWhitespace(text[end])) end += INNER_OFFSET;
+  return end;
+}
+
+function whitespaceAroundRange(text: string, cursor: number, target: VimTextObjectTarget, count: number): VimTextRange | undefined {
+  const { start } = contiguousWordRange(text, cursor, target);
+  let end = start;
+  for (let step = FIRST_INDEX; step < count; step += INNER_OFFSET) {
+    const next = aroundWordEnd(text, end, target);
+    if (next == null) return undefined;
+    end = next;
+  }
+  return { start, end };
+}
+
+function aroundWordEnd(text: string, cursor: number, target: VimTextObjectTarget): number | undefined {
+  const at = afterLineBreak(text, cursor);
+  const first = afterInlineWhitespace(text, at);
+  if (first >= text.length) return undefined;
+  const word = afterInlineWhitespace(text, afterLineBreak(text, first));
+  if (word >= text.length || isLineBreak(text[word])) return word;
+  const { end } = contiguousWordRange(text, word, target);
+  return first > at ? end : afterInlineWhitespace(text, end);
+}
+
+function afterLineBreak(text: string, cursor: number): number {
   const separator = text.startsWith(CRLF, cursor) ? CRLF : LINE_BREAK_TEXT;
-  const start = text.startsWith(separator, cursor) ? cursor + separator.length : cursor;
+  return text.startsWith(separator, cursor) ? cursor + separator.length : cursor;
+}
+
+function nearestWordIndex(text: string, cursor: number): number | undefined {
+  const start = afterLineBreak(text, cursor);
   for (let index = start; index < text.length; index = nextUtf16Boundary(text, index)) {
     if (wordClassAt(text, index) !== WordClasses.Space) return index;
     if (text[index] === LINE_BREAK_TEXT) break;
@@ -193,22 +227,14 @@ function countedWordRange(
   let range = contiguousWordRange(text, index, target);
   for (let step = DEFAULT_COUNT; step < count; step += INNER_OFFSET) {
     const next = nearestWordIndex(text, range.end);
-    if (next == null) {
-      return range;
-    }
-    range = {
-      start: range.start,
-      end: contiguousWordRange(text, next, target).end,
-    };
+    if (next == null) return range;
+    range = { start: range.start, end: contiguousWordRange(text, next, target).end };
   }
   return range;
 }
 
 function aroundWordRange(text: string, base: VimTextRange): VimTextRange {
-  let end = base.end;
-  while (end < text.length && isInlineWhitespace(text[end])) {
-    end += INNER_OFFSET;
-  }
+  const end = afterInlineWhitespace(text, base.end);
   if (end > base.end) {
     return { start: base.start, end };
   }

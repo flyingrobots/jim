@@ -120,3 +120,14 @@ test('Ctrl-C still forces quit during a register selection', async () => {
   assert.equal((await app.key('c', { ctrl: true })).length, 1);
   assert.equal(app.model.quitConfirmOpen, false);
 });
+
+test('Ctrl-C emits the quit command even while confirmation owns the keyboard', async () => {
+  const { quit } = await import('@flyingrobots/bijou-tui');
+  const app = await open();
+  await app.key('q');
+  assert.equal(app.model.quitConfirmOpen, true);
+  const commands = await app.key('c', { ctrl: true });
+  assert.equal(commands.length, 1);
+  assert.equal(await commands[0](), await quit()());
+  assert.equal(app.model.quitConfirmOpen, false);
+});

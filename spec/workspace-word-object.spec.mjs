@@ -27,6 +27,16 @@ for (const [keys, text, expected, removed] of [
   ['ldiw', 'é…𐐨', 'é𐐨', '…'],
   ['ldaw', 'a::  b', 'ab', '::  '],
   ['llldaw', 'a  !!b', 'ab', '  !!'],
+  ['llldaw', 'foo   bar baz', 'foo baz', '   bar'],
+  ['lllldaw', 'foo  ::bar baz', 'foobar baz', '  ::'],
+  ['llldaW', 'foo  ::bar baz', 'foo baz', '  ::bar'],
+  ['lll2daw', 'foo  ::bar baz', 'foobaz', '  ::bar '],
+  ['lll2daW', 'foo   bar baz qux', 'foo qux', '   bar baz'],
+  ['llldaw', 'foo   \nbar baz', 'foo baz', '   \nbar'],
+  ['llldaw', 'foo   \r\n  bar baz', 'foo baz', '   \r\n  bar'],
+  ['lll2daw', 'foo  bar\nbaz qux', 'fooqux', '  bar\nbaz '],
+  ['lll2daw', 'foo  bar\r\n  baz qux', 'foo qux', '  bar\r\n  baz'],
+  ['llldaw', 'foo \n\nnext', 'foo\nnext', ' \n'],
   ['ldaw', 'a!!\r\nb', 'a\r\nb', '!!'],
   ['2diw', 'one::two', 'two', 'one::'],
   ['l2daw', 'a::foo  bar', 'abar', '::foo  '],
@@ -58,5 +68,12 @@ for (const separator of ['\n', '\r\n']) {
     const { editor, edits } = await runKeys(text, 'diw');
     assert.deepEqual(edits, []);
     assert.equal(editor.lines.join('\n'), text);
+  });
+}
+
+for (const [keys, text] of [['llldaw', 'foo   '], ['lll2daw', 'foo  bar']]) {
+  test(keys + ' preserves whitespace when the requested word is unavailable at EOF', async () => {
+    const { edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, []);
   });
 }

@@ -43,8 +43,8 @@ function updatePriorityKey(
   model: WorkspaceModel,
   context: WorkspaceKeyBindingContext,
 ): KeyBindingResult | undefined {
-  return updateQuitConfirmationKey(msg, model)
-    ?? updateForceQuitWorkspaceKey(msg, model)
+  return updateForceQuitWorkspaceKey(msg, model)
+    ?? updateQuitConfirmationKey(msg, model)
     ?? (model.settingsOpen && model.leaderCaptureActive ? updateSettingsKey(msg, model, context) : undefined);
 }
 

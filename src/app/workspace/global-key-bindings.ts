@@ -64,7 +64,7 @@ export function updateHardGlobalWorkspaceKey(msg: KeyMsg, model: WorkspaceModel)
 
 export function updateForceQuitWorkspaceKey(msg: KeyMsg, model: WorkspaceModel): KeyBindingResult | undefined {
   return msg.ctrl && msg.key === WorkspaceKeys.C
-    ? [model, [quit<WorkspaceMsg>()]]
+    ? [{ ...model, quitConfirmOpen: false }, [quit<WorkspaceMsg>()]]
     : undefined;
 }
 

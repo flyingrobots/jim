@@ -141,11 +141,8 @@ function wordObjectRange(
     return whitespaceAroundRange(text, cursor, target, count);
   }
   const at = scope === SCOPE_AROUND ? nearestWordIndex(text, cursor) : cursor;
-  if (at == null || at >= text.length || isLineBreak(text[at])) {
-    return undefined;
-  }
-  const base = countedWordRange(text, at, target, count);
-  return scope === SCOPE_AROUND ? aroundWordRange(text, base) : base;
+  if (at == null || at >= text.length || isLineBreak(text[at])) return undefined;
+  return countedWordRange(text, at, target, count, scope);
 }
 
 function afterInlineWhitespace(text: string, cursor: number): number {
@@ -223,14 +220,15 @@ function countedWordRange(
   index: number,
   target: VimTextObjectTarget,
   count: number,
-): VimTextRange {
+  scope: VimTextObjectScope,
+): VimTextRange | undefined {
   let range = contiguousWordRange(text, index, target);
   for (let step = DEFAULT_COUNT; step < count; step += INNER_OFFSET) {
-    const next = nearestWordIndex(text, range.end);
-    if (next == null) return range;
+    const next = scope === SCOPE_AROUND ? nearestWordIndex(text, range.end) : afterLineBreak(text, range.end);
+    if (next == null || next >= text.length || isLineBreak(text[next])) return undefined;
     range = { start: range.start, end: contiguousWordRange(text, next, target).end };
   }
-  return range;
+  return scope === SCOPE_AROUND ? aroundWordRange(text, range) : range;
 }
 
 function aroundWordRange(text: string, base: VimTextRange): VimTextRange {

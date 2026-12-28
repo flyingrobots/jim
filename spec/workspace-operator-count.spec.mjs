@@ -26,7 +26,7 @@ for (const [suffix, prefix, input, remaining, register] of [
   ['d2W', '2dW', 'a.b c! d', 'd', 'a.b c! '],
   ['d2e', '2de', 'abc def ghi', ' ghi', 'abc def'],
   ['d2E', '2dE', 'a.b c! d', ' d', 'a.b c!'],
-  ['d2iw', '2diw', 'one two three', ' three', 'one two'],
+  ['d2iw', '2diw', 'one two three', 'two three', 'one '],
   ['d2d', '2dd', 'abc\ndef\nghi', 'ghi', 'abc\ndef'],
   ['d10l', '10dl', '0123456789ab', 'ab', '0123456789'],
 ]) {

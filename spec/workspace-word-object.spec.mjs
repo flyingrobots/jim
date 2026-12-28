@@ -38,6 +38,15 @@ for (const [keys, text, expected, removed] of [
   ['lll2daw', 'foo  bar\r\n  baz qux', 'foo qux', '  bar\r\n  baz'],
   ['llldaw', 'foo \n\nnext', 'foo\nnext', ' \n'],
   ['ldaw', 'a!!\r\nb', 'a\r\nb', '!!'],
+  ['3ld2iw', 'foo bar baz', 'foo baz', ' bar'],
+  ['3ld3iw', 'foo bar baz', 'foobaz', ' bar '],
+  ['d2iw', 'foo\r\n  bar baz', 'bar baz', 'foo\r\n  '],
+  ['d2iw', 'foo bar baz', 'bar baz', 'foo '],
+  ['d3iw', 'foo bar baz', ' baz', 'foo bar'],
+  ['d2iW', 'foo.bar\t  baz q', 'baz q', 'foo.bar\t  '],
+  ['d3iW', 'foo.bar  baz! q', ' q', 'foo.bar  baz!'],
+  ['d2aw', 'foo bar baz', 'baz', 'foo bar '],
+  ['d2aW', 'foo.bar baz! q', 'q', 'foo.bar baz! '],
   ['2diw', 'one::two', 'two', 'one::'],
   ['l2daw', 'a::foo  bar', 'abar', '::foo  '],
   ['l3diw', 'a::foo.!bar', 'abar', '::foo.!'],
@@ -47,7 +56,7 @@ for (const [keys, text, expected, removed] of [
   ['ldiw', '🙂\u2003\tβ', '🙂β', '\u2003\t'],
   ['l2diw', 'a  ->b', 'ab', '  ->'],
   ['l2diW', 'a  ->b c', 'a c', '  ->b'],
-  ['l3diw', 'a   b  c d', 'a d', '   b  c'],
+  ['l3diw', 'a   b  c d', 'ac d', '   b  '],
   ['jdiw', 'a  \n  b', 'a  \nb', '  '],
   ['ldiw', 'a  \r\n  b', 'a\r\n  b', '  '],
   ['diW', '\t \r\nb', '\r\nb', '\t '],
@@ -71,7 +80,9 @@ for (const separator of ['\n', '\r\n']) {
   });
 }
 
-for (const [keys, text] of [['llldaw', 'foo   '], ['lll2daw', 'foo  bar']]) {
+for (const [keys, text] of [
+  ['llldaw', 'foo   '], ['lll2daw', 'foo  bar'], ['d6iw', 'foo bar baz'], ['d6iW', 'foo bar baz'], ['d4aw', 'foo bar baz'],
+]) {
   test(keys + ' preserves whitespace when the requested word is unavailable at EOF', async () => {
     const { edits } = await runKeys(text, keys);
     assert.deepEqual(edits, []);

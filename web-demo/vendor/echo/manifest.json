@@ -1,0 +1,21 @@
+{
+  "schema": "jim.vendored-echo-wasm/v1",
+  "echoRepository": "https://github.com/flyingrobots/echo",
+  "echoCommit": "dac5712e5b4d1de282b623e25289a88d1fa91aee",
+  "componentPromotionStatus": "current",
+  "trust": "trusted-host-demo; not an app-safe package (echo#516)",
+  "feature": "trusted-edit-host",
+  "rustToolchain": "1.96.0",
+  "wasmBindgenCli": "0.2.107",
+  "workflowRunId": "47984868832",
+  "buildCommand": [
+    "flyingrobots/echo workflow browser-wasm, run 47984868832 on main (two independent builds, byte-identical, path scan clean)",
+    "artifact warp-wasm-browser-trusted-host-demo, downloaded with gh run download 47984868832 --repo flyingrobots/echo"
+  ],
+  "files": [
+    { "path": "warp_wasm_bg.wasm", "sha256": "7e42a43fde7a05374f1cec5c3c2a201d4e3f5b47c29b93e1445a03be4971c920" },
+    { "path": "warp_wasm.js", "sha256": "ad65e9086f78c7f4f5904f685e8dd38fd5df1a0308580fb6720bde44151ee539" },
+    { "path": "warp_wasm.d.ts", "sha256": "eea2a0471d5251ed517e28332dd25af47b57ac800d4930c12fe6f11f34e2fb40" },
+    { "path": "warp_wasm_bg.wasm.d.ts", "sha256": "8edd8cdbc75d94db624ff8516d1c2784074e39f6a66f56cf68edddac3f8b65b0" }
+  ]
+}

@@ -82,11 +82,13 @@ test("ReplaceRange oracle support modules stay within the Rust file budget", () 
   assert.deepEqual(oversized, []);
 });
 
-test("the frozen oracle and its planner stay outside the production host", () => {
+test("the restored planner keeps the original oracle provenance", () => {
   const host = path.join("native", "jedit-echo-host", "src");
-  for (const name of ["host.rs", "records.rs", "rope/fact_read.rs", "rope/edit_schedule.rs", "generated/contract.rs"]) {
-    assert.equal(fs.existsSync(path.join(host, name)), false, name);
-  }
+  const facade = fs.readFileSync(path.join(host, "rope.rs"), "utf8");
+  assert.match(facade, /^mod fact_read;$/m);
+  assert.doesNotMatch(facade, /fn read_content_fact</);
+  const reader = fs.readFileSync(path.join(host, "rope", "fact_read.rs"), "utf8");
+  assert.match(reader, /pub\(super\) fn read_content_fact</);
   const corpus = JSON.parse(fs.readFileSync(path.join(LAWPACK_PATH, PUBLISHED_ARTIFACTS[2]), "utf8"));
   assert.equal(corpus.sourceSet.digestHex, "7b736bafa1350b0ab8f5739eeddbbce0329c568a3559d4ef832fa6c4b082cca0");
 });

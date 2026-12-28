@@ -26,7 +26,14 @@ test('Echo host witness proves a committed Jim key and identical recovery', () =
   }
   assert.equal(report.legacy.code, 'invalid-protocol-request');
   assert.equal(report.patch.code, 'invalid-protocol-request');
-  assert.equal(report.noDispatcher, true);
+  const { workspace } = report;
+  assert.equal(workspace.isolated, true);
+  assert.notEqual(workspace.initialHeadId, workspace.headId);
+  for (const key of ['bufferId', 'receiptId', 'readingId', 'commitId', 'initialHeadId', 'headId']) {
+    assert.match(workspace[key], /^[a-f0-9]{64}$/, key);
+  }
+  const lock = JSON.parse(readFileSync('edict/replace-range/rope/edict.build-lock.json', 'utf8'));
+  assert.equal(workspace.packageSha256, lock.packageSha256);
 });
 test('Echo host witness fails closed when the native host is unavailable', t => {
   const dir = mkdtempSync(path.join(tmpdir(), 'jim-binary-'));

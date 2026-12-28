@@ -8,8 +8,12 @@
 
 Jim is a **_Vim_**-shaped modal editor for people and agents who are tired of pretending that mutable files are the whole story.
 
-Try one edit and watch it survive a restart. Jim reads a short file,
-sends a physical key to a verified program running in Echo and displays
+Run `npm run jim` or `npm start` without a filename to open the interactive
+workspace. Press Ctrl+B to browse files, then Enter to open one. See the
+[workspace guide](GUIDE.md#interactive-workspace) for editing and exit.
+
+To try a recovered edit instead, give Jim a filename on the command line.
+Jim reads a short file, sends a physical key to a verified program running in Echo and displays
 the committed result. You can reopen the original file and see the edit
 even though the file still contains its original bytes.
 
@@ -20,13 +24,14 @@ The native [diagnostics buffer](docs/design/0188-diagnostics.md) accepts reports
 
 ## Distribution
 
-Build from source in a trusted checkout. Jim is an experimental observer
-with two editing keys. Keep using your regular editor for file changes.
+Build from source in a trusted checkout. Jim is experimental. Use a scratch
+file for your first workspace edit. Workspace writes can change files on
+disk. The direct-file observer keeps its edits in a separate Echo history.
 
 ## Running Jim
 
 ```bash
-npm run jim -- FILE
+npm run jim
 ```
 
 Use Node.js 22.23.1, npm and Rust with Cargo. If `tsx`, `esbuild` or a direct
@@ -38,6 +43,13 @@ installed packages. `npm start -- FILE` uses the same launcher.
 Jim checks for package manifests and skips version comparisons. After a
 lockfile change, run `npm ci --include=dev --ignore-scripts` to refresh the
 installed versions.
+
+With no arguments the launcher opens the [workspace](GUIDE.md#interactive-workspace).
+Use `npm run jim -- --help` or `npm run jim -- --version` for startup
+information. To build the browser editor for a local host, see the
+[browser bundle](docs/browser-bundle.md).
+
+### Direct-file session
 
 To try the [direct-file observer](docs/design/0301-jim-active-observer.md),
 run `npm run jim -- FILE` on a short UTF-8 file (up to 4,096 bytes).
@@ -64,13 +76,13 @@ An unmarked pasted character can act as a key, including `x`, `~` or `.`.
 **Earlier recovery logs require the original Jim release.** This build
 refuses them. Keep the original checkout, recovery directory and source
 file intact. To try this release, use a fresh checkout and a copy of the
-input file. There is no migration or export command.
+input file. There is no migration or export command in the direct-file terminal.
 
-If the host cannot start, Jim reports an obstruction. Omitting FILE
-prints a usage error. The package always uses its own native executable.
-There is no workspace launcher or browser editor.
+The direct-file adapter uses the package’s native executable with `--jim`.
+If the host cannot start, Jim reports an obstruction. A failed open or
+unsupported key never switches you into the workspace.
 
-For a machine-readable list of commands, run
+For a machine-readable list of direct-file commands, run
 `node scripts/jedit-command-catalog-witness.mts --json` after `npm ci`.
 It needs no terminal, file or native build. The output lists startup
 arguments, local controls and editor key forms.
@@ -93,7 +105,9 @@ A key can still fail, for example when repeat has no previous change.
 
 ## Documentation
 
-- [Guide](GUIDE.md) walks through a repeatable terminal session.
+- [Guide](GUIDE.md) covers the workspace and a repeatable direct-file session.
+- [Advanced guide](ADVANCED_GUIDE.md) traces workspace rendering and direct-file recovery.
+- [Browser bundle](docs/browser-bundle.md) explains how to embed the editor locally.
 - [Command catalog design](docs/design/0183-command-catalog.md) defines the command discovery boundary.
 - [Architecture](ARCHITECTURE.md) defines the layer boundaries.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
@@ -105,25 +119,31 @@ A key can still fail, for example when repeat has no previous change.
 ## Current posture
 
 The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295).
-The terminal imports bytes and forwards physical input. Jim's verified
-packages choose the edit. Echo admits the event, settles the change and
+The [launcher](src/main.ts) selects a session before editing begins.
+The [workspace](docs/jim-component-ownership.md#workspace-and-browser-sessions)
+uses the TypeScript command planner and the native Echo contract dispatcher.
+The separate jim-warpspace project stays retired.
+
+With a file argument, Jim forwards physical input to the verified observer.
+Jim’s packages choose the edit. Echo admits the event, settles the change and
 returns evidence. A fresh host recovers the same projection and receipt.
-The [cutover](docs/design/0298-observer-cutover.md) removes both the
-frontend command planner and native compatibility dispatcher.
+[DX-934](docs/design/DX-934.md) supersedes the workspace removal in
+[DX-0298](docs/design/0298-observer-cutover.md). The direct-file protocol
+retains its isolation.
 
 The [native session](docs/echo-application-hosting-guide.md#toggle-two-selected-letters)
 can toggle two selected ASCII letters in one reading. Interactive
-selection remains outside the terminal protocol.
+selection remains outside the direct-file terminal protocol.
 
 The standalone rope and bounded-read proofs exercise independent
-operations. They do not add editor commands. The old browser demo has
-been replaced by a static notice.
+operations. They do not add editor commands. `npm run build:web` builds a local
+browser module. The public site build still produces a static notice.
 
 ### Roadmap
 
 Extend the verified observer with more commands, then prove export and
 provenance against retained history. The product goals below describe the
-target. Jim supports `x`, `~` and `.` at the start of the buffer.
+target. The direct-file observer supports `x`, `~` and `.` at the start of the buffer.
 
 ### Hard gates
 
@@ -133,7 +153,8 @@ target. Jim supports `x`, `~` and `.` at the start of the buffer.
 - Do not manufacture Echo receipts, ticks, admissions, anchors, or identities.
 - Do not make the UI claim causal evidence that Echo cannot return.
 - Do not treat a cache, WAL mirror, queue, map, or materialization as semantic authority beside Echo history.
-- Keep the retired compatibility dispatcher out of executable builds.
+- Keep workspace requests out of the direct-file observer. Never retry a
+  refused observer event through the workspace dispatcher.
 - Do not put `ReplaceRange`, rope operations, `Buffer`, or `TextWindow` semantics in Echo production code.
 - Do not let TypeScript map commands to operations in final production composition.
 
@@ -217,7 +238,7 @@ Latest news, design notes, and witness surfaces live in the repository. For deep
 
 ### Useful entry points
 
-- `npm run witness:echo` submits one key and verifies recovery.
+- `npm run witness:echo` checks direct-file recovery and workspace isolation.
 - `node scripts/ci/native-proof.ts` runs [Gate E](docs/method/ci.md#reproduce-gate-e).
 - `npm run test:edict-rope` exercises the independent rope proof.
 

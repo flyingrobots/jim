@@ -82,7 +82,7 @@ Inspect the predicate and decoder alongside the standalone render specs.
 
 ## Linked Invariants
 
-The [retirement spec](../../spec/workspace-retirement.spec.mjs) limits the production graph.
+The [title screen](../topics/ui/title-screen.md) renders the artwork before the workspace opens a file.
 
 ## Design Alternatives Considered
 
@@ -107,7 +107,7 @@ Both blank glyphs remain transparent and packed colours retain their order.
 
 ## Validation Plan
 
-Typecheck, run quality, both logo specs, CLI startup and workspace retirement.
+Typecheck, run quality, both logo specs, CLI startup and workspace launch.
 
 ## Playback / Witness
 

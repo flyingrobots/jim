@@ -1,11 +1,13 @@
 //! Immutable provenance of the schema-1 corpus published at 5faa0b79.
-//! These paths describe that revision, not the current observer.
+//! Replaying the planner checks the frozen outputs under their original provenance.
 
 pub const SOURCE_SET_ALGORITHM: &str = "sha256";
 pub const SOURCE_SET_DOMAIN: &[u8] = b"jedit.replace-range.oracle-source.v1\0";
 pub const SOURCE_SET_FRAMING: &str =
     "domain || repeated(u32be-path-length || path-utf8 || u64be-byte-length || bytes)";
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SourceSet {
     pub algorithm: &'static str,
     pub domain_hex: String,

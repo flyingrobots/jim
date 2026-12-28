@@ -1,9 +1,8 @@
-use crate::records::{
+use jedit_echo_host::records::{
     BlobFact, BranchFact, BufferFact, ContentAddressedFact, DiffFact, HeadFact, LeafFact,
-    RewriteFact, TypedFact, BLOB_CONTENT_HASH_DOMAIN, BUFFER_NODE_ID_DOMAIN,
-    EMPTY_ROOT_DIGEST_DOMAIN,
+    RewriteFact, TypedFact, BLOB_CONTENT_HASH_DOMAIN, EMPTY_ROOT_DIGEST_DOMAIN,
 };
-use jedit_echo_host::rope::MAX_LEAF_BYTES;
+use jedit_echo_host::rope::{BUFFER_NODE_ID_DOMAIN, MAX_LEAF_BYTES};
 use serde_json::{json, Value};
 
 #[path = "replace_range_contract.rs"]

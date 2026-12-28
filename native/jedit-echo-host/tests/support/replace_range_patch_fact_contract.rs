@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::records::{
+use jedit_echo_host::identity::{content_node_id, parse_node_id};
+use jedit_echo_host::records::{
     fact_bytes, fact_type_id, BlobFact, BranchFact, BufferFact, ContentAddressedFact, DiffFact,
     HeadFact, LeafFact, RewriteFact, TypedFact,
 };
-use jedit_echo_host::identity::{content_node_id, parse_node_id};
 use jedit_echo_host::rope::buffer_node_id;
 use serde::{Deserialize, Serialize};
 use warp_core::NodeId;

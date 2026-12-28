@@ -9,9 +9,9 @@
 )]
 
 use bytes::Bytes;
-#[path = "support/edit_schedule/mod.rs"]
-pub mod edit_schedule;
-use edit_schedule::{edit_schedule, encode_input, ScheduleEdit, ScheduleError, ScheduleTypes};
+use jedit_echo_host::rope::edit_schedule::{
+    edit_schedule, encode_input, ScheduleEdit, ScheduleError, ScheduleTypes,
+};
 use serde_json::Value;
 use warp_core::{
     AtomPayload, AttachmentValue, EdgeId, EdgeRecord, GraphStore, NodeId, NodeRecord, TypeId,
@@ -277,7 +277,7 @@ fn a_self_referencing_branch_keeps_the_witness_walk_bounded() {
         branch: NodeId,
         types: ScheduleTypes,
     }
-    impl edit_schedule::RopeRows for Loop {
+    impl jedit_echo_host::rope::edit_schedule::RopeRows for Loop {
         fn node_type(&self, id: &NodeId) -> Option<TypeId> {
             (*id == self.branch).then_some(self.types.branch)
         }

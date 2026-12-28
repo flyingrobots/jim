@@ -2,10 +2,10 @@
 
 ## Build and startup
 
-Follow the [terminal walkthrough](../GUIDE.md). The native host accepts
-only `--jim` and requires a recovery directory for admission. The terminal
-sets that directory per file. The old workspace and generated dispatcher
-are absent.
+Follow the [terminal walkthrough](../GUIDE.md). The workspace starts the native
+host without arguments. A direct-file launch starts it with `--jim` and
+selects a recovery directory per file. The [hosting guide](echo-application-hosting-guide.md)
+explains the protocol boundary.
 
 ## Evidence
 
@@ -13,13 +13,18 @@ Run these checks from the root of a trusted checkout after `npm ci`.
 
 ```sh
 npm run build
-node --test spec/jim-*.spec.mjs spec/workspace-retirement.spec.mjs
+node --test spec/jim-*.spec.mjs spec/jedit-startup-cli.spec.mjs spec/workspace-app-echo-cutover.spec.mjs
 npm run witness:echo
 npm run echo:test
 ```
 
-The terminal tests cover the import limit, user interruption, rejection
-and recovery. The witness sends a direct replacement and a key carrying
+The native witness also opens a workspace buffer, replaces text and checks
+the result after reopening its log. Workspace requests must fail on the
+observer protocol. Starting the host with `--jim` and another argument
+must fail before opening a log.
+
+The direct-file tests cover the import limit, user interruption, rejection
+and recovery. The witness sends the workspace replacement to the observer and a key carrying
 a patch. Both must fail. A plain physical key at the initial basis must
 still succeed. The witness opens a new process against the same durable
 state and compares the recovered projection and receipt.

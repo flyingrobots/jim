@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "name": "tree-sitter.wasm",
+      "source": "node_modules/web-tree-sitter/tree-sitter.wasm",
+      "package": "web-tree-sitter@0.20.8",
+      "sha256": "17382e1a69bd628107e8dfe37d31d57f7ba948e5f2da77e56a8aa010488dc5ae"
+    },
+    {
+      "name": "tree-sitter-rust.wasm",
+      "source": "node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm",
+      "package": "tree-sitter-wasms@0.1.13",
+      "sha256": "4409921a70d0aa5bec7d1d7ce809a557a8ee1cf6ace901e3ac6a76e62cfea903"
+    }
+  ]
+}

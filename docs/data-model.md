@@ -1,6 +1,18 @@
 # Jim data model
 
+## Workspace projections
+
+The interactive workspace holds the visible editor projection in
+[EditorState](../src/app/workspace/editor/model.ts). Rendering and Graft can
+read that projection. The workspace sends operations to its Echo text
+session and uses the response to reconcile the view. Its file writes and
+its committed text history have distinct lifetimes. See the
+[workspace host boundary](jim-component-ownership.md#workspace-and-browser-sessions)
+for the terminal and browser adapters.
+
 ## Current boundary
+
+The following model describes a direct-file session.
 
 The [terminal](../src/adapters/jim-terminal.ts) imports one short UTF-8
 file. The resolved path identifies the recovery directory under the working directory. With npm this is the

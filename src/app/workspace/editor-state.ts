@@ -8,3 +8,8 @@ export function insertModeActive(model: WorkspaceModel): boolean {
     && model.viewMode === ViewModes.Source
     && model.editor?.mode === EditorModes.Insert;
 }
+
+export function pendingEditorChord(model: WorkspaceModel): boolean {
+  if (model.focusPane !== FocusPanes.Editor || model.viewMode !== ViewModes.Source) return false;
+  return model.editor?.pendingNormal != null || Boolean(model.editor?.pendingVimKeys?.length);
+}

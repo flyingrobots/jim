@@ -12,7 +12,7 @@ import { focusCycleState } from './focus.js';
 import { cycleFocusPane, FocusPanes, hasFocusablePeers } from '../../ui/panel-focus.js';
 import { isFooterToggleKey } from '../../ui/feedback.js';
 import { DrawerKinds, type DrawerKind } from '../../ui/drawer-layout.js';
-import { insertModeActive } from './editor-state.js';
+import { insertModeActive, pendingEditorChord } from './editor-state.js';
 import type { WorkspaceKeyBindingContext } from './key-binding-context.js';
 import type { WorkspaceModel } from './model.js';
 import { WorkspaceMessageTypes, type WorkspaceMsg } from './msg.js';
@@ -70,7 +70,7 @@ export function updateForceQuitWorkspaceKey(msg: KeyMsg, model: WorkspaceModel):
 
 function updateQuitKey(msg: KeyMsg, model: WorkspaceModel): KeyBindingResult | undefined {
   return updateForceQuitWorkspaceKey(msg, model)
-    ?? (!insertModeActive(model) && isPlainShellQuitRequest(msg)
+    ?? (!insertModeActive(model) && !pendingEditorChord(model) && isPlainShellQuitRequest(msg)
     ? [{ ...model, quitConfirmOpen: true }, []]
     : undefined);
 }

@@ -102,3 +102,21 @@ test('Normal quit confirmation still receives live keys during a pending edit', 
   await applyWorkspaceMessage(app, await first());
   assert.deepEqual(app.model.editor.lines, ['bc']);
 });
+
+test('a pending register prefix consumes q before the global quit shortcut', async () => {
+  const app = await open();
+  await app.key('"');
+  await app.key('q');
+  assert.equal(app.model.quitConfirmOpen, false);
+  for (const key of 'yy') await app.runAll(await app.key(key));
+  assert.equal(app.model.editor.registers.q.text, 'abc');
+  await app.key('q');
+  assert.equal(app.model.quitConfirmOpen, true);
+});
+
+test('Ctrl-C still forces quit during a register selection', async () => {
+  const app = await open();
+  await app.key('"');
+  assert.equal((await app.key('c', { ctrl: true })).length, 1);
+  assert.equal(app.model.quitConfirmOpen, false);
+});

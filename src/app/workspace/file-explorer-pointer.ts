@@ -1,3 +1,4 @@
+import { withFocusPane } from './focus.js';
 import type { Cmd, MouseMsg } from '@flyingrobots/bijou-tui';
 import { fileSearchCursorAtColumn } from '../../ui/file-search-input.js';
 import { fileSearchInputOptions, fileFilterPromptWidth, fileFilterPromptX } from '../../ui/workspace-file-filter-prompt.js';
@@ -39,7 +40,7 @@ function updateFileDrawerFromClick(
   const index = fileDrawerEntryIndexAt(msg, model);
   return index == null
     ? undefined
-    : { ...model, focusPane: FocusPanes.Files, selectedIndex: index, fileSearchEditing: false };
+    : { ...withFocusPane(model, FocusPanes.Files), selectedIndex: index, fileSearchEditing: false };
 }
 
 function fileDrawerEntryIndexAt(
@@ -92,7 +93,7 @@ function updateFileSearchFromClick(msg: MouseMsg, model: WorkspaceModel): Worksp
   if (fileSearchState(model).input.length === 0) return undefined;
   const layout = resolveWorkspaceLayout(model.columns, model.fileDrawerProgress, model.graftDrawerProgress).fileDrawer;
   if (msg.col <= layout.x || msg.col >= layout.x + layout.width - DRAWER_INNER_PAD) return undefined;
-  return { ...model, focusPane: FocusPanes.Files, fileSearchEditing: true };
+  return { ...withFocusPane(model, FocusPanes.Files), fileSearchEditing: true };
 }
 
 function updateFooterFilterFromClick(msg: MouseMsg, model: WorkspaceModel): WorkspaceModel | undefined {

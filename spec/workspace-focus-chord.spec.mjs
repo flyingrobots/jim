@@ -24,3 +24,20 @@ for (const prefix of ['d', '2', '"a2']) {
     assert.equal(app.model.editor.pendingVimKeys, undefined);
   });
 }
+
+test('clicking a file cancels the pending editor command', async () => {
+  const { updateFromMouse } = await importDist('app', 'workspace', 'mouse.js');
+  const viewport = await importDist('app', 'workspace', 'viewport.js');
+  const productionTextSession = createWorkspaceProductionTextSession(createWebEchoHost());
+  const app = await openedHarness({ hostLines: ['one two'], productionTextSession });
+  await app.runAll(await app.key('d'));
+  const row = viewport.WORKSPACE_BODY_TOP_OFFSET + viewport.FILE_SEARCH_LIST_TOP;
+  const [next] = updateFromMouse(
+    { type: 'mouse', action: 'press', button: 'left', col: 2, row },
+    { ...app.model, fileDrawerOpen: true, fileDrawerProgress: 1 },
+    { highlight: () => undefined },
+  );
+  assert.equal(next.focusPane, 'files');
+  assert.equal(next.editor.pendingNormal, undefined);
+  assert.equal(next.editor.pendingVimKeys, undefined);
+});

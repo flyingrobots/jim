@@ -41,3 +41,18 @@ import { importDist } from './dist-helpers.mjs';
   assert.equal(received[2].ctrl, true);
   connection.dispose();
 });
+
+test('legacy mouse coordinates never become editor keys through the Bijou event bus', async t => {
+  const { workspaceTerminalIO } = await importDist('adapters', 'workspace-terminal-io.js');
+  let input;
+  const rawIO = { rawInput: handler => { input = handler; return { dispose() {} }; }, onResize: () => ({ dispose() {} }) };
+  const bus = createEventBus();
+  const received = [];
+  bus.on(msg => received.push(msg));
+  const connection = bus.connectIO(workspaceTerminalIO(rawIO), { mouse: true });
+  t.after(() => connection.dispose());
+  input('a\x1b[M dd');
+  for (const byte of '\x1b[M dd') input(byte);
+  input('\x1b[<35;6;8M\x1b[M ddb');
+  assert.deepEqual(received.map(msg => msg.key ?? msg.action), ['a', 'move', 'b']);
+});

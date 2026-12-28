@@ -56,3 +56,38 @@ test('a large paste delivers each scalar and the following control key without s
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('legacy X10 button and coordinate bytes stay in one token at every chunk boundary', async () => {
+  const packet = '\x1b[M dd';
+  for (let split = 1; split <= packet.length; split += 1) {
+    const { tokens, input } = await stream();
+    input.accept('a' + packet.slice(0, split));
+    input.accept(packet.slice(split) + packet + '\x1b[A🦀');
+    input.dispose();
+    assert.deepEqual(tokens, ['a', packet, packet, '\x1b[A', '🦀'], 'split ' + split);
+  }
+});
+
+test('a recognized X10 header waits for the payload beyond the standalone Escape delay', async () => {
+  const { tokens, input } = await stream();
+  input.accept('\x1b[M ');
+  await delay(ESCAPE_SETTLE_MS);
+  input.accept('dd');
+  input.dispose();
+  assert.deepEqual(tokens, ['\x1b[M dd']);
+});
+
+test('Ctrl+C interrupts an incomplete X10 report', async () => {
+  const { tokens, input } = await stream();
+  input.accept('\x1b[M ');
+  input.accept('\x03');
+  input.dispose();
+  assert.deepEqual(tokens, ['\x1b[M ', '\x03']);
+});
+
+test('an X10 overflow coordinate stays inside its report', async () => {
+  const { tokens, input } = await stream();
+  input.accept('\x1b[M \x00d');
+  input.dispose();
+  assert.deepEqual(tokens, ['\x1b[M \x00d']);
+});

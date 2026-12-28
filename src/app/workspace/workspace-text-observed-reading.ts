@@ -1,5 +1,6 @@
 import { snapshotLines } from '../editor-lines.js';
 import {
+  canReadingReplaceWholeEditor,
   workspaceTextReadingCoverage,
   type WorkspaceTextReadingCache,
 } from './workspace-text-reading-cache.js';
@@ -37,7 +38,7 @@ export function readingCache(
   const totalLineCount = reading.totalLineCount ?? Math.max(reading.lineCount, startLine + returnedLineCount);
   const hasMoreBefore = reading.hasMoreBefore ?? startLine > FIRST_READING_LINE;
   const hasMoreAfter = reading.hasMoreAfter ?? startLine + returnedLineCount < totalLineCount;
-  return {
+  const cache = {
     bufferId,
     readingId: reading.readingId,
     textBasis: reading.textBasis,
@@ -62,6 +63,31 @@ export function readingCache(
     viewportLineCount: reading.viewportLineCount,
     truncated: reading.truncated,
   };
+  rememberSnapshot(cache);
+  return cache;
+}
+
+// Associate immutable lines with their provenance without retaining a second reading.
+const snapshotHeads = new WeakMap<readonly string[], {
+  readonly bufferId: string;
+  readonly worldlineId: string;
+  readonly headId: string;
+}>();
+
+function rememberSnapshot(cache: WorkspaceTextReadingCache): void {
+  const projection = cache.projection;
+  if (!projection || !canReadingReplaceWholeEditor(cache)) return;
+  const { worldlineId, headId } = projection.basis;
+  if (headId === cache.textBasis.basisHeadId) snapshotHeads.set(cache.lines, { bufferId: cache.bufferId, worldlineId, headId });
+}
+
+export function canDisplayCompleteSnapshot(lines: readonly string[] | undefined, cache: WorkspaceTextReadingCache | undefined): boolean {
+  if (canReadingReplaceWholeEditor(cache)) return true;
+  const snapshot = lines && snapshotHeads.get(lines);
+  return snapshot != null && cache?.bufferId === snapshot.bufferId
+    && cache.projection?.basis.worldlineId === snapshot.worldlineId
+    && cache.projection.basisHeadId === snapshot.headId
+    && cache.textBasis.basisHeadId === snapshot.headId;
 }
 
 // Hosts omit one trailing CR from each line record, including at a window boundary.

@@ -20,6 +20,7 @@ import {
   isWorkspaceTextAuthorityOpened,
   projectedSourceWindow,
 } from './workspace-text-authority.js';
+import { canDisplayCompleteSnapshot } from './workspace-text-observed-reading.js';
 import { workspaceCausalGutterBasisHeadId } from './workspace-causal-gutter-basis.js';
 import {
   workspaceGutterWhyEvidence,
@@ -81,7 +82,8 @@ export function sourceWindowForWorkspaceModel(model: WorkspaceModel) {
     return undefined;
   }
   const projected = projectedSourceWindow(model.textAuthority);
-  if (projected != null && canReadingReplaceWholeEditor(model.textAuthority.cache)) {
+  const { cache } = model.textAuthority;
+  if (projected != null && canDisplayCompleteSnapshot(model.editor?.lines, cache)) {
     // The display editor already has these lines. Let the viewer slice them at scrollRow.
     return undefined;
   }

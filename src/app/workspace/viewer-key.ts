@@ -112,7 +112,7 @@ function productionNormalModeEdit(
   productionTextSession: ProductionTextSession,
   editor: NonNullable<WorkspaceModel['editor']>,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  if (isNormalModeHistoryKey(msg)) {
+  if (editor.pendingNormal == null && !editor.pendingVimKeys?.length && isNormalModeHistoryKey(msg)) {
     return [model, []];
   }
   const viewport = editorViewport(model);

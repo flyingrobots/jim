@@ -168,3 +168,22 @@ test('a register named x can receive an x deletion', async () => {
   assert.deepEqual(app.model.editor.lines, ['abc']);
   assert.equal(app.model.editor.registers.x.text, '🙂');
 });
+
+test('guw lowercases through Echo while standalone history keys remain suppressed', async () => {
+  const app = await open(['ABC DEF']);
+  for (const key of 'guw') await app.runAll(await app.key(key));
+  assert.deepEqual(app.model.editor.lines, ['abc DEF']);
+  assert.equal(app.model.editor.pendingVimKeys, undefined);
+  assert.deepEqual(await app.key('u'), []);
+  assert.deepEqual(await app.key('r', { ctrl: true }), []);
+  assert.deepEqual(app.model.editor.lines, ['abc DEF']);
+});
+
+test('u names a register and a mark when the pending chord owns it', async () => {
+  const app = await open(['abc', 'def']);
+  for (const key of '"uyy') await app.runAll(await app.key(key));
+  assert.equal(app.model.editor.registers?.u?.text, 'abc');
+  for (const key of "muj'u") await app.runAll(await app.key(key));
+  assert.equal(app.model.editor.marks?.u?.row, 0);
+  assert.equal(app.model.editor.cursorRow, 0);
+});

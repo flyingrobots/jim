@@ -5,7 +5,7 @@ import type { EditorState } from './editor/model.js';
 import type { WorkspaceModel } from './model.js';
 import { ProductionTextSessionOutcomeKinds, type ProductionTextSession } from './production-text-session.js';
 import { WorkspaceKeys } from './workspace-key.js';
-import { WorkspaceTextAuthorityKinds, hasVisibleOptimisticText, projectedSourceWindow } from './workspace-text-authority.js';
+import { WorkspaceTextAuthorityKinds, type WorkspaceTextAuthorityOpened, hasVisibleOptimisticText, projectedSourceWindow } from './workspace-text-authority.js';
 import { defaultWorkspaceTextAperture } from './workspace-text-commands.js';
 import { readingCache } from './workspace-text-observed-reading.js';
 import { canReadingReplaceWholeEditor, editorFromFullWorkspaceTextReadingCache } from './workspace-text-reading-cache.js';
@@ -43,11 +43,15 @@ interface PreviewRequest extends LiveBasis {
   content: PreviewContent;
 }
 
+function previewBlocked(authority: WorkspaceTextAuthorityOpened): boolean {
+  const missingStatus = authority.pendingClientSeq !== undefined && authority.pendingIntentStatus == null;
+  return missingStatus || authority.unobservedTextBasis != null || hasVisibleOptimisticText(authority);
+}
+
 function confirmedCache(model: WorkspaceModel) {
   const authority = model.textAuthority;
   if (authority.kind !== WorkspaceTextAuthorityKinds.Opened || !model.editor) return;
-  const missingStatus = authority.pendingClientSeq !== undefined && authority.pendingIntentStatus == null;
-  if (authority.unobservedTextBasis || missingStatus || hasVisibleOptimisticText(authority)) return;
+  if (previewBlocked(authority)) return;
   if (model.editor.path !== authority.filePath || !projectedSourceWindow(authority)) return;
   return authority.cache;
 }

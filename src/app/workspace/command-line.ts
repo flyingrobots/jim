@@ -1,3 +1,4 @@
+import { clearPendingNormal } from "./focus.js";
 import { nextUtf16Boundary, previousUtf16Boundary } from "./workspace-text-position.js";
 import type { InlineCompletionReplacement } from "../../ui/inline-completion-popup.js";
 import { FocusPanes } from "../../ui/panel-focus.js";
@@ -42,6 +43,7 @@ export function openWorkspaceCommandLine(
 ): WorkspaceModel {
   return {
     ...model,
+    editor: model.editor == null ? model.editor : clearPendingNormal(model.editor),
     commandLineFilePreview: undefined,
     commandLineFilePreviewRequest: undefined,
     commandLine: {

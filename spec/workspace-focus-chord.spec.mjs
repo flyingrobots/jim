@@ -6,23 +6,30 @@ import { openedHarness } from './workspace-echo-test-utils.mjs';
 
 const { createWorkspaceProductionTextSession } = await importDist('adapters', 'workspace-production-text-session.js');
 
-for (const prefix of ['d', '2', '"a2']) {
-  test(`leaving the editor cancels pending ${prefix} before the next motion`, async () => {
-    const productionTextSession = createWorkspaceProductionTextSession(createWebEchoHost());
-    const hostLines = ['one two three'];
-    const app = await openedHarness({ hostLines, productionTextSession });
-    for (const key of prefix) await app.runAll(await app.key(key));
-    assert.deepEqual(app.model.editor.pendingVimKeys, [...prefix]);
-    await app.runAll(await app.key('b', { ctrl: true }));
-    assert.equal(app.model.focusPane, 'files');
-    await app.runAll(await app.key('escape'));
-    assert.equal(app.model.focusPane, 'editor');
-    await app.runAll(await app.key('w'));
-    assert.deepEqual(app.model.editor.lines, hostLines);
-    assert.equal(app.model.editor.cursorCol, 4);
-    assert.equal(app.model.editor.pendingNormal, undefined);
-    assert.equal(app.model.editor.pendingVimKeys, undefined);
-  });
+for (const [target, keyName, modifiers] of [['drawer', 'b', { ctrl: true }], ['command line', ':', {}]]) {
+  const command = target === 'command line';
+  for (const prefix of ['d', '2', '"a2']) {
+    test(`opening the ${target} cancels pending ${prefix} before the next motion`, async () => {
+      const productionTextSession = createWorkspaceProductionTextSession(createWebEchoHost());
+      const hostLines = ['one two three'];
+      const app = await openedHarness({ hostLines, productionTextSession });
+      for (const key of prefix) await app.runAll(await app.key(key));
+      assert.deepEqual(app.model.editor.pendingVimKeys, [...prefix]);
+      await app.runAll(await app.key(keyName, modifiers));
+      assert.equal(app.model.commandLine.active, command);
+      assert.equal(app.model.fileDrawerOpen, !command);
+      assert.equal(app.model.editor.pendingNormal, undefined);
+      assert.equal(app.model.editor.pendingVimKeys, undefined);
+      await app.runAll(await app.key('escape'));
+      assert.equal(app.model.focusPane, 'editor');
+      assert.equal(app.model.commandLine.active, false);
+      await app.runAll(await app.key('w'));
+      assert.deepEqual(app.model.editor.lines, hostLines);
+      assert.equal(app.model.editor.cursorCol, 4);
+      assert.equal(app.model.editor.pendingNormal, undefined);
+      assert.equal(app.model.editor.pendingVimKeys, undefined);
+    });
+  }
 }
 
 test('clicking a file cancels the pending editor command', async () => {

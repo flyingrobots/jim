@@ -36,7 +36,7 @@ import {
   type WorkspaceMsg,
 } from "./msg.js";
 import { openWorkspaceFileEntry } from "./file-tree.js";
-import { keyToText, WorkspaceKeys } from "./workspace-key.js";
+import { literalInputText, WorkspaceKeys } from "./workspace-key.js";
 import { workspaceHasOpenFile } from "./workspace-model-query.js";
 import { cwdEntries } from './file-tree-expansion.js';
 
@@ -288,7 +288,7 @@ function updateCommandLineTextKey(
   msg: KeyMsg,
   model: WorkspaceModel,
 ): KeyBindingResult {
-  const text = keyToText(msg);
+  const text = literalInputText(msg);
   return text == null
     ? [model, []]
     : [

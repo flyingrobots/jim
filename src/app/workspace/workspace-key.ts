@@ -1,4 +1,5 @@
 import type { KeyMsg } from "@flyingrobots/bijou-tui";
+import { CommittedText } from "./committed-text.js";
 
 export const WorkspaceKeys = Object.freeze({
   Backtick: "`",
@@ -108,4 +109,9 @@ export function keyToText(msg: KeyMsg): string | undefined {
 
 function isSingleScalar(key: string): boolean {
   return key.isWellFormed() && Array.from(key).length === SINGLE_CHARACTER_KEY_LENGTH;
+}
+
+/** Text fields accept composition and paste. Chord parsers still require a single key. */
+export function literalInputText(msg: KeyMsg): string | undefined {
+  return msg instanceof CommittedText ? msg.text : keyToText(msg);
 }

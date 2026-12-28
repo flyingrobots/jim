@@ -461,3 +461,21 @@ for (const [keys, expected, column] of [
     assert.equal(model.commandLine.cursorIndex, column);
   });
 }
+
+test("browser paste and composition insert literal filename text at the command cursor", async () => {
+  const { updateFromKey } = await importDist("app", "workspace", "key-bindings.js");
+  const { CommittedText } = await importDist("app", "workspace", "committed-text.js");
+  const title = await importDist("ui", "title-screen.js");
+  const mode = await importDist("app", "workspace", "editor", "mode.js");
+  const context = mockKeyBindingContext();
+  let model = mockTitleScreenModel(title, { editor: mockEditor(mode), focusPane: "editor" });
+  const press = key => ({ type: "key", key, ctrl: false, alt: false, shift: false });
+  const messages = [
+    press(":"), press("e"), press(" "), new CommittedText("/workspace/test🦀"), press("left"),
+    new CommittedText("東京"), new CommittedText("enter"),
+  ];
+  for (const message of messages) [model] = updateFromKey(message, model, context);
+  assert.equal(model.commandLine.active, true);
+  assert.equal(model.commandLine.input, "e /workspace/test東京enter🦀");
+  assert.equal(model.commandLine.cursorIndex, "e /workspace/test東京enter".length);
+});

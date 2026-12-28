@@ -131,3 +131,18 @@ test('Insert edits outside the insertion invalidate stale repeat history', async
   assert.deepEqual(edits, ['bc', 'c']);
   assert.equal(editor.lastVimEdit, undefined);
 });
+
+for (const [keys, suffix, converted] of [
+  ['jgUj', 'def\nghi', 'DEF\nGHI'],
+  ['jguj', 'DEF\nGHI', 'def\nghi'],
+  ['jg~j', 'Def\nGhi', 'dEF\ngHI'],
+  ['jgUj', 'def\r\nghi', 'DEF\r\nGHI'],
+]) {
+  test(`${keys} keeps x inside the transformed final rows of ${JSON.stringify(suffix)}`, async () => {
+    const prefix = suffix.includes('\r') ? 'abc\r\n' : 'abc\n';
+    const { editor, edits } = await runKeys(prefix + suffix, keys + 'x');
+    assert.deepEqual(edits, [prefix + converted, prefix + converted.slice(1)]);
+    assert.equal(editor.cursorRow, 1);
+    assert.equal(editor.cursorCol, 0);
+  });
+}

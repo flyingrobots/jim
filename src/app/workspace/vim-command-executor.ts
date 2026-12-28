@@ -240,7 +240,7 @@ function applyOperatorTarget(
   }
   if (isVimCaseTransformOperator(syntax.operator)) {
     return withRepeat(
-      applyVimCaseTransform(editor, mutationRangeForTarget(editor, target), vimCaseTransformForOperator(syntax.operator)),
+      applyVimCaseTransform(editor, target.range, vimCaseTransformForOperator(syntax.operator)),
       syntax,
       options,
       repeatFactsForTarget(target),
@@ -255,7 +255,7 @@ function applyDeleteRange(
   target: VimOperatorTarget,
   options: VimExecutionOptions,
 ): EditorState {
-  const mutationRange = mutationRangeForTarget(editor, target);
+  const mutationRange = deletionRangeForTarget(editor, target);
   if (mutationRange.start === mutationRange.end) return editor;
   const register = registerFromRange(editor, target, VimOperatorNames.Delete);
   const next = deleteTextRange(editor, mutationRange.start, mutationRange.end, {
@@ -466,7 +466,7 @@ function rangeRegister(editor: EditorState, range: VimTextRange, kind: RegisterK
   return registerPayload(text, start, end, kind);
 }
 
-function mutationRangeForTarget(
+function deletionRangeForTarget(
   editor: EditorState,
   target: VimOperatorTarget,
 ): VimTextRange {

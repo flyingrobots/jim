@@ -306,7 +306,7 @@ function delimiterContainsCursor(
   end: number,
   cursor: number,
 ): boolean {
-  return start < cursor + INNER_OFFSET && cursor < end;
+  return start <= cursor && cursor <= end;
 }
 
 function paragraphRange(

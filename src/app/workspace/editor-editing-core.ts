@@ -62,9 +62,26 @@ function canMaterializePut(register: RegisterState, count: number): boolean {
   return Number.isSafeInteger(count) && count > SINGLE_PUT && unitLength * count <= MAX_COUNTED_PUT_UNITS;
 }
 
-function putLineUnit(register: RegisterState, index: number, lineCount: number): string {
+function pasteLines(
+  editor: EditorState,
+  placement: PastePlacement,
+  count: number,
+  register: RegisterState,
+): EditorState {
+  const text = editorText(editor);
   const separator = register.lineSeparator ?? LF;
-  return index === lineCount ? separator + register.text : register.text + separator;
+  const empty = text.length === 0;
+  const index = empty || placement === PastePlacements.Before ? editor.cursorRow : editor.cursorRow + 1;
+  const unit = index === editor.lines.length ? separator + register.text : register.text + separator;
+  const inserted = empty ? (register.text + separator).repeat(count - SINGLE_PUT) + register.text : unit.repeat(count);
+  const startIndex = lineStartTextIndex(editor.lines, index);
+  return commitMutation(editor, {
+    lines: snapshotLines(text.slice(0, startIndex) + inserted + text.slice(startIndex)),
+    lastOperatorRange: { startIndex, endIndex: startIndex },
+    cursorRow: index,
+    cursorCol: 0,
+    mode: NORMAL_MODE,
+  });
 }
 
 export function pasteRegister(
@@ -78,17 +95,7 @@ export function pasteRegister(
   }
 
   if (register.kind === RegisterKinds.Line) {
-    const index = placement === PastePlacements.Before ? editor.cursorRow : editor.cursorRow + 1;
-    const inserted = putLineUnit(register, index, editor.lines.length).repeat(count);
-    const text = editorText(editor);
-    const startIndex = lineStartTextIndex(editor.lines, index);
-    return commitMutation(editor, {
-      lines: snapshotLines(text.slice(0, startIndex) + inserted + text.slice(startIndex)),
-      lastOperatorRange: { startIndex, endIndex: startIndex },
-      cursorRow: index,
-      cursorCol: 0,
-      mode: NORMAL_MODE,
-    });
+    return pasteLines(editor, placement, count, register);
   }
 
   const text = editorText(editor);

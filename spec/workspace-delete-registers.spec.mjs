@@ -132,3 +132,25 @@ for (const [keys, text, expected, removed, mode] of [
     assert.equal(editor.mode, mode);
   });
 }
+
+test('put after a blocked yank uses the previous unnamed register', async () => {
+  const { editor, edits } = await runKeys('abc', 'ylyhp');
+  assert.deepEqual(edits, ['aabc']);
+  assert.equal(editor.register.text, 'a');
+});
+
+test('blocked named yank leaves distinct named and unnamed registers intact', async () => {
+  const { editor, edits } = await runKeys('abc', '"ayllyl0"ayh');
+  assert.deepEqual(edits, []);
+  assert.equal(editor.registers.a.text, 'a');
+  assert.equal(editor.registers['"'].text, 'b');
+  assert.equal(editor.register.text, 'b');
+  assert.equal(editor.pendingVimKeys, undefined);
+});
+
+test('a linewise yank still captures an empty final row', async () => {
+  const { editor, edits } = await runKeys('abc\n', 'yljyy');
+  assert.deepEqual(edits, []);
+  assert.equal(editor.register.kind, 'line');
+  assert.equal(editor.register.text, '');
+});

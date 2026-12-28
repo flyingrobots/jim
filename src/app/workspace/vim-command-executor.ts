@@ -288,6 +288,7 @@ function applyYankRange(
   target: VimOperatorTarget,
 ): EditorState {
   const { start, end } = target.range;
+  if (start === end && target.shape === VimResolvedTargetShapes.Charwise) return editor;
   const range = start === end ? target.range : enclosingScalarRange(editorText(editor), start, end);
   const register = registerFromRange(editor, { ...target, range }, VimOperatorNames.Yank);
   const next = yankTextRange(editor, range.start, range.end, register.kind);

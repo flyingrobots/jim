@@ -1,14 +1,13 @@
 import type { Cmd, KeyMsg } from '@flyingrobots/bijou-tui';
 import { fileSearchHasFocus, fileExplorerHasFocus, fileSearchState, fileSearchWithInput, EMPTY_FILE_SEARCH, type FileSearchState } from './file-search.js';
+import { literalInputText } from './workspace-key.js';
 import type { WorkspaceModel } from './model.js';
 import type { WorkspaceMsg } from './msg.js';
 
 const KEYS = Object.freeze({
   Left: 'left', Right: 'right', Home: 'home', End: 'end', Backspace: 'backspace', Delete: 'delete',
-  Space: 'space', Clear: 'u', Filter: '/', Escape: 'escape', Enter: 'enter',
+  Clear: 'u', Filter: '/', Escape: 'escape', Enter: 'enter',
 });
-const LITERAL_SPACE = ' ';
-const SINGLE_KEY_LENGTH = 1;
 const NON_PRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const FORWARD_STEP = 1;
 const BACKWARD_STEP = -1;
@@ -51,8 +50,8 @@ function isClearKey(msg: KeyMsg): boolean {
 }
 
 function printableInput(msg: KeyMsg): string | undefined {
-  const value = msg.key === KEYS.Space ? LITERAL_SPACE : msg.key;
-  return Array.from(value).length === SINGLE_KEY_LENGTH && !NON_PRINTABLE.test(value)
+  const value = literalInputText(msg);
+  return value && !NON_PRINTABLE.test(value)
     ? (msg.shift ? value.toUpperCase() : value)
     : undefined;
 }
@@ -63,7 +62,7 @@ function moveCursor(state: FileSearchState, delta: number): FileSearchState {
 
 function insertAtCursor(state: FileSearchState, input: string): FileSearchState {
   const characters = Array.from(state.input);
-  characters.splice(state.cursorIndex, 0, ...Array.from(input));
+  characters.splice(state.cursorIndex, 0, input);
   return { input: characters.join(''), cursorIndex: state.cursorIndex + Array.from(input).length };
 }
 

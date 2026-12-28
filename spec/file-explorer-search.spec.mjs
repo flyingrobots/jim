@@ -302,3 +302,50 @@ test('the input background remains distinct across built-in dark and light theme
     assert.ok(contrastRatio(selected.fgRGB, selected.bgRGB) >= 4.45, theme.name);
   }
 });
+
+test('browser paste and IME commits filter files as literal text at the scalar caret', async t => {
+  const { bindBrowserInput } = await importDist('web', 'bijou-input.js');
+  const { runtime, model } = await setup();
+  const textarea = Object.assign(new EventTarget(), { style: {}, remove() {} });
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => textarea };
+  t.after(() => {
+    if (previous == null) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  let current = model;
+  const stop = bindBrowserInput({ appendChild() {} }, new EventTarget(), message => {
+    [current] = runtime.update(message, current);
+  });
+  t.after(stop);
+  const send = (name, data = {}) => textarea.dispatchEvent(Object.assign(new Event(name, { cancelable: true }), data));
+  assert.equal(send('paste', { clipboardData: { getData: () => 'render' } }), false);
+  assert.equal(current.selectedIndex, 4);
+  assert.equal(current.fileSearch.input, 'render');
+  send('keydown', { key: 'ArrowLeft' });
+  send('compositionstart');
+  send('compositionend', { data: '東京🦀' });
+  assert.deepEqual(current.fileSearch, { input: 'rende東京🦀r', cursorIndex: 8 });
+  send('paste', { clipboardData: { getData: () => 'enter' } });
+  assert.deepEqual(current.fileSearch, { input: 'rende東京🦀enterr', cursorIndex: 13 });
+  assert.equal(current.fileSearchEditing, true);
+});
+
+test('Files rejects an entire committed query containing non-printable characters', async () => {
+  const { CommittedText } = await importDist('app', 'workspace', 'committed-text.js');
+  const { runtime, model } = await setup();
+  const before = type(runtime, model, 'abc');
+  for (const control of ['\n', '\t', '\x00', '\u200b', '\u2028', '\u2029', '\ud800']) {
+    const [next] = runtime.update(new CommittedText('q' + control + 'a'), before);
+    assert.deepEqual(next.fileSearch, before.fileSearch);
+  }
+});
+
+test('Files accepts a paste larger than the JavaScript argument limit', async () => {
+  const { CommittedText } = await importDist('app', 'workspace', 'committed-text.js');
+  const { runtime, model } = await setup();
+  const input = 'a'.repeat(200_000);
+  const [next] = runtime.update(new CommittedText(input), model);
+  assert.equal(next.fileSearch.cursorIndex, input.length);
+  assert.equal(next.fileSearch.input.length, input.length);
+});

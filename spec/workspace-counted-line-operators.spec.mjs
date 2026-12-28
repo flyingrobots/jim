@@ -146,3 +146,27 @@ for (const [keys, suffix, converted] of [
     assert.equal(editor.cursorCol, 0);
   });
 }
+
+for (const command of ['dk', 'ck', 'gUk', 'Gdj', 'Gcj', 'GgUj', 'Gd9j']) {
+  test(`blocked vertical motion ${command} never operates on the current line`, async () => {
+    const { editor, edits } = await runKeys('one\ntwo', command);
+    assert.deepEqual(edits, []);
+    assert.deepEqual(editor.lines, ['one', 'two']);
+    assert.equal(editor.cursorRow, command.startsWith('G') ? 1 : 0);
+    assert.equal(editor.mode, 'normal');
+    assert.equal(editor.pendingVimKeys, undefined);
+    assert.equal(editor.lastVimEdit, undefined);
+  });
+}
+
+test('blocked vertical yanks preserve the previous register at both edges', async () => {
+  const { editor, edits } = await runKeys('one\ntwo', 'ylykGyj');
+  assert.deepEqual(edits, []);
+  assert.equal(editor.register.text, 'o');
+});
+
+test('navigation clamps and a counted vertical operator still applies when it can move', async () => {
+  const { editor, edits } = await runKeys('one\ntwo\nthree', '9j9k9dj');
+  assert.deepEqual(edits, ['']);
+  assert.deepEqual(editor.lines, ['']);
+});

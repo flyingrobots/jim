@@ -36,6 +36,7 @@ export const VimResolvedTargetShapes = Object.freeze({
   Linewise: 'linewise',
 } as const satisfies Record<string, VimResolvedTargetShape>);
 export type VimMotionObstruction =
+  | 'blocked-vertical-motion'
   | 'empty-buffer'
   | 'unsupported-section-motion'
   | 'unsupported-motion';
@@ -126,6 +127,11 @@ export function resolveVimCursor(request: VimMotionRequest): VimTextCursor | und
   return resolved == null ? undefined : cursorAtTextIndex(lines, resolved.destination);
 }
 
+function verticalMotion(strategy: VimMotionStrategy): boolean {
+  return strategy.kind === KIND_PRIMITIVE &&
+    (strategy.primitiveKind === PRIMITIVE_LINE_UP || strategy.primitiveKind === PRIMITIVE_LINE_DOWN);
+}
+
 export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution {
   const editor = request.editor;
   const basisDigest = vimMotionBasisDigest(editor.lines);
@@ -138,11 +144,15 @@ export function resolveVimMotion(request: VimMotionRequest): VimMotionResolution
     return obstructedMotion(strategy.motion, basisDigest, obstructionForMotion(strategy));
   }
 
+  const cursorAfter = cursorAtTextIndex(editor.lines, resolved.destination);
+  if (verticalMotion(strategy) && cursorAfter.row === editor.cursorRow) {
+    return obstructedMotion(strategy.motion, basisDigest, 'blocked-vertical-motion');
+  }
   const target = motionTargetRange(editor, strategy, resolved.destination, count);
   return {
     basisDigest,
     count,
-    cursorAfter: cursorAtTextIndex(editor.lines, resolved.destination),
+    cursorAfter,
     cursorBefore: editorCursor(editor),
     motion: strategy.motion,
     ...(resolved.searchMatch == null ? {} : { searchMatch: resolved.searchMatch }),

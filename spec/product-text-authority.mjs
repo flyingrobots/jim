@@ -108,7 +108,11 @@ const slots = {
   QueuedInput: {
     'string': 'bufferId recoveryHead',
     'number': 'requestId',
-    'readonly KeyMsg[]': 'keys',
+    'QueuedKey': 'front back',
+  },
+  QueuedKey: {
+    'KeyMsg': 'key',
+    'QueuedKey': 'next',
   },
   WorkspaceModel: {
     'QueuedInput': 'queuedInput',
@@ -311,6 +315,7 @@ export function auditTerminal(read) {
       continue;
     }
     checkProjection(source, name);
+    if (file === 'workspace-input-queue') checkProjection(source, 'QueuedKey');
     if (file === 'workspace-text-reading-cache') {
       checkUnion(source, 'WorkspaceTextReadingCache', ['WorkspaceTextFullReadingCache', 'WorkspaceTextWindowReadingCache']);
     }

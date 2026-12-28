@@ -185,3 +185,17 @@ test('pending Vim metadata cannot retain the entire editor', () => {
   assert.notEqual(widened, sourceText);
   assert.throws(() => auditTerminal(name => name === path ? widened : terminal(name)), /pendingVimState:EditorState/);
 });
+
+test('T2 rejects independent storage or writable links in pending key nodes', () => {
+  const path = 'app/workspace/workspace-input-queue';
+  const sourceText = terminal(path);
+  for (const [slot, replacement] of [
+    ['readonly key: KeyMsg;', 'readonly key: EditorState;'],
+    ['readonly next?: QueuedKey;', 'next?: QueuedKey;'],
+    ['interface QueuedKey {', 'interface QueuedKey { readonly shadow: string;'],
+  ]) {
+    const changed = sourceText.replace(slot, replacement);
+    assert.notEqual(changed, sourceText);
+    assert.throws(() => auditTerminal(name => name === path ? changed : terminal(name)), /key:EditorState|next\?|shadow/);
+  }
+});

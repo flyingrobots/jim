@@ -12,11 +12,19 @@ import {
   hasPendingProductionTextProposal, WorkspaceTextAuthorityKinds, WorkspaceTextIntentStatuses,
 } from './workspace-text-authority.js';
 
+interface QueuedKey {
+  readonly key: KeyMsg;
+  readonly next?: QueuedKey;
+}
+
+// Append to the back stack, then reverse it only when the front runs out.
+// Each key moves at most once during a drain and older snapshots stay intact.
 export interface QueuedInput {
   readonly bufferId: string;
   readonly requestId: number;
   readonly recoveryHead?: string;
-  readonly keys: readonly KeyMsg[];
+  readonly front: QueuedKey;
+  readonly back?: QueuedKey;
 }
 
 type Dispatch = (message: WorkspaceRuntimeMsg, model: WorkspaceModel) => WorkspaceRuntimeResult;
@@ -48,12 +56,20 @@ function isSave(key: KeyMsg): boolean {
   return key.ctrl && !key.alt && key.key === WorkspaceKeys.S;
 }
 
-function pendingInput(model: WorkspaceModel, keys: readonly KeyMsg[]): QueuedInput | undefined {
+function reverseKeys(back: QueuedKey | undefined): QueuedKey | undefined {
+  let front: QueuedKey | undefined;
+  for (let node = back; node; node = node.next) {
+    front = { key: node.key, next: front };
+  }
+  return front;
+}
+
+function pendingInput(model: WorkspaceModel, front: QueuedKey, back?: QueuedKey): QueuedInput | undefined {
   const authority = model.textAuthority;
   if (authority.kind !== WorkspaceTextAuthorityKinds.Opened || !hasPendingProductionTextProposal(authority)) {
     return undefined;
   }
-  return { bufferId: authority.bufferId, requestId: model.textRequestId, keys };
+  return { bufferId: authority.bufferId, requestId: model.textRequestId, front, back };
 }
 
 // Queued keys belong to the editor that accepted them, even if focus has moved
@@ -76,12 +92,19 @@ function drain(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dis
 function replayKeys(input: QueuedInput, result: WorkspaceRuntimeResult, dispatch: Dispatch): WorkspaceRuntimeResult {
   let current: WorkspaceModel = { ...result[0], queuedInput: undefined };
   const commands = [...result[1]];
-  for (const [index, key] of input.keys.entries()) {
-    const [next, effects] = dispatch(key, current);
+  let front: QueuedKey | undefined = input.front;
+  let back = input.back;
+  while (front) {
+    const [next, effects] = dispatch(front.key, current);
+    front = front.next;
+    if (!front) {
+      front = reverseKeys(back);
+      back = undefined;
+    }
     commands.push(...effects);
     current = next;
-    if (index + 1 < input.keys.length && hasPendingProductionTextProposal(next.textAuthority)) {
-      return [{ ...next, queuedInput: pendingInput(next, input.keys.slice(index + 1)) }, commands];
+    if (front && hasPendingProductionTextProposal(next.textAuthority)) {
+      return [{ ...next, queuedInput: pendingInput(next, front, back) }, commands];
     }
   }
   return [current, commands];
@@ -94,8 +117,8 @@ export function updateWithQueuedInput(
   if (input && !matchesBuffer(input, model)) return dispatch(msg, { ...model, queuedInput: undefined });
   if (msg.type === WorkspaceInputMessageTypes.Key && mayQueue(msg, model)) {
     const queuedInput = input
-      ? { ...input, keys: [...input.keys, msg] }
-      : pendingInput(model, [msg]);
+      ? { ...input, back: { key: msg, next: input.back } }
+      : pendingInput(model, { key: msg });
     if (queuedInput) return [{ ...model, queuedInput }, []];
   }
   const result = dispatch(msg, model);

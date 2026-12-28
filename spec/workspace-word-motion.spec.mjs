@@ -45,3 +45,32 @@ for (const [keys, text, left] of [
     assert.equal(editor.register.text, text.slice(left.length));
   });
 }
+
+for (const [keys, text, expected, changed] of [
+  ['cw', 'abc def', 'hi def', 'abc'],
+  ['cw', 'a   b', 'hi   b', 'a'],
+  ['cW', 'a\tb', 'hi\tb', 'a'],
+  ['llcw', 'abc def', 'abhi def', 'c'],
+  ['cw', 'a.b c', 'hi.b c', 'a'],
+  ['cW', 'a.b c', 'hi c', 'a.b'],
+  ['cw', '🙂 abc', 'hi abc', '🙂'],
+  ['2cw', 'a b c', 'hi c', 'a b'],
+  ['2cW', 'a.b x! c', 'hi c', 'a.b x!'],
+  ['cw', '  abc', 'hiabc', '  '],
+  ['cW', '\t abc', 'hiabc', '\t '],
+  ['cw', 'abc\r\ndef', 'hi\r\ndef', 'abc'],
+  ['cw', 'abc   ', 'hi   ', 'abc'],
+]) {
+  test(`browser ${keys} changes exactly ${JSON.stringify(changed)} in ${JSON.stringify(text)}`, async () => {
+    const editor = await applyKeys(text.split('\n'), [...keys, 'h', 'i', 'escape']);
+    assert.equal(editor.lines.join('\n'), expected);
+    assert.equal(editor.register.text, changed);
+    assert.equal(editor.mode, 'normal');
+  });
+}
+
+test('ordinary dw still consumes the separator before the next word', async () => {
+  const editor = await applyKeys(['abc def'], 'dw');
+  assert.deepEqual(editor.lines, ['def']);
+  assert.equal(editor.register.text, 'abc ');
+});

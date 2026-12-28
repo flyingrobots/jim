@@ -70,19 +70,11 @@ test('reading cache projection preserves Vim marks across production refresh', a
     viewportLineCount: 24,
     truncated: false,
   };
-  const existing = mockEditor(mode, {
-    lines: cache.lines,
-    cursorRow: 1,
-    cursorCol: 4,
-    pendingVimKeys: ['d'],
-    marks: {
-      a: {
-        basisDigest: 'vim-basis:test',
-        column: 4,
-        row: 1,
-      },
-    },
-  });
+  const marked = executor.applyVimChordSyntaxToEditor(
+    mockEditor(mode, { lines: cache.lines, cursorRow: 1, cursorCol: 4 }),
+    syntax.parseVimChordSyntax(['m', 'a']),
+  );
+  const existing = { ...marked, pendingVimKeys: ['d'] };
 
   const projected = cacheModule.editorFromFullWorkspaceTextReadingCache({
     filePath: '/repo/notes.md',

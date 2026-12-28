@@ -31,9 +31,9 @@ test('after a missed read of an admitted cw, the next x inserts into the recover
   const recovered = messages.find(message => message?.type === 'text-read-result');
   assert.ok(recovered);
   await app.run(() => recovered);
-  assert.deepEqual(app.model.editor.lines, ['def']);
+  assert.deepEqual(app.model.editor.lines, [' def']);
   assert.equal(app.model.editor.mode, 'insert');
   assert.equal(app.model.textAuthority.pendingEditorMode, undefined);
   await app.runAll(await app.key('x'));
-  assert.deepEqual(app.model.editor.lines, ['xdef']);
+  assert.deepEqual(app.model.editor.lines, ['x def']);
 });

@@ -16,6 +16,10 @@ const MOTION_WORD_BIG_BACKWARD: VimMotionName = 'WORDBackward';
 const MOTION_WORD_BIG_END: VimMotionName = 'WORDEnd';
 const MOTION_WORD_BIG_FORWARD: VimMotionName = 'WORDForward';
 
+export function isForwardWordMotion(motion: VimMotionName): boolean {
+  return motion === MOTION_WORD_FORWARD || motion === MOTION_WORD_BIG_FORWARD;
+}
+
 export function vimWordMotionDestination(
   text: string,
   startIndex: number,

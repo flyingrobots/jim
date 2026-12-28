@@ -22,6 +22,7 @@ import {
   VimModeSwitchNames,
   type VimModeSwitchName,
 } from './vim-grammar-vocabulary.js';
+import { vimMotionBasisDigest } from './vim-motion-basis-digest.js';
 import type { VimTextRange } from './vim-motion-resolver.js';
 
 export type VimCaseTransform = 'lowercase' | 'swapCase' | 'uppercase';
@@ -98,10 +99,10 @@ export function applyVimMarkCommand(
     return setVimMark(editor, mark.mark, basisDigest);
   }
   if (mark.action === VimMarkActionNames.JumpExact) {
-    return jumpToVimMark(editor, mark.mark, VIM_MARK_JUMP_EXACT);
+    return jumpToVimMark(editor, mark.mark, VIM_MARK_JUMP_EXACT, basisDigest);
   }
   return mark.action === VimMarkActionNames.JumpLine
-    ? jumpToVimMark(editor, mark.mark, 'line')
+    ? jumpToVimMark(editor, mark.mark, 'line', basisDigest)
     : editor;
 }
 
@@ -186,9 +187,10 @@ export function jumpToVimMark(
   editor: EditorState,
   mark: string,
   mode: VimMarkJumpMode,
+  basisDigest = vimMotionBasisDigest(editor.lines),
 ): EditorState {
   const target = editor.marks?.[mark];
-  if (target == null) {
+  if (target == null || target.basisDigest !== basisDigest) {
     return editor;
   }
 

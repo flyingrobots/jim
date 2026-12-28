@@ -1,3 +1,4 @@
+import { isForwardWordMotion } from './vim-word-motion.js';
 import { beginChangeRepeat, replayChange } from './vim-change-repeat.js';
 import { editableLineLength, enclosingScalarRange, nextUtf16Boundary } from './workspace-text-position.js';
 import { RegisterKinds, type EditorState, type RegisterKind, type RegisterState, type VimRepeatTargetState } from './editor/model.js';
@@ -141,7 +142,7 @@ function applyOperatorMotion(
   });
   return 'obstruction' in resolved
     ? editor
-    : applyOperatorTarget(editor, syntax, targetFromMotion(resolved), options);
+    : applyOperatorTarget(editor, syntax, targetFromMotion(editor, syntax, resolved), options);
 }
 
 function applyOperatorTextObject(
@@ -318,12 +319,22 @@ function applyPutOperator(
   return withRepeat(next, syntax, options, repeatFactsForBasis(editor));
 }
 
-function targetFromMotion(resolved: VimResolvedMotion): VimOperatorTarget {
+function targetFromMotion(editor: EditorState, syntax: VimChordSyntax, resolved: VimResolvedMotion): VimOperatorTarget {
+  const range = syntax.operator === VimOperatorNames.Change && isForwardWordMotion(resolved.motion)
+    ? changeWordRange(editorText(editor), resolved.target)
+    : resolved.target;
   return {
     basisDigest: resolved.basisDigest,
-    range: resolved.target,
+    range,
     shape: resolved.targetShape,
   };
+}
+
+// Keep the counted word span, but leave its trailing separator unless the motion began in whitespace.
+function changeWordRange(text: string, range: VimTextRange): VimTextRange {
+  const selected = text.slice(range.start, range.end);
+  if (/^\s/.test(selected)) return range;
+  return { start: range.start, end: range.start + selected.trimEnd().length };
 }
 
 function targetFromTextObject(resolved: VimResolvedTextObject): VimOperatorTarget {

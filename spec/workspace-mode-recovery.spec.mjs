@@ -54,11 +54,11 @@ test("cw recovers Insert mode at the admitted head and x inserts rather than del
   assert.equal(ignored.editor.mode, mode.EditorModes.Normal);
   assert.equal(ignored.textAuthority.pendingEditorMode, mode.EditorModes.Insert);
   const [recovered] = runtime.update(read, ignored);
-  assert.deepEqual(recovered.editor.lines, ["def"]);
+  assert.deepEqual(recovered.editor.lines, [" def"]);
   assert.equal(recovered.editor.mode, mode.EditorModes.Insert);
   assert.equal(recovered.textAuthority.pendingEditorMode, undefined);
   const [queued, next] = press("x", recovered);
   const [edited] = runtime.update(await next[0](), queued);
-  assert.deepEqual(edited.editor.lines, ["xdef"]);
+  assert.deepEqual(edited.editor.lines, ["x def"]);
   assert.equal(edited.textAuthority.lastReceiptId, "receipt:insert");
 });

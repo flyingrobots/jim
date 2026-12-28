@@ -254,14 +254,14 @@ test("normal mode cw submits a production change edit and enters insert mode", a
   const productionTextSession = {
     replaceRange: async (request) => {
       replacements.push(request);
-      return appliedTextOutcome("receipt:cw", "beta");
+      return appliedTextOutcome("receipt:cw", " beta");
     },
     observeWindow: async (request) => ({
       kind: "observed",
       observed: {
         value: textWindowReading({
           readingId: "reading:cw",
-          lines: ["beta"],
+          lines: [" beta"],
           textBasis: { basisHeadId: request.basisHeadId, byteRange: request.byteRange },
         }),
       },
@@ -296,15 +296,15 @@ test("normal mode cw submits a production change edit and enters insert mode", a
     {
       bufferId: "buffer:notes", basisHeadId: "head:test",
       startByte: byteOffset(0),
-      endByte: byteOffset(6),
+      endByte: byteOffset(5),
       insertText: "",
       atMs: 12,
     },
   ]);
-  assert.deepEqual(changedModel.editor.lines, ["beta"]);
+  assert.deepEqual(changedModel.editor.lines, [" beta"]);
   assert.equal(changedModel.editor.mode, modeModule.EditorModes.Insert);
   assert.equal(changedModel.editor.register.kind, "char");
-  assert.equal(changedModel.editor.register.text, "alpha ");
+  assert.equal(changedModel.editor.register.text, "alpha");
   assert.equal(changedModel.editor.cursorCol, 0);
 });
 

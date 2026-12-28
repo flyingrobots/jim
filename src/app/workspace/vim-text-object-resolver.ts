@@ -320,6 +320,7 @@ function paragraphRange(
   count: number,
 ): VimTextRange {
   const row = editor.cursorRow;
+  if (blankLine(editor.lines[row])) return blankParagraphRange(editor, scope, count);
   let startRow = row;
   let endRow = row + INNER_OFFSET;
   while (startRow > FIRST_INDEX && !blankLine(editor.lines[startRow - INNER_OFFSET])) {
@@ -337,6 +338,27 @@ function paragraphRange(
       includeBlankLine: includeBlank,
     }),
   };
+}
+
+function blankParagraphRange(editor: EditorState, scope: VimTextObjectScope, count: number): VimTextRange {
+  const { lines, cursorRow } = editor;
+  let start = cursorRow;
+  while (start > FIRST_INDEX && blankLine(lines[start - INNER_OFFSET])) start -= INNER_OFFSET;
+
+  // From a blank row, ip counts runs and ap pairs each run with the following paragraph.
+  let end = start;
+  for (let step = FIRST_INDEX; step < count && end < lines.length; step += INNER_OFFSET) {
+    end = rowRunEnd(lines, end);
+    if (scope === SCOPE_AROUND && end < lines.length) end = rowRunEnd(lines, end);
+  }
+  return { start: lineStartTextIndex(lines, start), end: lineStartTextIndex(lines, end) };
+}
+
+function rowRunEnd(lines: readonly string[], row: number): number {
+  const blank = blankLine(lines[row]);
+  let end = row + INNER_OFFSET;
+  while (end < lines.length && blankLine(lines[end]) === blank) end += INNER_OFFSET;
+  return end;
 }
 
 function countedParagraphEndRow(

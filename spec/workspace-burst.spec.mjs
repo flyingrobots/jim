@@ -83,7 +83,7 @@ test('Left after the first pending insertion moves from its settled cursor', asy
 });
 
 for (const [command, expected] of [
-  ['cw', ['hidef']],
+  ['cw', ['hi def']],
   ['cc', ['hi']],
   ['o', ['abc def', 'hi']],
 ]) {

@@ -278,7 +278,8 @@ function enclosingSymmetricDelimiterRange(
   delimiter: string,
 ): CandidateRange | undefined {
   let start: number | undefined;
-  for (let index = FIRST_INDEX; index < text.length; index += INNER_OFFSET) {
+  const rowStart = text.lastIndexOf(LINE_BREAK_TEXT, cursor - INNER_OFFSET) + INNER_OFFSET;
+  for (let index = rowStart; index < text.length && text[index] !== LINE_BREAK_TEXT; index += INNER_OFFSET) {
     if (text[index] !== delimiter || isEscapedDelimiter(text, index)) {
       continue;
     }

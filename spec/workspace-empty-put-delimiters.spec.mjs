@@ -52,3 +52,21 @@ for (const [keys, text, expected, removed] of [
     assert.equal(editor.register.text, removed);
   });
 }
+
+for (const quote of ['"', "'", '`']) {
+  for (const breakText of ['\n', '\r\n']) {
+    const prefix = 'unmatched ' + quote + breakText;
+    test('a previous unmatched quote leaves the current pair intact ' + JSON.stringify(prefix), async () => {
+      const { editor, edits } = await runKeys(prefix + quote + 'abc' + quote, 'jldi' + quote);
+      assert.deepEqual(edits, [prefix + quote + quote]);
+      assert.equal(editor.register.text, 'abc');
+    });
+
+    const split = quote + 'abc' + breakText + 'def' + quote;
+    test('quote objects cannot span rows ' + JSON.stringify(split), async () => {
+      const { editor, edits } = await runKeys(split, 'ldi' + quote);
+      assert.deepEqual(edits, []);
+      assert.equal(editor.lines.join('\n'), split);
+    });
+  }
+}

@@ -89,3 +89,30 @@ test('a named character put leaves the unnamed Unicode scalar available to p', a
   assert.equal(editor.registers.a.text, 'a');
   assert.equal(editor.register.text, '🙂');
 });
+
+test('a blocked dh leaves the previous yank available to put', async () => {
+  const { editor, edits } = await runKeys('abc', 'yldhp');
+  assert.deepEqual(edits, ['aabc']);
+  assert.equal(editor.register.text, 'a');
+});
+
+test('a blocked named delete preserves the register and the last admitted edit', async () => {
+  const { editor, edits } = await runKeys('zabc', 'x"ayl"adh');
+  assert.deepEqual(edits, ['abc']);
+  assert.equal(editor.register.text, 'a');
+  assert.equal(editor.registers.a.text, 'a');
+  assert.equal(editor.registers['"'].text, 'a');
+  assert.deepEqual(editor.lastVimEdit.keys, ['x']);
+  assert.equal(editor.pendingVimKeys, undefined);
+});
+
+for (const [text, keys, expected] of [
+  ['zabc', 'xdhl.', ['abc', 'ac']],
+  ['zabc\r\n\r\ndef', 'xjDk.', ['abc\r\n\r\ndef', 'bc\r\n\r\ndef']],
+  ['zabc\n\ndef', 'xjd$k.', ['abc\n\ndef', 'bc\n\ndef']],
+]) {
+  test(`dot after ${keys.slice(0, -1)} repeats x across an empty deletion`, async () => {
+    const { edits } = await runKeys(text, keys);
+    assert.deepEqual(edits, expected);
+  });
+}

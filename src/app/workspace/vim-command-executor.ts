@@ -179,13 +179,7 @@ function applyStandaloneOperator(
   options: VimExecutionOptions,
 ): EditorState {
   if (syntax.operator === VimOperatorNames.DeleteToLineEnd) {
-    const target = lineEndTarget(editor, syntax.count);
-    return withRepeat(
-      applyDeleteRange(editor, syntax, target),
-      syntax,
-      options,
-      repeatFactsForTarget(target),
-    );
+    return applyDeleteRange(editor, syntax, lineEndTarget(editor, syntax.count), options);
   }
   if (syntax.operator === VimOperatorNames.ChangeToLineEnd) {
     const target = lineEndTarget(editor, syntax.count);
@@ -231,8 +225,7 @@ function applyDeleteChar(
     range: { start: rowStart + editor.cursorCol, end: rowStart + column },
     shape: VimResolvedTargetShapes.Charwise,
   };
-  const next = applyDeleteRange(editor, syntax, target);
-  return withRepeat(next, syntax, options, repeatFactsForTarget(target));
+  return applyDeleteRange(editor, syntax, target, options);
 }
 
 function applyOperatorTarget(
@@ -242,7 +235,7 @@ function applyOperatorTarget(
   options: VimExecutionOptions,
 ): EditorState {
   if (syntax.operator === VimOperatorNames.Delete) {
-    return withRepeat(applyDeleteRange(editor, syntax, target), syntax, options, repeatFactsForTarget(target));
+    return applyDeleteRange(editor, syntax, target, options);
   }
   if (syntax.operator === VimOperatorNames.Change) {
     return withRepeat(applyChangeRange(editor, syntax, target), syntax, options, repeatFactsForTarget(target));
@@ -265,14 +258,17 @@ function applyDeleteRange(
   editor: EditorState,
   syntax: VimChordSyntax,
   target: VimOperatorTarget,
+  options: VimExecutionOptions,
 ): EditorState {
-  const register = registerFromRange(editor, target, VimOperatorNames.Delete);
   const mutationRange = mutationRangeForTarget(editor, target);
+  if (mutationRange.start === mutationRange.end) return editor;
+  const register = registerFromRange(editor, target, VimOperatorNames.Delete);
   const next = deleteTextRange(editor, mutationRange.start, mutationRange.end, {
     mode: NORMAL_MODE,
     register: register.kind,
   });
-  return withRegisters(editor, next, syntax.register, register);
+  const deleted = withRegisters(editor, next, syntax.register, register);
+  return withRepeat(deleted, syntax, options, repeatFactsForTarget(target));
 }
 
 function applyChangeRange(

@@ -14,12 +14,13 @@ export function focusCycleState(
 }
 
 export function clearPendingNormal(editor: EditorState): EditorState {
-  if (editor.pendingNormal == null) {
+  if (editor.pendingNormal == null && editor.pendingVimKeys == null) {
     return editor;
   }
   return {
     ...editor,
     pendingNormal: undefined,
+    pendingVimKeys: undefined,
   };
 }
 

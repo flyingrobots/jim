@@ -77,7 +77,8 @@ export function applyVimChordSyntaxToEditor(
     return applyResolvedMotion(cleanEditor, syntax.motion, syntax.count);
   }
   if (syntax.family === VimChordSyntaxFamilies.ModeSwitch && syntax.modeSwitch != null) {
-    return applyVimModeSwitch(cleanEditor, syntax.modeSwitch);
+    const switched = applyVimModeSwitch(cleanEditor, syntax.modeSwitch);
+    return withRepeat(switched, syntax, options, repeatFactsForBasis(cleanEditor));
   }
   if (syntax.family === VimChordSyntaxFamilies.Mark && syntax.mark != null) {
     return applyVimMarkCommand(cleanEditor, syntax.mark, basisDigest(cleanEditor));
@@ -415,7 +416,7 @@ function withRepeat(
       ...editor,
       lastVimEdit: {
         keys: syntax.keys,
-        ...(editor.mode === INSERT_MODE ? { change: beginChangeRepeat(editor) } : {}),
+        ...(editor.mode === INSERT_MODE ? { change: beginChangeRepeat(editor, syntax.modeSwitch) } : {}),
         description: repeatDescription(syntax),
         replayPolicy: 'resolve-current-basis',
         ...(facts.sourceBasisDigest == null ? {} : { sourceBasisDigest: facts.sourceBasisDigest }),

@@ -98,3 +98,36 @@ test('dot preserves multiline replacement text', async () => {
   assert.deepEqual(editor.lines, ['a', 'b', 'a', 'b']);
   assert.equal(editor.mode, 'normal');
 });
+
+test('dot repeats admitted Insert text instead of the previous deletion', async () => {
+  const { editor, edits } = await runKeys('abc', ['x', 'i', 'X', 'escape', 'l', '.']);
+  assert.deepEqual(edits, ['bc', 'Xbc', 'XXbc']);
+  assert.equal(editor.mode, 'normal');
+  assert.equal(editor.register.text, 'a');
+});
+
+for (const [command, expected] of [
+  ['i', ['Xabc', 'Xdef']],
+  ['a', ['aXbc', 'dXef']],
+  ['I', ['Xabc', 'Xdef']],
+  ['A', ['abcX', 'defX']],
+  ['o', ['abc', 'X', 'def', 'X']],
+  ['O', ['X', 'X', 'abc', 'def']],
+]) {
+  test(`dot resolves ${command} again at the new cursor`, async () => {
+    const { editor } = await runKeys('abc\ndef', [command, 'X', 'escape', 'j', '0', '.']);
+    assert.deepEqual(editor.lines, expected);
+    assert.equal(editor.mode, 'normal');
+  });
+}
+
+test('leaving Insert without editing preserves the previous deletion', async () => {
+  const { edits } = await runKeys('abc', ['x', 'i', 'escape', '.']);
+  assert.deepEqual(edits, ['bc', 'c']);
+});
+
+test('Insert edits outside the insertion invalidate stale repeat history', async () => {
+  const { editor, edits } = await runKeys('abc', ['x', 'a', 'backspace', 'escape', '.']);
+  assert.deepEqual(edits, ['bc', 'c']);
+  assert.equal(editor.lastVimEdit, undefined);
+});

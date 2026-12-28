@@ -1,6 +1,7 @@
 import { snapshotLines } from '../editor-lines.js';
 import { editorText, insertPositionAtIndex, lineStartTextIndex } from './editor-editing-core.js';
 import { enterNormalMode } from './editor-editing-helpers.js';
+import { VimModeSwitchNames, type VimModeSwitchName } from './vim-grammar-vocabulary.js';
 import { EditorModes } from './editor/mode.js';
 import type { EditorState } from './editor/model.js';
 
@@ -8,15 +9,22 @@ function insertionIndex(editor: EditorState): number {
   return lineStartTextIndex(editor.lines, editor.cursorRow) + editor.cursorCol;
 }
 
-export function beginChangeRepeat(editor: EditorState) {
-  return { start: insertionIndex(editor), lines: editor.lines };
+export function beginChangeRepeat(editor: EditorState, modeSwitch?: VimModeSwitchName) {
+  // Opening a row or changing a range is already an edit, even without typing.
+  const onlyMoved = modeSwitch != null && modeSwitch !== VimModeSwitchNames.OpenLineAbove
+    && modeSwitch !== VimModeSwitchNames.OpenLineBelow;
+  return {
+    start: insertionIndex(editor),
+    lines: editor.lines,
+    ...(onlyMoved ? { onEmpty: { previous: editor.lastVimEdit } } : {}),
+  };
 }
 
-// Keep the immutable post-deletion rows only until Escape. Capture accepted text, including corrections.
+// Keep the immutable Insert entry rows only until Escape. Capture accepted text, including corrections.
 export function finishChangeRepeat(editor: EditorState): EditorState {
   const repeat = editor.lastVimEdit;
   const change = repeat?.change;
-  if (!repeat || !change || !('start' in change)) return editor;
+  if (!change || !('start' in change)) return editor;
   const before = editorText({ ...editor, lines: change.lines });
   const after = editorText(editor);
   const end = change.start + after.length - before.length;
@@ -24,6 +32,7 @@ export function finishChangeRepeat(editor: EditorState): EditorState {
     // Edits outside the replacement cannot safely be replayed as a single change.
     return { ...editor, lastVimEdit: undefined };
   }
+  if (end === change.start && change.onEmpty) return { ...editor, lastVimEdit: change.onEmpty.previous };
   const replacement = after.slice(change.start, end);
   return { ...editor, lastVimEdit: { ...repeat, change: { replacement } } };
 }

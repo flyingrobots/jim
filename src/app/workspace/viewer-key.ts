@@ -164,9 +164,14 @@ function editorWithQueuedVimState(
 ) {
   return {
     ...admitted,
-    mode: admitted.mode,
     pendingNormal: moved.pendingNormal,
     pendingVimKeys: moved.pendingVimKeys,
+  };
+}
+
+function pendingVimState(moved: WorkspaceModel['editor']) {
+  if (moved == null) return undefined;
+  return {
     register: moved.register,
     registers: moved.registers,
     lastVimEdit: moved.lastVimEdit,
@@ -434,6 +439,7 @@ function textAuthorityForQueuedEdit(
   return {
     ...workspaceTextAuthorityWithPendingEdit(authority, requestId, pendingCommandKind, pendingCommandEvent),
     pendingEditorMode: provenance?.pendingEditorMode,
+    pendingVimState: pendingVimState(provenance?.commandEventEditor),
   };
 }
 

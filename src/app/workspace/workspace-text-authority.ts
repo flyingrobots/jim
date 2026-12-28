@@ -106,6 +106,7 @@ export interface WorkspaceTextAuthorityOpened {
   readonly pendingCommandEvent?: JeditPlannedCommandEvent;
   /** The editor mode to enter only once Echo admits the pending edit. */
   readonly pendingEditorMode?: EditorMode;
+  readonly pendingVimState?: Pick<EditorState, 'register' | 'registers' | 'lastVimEdit' | 'marks' | 'lastSearch'>;
   readonly pendingReceiptId?: string;
   readonly pendingIntentStatus?: WorkspaceTextIntentStatus;
   readonly blockedByClientSeq?: number;
@@ -340,6 +341,7 @@ export function workspaceTextAuthorityWithPendingEdit(
     materialization: WorkspaceMaterializationKinds.Unmaterialized,
     pendingClientSeq,
     pendingCommandKind,
+    pendingVimState: undefined,
     pendingCommandEvent,
     pendingIntentStatus: WorkspaceTextIntentStatuses.Predicted,
     blockedByClientSeq: undefined,

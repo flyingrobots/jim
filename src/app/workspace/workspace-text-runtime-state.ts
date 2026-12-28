@@ -14,6 +14,8 @@ import { WorkspaceMessageTypes, type WorkspaceMsg } from './msg.js';
 import type { WorkspaceRuntimeDependencies } from './workspace-runtime-dependencies.js';
 import { ViewModes } from './view-mode.js';
 import {
+  hasPendingProductionTextProposal,
+  WorkspaceTextIntentStatuses,
   openedWorkspaceTextAuthority,
   obstructedWorkspaceTextAuthority,
   WorkspaceTextAuthorityKinds,
@@ -57,7 +59,7 @@ export function applyWorkspaceTextMessage(
     return applyTextOpenResult(deps, msg, model);
   }
   if (msg.type === WorkspaceMessageTypes.TextEditResult) {
-    return applyTextEditResult(deps, msg, model);
+    return settleVimState(msg.requestId, applyTextEditResult(deps, msg, model));
   }
   if (msg.type === WorkspaceMessageTypes.TextCheckpointResult) {
     return applyTextCheckpointResult(deps, msg, model);
@@ -143,6 +145,19 @@ export function openedTextModel(
     graftLoading: false,
     graftSelectedIndex: 0,
   };
+}
+
+function settleVimState(requestId: number, result: WorkspaceRuntimeResult): WorkspaceRuntimeResult {
+  const [model, commands] = result;
+  const authority = model.textAuthority;
+  if (authority.kind !== WorkspaceTextAuthorityKinds.Opened || authority.pendingClientSeq !== requestId
+    || !authority.pendingVimState || hasPendingProductionTextProposal(authority)) {
+    return result;
+  }
+  const editor = model.editor && authority.pendingIntentStatus === WorkspaceTextIntentStatuses.Admitted
+    ? { ...model.editor, ...authority.pendingVimState }
+    : model.editor;
+  return [{ ...model, editor, textAuthority: { ...authority, pendingVimState: undefined } }, commands];
 }
 
 function applyTextEditResult(

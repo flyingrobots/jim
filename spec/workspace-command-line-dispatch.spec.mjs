@@ -80,14 +80,16 @@ test("production normal edits keep Vim state and proposal provenance without mut
     context,
   );
 
-  assert.deepEqual(queued.editor.lastVimEdit.keys, ["d", "w"]);
+  assert.equal(queued.editor.lastVimEdit, undefined);
+  assert.equal(queued.editor.register, undefined);
+  assert.deepEqual(queued.textAuthority.pendingVimState.lastVimEdit.keys, ["d", "w"]);
   assert.equal(queued.textAuthority.pendingCommandEvent.requestId, queued.textRequestId);
   assert.equal(queued.textAuthority.pendingCommandEvent.event.command, "dw");
   assert.deepEqual(queued.textAuthority.pendingCommandEvent.event.keys, ["d", "w"]);
   assert.equal(queued.textAuthority.lastCommandEvent.requestId, queued.textRequestId);
   assert.match(queued.textAuthority.lastCommandEvent.summary, /dw delete motion 0\.\.6 receipt pending/);
-  assert.equal(queued.editor.register.kind, "char");
-  assert.equal(queued.editor.register.text, "alpha ");
+  assert.equal(queued.textAuthority.pendingVimState.register.kind, "char");
+  assert.equal(queued.textAuthority.pendingVimState.register.text, "alpha ");
   assert.deepEqual(queued.editor.lines, ["alpha beta"]);
   assert.equal(commands.length, 1);
 });

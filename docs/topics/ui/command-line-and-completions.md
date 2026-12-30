@@ -13,7 +13,7 @@ The command line belongs to the workspace, not to the open file. While it is ope
 | Key | Effect |
 | --- | --- |
 | `Esc` | Close the command line without running anything. |
-| `Enter` | Run the command if the input is a one-letter name such as `:w`, or already matches the selected completion apart from case. Otherwise accept the completion. A command that takes an argument, such as `:e`, is always completed first. |
+| `Enter` | Run the command if its name is a single letter such as `:w`, if there is nothing to complete, or if the input already matches the selected completion (ignoring case for command names). Otherwise accept the completion. A command that takes an argument, such as `:e`, is completed first when typed without one. |
 | `Tab` | Accept the selected completion and keep typing. |
 | Up, Down | Select another completion. |
 | Left, Right, Backspace | Edit the input. |
@@ -45,7 +45,7 @@ Command names ignore case. Completing or displaying a command is separate from r
 | `:quit!`, `:q!` | Quit at once, without confirmation. Completions do not list it. |
 | `:wq`, `:x` | Save, then ask for confirmation to quit once the save has finished. If an edit is still waiting for its result, Jim neither saves nor quits. |
 | `:why` | Explain the last meaningful edit, or the text at the cursor. |
-| `:help [command]` | Show help for a command. With no command typed, `Enter` completes to `:help edit`, so the full list cannot be reached from the keyboard at present. |
+| `:help [command]` | Show help for a command. With no command typed, `Enter` completes to `:help edit` instead of showing the full list. |
 | `:about`, `:docs`, `:github` | Show or open Jim's links. |
 | `:receipts` | List recent receipts and refusals, and who issued each. |
 | `:try-stale`, `:try-unknown` | Ask for a reading at an old or unknown head, to see who refuses it. |

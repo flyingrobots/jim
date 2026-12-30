@@ -170,7 +170,7 @@ Slow work runs beside the frame loop, so an answer can arrive after the user has
 
 | Variable | Effect |
 | --- | --- |
-| `JEDIT_PERF=1` | Show the frame-time overlay from the start. Outside Insert mode the backtick key toggles it, unless a command such as `d` is half typed or a dialog is open. |
+| `JEDIT_PERF=1` | Show the frame-time overlay from the start. Outside Insert mode the backtick key toggles it, except while a command such as `d` is half typed, the quit dialog is open, Settings is waiting for a Leader key, or you are typing in the file filter. |
 | `JEDIT_PROFILE=1` | Write a record for every frame to `.jedit/perf-session.jsonl`. Each start replaces the previous recording. |
 | `JEDIT_TEXT_RUNTIME` | Leave this unset. `echoHosted` is the only accepted value, and any other value stops startup with an error. |
 
@@ -423,17 +423,7 @@ and projections can become smarter, but the render loop should remain a clear
 conversion from a full visible projection to bounded projections to themed
 cells.
 
-The text-operation path is separate from the render loop:
-
-```text
-Jim edit proposal
-  -> generated Ambyte ReplaceRange client
-  -> Echo admission and scheduler-owned execution
-  -> Echo receipt plus Jim rope facts
-  -> bounded text observation at the returned basis
-```
-
-The installed operation must not receive theme state, syntax classes, terminal surfaces or filesystem projection details.
+The path that an edit takes is separate from the render loop and is described earlier in this guide. The installed operation must not receive theme state, syntax classes, terminal surfaces or filesystem projection details.
 
 ## Appendix: Theme Token Glossary
 

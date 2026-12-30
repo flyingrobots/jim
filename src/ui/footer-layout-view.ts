@@ -1,9 +1,9 @@
-import type { FooterSurfaceFacts } from '../app/workspace/footer-observation.js';
+import type { FooterSurfaceFacts, FooterTextSpan } from '../app/workspace/footer-observation.js';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
 import { createSurface, stringToSurface, type Surface } from '@flyingrobots/bijou';
-import { clipToWidth } from '@flyingrobots/bijou-tui';
 import type { JeditStyleToken } from './jedit-theme.js';
-import { emphasizeFooterPhrases } from './footer-cell-style.js';
+import { emphasizeFooterSpans } from './footer-cell-style.js';
+import { placeFooterSides } from './footer-sides.js';
 import { FILE_FILTER_PROMPT_LABEL, renderFileSearchInput, type FileSearchInputOptions } from './file-search-input.js';
 import { FOOTER_GAP, FOOTER_LAYOUT, footerLayoutRows, footerGlobalWidth, halfFooterWidth, type FooterLayout } from './footer-layout.js';
 import { visibleLineLength, fitLine } from './fit-line.js';
@@ -27,7 +27,8 @@ export interface FooterPresentation {
   readonly activeToken: JeditStyleToken;
   readonly normalToken: JeditStyleToken;
   readonly mutedToken: JeditStyleToken;
-  readonly globalEmphasis: readonly string[];
+  /** The counts to emphasize, as spans of both `globalSummary` and `globalCompact`. */
+  readonly globalEmphasis: readonly FooterTextSpan[];
   readonly filterInput?: FileSearchInputOptions;
   readonly hidden?: boolean;
 }
@@ -63,11 +64,7 @@ export function renderFooterLayout(request: FooterLayoutViewOptions): Surface {
   else if (options.command != null) paintCommand(surface, options);
   else if (presentation.layout === FOOTER_LAYOUT.PerPane) paintPaneStatuses(surface, options);
   else paintLocal(surface, options);
-  if (!compact) {
-    const globalLine = joinFooterSides(globalLeftSide(presentation, width), presentation.globalSummary, width, presentation.direction);
-    paintLine(surface, globalLine, { row: GLOBAL_ROW, x: 0, width }, background);
-  }
-  paintGlobalEmphasis(surface, options);
+  if (!compact) paintGlobalRow(surface, options);
   return surface;
 }
 
@@ -82,15 +79,30 @@ function globalLeftSide(presentation: FooterPresentation, width: number): string
   return [...segments, presentation.workspace].filter(Boolean).join(GAP);
 }
 
-function paintLocal(surface: Surface, options: FooterLayoutViewOptions): void {
+/** Paint the one-line summary a compact row keeps beside its local side, with its counts emphasized. */
+function paintCompactSummary(surface: Surface, options: FooterLayoutViewOptions, globalWidth: number): void {
+  const { presentation: { direction, globalCompact, globalEmphasis, normalToken }, width, background } = options;
+  if (globalWidth <= 0) return;
+  const bounds = { row: LOCAL_ROW, x: direction === I18N_TEXT_DIRECTION.Rtl ? 0 : width - globalWidth, width: globalWidth };
+  paintLine(surface, `${GAP}${globalCompact}`, bounds, background);
+  emphasizeFooterSpans(surface, bounds, { text: globalCompact, x: GAP.length }, globalEmphasis, normalToken);
+}
+
+function paintGlobalRow(surface: Surface, options: FooterLayoutViewOptions): void {
   const { presentation, width, background } = options;
+  const bounds = { row: GLOBAL_ROW, x: 0, width };
+  const sides = placeFooterSides(globalLeftSide(presentation, width), presentation.globalSummary, width, presentation.direction);
+  paintLine(surface, sides.line, bounds, background);
+  emphasizeFooterSpans(surface, bounds, sides.right, presentation.globalEmphasis, presentation.normalToken);
+}
+
+function paintLocal(surface: Surface, options: FooterLayoutViewOptions): void {
+  const { presentation, width } = options;
   const compact = presentation.hidden || presentation.layout === FOOTER_LAYOUT.Compact;
   const globalWidth = footerGlobalWidth({ width, summary: presentation.globalCompact, compact });
-  const localWidth = width - globalWidth;
   const rtl = presentation.direction === I18N_TEXT_DIRECTION.Rtl;
-  paintLocalObservation(surface, { ...presentation.focused, x: rtl ? globalWidth : 0 }, localWidth, options);
-  if (compact) paintLine(surface, fitLine(`${GAP}${presentation.globalCompact}`, globalWidth),
-    { row: LOCAL_ROW, x: rtl ? 0 : localWidth, width: globalWidth }, background);
+  paintLocalObservation(surface, { ...presentation.focused, x: rtl ? globalWidth : 0 }, width - globalWidth, options);
+  paintCompactSummary(surface, options, globalWidth);
 }
 
 function paintPaneStatuses(surface: Surface, options: FooterLayoutViewOptions): void {
@@ -102,12 +114,15 @@ function paintPaneStatuses(surface: Surface, options: FooterLayoutViewOptions): 
 }
 
 function paintLocalObservation(surface: Surface, observation: FooterSurfaceObservation, width: number, options: FooterLayoutViewOptions): void {
-  const text = localObservationLine(observation, width, options.presentation.direction);
-  paintLine(surface, text, { row: LOCAL_ROW, x: observation.x, width }, options.background);
-  if (observation.active) emphasizeFooterPhrases(surface, { row: LOCAL_ROW, x: observation.x, width },
-    [observation.label], options.presentation.activeToken);
-  emphasizeFooterPhrases(surface, { row: LOCAL_ROW, x: observation.x, width },
-    [observation.emphasis ?? '', observation.detailEmphasized ? observation.detail : ''].filter(Boolean), options.presentation.normalToken);
+  const { activeToken, normalToken, direction } = options.presentation;
+  const { label, emphasis = '', detail } = observation;
+  const bounds = { row: LOCAL_ROW, x: observation.x, width };
+  const prefix = [label, emphasis].filter(Boolean).join(' ');
+  const { line, left, right } = placeFooterSides(localLeftSide(observation, prefix, width), detail, width, direction);
+  paintLine(surface, line, bounds, options.background);
+  if (observation.active) emphasizeFooterSpans(surface, bounds, left, [{ start: 0, end: label.length }], activeToken);
+  emphasizeFooterSpans(surface, bounds, left, [{ start: prefix.length - emphasis.length, end: prefix.length }], normalToken);
+  if (observation.detailEmphasized) emphasizeFooterSpans(surface, bounds, right, [{ start: 0, end: detail.length }], normalToken);
 }
 
 function paintCommand(surface: Surface, options: FooterLayoutViewOptions): void {
@@ -119,10 +134,7 @@ function paintCommand(surface: Surface, options: FooterLayoutViewOptions): void 
   for (let x = 0; x < command.width; x += 1) {
     surface.set(x + (rtl ? globalWidth : 0), LOCAL_ROW, command.get(x, LOCAL_ROW));
   }
-  if (compact) {
-    paintLine(surface, `${GAP}${options.presentation.globalCompact}`,
-      { row: LOCAL_ROW, x: rtl ? 0 : options.width - globalWidth, width: globalWidth }, options.background);
-  }
+  paintCompactSummary(surface, options, globalWidth);
 }
 
 function paintLine(surface: Surface, text: string, bounds: { row: number; x: number; width: number }, token: JeditStyleToken): void {
@@ -135,22 +147,11 @@ function paintLine(surface: Surface, text: string, bounds: { row: number; x: num
   surface.blit(line, x, row);
 }
 
-export function joinFooterSides(left: string, right: string, width: number, direction: I18nDirection = I18N_TEXT_DIRECTION.Ltr): string {
-  if (right.length === 0) return direction === I18N_TEXT_DIRECTION.Rtl ? fitRight(left, width) : clipToWidth(left, width);
-  const rightWidth = Math.min(visibleLineLength(right), halfFooterWidth(width));
-  const leftWidth = Math.max(0, width - rightWidth - GAP.length);
-  return direction === I18N_TEXT_DIRECTION.Rtl
-    ? `${fitLine(right, rightWidth)}${GAP}${fitRight(left, leftWidth)}`
-    : `${fitLine(left, leftWidth)}${GAP}${clipToWidth(right, rightWidth)}`;
-}
-
-function localObservationLine(observation: FooterSurfaceObservation, width: number, direction: I18nDirection): string {
+function localLeftSide(observation: FooterSurfaceObservation, prefix: string, width: number): string {
   const detailWidth = Math.min(visibleLineLength(observation.detail), halfFooterWidth(width));
   const gapWidth = detailWidth === 0 ? 0 : GAP.length;
-  const prefix = [observation.label, observation.emphasis].filter(Boolean).join(' ');
   const identityWidth = Math.max(0, width - detailWidth - gapWidth - visibleLineLength(prefix) - 1);
-  const identity = clipFooterIdentity(observation.identity, identityWidth);
-  return joinFooterSides(`${prefix} ${identity}`.trimEnd(), observation.detail, width, direction);
+  return `${prefix} ${clipFooterIdentity(observation.identity, identityWidth)}`.trimEnd();
 }
 
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -175,20 +176,5 @@ function paintFilter(surface: Surface, options: FooterLayoutViewOptions): void {
   const width = options.width - globalWidth;
   const rtl = options.presentation.direction === I18N_TEXT_DIRECTION.Rtl;
   surface.blit(renderFileSearchInput({ ...input, label: FILE_FILTER_PROMPT_LABEL, width }), rtl ? globalWidth : 0, LOCAL_ROW);
-  if (globalWidth > 0) paintLine(surface, `${GAP}${options.presentation.globalCompact}`,
-    { row: LOCAL_ROW, x: rtl ? 0 : width, width: globalWidth }, options.background);
-}
-
-function paintGlobalEmphasis(surface: Surface, options: FooterLayoutViewOptions): void {
-  const row = surface.height - 1;
-  emphasizeFooterPhrases(surface, { row, x: 0, width: options.width }, options.presentation.globalEmphasis, options.presentation.normalToken);
-  if (options.presentation.filterInput != null && row !== LOCAL_ROW) {
-    emphasizeFooterPhrases(surface, { row: LOCAL_ROW, x: halfFooterWidth(options.width), width: options.width - halfFooterWidth(options.width) },
-      options.presentation.globalEmphasis, options.presentation.normalToken);
-  }
-}
-
-function fitRight(text: string, width: number): string {
-  const clipped = clipToWidth(text, width);
-  return `${' '.repeat(Math.max(0, width - visibleLineLength(clipped)))}${clipped}`;
+  paintCompactSummary(surface, options, globalWidth);
 }

@@ -233,9 +233,7 @@ paint.
 Syntax highlighting is asynchronous and optional. Rendering does not block on
 it.
 
-When jedit opens, saves, edits, scrolls, or otherwise changes the active source
-projection, `beginSourceHighlightRefresh(...)` in
-`src/app/source-highlight-session.ts` may start a new request.
+When jedit opens, saves, edits, scrolls, or otherwise changes the active source projection, or when a resize changes which source rows are visible, `beginSourceHighlightRefresh(...)` in `src/app/source-highlight-session.ts` may start a new request.
 
 The request sends a `SourceHighlightInput` to the configured `SourceHighlighter`
 port:

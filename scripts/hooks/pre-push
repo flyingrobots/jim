@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Test gate: the full suite (about 65 seconds on an M-series laptop), run
-# once per distinct commit a pushed ref will point to, in a temporary
-# checkout of that commit.
+# Quick gate: the quality gate and the typecheck, run once per distinct commit
+# a pushed ref will point to, in a temporary checkout of that commit. A merge
+# commit reaches this hook without having met pre-commit. CI runs the tests.
 # shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 
@@ -23,8 +23,8 @@ for commit in $commits; do
   checkout="$(make_checkout_directory pre-push)"
   add_temporary_checkout "$checkout" "$commit"
   provide_checkout_dependencies "$checkout"
-  echo "pre-push: full test suite at ${commit:0:12}"
-  (cd "$checkout" && npm run --silent test:all)
+  echo "pre-push: quality gate and typecheck at ${commit:0:12}"
+  (cd "$checkout" && npm run --silent quality && npx --no-install tsc -p tsconfig.json --noEmit)
   remove_temporary_checkout "$repository" "$checkout"
   checkout=""
 done

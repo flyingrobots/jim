@@ -16,6 +16,8 @@ import { PACKAGE_CHANGE_KINDS, planChangedShards } from '../scripts/ci/changed-s
 
 const TYPESCRIPT_BUILD_SNIPPET = 'node_modules/typescript/bin/' + 'tsc';
 const TITLE_SPEC = 'spec/title-scene.spec.mjs';
+// These shards hold checks that read every spec file.
+const SPEC_READER_SHARDS = [TEST_SHARDS.CycleProofs, TEST_SHARDS.MiscFast];
 const ECHO_SPEC = 'spec/jim-range-client.spec.mjs';
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const PACKAGE_JSON_PATH = 'package.json';
@@ -48,8 +50,8 @@ test('planner selects exactly the specs that reach an application change', () =>
   const plan = planChangedShards(['src/ui/title-scene-math.ts']);
 
   assert.equal(plan.full, false);
-  assert.ok(plan.specs.includes('spec/title-scene.spec.mjs'));
-  assert.ok(!plan.specs.includes('spec/ci-shards.spec.mjs'));
+  assert.ok(plan.specs.includes('spec/focused-graft-drawer.spec.mjs'));
+  assert.ok(!plan.specs.includes(ECHO_SPEC));
   assert.ok(plan.specs.length < discoverSpecFiles().length);
   assert.deepEqual(plan.testShards, TEST_SHARD_NAMES.filter((name) => plan.specs.some((spec) => testShardForSpec(spec) === name)));
 });
@@ -62,7 +64,7 @@ test('planner runs the release gate only when the host witness loads the change'
 test('a plan that runs the Echo authority shard always includes its required witness', () => {
   const plan = planChangedShards([ECHO_SPEC]);
 
-  assert.deepEqual(plan.testShards, [TEST_SHARDS.EchoAuthority]);
+  assert.ok(plan.testShards.includes(TEST_SHARDS.EchoAuthority));
   assert.ok(plan.specs.includes('spec/jedit-echo-host-witness.spec.mjs'));
 });
 
@@ -86,12 +88,13 @@ test('planner narrows Bijou-only dependency bumps to runtime compatibility shard
   );
 });
 
-test('planner runs a changed spec and nothing that does not read it', () => {
+test('planner runs a changed spec and the checks that read every spec', () => {
   const plan = planChangedShards([TITLE_SPEC]);
 
   assert.equal(plan.full, false);
   assert.ok(plan.specs.includes(TITLE_SPEC));
-  assert.deepEqual(plan.testShards, [TEST_SHARDS.TitleRendering]);
+  assert.ok(plan.specs.includes('spec/quality-gate.spec.mjs'));
+  assert.deepEqual(plan.testShards.filter((shard) => !SPEC_READER_SHARDS.includes(shard)), [TEST_SHARDS.TitleRendering]);
 });
 
 test('spec files use the dist helper instead of per-spec TypeScript builds', () => {

@@ -11,11 +11,14 @@ const FILES = Object.freeze({
   'src/app/inline.ts': "import { type Leaf, type Other as Mine } from './leaf.js';\nexport const inline = 1;",
   'src/ui/logo.ts': "const NAME = 'logo.txt';\nconst url = new URL(NAME, import.meta.url);",
   'src/ui/logo.txt': 'JIM',
+  'src/ui/parent.ts': "export const isParent = (part) => part === '..' || part === './';",
   'src/ui/mesh.ts': "const url = new URL('./bunny.obj', import.meta.url);",
   'src/ui/bunny.obj': 'v 0 0 0',
   'spec/dist.spec.mjs': "await importDist('app', 'middle.js');",
   'spec/double.spec.mjs': 'await importDist("app", "lazy.js");',
   'spec/typed.spec.mjs': "await importDist('app', 'typed.js');",
+  'spec/parent.spec.mjs': "await importDist('ui', 'parent.js');",
+  'spec/dotted.spec.mjs': "const parts = 'a.b'.split('.');",
   'spec/inline.spec.mjs': "await importDist('app', 'inline.js');",
   'spec/logo.spec.mjs': "await importDist('ui', 'logo.js');",
   'spec/joined.spec.mjs': "const MODULE = path.join(REPO_ROOT, 'dist', 'app', 'middle.js');",
@@ -67,6 +70,11 @@ test('assets and directories count as inputs', () => {
 
 test('a changed spec reaches itself and nothing else', () => {
   assert.deepEqual(graph.dependentsOf('spec/alone.spec.mjs'), ['spec/alone.spec.mjs']);
+});
+
+test('dots alone are a key, a separator or path arithmetic, not a folder that is read', () => {
+  assert.ok(!specsReaching('src/app/leaf.ts').includes('spec/parent.spec.mjs'));
+  assert.ok(!specsReaching('spec/typed.spec.mjs').includes('spec/dotted.spec.mjs'));
 });
 
 test('a path nothing reads has no dependents but itself, and an absent path has none', () => {

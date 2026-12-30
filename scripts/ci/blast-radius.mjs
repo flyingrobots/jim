@@ -27,6 +27,8 @@ const FILE_WORD = /[\w./-]+\.[cm]?[jt]s\b/gu;
 const SCRIPT_NAME = /\brun(?:\s+|['"]\s*,\s*['"])(?:--silent(?:\s+|['"]\s*,\s*['"]))?([\w:-]+)/gu;
 const NPM = /\bnpm\b/u;
 const INTERPOLATION = '${';
+// Alone, dots are a key, a separator or path arithmetic (`part === '..'`), not a folder that is read.
+const DOTS_ONLY = /^[./]*$/u;
 const COMPILED_EXTENSIONS = Object.freeze([['.js', '.ts'], ['.mjs', '.mts']]);
 
 export function repositoryReferenceGraph(root = REPO_ROOT) {
@@ -174,7 +176,9 @@ function addRun({ parts }, directory, tree, found) {
       addFile(parts.slice(first, last + 1).join('/'), directory, tree, found);
     }
   }
-  for (const candidate of repositoryNames(parts.join('/'), directory)) {
+  const named = parts.join('/');
+  if (DOTS_ONLY.test(named)) return;
+  for (const candidate of repositoryNames(named, directory)) {
     // A folder of compiled modules is one a computed import picks from, so its modules are loaded.
     const compiled = candidate.startsWith(COMPILED_PREFIX) && candidate.length > COMPILED_PREFIX.length;
     const source = compiled ? APPLICATION_PREFIX + candidate.slice(COMPILED_PREFIX.length) : candidate;

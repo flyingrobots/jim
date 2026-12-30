@@ -23,6 +23,10 @@ const GRAFT_RECEIPT_VALUE_ITEMS = 3;
 const GRAFT_RECEIPT_VALUE_DEPTH = 2;
 const GRAFT_RECEIPT_VALUE_TEXT = 120;
 const COLORFUL_ACTIVE_SUMMARY = 'Colorful prose projection is active.';
+/** Controls and line separators that JSON string escaping leaves as they are. */
+const UNESCAPED_CONTROLS = /[\u007f-\u009f\u2028\u2029]/gu;
+const CONTROL_CODE_RADIX = 16;
+const CONTROL_CODE_DIGITS = 4;
 
 export interface GraftDrawerOutlineItem {
   readonly kind: string;
@@ -137,10 +141,10 @@ function renderProjectionLane(
   expandedProjectionLaneIndex: number | undefined,
 ): readonly string[] {
   return [
-    lane.title,
+    formatProjectionTitle(lane.title),
     `state: ${formatReceiptScalar(lane.state)}`,
-    ...(lane.digest == null ? [] : [`${lane.digest.label}: ${formatReceiptScalar(lane.digest.value)}`]),
     ...lane.metadata.map((entry) => `${entry.label}: ${formatReceiptScalar(entry.value)}`),
+    ...(lane.digest == null ? [] : [`${lane.digest.label}: ${formatReceiptScalar(lane.digest.value)}`]),
     ...lane.summaryLines.map(formatReceiptScalar),
     ...expandedProjectionPayloadLines(lane, index, expandedProjectionLaneIndex),
   ];
@@ -176,6 +180,14 @@ function targetIrReceiptLabel(receipt: GraftObstructionReceiptProjection): strin
   return receipt.targetIrDomain == null
     ? digest
     : `${formatReceiptScalar(receipt.targetIrDomain)} ${digest}`;
+}
+
+function formatProjectionTitle(title: string): string {
+  return formatReceiptScalar(title).replace(UNESCAPED_CONTROLS, escapeControl);
+}
+
+function escapeControl(control: string): string {
+  return `\\u${control.charCodeAt(0).toString(CONTROL_CODE_RADIX).padStart(CONTROL_CODE_DIGITS, '0')}`;
 }
 
 function formatReceiptScalar(value: string): string {

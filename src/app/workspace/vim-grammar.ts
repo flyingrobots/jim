@@ -1,8 +1,8 @@
 import {
   COMMAND_LINE_ACCEPT_KEY,
   COMMAND_LINE_PREFIX,
-  COUNT_MAX,
-  COUNT_MIN,
+  COUNT_DIGIT_KEYS,
+  COUNT_START_KEYS,
   DOUBLE_MOTIONS,
   G_OPERATORS,
   INCOMPLETE_PREFIX_KEYS,
@@ -25,7 +25,6 @@ import {
   TEXT_OBJECTS,
   VimMarkActionNames,
   VISUAL_PREFIXES,
-  ZERO_KEY,
   type VimCommandLineInvocationToken,
   type VimCommandLineTextToken,
   type VimCountToken,
@@ -278,11 +277,11 @@ function countRaw(keys: readonly string[], index: number): readonly string[] {
 }
 
 function isDigitKey(key: string): boolean {
-  return key >= ZERO_KEY && key <= COUNT_MAX;
+  return COUNT_DIGIT_KEYS.has(key);
 }
 
 function isCountStartKey(key: string): boolean {
-  return key >= COUNT_MIN && key <= COUNT_MAX;
+  return COUNT_START_KEYS.has(key);
 }
 
 function textObjectScope(key: string | undefined): VimTextObjectScope | undefined {

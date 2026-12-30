@@ -238,8 +238,6 @@ export const MARK_LINE_JUMP_KEY = "'";
 export const MARK_SET_KEY = 'm';
 export const CTRL_V_KEY = 'ctrl-v';
 export const ZERO_KEY = '0';
-export const COUNT_MIN = '1';
-export const COUNT_MAX = '9';
 export const G_PREFIX = 'g';
 export const SECTION_BACKWARD_PREFIX = '[';
 export const SECTION_FORWARD_PREFIX = ']';
@@ -248,6 +246,9 @@ export const TEXT_OBJECT_INNER_PREFIX = 'i';
 export const TEXT_OBJECT_AROUND_SCOPE: VimTextObjectScope = 'around';
 export const TEXT_OBJECT_INNER_SCOPE: VimTextObjectScope = 'inner';
 
+// A count is built one decimal digit key at a time. A leading zero is the line-start motion, so it never starts one.
+export const COUNT_START_KEYS = new Set('123456789'.split(''));
+export const COUNT_DIGIT_KEYS = new Set([ZERO_KEY, ...COUNT_START_KEYS]);
 export const REGISTER_NAMES = new Set('"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-+*='.split(''));
 export const MARK_NAMES = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
 export const LINEWISE_OPERATOR_KEYS = new Set(['c', 'd', 'y']);

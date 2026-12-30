@@ -6,12 +6,11 @@ import {
   pushRuntimeIssueToast,
   tickNotificationState,
 } from "../../ui/feedback.js";
-import { SOURCE_HIGHLIGHT_MESSAGE } from "../source-highlight-session.js";
+import { reduceSourceHighlightMsg, SOURCE_HIGHLIGHT_MESSAGE } from "../source-highlight-session.js";
 import {
-  beginResizedEditorSourceHighlightRefresh,
   ensureEditorVisible,
+  ensureWorkspaceSourceHighlight,
   editorViewport,
-  settleEditorSourceHighlight,
 } from "./editor-session.js";
 import { updateFromKey } from "./key-bindings.js";
 import { updateFromMouse } from "./mouse.js";
@@ -92,8 +91,18 @@ function updateWorkspaceRuntime(
   model: WorkspaceModel,
 ): WorkspaceRuntimeResult {
   return synchronizeFileExplorerPreview(syncWorkspaceRuntimeResult(
-    rebaseFrameClock(deps, model, updateWithQueuedInput(msg, model, (event, state) => updateWorkspaceRuntimeState(deps, event, state))),
+    withSourceHighlight(deps, rebaseFrameClock(
+      deps, model, updateWithQueuedInput(msg, model, (event, state) => updateWorkspaceRuntimeState(deps, event, state)),
+    )),
   ), deps.filePreviewSource, deps.previewHighlighter);
+}
+
+function withSourceHighlight(
+  deps: WorkspaceRuntimeDependencies,
+  [model, commands]: WorkspaceRuntimeResult,
+): WorkspaceRuntimeResult {
+  const [next, highlightCommands] = ensureWorkspaceSourceHighlight(model, deps.sourceHighlighter);
+  return [next, [...commands, ...highlightCommands]];
 }
 
 // While the workspace is idle the tick handler returns the model untouched, so
@@ -172,18 +181,13 @@ function updateResizeMessage(
   if (msg.type !== WorkspaceInputMessageTypes.Resize) {
     return undefined;
   }
-  const [resized, highlightCommands] = beginResizedEditorSourceHighlightRefresh(
-    model,
-    resizeWorkspaceModel(model, msg),
-    deps,
-  );
-  const [notified, notificationCommands] = applyNotificationState(
+  const resized = resizeWorkspaceModel(model, msg);
+  return applyNotificationState(
     resized,
     resized.notifications,
     deps.nowMs(),
     deps.createNotificationTickCmd,
   );
-  return [notified, [...highlightCommands, ...notificationCommands]];
 }
 
 function resizeWorkspaceModel(
@@ -222,7 +226,7 @@ function updateWorkspaceStateMessage(
   if (msg.type === WorkspaceMessageTypes.GraftDiagnostics) {
     return [applyGraftDiagnostics(model, msg.requestId, msg.report), []];
   }
-  const generated = updateGeneratedStateMessage(deps, msg, model);
+  const generated = updateGeneratedStateMessage(msg, model);
   if (generated != null) {
     return generated;
   }
@@ -236,7 +240,6 @@ function updateWorkspaceStateMessage(
 }
 
 function updateGeneratedStateMessage(
-  deps: WorkspaceRuntimeDependencies,
   msg: WorkspaceRuntimeMsg,
   model: WorkspaceModel,
 ): WorkspaceRuntimeResult | undefined {
@@ -244,7 +247,7 @@ function updateGeneratedStateMessage(
     return applyWorkspaceCausalLineChangeResult(msg, model);
   }
   if (msg.type === SOURCE_HIGHLIGHT_MESSAGE) {
-    return settleEditorSourceHighlight(model, msg, deps);
+    return [reduceSourceHighlightMsg(model, msg), []];
   }
   return msg.type === WorkspaceMessageTypes.CommandLineFilePreviewResult
     ? [applyWorkspaceCommandLineFilePreviewResult(model, msg), []]

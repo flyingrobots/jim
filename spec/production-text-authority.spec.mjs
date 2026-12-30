@@ -40,6 +40,7 @@ test('T2 rejects writable terminal storage and captured session state', () => {
     ['app/workspace/model', 'readonly cwd: string;', ' shadow: string;'],
     ['app/workspace/editor/model', 'interface EditorState {', ' readonly shadow: string[];'],
     ['app/workspace/workspace-buffer-registry', 'interface WorkspaceBufferRecord {', ' shadow: string;'],
+    ['app/source-highlight-session', 'interface SourceHighlightCoverage {', ' readonly shadow: string;'],
     ['app/workspace/workspace-text-authority', 'interface WorkspaceTextAuthorityOpened {', ' shadow: Map<string,string>;'],
     ['adapters/echo-text-contract-host-process', '#nextRequestId = 1;', ' #shadow = "";'],
     ['adapters/workspace-production-text-session', '): ProductionTextSession {', ' let shadow = "";'],

@@ -62,6 +62,8 @@ export interface SourceHighlightReading {
 }
 
 export interface SourceHighlighter {
+  /** Rows worth including above and below the screen, for a highlighter that reads the whole text anyway. */
+  readonly marginRows?: number;
   highlight(input: SourceHighlightInput): Promise<SourceHighlightReading>;
 }
 

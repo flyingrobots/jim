@@ -84,6 +84,10 @@ function commandDispatchModel(titleScreen, editorMode, authority, input) {
       cache: commandTextCache("local draft"),
     }),
     commandLine: activeCommandLine(input),
+    // The rows shown wait behind a running highlight, so updates ask for no other.
+    sourceHighlightLoading: true,
+    sourceHighlightInFlightId: 1,
+    sourceHighlightRequestId: 2,
   });
 }
 

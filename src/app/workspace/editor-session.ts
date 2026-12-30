@@ -15,8 +15,6 @@ import {
   updateInsertMode,
   updateNormalMode,
 } from './editor-editing.js';
-import { reduceSourceHighlightMsg, type SourceHighlightMsg } from '../source-highlight-session.js';
-import { forgetHiddenBufferHighlights } from './workspace-buffer-registry.js';
 import { beginWorkspaceSourceHighlightRefresh } from './workspace-source-highlight.js';
 
 export interface EditorSessionPorts {
@@ -72,20 +70,6 @@ export function beginEditorProjectionRefresh(
   return [withHighlight, [...graftCmds, ...highlightCmds]];
 }
 
-/** Requests what an already open buffer lacks: its highlight, and its Graft data while the drawer is open. */
-export function beginMissingProjectionRefresh(
-  model: WorkspaceModel,
-  ports: EditorSessionPorts,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  const [withGraft, graftCmds] = model.graftDrawerOpen
-    ? beginGraftRefresh(model, { force: false }, ports.graftSession)
-    : [model, []];
-  const [withHighlight, highlightCmds] = withGraft.sourceHighlight == null
-    ? beginEditorSourceHighlightRefresh(withGraft, ports)
-    : [withGraft, []];
-  return [withHighlight, [...graftCmds, ...highlightCmds]];
-}
-
 // Advancing the request ID keeps a read still running for the previous file from describing this one.
 function withoutGraftInfo(model: WorkspaceModel): WorkspaceModel {
   return { ...clearedGraftRefreshModel(model), graftRequestId: model.graftRequestId + 1 };
@@ -96,46 +80,6 @@ export function beginEditorSourceHighlightRefresh(
   ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   return beginWorkspaceSourceHighlightRefresh(model, editorViewport(model), ports.sourceHighlighter);
-}
-
-// A result for a superseded viewport leaves the editor without a highlight, so the viewport shown now is requested.
-export function settleEditorSourceHighlight(
-  model: WorkspaceModel,
-  msg: SourceHighlightMsg,
-  ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  const settled = reduceSourceHighlightMsg(model, msg);
-  // Leaving the preview requests the source again, so nothing is needed while it is hidden.
-  if (settled !== model && settled.viewMode !== ViewModes.Source) {
-    return [{ ...settled, sourceHighlightLoading: false }, []];
-  }
-  return settled === model || settled.sourceHighlight != null
-    ? [settled, []]
-    : beginEditorSourceHighlightRefresh(settled, ports);
-}
-
-// A resize that brings no new source row on screen keeps the highlights.
-export function beginResizedEditorSourceHighlightRefresh(
-  before: WorkspaceModel,
-  resized: WorkspaceModel,
-  ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
-): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  const next = editorViewport(resized).height > editorViewport(before).height ? forgetHiddenBufferHighlights(resized) : resized;
-  return resizeRevealsSourceRows(before, next)
-    ? beginEditorSourceHighlightRefresh(next, ports)
-    : [next, []];
-}
-
-function resizeRevealsSourceRows(before: WorkspaceModel, resized: WorkspaceModel): boolean {
-  if (before.editor == null || resized.editor == null || resized.viewMode !== ViewModes.Source) {
-    return false;
-  }
-  return resized.editor.scrollRow < before.editor.scrollRow
-    || visibleSourceEndRow(resized) > visibleSourceEndRow(before);
-}
-
-function visibleSourceEndRow(model: WorkspaceModel): number {
-  return model.editor == null ? 0 : Math.min(model.editor.scrollRow + editorViewport(model).height, model.editor.lines.length);
 }
 
 export function beginGraftRefresh(
@@ -159,6 +103,7 @@ export function beginGraftRefresh(
       ...model,
       graftLoading: true,
       graftRequestId: requestId,
+      graftOutdated: undefined,
       graftInfo: sameFile ? model.graftInfo : undefined,
       graftSelectedIndex: sameFile ? model.graftSelectedIndex : 0,
       expandedProjectionLaneIndex: sameFile ? model.expandedProjectionLaneIndex : undefined,
@@ -184,6 +129,7 @@ function clearedGraftRefreshModel(model: WorkspaceModel): WorkspaceModel {
 
 function shouldReuseGraftInfo(model: WorkspaceModel, options: GraftRefreshOptions): boolean {
   return !options.force
+    && model.graftOutdated !== true
     && model.editor != null
     && model.graftInfo?.path === model.editor.path
     && model.graftInfo.dirty === model.editor.dirty
@@ -227,3 +173,5 @@ export {
   scrollPreview,
   editorViewport,
 };
+
+export { ensureWorkspaceSourceHighlight } from './workspace-source-highlight.js';

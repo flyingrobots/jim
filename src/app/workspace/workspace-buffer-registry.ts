@@ -1,6 +1,7 @@
 import type { GraftInfo } from '../../ports/graft-session.js';
 import type { SourceHighlightReading } from '../../ports/source-highlighter.js';
 import { FocusPanes } from '../../ui/panel-focus.js';
+import type { SourceHighlightCoverage } from '../source-highlight-session.js';
 import type { EditorState } from './editor/model.js';
 import type { WorkspaceModel } from './model.js';
 import { ViewModes } from './view-mode.js';
@@ -17,7 +18,9 @@ export interface WorkspaceBufferRecord {
   readonly editorProjection: EditorState;
   readonly materializationState: WorkspaceMaterializationKind;
   readonly sourceHighlight?: SourceHighlightReading;
+  readonly sourceHighlightCoverage?: SourceHighlightCoverage;
   readonly graftInfo?: GraftInfo;
+  readonly graftOutdated?: boolean;
   readonly graftSelectedIndex: number;
   readonly lastActivatedAt: number;
 }
@@ -46,14 +49,6 @@ function supersededRequests(model: WorkspaceModel): Pick<WorkspaceModel, 'graftR
   return { graftRequestId: model.graftRequestId + 1, sourceHighlightRequestId: model.sourceHighlightRequestId + 1 };
 }
 
-/** A highlight covers the height it was requested for, so hidden buffers need a new one once the view grows. */
-export function forgetHiddenBufferHighlights(model: WorkspaceModel): WorkspaceModel {
-  const buffers = Object.entries(workspaceBuffers(model)).map(([bufferId, record]) => (
-    [bufferId, bufferId === model.activeBufferId ? record : { ...record, sourceHighlight: undefined }]
-  ));
-  return { ...model, buffers: Object.fromEntries(buffers) };
-}
-
 export function clearActiveWorkspaceBuffer(model: WorkspaceModel): WorkspaceModel {
   return {
     ...model,
@@ -62,8 +57,10 @@ export function clearActiveWorkspaceBuffer(model: WorkspaceModel): WorkspaceMode
     editor: undefined,
     ...supersededRequests(model),
     sourceHighlight: undefined,
+    sourceHighlightCoverage: undefined,
     sourceHighlightLoading: false,
     graftInfo: undefined,
+    graftOutdated: undefined,
     graftLoading: false,
     graftSelectedIndex: 0,
     expandedProjectionLaneIndex: undefined,
@@ -99,8 +96,10 @@ export function activateWorkspaceBufferRecord(
     fileSearchEditing: false,
     ...supersededRequests(model),
     sourceHighlight: record.sourceHighlight,
+    sourceHighlightCoverage: record.sourceHighlightCoverage,
     sourceHighlightLoading: false,
     graftInfo: record.graftInfo,
+    graftOutdated: record.graftOutdated,
     graftLoading: false,
     graftSelectedIndex: record.graftSelectedIndex,
     expandedProjectionLaneIndex: undefined,
@@ -141,7 +140,9 @@ function activeWorkspaceBufferRecord(model: WorkspaceModel): WorkspaceBufferReco
     editorProjection: editor,
     materializationState: authority.materialization,
     sourceHighlight: sourceHighlightForEditor(model, editor),
+    sourceHighlightCoverage: model.sourceHighlightCoverage,
     graftInfo: graftInfoForEditor(model, editor),
+    graftOutdated: model.graftLoading || model.graftOutdated,
     graftSelectedIndex: model.graftSelectedIndex,
     lastActivatedAt: existing?.lastActivatedAt ?? model.time,
   };
@@ -175,7 +176,9 @@ function sameWorkspaceBufferRecord(
     existing.editorProjection === next.editorProjection,
     existing.materializationState === next.materializationState,
     existing.sourceHighlight === next.sourceHighlight,
+    existing.sourceHighlightCoverage === next.sourceHighlightCoverage,
     existing.graftInfo === next.graftInfo,
+    existing.graftOutdated === next.graftOutdated,
     existing.graftSelectedIndex === next.graftSelectedIndex,
     existing.lastActivatedAt === next.lastActivatedAt,
   ].every(Boolean);

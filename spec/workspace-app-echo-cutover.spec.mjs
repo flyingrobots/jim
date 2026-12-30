@@ -296,6 +296,9 @@ test('workspace buffer registry restores accepted Graft and highlight state per 
     fileDrawerOpen: false,
     focusPane: 'editor',
     sourceHighlight,
+    sourceHighlightCoverage: {
+      path: '/repo/a.txt', basis: harness.model.textAuthority.cache.projection, startRow: 0, endRow: 1,
+    },
     sourceHighlightLoading: true,
     graftInfo,
     graftLoading: true,

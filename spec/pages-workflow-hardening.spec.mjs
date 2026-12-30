@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { DISGUISED_JOB_GRANTS, disguisedSpellings, grantFaults, withJobGrant } from './workflow-grant-helpers.mjs';
 
 // Owner decision, 2026-12-07 (#617): only the Pages deploy job may hold
 // `pages: write` and `id-token: write`. Everything else stays as #533 set it.
@@ -35,14 +36,15 @@ const TOP_LEVEL_PERMISSIONS_KEY = /^(?:\?[ \t]+)?(["']?)permissions\1[ \t]*(?::|
 const DUPLICATE_KEY = 'not exactly one top-level permissions key';
 const WRITE_ALL = 'write-all';
 
-// Returns what is wrong with a workflow's top-level token. The key may be plain, quoted or explicit (`? permissions`).
+// Returns what is wrong with a workflow's top-level token. The key may be plain, quoted or explicit (`? permissions`);
+// any spelling this pattern cannot count is itself a fault.
 function topLevelTokenFaults(text) {
   const faults = [];
   if (!TOP_LEVEL_PERMISSIONS.test(text)) faults.push('not exactly contents: read');
   if ([...text.matchAll(TOP_LEVEL_PERMISSIONS_KEY)].length !== 1) faults.push(DUPLICATE_KEY);
   if (/\bwrite-all\b/i.test(text)) faults.push(WRITE_ALL);
   if (/:\s*write\s*$/m.test(beforeJobs(text))) faults.push('write grant outside any job');
-  return faults;
+  return [...faults, ...disguisedSpellings(text)];
 }
 
 test('every workflow keeps exactly the read-only token at the top level', () => {
@@ -63,9 +65,7 @@ const ALLOWLIST = Object.freeze([PAGES_FILE]);
 // Returns what a workflow file may not contain: job-level permissions or write grants, unless the
 // file is on the allowlist (those get their own per-job tests below).
 function refusedGrants(file, text) {
-  if (ALLOWLIST.includes(file)) return [];
-  // Any spelling of a write grant: a trailing comment, quotes, `write-all` or a one-line map count.
-  return [/^[ \t]+permissions:/m, /\bwrite(?:-all)?\b/i].filter((pattern) => pattern.test(text)).map(String);
+  return ALLOWLIST.includes(file) ? [] : grantFaults(text);
 }
 
 test('every workflow except Pages has no job-level permissions and no write grants', () => {
@@ -195,4 +195,47 @@ test('write-all is rejected anywhere in every workflow', () => {
       assert.ok(topLevelTokenFaults(text).includes(WRITE_ALL), file);
     }
   }
+});
+
+// #666: YAML can spell a key or a grant so that the plain words never appear in the file.
+test('a top-level permissions key in an unusual YAML spelling is rejected in every workflow', () => {
+  const disguises = [
+    '"\\x70ermissions": "\\x77rite-all"\n',
+    '"\\u0070ermissions": read-all\n',
+    '"\\U00000070ermissions": read-all\n',
+    '!!str permissions: read-all\n',
+    '&token permissions: read-all\n',
+    '? !!str permissions\n: read-all\n',
+    '? # the key is on the next line\n  permissions\n: read-all\n',
+    '? >-\n  permissions\n: read-all\n',
+    '? "permis\\\n  sions"\n: read-all\n',
+  ];
+  for (const file of readdirSync(WORKFLOW_DIR)) {
+    const good = read(file);
+    const missed = disguises.filter((disguise) => [`${disguise}${good}`, `${good}\n${disguise}`]
+      .some((text) => topLevelTokenFaults(text).length === 0));
+    assert.deepEqual(missed, [], file);
+  }
+});
+
+test('a disguised grant in any job of any other workflow is refused', () => {
+  for (const file of readdirSync(WORKFLOW_DIR)) {
+    if (ALLOWLIST.includes(file)) continue;
+    const good = read(file);
+    assert.notEqual(withJobGrant(good, ''), good, file);
+    const missed = DISGUISED_JOB_GRANTS.filter((grant) => refusedGrants(file, withJobGrant(good, grant)).length === 0);
+    assert.deepEqual(missed, [], file);
+  }
+});
+
+// The Pages checks count the plain words, so an escaped grant beside the two allowed ones must be a fault by itself.
+test('an escaped grant added to the Pages deploy job is refused', () => {
+  const pages = read(PAGES_FILE);
+  const escaped = ['actions: "\\x77rite"', 'actions: "\\u0077rite"', 'actions: "\\U00000077rite"', 'actions: "wri\\\n        te"'];
+  const missed = escaped.filter((grant) => {
+    const text = pages.replace('id-token: write\n', () => `id-token: write\n      ${grant}\n`);
+    assert.notEqual(text, pages);
+    return topLevelTokenFaults(text).length === 0;
+  });
+  assert.deepEqual(missed, []);
 });

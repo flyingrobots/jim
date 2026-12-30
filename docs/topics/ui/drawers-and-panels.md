@@ -83,7 +83,7 @@ The Graft drawer is a projection surface. It can show symbols, structure, and
 projection posture, but it does not own source text. If the projection is stale
 or unavailable, the drawer should say so directly.
 
-When Graft supplies provider-neutral projection lanes (for example an Ambyte Core projection, Echo Target IR, or an opaque obstruction receipt), the drawer shows each lane and any bounded review payload for display only. Each lane lists its title, state, metadata, digest, and summary in that order. Jedit never executes Echo, computes digests, or admits artifacts on the strength of a lane; payloads that exceed the adapter bounds are shown as omitted rather than truncated silently.
+When Graft supplies provider-neutral projection lanes (for example an Ambyte Core projection, Echo Target IR, or an opaque obstruction receipt), the drawer shows each lane and any bounded review payload for display only. Ambyte Core, Echo Target IR, and other generic lanes list their title, state, metadata, digest, and summary in that order. An obstruction receipt lists its outcome, target, reason, and payload. Jedit never executes Echo, computes digests, or admits artifacts on the strength of a lane; payloads that exceed the adapter bounds are shown as omitted rather than truncated silently.
 
 ## Causal History
 

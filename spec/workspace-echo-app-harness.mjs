@@ -61,6 +61,7 @@ export async function createWorkspaceEchoAppHarness(options = {}) {
       highlight: async () => ({ path: '', partial: false, spans: [] }),
     },
     productionTextSession,
+    ...(options.graftSession == null ? {} : { graftSession: options.graftSession }),
     nowMs: () => options.nowMs ?? DEFAULT_NOW_MS,
   }));
   const [initialModel] = runtime.init();

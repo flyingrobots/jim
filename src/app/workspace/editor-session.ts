@@ -62,11 +62,18 @@ export function beginEditorProjectionRefresh(
   options: EditorProjectionRefreshOptions,
   ports: EditorSessionPorts,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
-  const [withGraft, graftCmds] = beginGraftRefresh(model, { force: options.refreshGraft }, ports.graftSession);
+  const [withGraft, graftCmds] = options.refreshGraft
+    ? beginGraftRefresh(model, { force: true }, ports.graftSession)
+    : [withoutGraftInfo(model), []];
   const [withHighlight, highlightCmds] = beginWorkspaceSourceHighlightRefresh(
     withGraft, editorViewport(withGraft), ports.sourceHighlighter,
   );
   return [withHighlight, [...graftCmds, ...highlightCmds]];
+}
+
+// Advancing the request ID keeps a read still running for the previous file from describing this one.
+function withoutGraftInfo(model: WorkspaceModel): WorkspaceModel {
+  return { ...clearedGraftRefreshModel(model), graftRequestId: model.graftRequestId + 1 };
 }
 
 export function beginEditorSourceHighlightRefresh(

@@ -1,6 +1,7 @@
 import type { FooterSurfaceFacts, FooterTextSpan } from '../app/workspace/footer-observation.js';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
 import { createSurface, stringToSurface, type Surface } from '@flyingrobots/bijou';
+import { stripAnsi } from '@flyingrobots/bijou-tui';
 import type { JeditStyleToken } from './jedit-theme.js';
 import { emphasizeFooterSpans } from './footer-cell-style.js';
 import { placeFooterSides } from './footer-sides.js';
@@ -175,17 +176,19 @@ function localLeftSide(prefix: string, identity: string, width: number): string 
 }
 
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+/** Keep the longest suffix that fits. Terminal sequences take no cells, so they go before anything is cut. */
 export function clipFooterIdentity(identity: string, width: number): string {
   if (width <= 0) return '';
   if (visibleLineLength(identity) <= width) return identity;
+  const text = stripAnsi(identity);
   let room = width - 1;
-  let start = identity.length;
-  for (const { segment, index } of Array.from(GRAPHEMES.segment(identity)).reverse()) {
+  let start = text.length;
+  for (const { segment, index } of Array.from(GRAPHEMES.segment(text)).reverse()) {
     room -= visibleLineLength(segment);
     if (room < 0) break;
     start = index;
   }
-  return `…${identity.slice(start)}`;
+  return `…${text.slice(start)}`;
 }
 
 function paintFilter(surface: Surface, options: FooterLayoutViewOptions): void {

@@ -168,6 +168,8 @@ test('Filename clipping keeps the longest suffix that fits behind the ellipsis',
     ['abcdefg', 6, '…cdefg'],
     ['ab漢字cd', 5, '…字cd'],
     ['ab漢字cd', 4, '…cd'],
+    ['/repo/dir/\u001b[31mred\u001b[0m.txt', 11, '…ir/red.txt'],
+    ['/repo/dir/\u001b[31mred\u001b[0m.txt', 7, '…ed.txt'],
   ]) {
     assert.equal(clipFooterIdentity(identity, width), expected, `${identity} at ${width}`);
   }

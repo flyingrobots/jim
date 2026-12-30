@@ -5,6 +5,7 @@ import { importDist, surfaceText } from './workspace-helpers.mjs';
 import { mockPerfTitleModel, surfaceOnlyApp } from './workspace-runtime-fixtures.mjs';
 
 const OVERLAY_STATES = [false, true];
+const SURFACE_METHODS = ['clear', 'get', 'set', 'setRGB', 'fill', 'blit', 'transform', 'getRow', 'setRow', 'clone'];
 
 async function perfView(output, perfVisible) {
   const { createPerfApp } = await importDist('adapters', 'workspace-perf-app.js');
@@ -27,10 +28,7 @@ test('perf app refuses malformed surface output by name with the overlay on and 
     'fractional width': surfaceWith('width', 1.5),
     'negative height': surfaceWith('height', -1),
     'NaN width': surfaceWith('width', Number.NaN),
-    'uncallable get': surfaceWith('get', 42),
-    'uncallable set': surfaceWith('set', 'not callable'),
-    'uncallable clone': surfaceWith('clone', null),
-    'uncallable blit': surfaceWith('blit', {}),
+    ...Object.fromEntries(SURFACE_METHODS.map((method) => [`uncallable ${method}`, surfaceWith(method, 'not callable')])),
     'cells that are not a list': surfaceWith('cells', null),
     'no output': undefined,
   };

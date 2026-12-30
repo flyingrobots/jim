@@ -35,7 +35,7 @@ const TOP_LEVEL_PERMISSIONS_KEY = /^(?:\?[ \t]+)?(["']?)permissions\1[ \t]*(?::|
 const DUPLICATE_KEY = 'not exactly one top-level permissions key';
 const WRITE_ALL = 'write-all';
 
-// Returns what is wrong with a workflow's top-level token, in any spelling of the key.
+// Returns what is wrong with a workflow's top-level token. The key may be plain, quoted or explicit (`? permissions`).
 function topLevelTokenFaults(text) {
   const faults = [];
   if (!TOP_LEVEL_PERMISSIONS.test(text)) faults.push('not exactly contents: read');

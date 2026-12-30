@@ -31,11 +31,23 @@ test('every workflow action is pinned to a commit with its release', () => {
 const TOP_LEVEL_PERMISSIONS = /^permissions:\n {2}contents: read\n(?= *\n|\S)/m;
 const beforeJobs = (text) => text.split(/^jobs:\n/m)[0];
 
+const TOP_LEVEL_PERMISSIONS_KEY = /^(?:\?[ \t]+)?(["']?)permissions\1[ \t]*(?::|$)/gim;
+const DUPLICATE_KEY = 'not exactly one top-level permissions key';
+const WRITE_ALL = 'write-all';
+
+// Returns what is wrong with a workflow's top-level token, in any spelling of the key.
+function topLevelTokenFaults(text) {
+  const faults = [];
+  if (!TOP_LEVEL_PERMISSIONS.test(text)) faults.push('not exactly contents: read');
+  if ([...text.matchAll(TOP_LEVEL_PERMISSIONS_KEY)].length !== 1) faults.push(DUPLICATE_KEY);
+  if (/\bwrite-all\b/i.test(text)) faults.push(WRITE_ALL);
+  if (/:\s*write\s*$/m.test(beforeJobs(text))) faults.push('write grant outside any job');
+  return faults;
+}
+
 test('every workflow keeps exactly the read-only token at the top level', () => {
   for (const file of readdirSync(WORKFLOW_DIR)) {
-    const text = read(file);
-    assert.match(text, TOP_LEVEL_PERMISSIONS, file);
-    assert.doesNotMatch(beforeJobs(text), /:\s*write\s*$/m, `${file} has a write grant outside any job`);
+    assert.deepEqual(topLevelTokenFaults(read(file)), [], file);
   }
 });
 
@@ -139,5 +151,48 @@ test('mutations that widen the top-level token are rejected by the same checks',
     const text = good.replace('permissions:\n  contents: read\n', `permissions:\n  contents: read\n  ${grant}: write\n`);
     assert.match(beforeJobs(text), /:\s*write\s*$/m, grant);
     assert.doesNotMatch(text, TOP_LEVEL_PERMISSIONS, grant);
+  }
+});
+
+test('a second top-level permissions key is rejected in every workflow, wherever it is placed', () => {
+  const duplicates = [
+    'permissions:\n  contents: read\n',
+    'permissions: read-all\n',
+    'permissions: write-all\n',
+    'permissions: {}\n',
+    'permissions:\n  contents: write\n',
+    '"permissions": read-all\n',
+    "'permissions' : read-all\n",
+    '? permissions\n: read-all\n',
+  ];
+  for (const file of readdirSync(WORKFLOW_DIR)) {
+    const good = read(file);
+    assert.deepEqual(topLevelTokenFaults(good), [], file);
+    for (const duplicate of duplicates) {
+      const placements = {
+        first: `${duplicate}${good}`,
+        'before jobs': good.replace(/^jobs:\n/m, `${duplicate}jobs:\n`),
+        'after jobs': `${good}\n${duplicate}`,
+      };
+      for (const [place, text] of Object.entries(placements)) {
+        assert.notEqual(text, good, `${file}: ${place}`);
+        assert.ok(topLevelTokenFaults(text).includes(DUPLICATE_KEY), `${file}: ${JSON.stringify(duplicate)} ${place}`);
+      }
+    }
+  }
+});
+
+test('write-all is rejected anywhere in every workflow', () => {
+  for (const file of readdirSync(WORKFLOW_DIR)) {
+    const good = read(file);
+    const mutations = [
+      good.replace('permissions:\n  contents: read\n', 'permissions: write-all\n'),
+      good.replace(/^jobs:\n/m, 'jobs:\n  extra:\n    permissions: write-all\n'),
+      `${good}\npermissions: "write-all" # all\n`,
+    ];
+    for (const text of mutations) {
+      assert.notEqual(text, good, file);
+      assert.ok(topLevelTokenFaults(text).includes(WRITE_ALL), file);
+    }
   }
 });

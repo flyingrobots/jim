@@ -2,7 +2,7 @@ import { isolatedCli } from './jim-install.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -80,8 +80,12 @@ for (const [name, input, id] of [
   });
 }
 
-function native(cwd, input, env, args = ['--jim']) {
-  const result = spawnSync(host, args, { cwd, input, env, timeout, encoding: 'utf8', killSignal: 'SIGKILL' });
+function native(cwd, input, env) {
+  return nativeWith(['--jim'], { cwd, input, env });
+}
+
+function nativeWith(args, options) {
+  const result = spawnSync(host, args, { ...options, timeout, encoding: 'utf8', killSignal: 'SIGKILL' });
   assert.ifError(result.error);
   assert.equal(result.signal, null);
   return result;
@@ -97,7 +101,12 @@ test('the Jim process requires an explicit authority directory', t => {
 
 test('the Jim process rejects extra arguments without starting the workspace host', t => {
   const cwd = workspace(t);
-  const result = native(cwd, open + '\n', {}, ['--jim', 'extra']);
+  // A valid request is on offer, from a file: writing to a pipe would race the refusal's early exit.
+  const request = join(workspace(t), 'request');
+  writeFileSync(request, `${open}\n`);
+  const stdin = openSync(request, 'r');
+  t.after(() => closeSync(stdin));
+  const result = nativeWith(['--jim', 'extra'], { cwd, env: {}, stdio: [stdin, 'pipe', 'pipe'] });
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, '');
   assert.deepEqual(readdirSync(cwd), []);

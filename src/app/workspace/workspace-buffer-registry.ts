@@ -20,6 +20,7 @@ export interface WorkspaceBufferRecord {
   readonly sourceHighlight?: SourceHighlightReading;
   readonly sourceHighlightCoverage?: SourceHighlightCoverage;
   readonly graftInfo?: GraftInfo;
+  readonly graftOutdated?: boolean;
   readonly graftSelectedIndex: number;
   readonly lastActivatedAt: number;
 }
@@ -59,6 +60,7 @@ export function clearActiveWorkspaceBuffer(model: WorkspaceModel): WorkspaceMode
     sourceHighlightCoverage: undefined,
     sourceHighlightLoading: false,
     graftInfo: undefined,
+    graftOutdated: undefined,
     graftLoading: false,
     graftSelectedIndex: 0,
     expandedProjectionLaneIndex: undefined,
@@ -97,6 +99,7 @@ export function activateWorkspaceBufferRecord(
     sourceHighlightCoverage: record.sourceHighlightCoverage,
     sourceHighlightLoading: false,
     graftInfo: record.graftInfo,
+    graftOutdated: record.graftOutdated,
     graftLoading: false,
     graftSelectedIndex: record.graftSelectedIndex,
     expandedProjectionLaneIndex: undefined,
@@ -139,6 +142,7 @@ function activeWorkspaceBufferRecord(model: WorkspaceModel): WorkspaceBufferReco
     sourceHighlight: sourceHighlightForEditor(model, editor),
     sourceHighlightCoverage: model.sourceHighlightCoverage,
     graftInfo: graftInfoForEditor(model, editor),
+    graftOutdated: model.graftLoading || model.graftOutdated,
     graftSelectedIndex: model.graftSelectedIndex,
     lastActivatedAt: existing?.lastActivatedAt ?? model.time,
   };
@@ -156,8 +160,7 @@ function sourceHighlightForEditor(
 }
 
 function graftInfoForEditor(model: WorkspaceModel, editor: EditorState): GraftInfo | undefined {
-  // Data being refreshed is out of date, so a buffer left meanwhile reads it again.
-  return !model.graftLoading && model.graftInfo?.path === editor.path ? model.graftInfo : undefined;
+  return model.graftInfo?.path === editor.path ? model.graftInfo : undefined;
 }
 
 function sameWorkspaceBufferRecord(
@@ -175,6 +178,7 @@ function sameWorkspaceBufferRecord(
     existing.sourceHighlight === next.sourceHighlight,
     existing.sourceHighlightCoverage === next.sourceHighlightCoverage,
     existing.graftInfo === next.graftInfo,
+    existing.graftOutdated === next.graftOutdated,
     existing.graftSelectedIndex === next.graftSelectedIndex,
     existing.lastActivatedAt === next.lastActivatedAt,
   ].every(Boolean);

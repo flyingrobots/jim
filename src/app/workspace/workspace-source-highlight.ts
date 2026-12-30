@@ -22,13 +22,10 @@ export function beginWorkspaceSourceHighlightRefresh(
   highlighter: SourceHighlighter,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   if (model.viewMode !== ViewModes.Source) return [clearSourceHighlight(model), []];
-  return beginSourceHighlightRefresh(
-    model,
-    sourceHighlightEditor(model),
-    viewport,
-    highlighter,
-    workspaceSourceHighlightMessage,
-  );
+  const shown = readBackEditor(model);
+  return shown != null && !needsSourceHighlight(model, shown, viewport, highlighter.marginRows)
+    ? [model, []]
+    : beginSourceHighlightRefresh(model, sourceHighlightEditor(model), viewport, highlighter, workspaceSourceHighlightMessage);
 }
 
 /** Runs after every update, so nothing that moves or reveals the source has to request highlighting itself. */
@@ -36,17 +33,24 @@ export function ensureWorkspaceSourceHighlight(
   model: WorkspaceModel,
   highlighter: SourceHighlighter,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  const viewport = editorViewport(model);
+  const shown = model.viewMode === ViewModes.Source ? readBackEditor(model) : undefined;
   // Comparing coverage is cheap. The whole text is checked only when a request is due.
-  return sourceRowsNeedHighlight(model) && sourceHighlightEditor(model)?.projection != null
-    ? beginWorkspaceSourceHighlightRefresh(model, editorViewport(model), highlighter)
+  return shown != null
+    && needsSourceHighlight(model, shown, viewport, highlighter.marginRows)
+    && sourceHighlightEditor(model)?.projection != null
+    ? beginWorkspaceSourceHighlightRefresh(model, viewport, highlighter)
     : [model, []];
 }
 
-function sourceRowsNeedHighlight(model: WorkspaceModel): boolean {
-  const { editor, textAuthority } = model;
-  if (model.viewMode !== ViewModes.Source || editor == null || !('bufferId' in textAuthority)) return false;
+/** The editor with the text window last read back, unless an admitted edit has made that window old. */
+function readBackEditor({ editor, textAuthority }: WorkspaceModel): SourceHighlightEditor | undefined {
+  if (editor == null || !('bufferId' in textAuthority)) return undefined;
   const projection = textAuthority.cache?.projection;
-  return projection != null && needsSourceHighlight(model, { ...editor, projection }, editorViewport(model));
+  const latestHeadId = textAuthority.lastCausalTransition?.nextHeadId;
+  return projection == null || (latestHeadId != null && projection.basisHeadId !== latestHeadId)
+    ? undefined
+    : { ...editor, projection };
 }
 
 function sourceHighlightEditor(model: WorkspaceModel): SourceHighlightEditor | undefined {

@@ -84,6 +84,8 @@ export interface WorkspaceModel
   readonly graftDiagnosticsLoading: boolean;
   readonly graftDiagnosticsRequestId: number;
   readonly graftInfo?: GraftInfo;
+  /** The buffer was left during a refresh, so its data is shown but read again. */
+  readonly graftOutdated?: boolean;
   readonly graftLoading: boolean;
   readonly graftRequestId: number;
   readonly graftSelectedIndex: number;
@@ -93,6 +95,7 @@ export interface WorkspaceModel
   readonly sourceHighlightRequestId: number;
   readonly sourceHighlightInFlightId?: number;
   readonly sourceHighlightCoverage?: SourceHighlightCoverage;
+  readonly sourceHighlightInFlightCoverage?: SourceHighlightCoverage;
   readonly columns: number;
   readonly rows: number;
   readonly time: number;

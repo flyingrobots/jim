@@ -103,6 +103,7 @@ export function beginGraftRefresh(
       ...model,
       graftLoading: true,
       graftRequestId: requestId,
+      graftOutdated: undefined,
       graftInfo: sameFile ? model.graftInfo : undefined,
       graftSelectedIndex: sameFile ? model.graftSelectedIndex : 0,
       expandedProjectionLaneIndex: sameFile ? model.expandedProjectionLaneIndex : undefined,
@@ -128,6 +129,7 @@ function clearedGraftRefreshModel(model: WorkspaceModel): WorkspaceModel {
 
 function shouldReuseGraftInfo(model: WorkspaceModel, options: GraftRefreshOptions): boolean {
   return !options.force
+    && model.graftOutdated !== true
     && model.editor != null
     && model.graftInfo?.path === model.editor.path
     && model.graftInfo.dirty === model.editor.dirty

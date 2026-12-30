@@ -132,6 +132,25 @@ for (const destination of [FIRST_INDEX, SECOND_INDEX]) {
   });
 }
 
+test('a file left during a Graft refresh shows its accepted data until the drawer reads it again', async () => {
+  const workspace = await graftWorkspace();
+  await workspace.open(FIRST_INDEX);
+  await workspace.toggleGraftDrawer();
+  const accepted = workspace.model.graftInfo;
+  const refresh = await workspace.startGraftRefresh();
+  await workspace.toggleGraftDrawer();
+  await workspace.open(SECOND_INDEX);
+  await workspace.runAll(refresh);
+
+  await workspace.open(FIRST_INDEX);
+  assert.equal(workspace.model.graftInfo, accepted);
+  await workspace.toggleGraftDrawer();
+
+  assert.equal(workspace.model.graftInfo.path, FIRST_PATH);
+  assert.notEqual(workspace.model.graftInfo, accepted);
+  assert.equal(workspace.model.graftLoading, false);
+});
+
 async function graftWorkspace() {
   let held = Promise.resolve();
   const graftReads = [];

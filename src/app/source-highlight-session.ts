@@ -5,6 +5,10 @@ import type { SourceHighlightInput, SourceHighlightReading, SourceHighlighter } 
 export const SOURCE_HIGHLIGHT_MESSAGE = 'source-highlight';
 
 const HEAD_ID_SEPARATOR = '#';
+const NO_MARGIN_ROWS = 0;
+const FIRST_ROW = 0;
+/** The part of the margin that may be used up before the next rows are requested. */
+const MARGIN_USED_BEFORE_REQUEST = 0.5;
 
 export interface SourceHighlightMsg {
   readonly type: typeof SOURCE_HIGHLIGHT_MESSAGE;
@@ -15,12 +19,13 @@ export interface SourceHighlightMsg {
 export interface SourceHighlightState {
   readonly sourceHighlight?: SourceHighlightReading;
   readonly sourceHighlightLoading: boolean;
-  /** The newest viewport asked for. Only its result is published. */
+  /** Advances when the text or file changes, so an older request's result is not published. */
   readonly sourceHighlightRequestId: number;
-  /** The text and rows the published or running request answers for. */
+  /** The text and rows the published highlight answers for. */
   readonly sourceHighlightCoverage?: SourceHighlightCoverage;
-  /** The request the provider is working on. Newer viewports wait until it settles. */
+  /** The request the provider is working on, and what it will answer for. Others wait until it settles. */
   readonly sourceHighlightInFlightId?: number;
+  readonly sourceHighlightInFlightCoverage?: SourceHighlightCoverage;
 }
 
 /** Identifies a text window without keeping its text. */
@@ -46,6 +51,8 @@ export interface SourceHighlightViewport {
   readonly height: number;
 }
 
+type RequestedLines = Pick<SourceHighlightInput, 'startLine' | 'lineCount'>;
+
 export type SourceHighlightMessageMapper<M> = (msg: SourceHighlightMsg) => M;
 
 export function beginSourceHighlightRefresh<Model extends SourceHighlightState, M>(
@@ -59,50 +66,81 @@ export function beginSourceHighlightRefresh<Model extends SourceHighlightState, 
     return [clearSourceHighlight(model), []];
   }
 
-  const requestId = model.sourceHighlightRequestId + 1;
-  const wanted = wantSourceHighlight(model, requestId);
+  const wanted = coverageOf(editor, viewport, highlighter.marginRows ?? NO_MARGIN_ROWS);
+  const current = answersForText(model.sourceHighlightCoverage, wanted) ? model : withoutSourceHighlight(model);
   if (model.sourceHighlightInFlightId != null) {
-    return [wanted, []];
+    return [waitForSourceHighlight(current, wanted), []];
   }
+  const requestId = model.sourceHighlightRequestId + 1;
   return [
-    Object.assign({}, wanted, {
+    Object.assign({}, current, {
+      sourceHighlightLoading: true,
+      sourceHighlightRequestId: requestId,
       sourceHighlightInFlightId: requestId,
-      sourceHighlightCoverage: coverageOf(editor, viewport),
+      sourceHighlightInFlightCoverage: wanted,
     }),
-    [requestSourceHighlightCmd(requestId, editor, viewport, highlighter, mapMessage)],
+    [requestSourceHighlightCmd(requestId, editor, linesToRequest(wanted, editor, viewport, highlighter), highlighter, mapMessage)],
   ];
 }
 
-/** Whether no published, running or waiting request answers for the rows shown. */
+/** Whether a request is due: the rows shown are not highlighted, and no running or waiting request is for this text. */
 export function needsSourceHighlight(
   model: SourceHighlightState,
   editor: SourceHighlightEditor,
   viewport: SourceHighlightViewport,
+  marginRows: number = NO_MARGIN_ROWS,
 ): boolean {
-  const waiting = model.sourceHighlightLoading
+  const due = coverageOf(editor, viewport, Math.floor(marginRows * MARGIN_USED_BEFORE_REQUEST));
+  const covered = model.sourceHighlight == null ? undefined : model.sourceHighlightCoverage;
+  if (covered != null && answersForText(covered, due) && covered.startRow <= due.startRow && covered.endRow >= due.endRow) {
+    return false;
+  }
+  return !pendingForText(model, due);
+}
+
+function pendingForText(model: SourceHighlightState, wanted: SourceHighlightCoverage): boolean {
+  return model.sourceHighlightLoading
     && model.sourceHighlightInFlightId != null
-    && model.sourceHighlightInFlightId !== model.sourceHighlightRequestId;
-  return !waiting && !showsCoveredRows(model, coverageOf(editor, viewport));
+    && (model.sourceHighlightInFlightId !== model.sourceHighlightRequestId
+      || answersForText(model.sourceHighlightInFlightCoverage, wanted));
 }
 
-function showsCoveredRows(model: SourceHighlightState, shown: SourceHighlightCoverage): boolean {
-  const covered = model.sourceHighlightCoverage;
-  const answered = model.sourceHighlight != null || model.sourceHighlightInFlightId === model.sourceHighlightRequestId;
-  return answered && covered != null
-    && covered.path === shown.path
-    && sameProjectionBasis(covered.basis, shown.basis)
-    && covered.startRow <= shown.startRow
-    && covered.endRow >= shown.endRow;
+// A running request for the same text is still worth publishing. For any other text it is superseded.
+function waitForSourceHighlight<Model extends SourceHighlightState>(model: Model, wanted: SourceHighlightCoverage): Model {
+  return pendingForText(model, wanted)
+    ? model
+    : Object.assign({}, model, {
+      sourceHighlightLoading: true,
+      sourceHighlightRequestId: model.sourceHighlightRequestId + 1,
+    });
 }
 
-function coverageOf(editor: SourceHighlightEditor, viewport: SourceHighlightViewport): SourceHighlightCoverage {
+function answersForText(covered: SourceHighlightCoverage | undefined, wanted: SourceHighlightCoverage): boolean {
+  return covered?.basis != null && covered.path === wanted.path && sameProjectionBasis(covered.basis, wanted.basis);
+}
+
+function coverageOf(
+  editor: SourceHighlightEditor,
+  viewport: SourceHighlightViewport,
+  marginRows: number,
+): SourceHighlightCoverage {
   const { projection } = editor;
   return {
     path: editor.path,
     basis: projection && { basisHeadId: projection.basisHeadId, byteRange: projection.byteRange },
-    startRow: editor.scrollRow,
-    endRow: Math.min(editor.scrollRow + viewport.height, editor.lines.length),
+    startRow: Math.max(FIRST_ROW, editor.scrollRow - marginRows),
+    endRow: Math.min(editor.scrollRow + viewport.height + marginRows, editor.lines.length),
   };
+}
+
+function linesToRequest(
+  wanted: SourceHighlightCoverage,
+  editor: SourceHighlightEditor,
+  viewport: SourceHighlightViewport,
+  highlighter: SourceHighlighter,
+): RequestedLines {
+  const endRow = editor.scrollRow + viewport.height + (highlighter.marginRows ?? NO_MARGIN_ROWS);
+  return { startLine: highlightStartLine(editor, wanted.startRow), lineCount: endRow - wanted.startRow };
 }
 
 export function sameProjectionBasis(
@@ -118,9 +156,9 @@ export function reduceSourceHighlightMsg<Model extends SourceHighlightState>(mod
   if (msg.requestId !== model.sourceHighlightInFlightId) {
     return model;
   }
-  const settled = { sourceHighlightInFlightId: undefined, sourceHighlightLoading: false };
+  const settled = { sourceHighlightInFlightId: undefined, sourceHighlightInFlightCoverage: undefined, sourceHighlightLoading: false };
   return msg.requestId === model.sourceHighlightRequestId
-    ? Object.assign({}, model, settled, { sourceHighlight: msg.info })
+    ? Object.assign({}, model, settled, { sourceHighlight: msg.info, sourceHighlightCoverage: model.sourceHighlightInFlightCoverage })
     : Object.assign({}, model, settled);
 }
 
@@ -133,7 +171,7 @@ export function shouldRefreshSourceHighlight(previous: SourceHighlightEditor, ne
 function requestSourceHighlightCmd<M>(
   requestId: number,
   editor: SourceHighlightEditor,
-  viewport: SourceHighlightViewport,
+  lines: RequestedLines,
   highlighter: SourceHighlighter,
   mapMessage: SourceHighlightMessageMapper<M>,
 ): Cmd<M> {
@@ -145,8 +183,7 @@ function requestSourceHighlightCmd<M>(
         info: await highlighter.highlight({
           path: editor.path,
           text: editor.projection?.text ?? joinLines(editor.lines),
-          startLine: highlightStartLine(editor),
-          lineCount: viewport.height,
+          ...lines,
           headId: editor.projection?.basisHeadId ?? `${editor.path}${HEAD_ID_SEPARATOR}${String(requestId)}`,
           tick: requestId,
           textStartLine: editor.projectionStartLine,
@@ -169,29 +206,23 @@ function requestSourceHighlightCmd<M>(
   };
 }
 
-function highlightStartLine(editor: SourceHighlightEditor): number {
+function highlightStartLine(editor: SourceHighlightEditor, startRow: number): number {
   const projectionStartLine = editor.projectionStartLine;
   if (projectionStartLine == null || editor.projection == null) {
-    return editor.scrollRow;
+    return startRow;
   }
   const projectionEndLine = projectionStartLine + editor.projection.text.split('\n').length - 1;
-  return Math.max(projectionStartLine, Math.min(editor.scrollRow, projectionEndLine));
+  return Math.max(projectionStartLine, Math.min(startRow, projectionEndLine));
 }
 
 // Advancing the request ID keeps a result still in flight from being published over the cleared state.
 export function clearSourceHighlight<Model extends SourceHighlightState>(model: Model): Model {
-  return Object.assign({}, model, {
-    sourceHighlight: undefined,
-    sourceHighlightCoverage: undefined,
+  return Object.assign({}, withoutSourceHighlight(model), {
     sourceHighlightLoading: false,
     sourceHighlightRequestId: model.sourceHighlightRequestId + 1,
   });
 }
 
-function wantSourceHighlight<Model extends SourceHighlightState>(model: Model, requestId: number): Model {
-  return Object.assign({}, model, {
-    sourceHighlight: undefined,
-    sourceHighlightLoading: true,
-    sourceHighlightRequestId: requestId,
-  });
+function withoutSourceHighlight<Model extends SourceHighlightState>(model: Model): Model {
+  return Object.assign({}, model, { sourceHighlight: undefined, sourceHighlightCoverage: undefined });
 }

@@ -53,6 +53,53 @@ test('Vim grammar tokenizer reads a repeated line operator key as the operator a
   }
 });
 
+test('Vim grammar tokenizer reads i and a as mode switches unless a text object can follow', async () => {
+  const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
+  const kinds = (keys) => grammar.tokenizeVimKeys([...keys]).map((token) => token.kind);
+
+  assert.deepEqual(grammar.tokenizeVimKeys(['i', 'w']), [
+    { kind: 'modeSwitch', raw: ['i'], at: 0, modeSwitch: 'insertBefore' },
+    { kind: 'motion', raw: ['w'], at: 1, motion: 'wordForward' },
+  ]);
+  assert.deepEqual(grammar.tokenizeVimKeys(['a', 'p']), [
+    { kind: 'modeSwitch', raw: ['a'], at: 0, modeSwitch: 'insertAfter' },
+    { kind: 'operator', raw: ['p'], at: 1, operator: 'putAfter' },
+  ]);
+  for (const [keys, expected] of [
+    ['i', ['modeSwitch']],
+    ['a', ['modeSwitch']],
+    ['3iw', ['count', 'modeSwitch', 'motion']],
+    ['"aiw', ['register', 'modeSwitch', 'motion']],
+    // These chords are already complete, so nothing is waiting for a text object.
+    ['xiw', ['operator', 'modeSwitch', 'motion']],
+    ['ddiw', ['operator', 'motion', 'modeSwitch', 'motion']],
+    ['dwiw', ['operator', 'motion', 'modeSwitch', 'motion']],
+    ['diwiw', ['operator', 'textObject', 'modeSwitch', 'motion']],
+  ]) {
+    assert.deepEqual(kinds(keys), expected, keys);
+  }
+});
+
+test('Vim grammar tokenizer keeps text objects after an operator or in a visual selection', async () => {
+  const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
+  const kinds = (keys) => grammar.tokenizeVimKeys([...keys]).map((token) => token.kind);
+
+  for (const [keys, expected] of [
+    ['diw', ['operator', 'textObject']],
+    ['d2iw', ['operator', 'count', 'textObject']],
+    ['"a2d3ap', ['register', 'count', 'operator', 'count', 'textObject']],
+    ['gUiw', ['operator', 'textObject']],
+    ['>ip', ['operator', 'textObject']],
+    ['viw', ['visualPrefix', 'textObject']],
+    ['Vap', ['visualPrefix', 'textObject']],
+    ['v2iw', ['visualPrefix', 'count', 'textObject']],
+    ['vwiwaw', ['visualPrefix', 'motion', 'textObject', 'textObject']],
+  ]) {
+    assert.deepEqual(kinds(keys), expected, keys);
+  }
+  assert.deepEqual(kinds(['ctrl-v', 'i', 'w']), ['visualPrefix', 'textObject']);
+});
+
 test('Vim grammar tokenizer reads a leading zero as the line-start motion, not a count', async () => {
   const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
 

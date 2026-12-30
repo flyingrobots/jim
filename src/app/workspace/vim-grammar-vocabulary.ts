@@ -70,6 +70,12 @@ export const VimOperatorNames = Object.freeze({
   YankLine: 'yankLine',
 } as const satisfies Record<string, VimOperatorName>);
 
+// These operators are complete commands. Every other operator waits for a motion or a text object.
+export const STANDALONE_OPERATORS: ReadonlySet<VimOperatorName> = new Set([
+  VimOperatorNames.ChangeToLineEnd, VimOperatorNames.DeleteChar, VimOperatorNames.DeleteToLineEnd, VimOperatorNames.JoinNoSpace,
+  VimOperatorNames.JoinWithSpace, VimOperatorNames.PutAfter, VimOperatorNames.PutBefore, VimOperatorNames.YankLine,
+]);
+
 export const VimRepeatKey = '.';
 
 export type VimMotionName =

@@ -138,6 +138,65 @@ test('Vim chord syntax parser refuses a line operator followed by a different op
   }
 });
 
+test('Vim chord syntax parser reads an initial i or a as a mode switch and refuses the keys after it', async () => {
+  const syntax = await importDist('app', 'workspace', 'vim-chord-syntax.js');
+
+  for (const [key, modeSwitch] of [['i', 'insertBefore'], ['a', 'insertAfter']]) {
+    const alone = syntax.parseVimChordSyntax([key]);
+    assert.equal(alone.kind, 'complete', key);
+    assert.equal(alone.modeSwitch, modeSwitch, key);
+
+    for (const prefix of ['', '3', '"a', '"a3']) {
+      for (const literal of ['w', 'p', '"', '(', 'z']) {
+        const chord = prefix + key + literal;
+        const parsed = syntax.parseVimChordSyntax([...chord]);
+        assert.equal(parsed.kind, 'invalid', chord);
+        assert.equal(parsed.family, 'modeSwitch', chord);
+        assert.equal(parsed.modeSwitch, modeSwitch, chord);
+        assert.equal(parsed.textObject, undefined, chord);
+        assert.equal(parsed.obstruction, 'trailingTokens', chord);
+      }
+    }
+  }
+});
+
+test('Vim chord syntax parser keeps every operator and text object form with counts and registers', async () => {
+  const syntax = await importDist('app', 'workspace', 'vim-chord-syntax.js');
+  const operators = [...LINE_OPERATORS, ['gq', 'format'], ['gu', 'lowercase'], ['gU', 'uppercase'], ['g~', 'swapCase']];
+
+  for (const [keys, operator] of operators) {
+    for (const [scopeKey, scope] of [['i', 'inner'], ['a', 'around']]) {
+      for (const [targetKey, target] of [['w', 'word'], ['p', 'paragraph'], ['"', 'doubleQuote'], ['>', 'angle']]) {
+        for (const [before, after, count, register] of [
+          ['', '', undefined, undefined],
+          ['2', '', 2, undefined],
+          ['', '3', 3, undefined],
+          ['"a2', '3', 6, 'a'],
+        ]) {
+          const chord = before + keys + after + scopeKey + targetKey;
+          const parsed = syntax.parseVimChordSyntax([...chord]);
+          assert.equal(parsed.kind, 'complete', chord);
+          assert.equal(parsed.family, 'operatorTextObject', chord);
+          assert.equal(parsed.operator, operator, chord);
+          assert.deepEqual(parsed.textObject, { scope, target }, chord);
+          assert.equal(parsed.count, count, chord);
+          assert.equal(parsed.register, register, chord);
+        }
+      }
+    }
+  }
+});
+
+test('Vim chord syntax parser refuses a token stream that opens with a text object', async () => {
+  const syntax = await importDist('app', 'workspace', 'vim-chord-syntax.js');
+  const token = { kind: 'textObject', raw: ['i', '"'], at: 0, scope: 'inner', target: 'doubleQuote' };
+
+  const parsed = syntax.parseVimChordTokens([token]);
+  assert.equal(parsed.kind, 'invalid');
+  assert.equal(parsed.family, 'textObject');
+  assert.equal(parsed.obstruction, 'strayTextObject');
+});
+
 function nonFiniteNumbers(value) {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? [] : [value];

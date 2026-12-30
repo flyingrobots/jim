@@ -1,4 +1,6 @@
-# CodeRabbit is paused until W2 ships (owner, 2026-12-08). A cleanup review pass follows.
+# CodeRabbit is paused until the owner approves its return.
+# flyingrobots/jim#731 reviews what merged meanwhile and turns auto-review back on.
+# flyingrobots/jim#651 decides when its review is required again.
 reviews:
   auto_review:
     enabled: false

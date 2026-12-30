@@ -63,6 +63,8 @@ assets are frozen (see
 headlessly, without a terminal UI, and each has a machine-readable output that
 agents can consume.
 
+To keep frames affordable, the ray tracer tests each ray against a sphere around the whole scene, then a sphere around each object, before it tests any geometry. Shadow rays use the object spheres too. See `src/ui/title-scene-ray-acceleration.ts`.
+
 `npm run title:record` (`scripts/title-scene-record.mjs`) exports frames of a
 scene. Options: `--format json|text|html|ansi` (default `json`), `--frames`
 (default 1), `--width` (default 96), `--height` (default 28), `--start`

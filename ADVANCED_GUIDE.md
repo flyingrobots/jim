@@ -162,6 +162,18 @@ child surfaces into the correct positions.
 This means renderers do not print directly to stdout. They paint cells into
 surfaces. Bijou handles terminal output after the final composed surface exists.
 
+Slow work runs beside the frame loop, so an answer can arrive after the user has moved on. Text, Graft and highlight requests carry a request ID that the model also holds. When a file reading, a Graft answer or a highlight arrives with an ID that no longer matches, Jim drops it. Edits and saves are different, because their effect has already happened. A late edit result is recorded, and a late save updates what Jim knows about the file without touching newer edits, even if another file is active.
+
+### Startup Settings
+
+`src/main-workspace.ts` reads these environment variables when the workspace starts:
+
+| Variable | Effect |
+| --- | --- |
+| `JEDIT_PERF=1` | Show the frame-time overlay from the start. Outside Insert mode the backtick key toggles it, except while a command such as `d` is half typed, the quit dialog is open, Settings is waiting for a Leader key, or you are typing in the file filter. |
+| `JEDIT_PROFILE=1` | Write a record for every frame to `.jedit/perf-session.jsonl`. Each start replaces the previous recording. |
+| `JEDIT_TEXT_RUNTIME` | Leave this unset. `echoHosted` is the only accepted value, and any other value stops startup with an error. |
+
 ## Layout And Viewport
 
 The render path separates terminal layout from buffer projection.
@@ -337,11 +349,7 @@ They are independent projections over workspace state:
 They render to their own surfaces and are blitted into the root workspace
 surface. Their backgrounds also come from the active jedit theme.
 
-When no editor is open, the viewer renders a themed title scene instead of a
-buffer. That title scene is still just a projection: a deterministic procedural
-surface for the current frame, plus a foreground ASCII logo layer. The scene
-uses chrome title tokens for its tonal range and logo styling rather than
-embedding renderer-owned colors.
+When no editor is open, the viewer shows the static Jim logo instead of a buffer. See [Title Screen](docs/topics/ui/title-screen.md).
 
 ## Mouse Scroll
 
@@ -415,19 +423,7 @@ and projections can become smarter, but the render loop should remain a clear
 conversion from a full visible projection to bounded projections to themed
 cells.
 
-The future text-operation path is separate from the render loop:
-
-```text
-Jim edit proposal
-  -> generated Ambyte ReplaceRange client
-  -> Echo admission and scheduler-owned execution
-  -> Echo receipt plus Jim rope facts
-  -> bounded text observation at the returned basis
-```
-
-This path does not exist yet. Until it does, edits are obstructed. When it
-arrives, it must not leak theme state, syntax classes, terminal surfaces, or
-filesystem projection details into the installed operation.
+The path that an edit takes is separate from the render loop and is described earlier in this guide. The installed operation must not receive theme state, syntax classes, terminal surfaces or filesystem projection details.
 
 ## Appendix: Theme Token Glossary
 

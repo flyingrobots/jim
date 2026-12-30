@@ -251,7 +251,8 @@ export const COUNT_START_KEYS = new Set('123456789'.split(''));
 export const COUNT_DIGIT_KEYS = new Set([ZERO_KEY, ...COUNT_START_KEYS]);
 export const REGISTER_NAMES = new Set('"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-+*='.split(''));
 export const MARK_NAMES = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
-export const LINEWISE_OPERATOR_KEYS = new Set(['c', 'd', 'y']);
+// Pressing one of these operator keys twice names the current line as its target.
+export const LINEWISE_OPERATOR_KEYS = new Set(['!', '<', '=', '>', 'c', 'd', 'y']);
 export const INCOMPLETE_PREFIX_KEYS = new Set([G_PREFIX, SECTION_BACKWARD_PREFIX, SECTION_FORWARD_PREFIX]);
 
 export const SINGLE_OPERATORS: ReadonlyMap<string, VimOperatorName> = new Map([

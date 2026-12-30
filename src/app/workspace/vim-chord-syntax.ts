@@ -289,7 +289,8 @@ function parseOperatorTarget(context: ParserContext, operator: VimOperatorToken,
 }
 
 function repeatedLineMotion(operator: VimOperatorToken, target: VimGrammarToken): VimMotionName | undefined {
-  return isOperatorToken(target) && target.operator === operator.operator && LINEWISE_OPERATOR_KEYS.has(operator.raw.join(''))
+  const pressed = operator.raw.join('');
+  return isOperatorToken(target) && target.raw.join('') === pressed && LINEWISE_OPERATOR_KEYS.has(pressed)
     ? 'lineCurrent' : undefined;
 }
 

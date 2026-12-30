@@ -130,3 +130,45 @@ test('Filename clipping never keeps part of a grapheme cluster', async () => {
   assert.equal(clipFooterIdentity('ABe\u0301Z', 2), '…Z');
   assert.equal(clipFooterIdentity('AB👩‍💻Z', 3), '…Z');
 });
+/** Counts the text handed to grapheme segmentation and to Array#join while `run` executes. */
+function countTextWork(run) {
+  const { segment } = Intl.Segmenter.prototype;
+  const { join: joinArray } = Array.prototype;
+  const work = { segmentedUnits: 0, joinedElements: 0 };
+  Intl.Segmenter.prototype.segment = function countedSegment(text) {
+    work.segmentedUnits += text.length;
+    return segment.call(this, text);
+  };
+  Array.prototype.join = function countedJoin(separator) {
+    work.joinedElements += this.length;
+    return joinArray.call(this, separator);
+  };
+  try {
+    return { result: run(), ...work };
+  } finally {
+    Intl.Segmenter.prototype.segment = segment;
+    Array.prototype.join = joinArray;
+  }
+}
+test('Clipping a long filename scans it a fixed number of times', async () => {
+  const { clipFooterIdentity } = await importDist('ui', 'footer-layout-view.js');
+  const identity = 'x'.repeat(3000);
+  const work = countTextWork(() => clipFooterIdentity(identity, 20));
+  assert.equal(work.result, `…${'x'.repeat(19)}`);
+  const fullScans = 3;
+  assert.ok(work.segmentedUnits <= fullScans * identity.length, `segmented ${work.segmentedUnits} code units`);
+  assert.ok(work.joinedElements <= identity.length, `joined ${work.joinedElements} elements`);
+});
+test('Filename clipping keeps the longest suffix that fits behind the ellipsis', async () => {
+  const { clipFooterIdentity } = await importDist('ui', 'footer-layout-view.js');
+  for (const [identity, width, expected] of [
+    ['abcdef', 0, ''],
+    ['abcdef', 1, '…'],
+    ['abcdef', 6, 'abcdef'],
+    ['abcdefg', 6, '…cdefg'],
+    ['ab漢字cd', 5, '…字cd'],
+    ['ab漢字cd', 4, '…cd'],
+  ]) {
+    assert.equal(clipFooterIdentity(identity, width), expected, `${identity} at ${width}`);
+  }
+});

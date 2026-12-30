@@ -8,3 +8,9 @@ export interface FooterSurfaceFacts {
   readonly detail: string;
   readonly active: boolean;
 }
+
+/** A stretch of a text, as string offsets with `end` exclusive. */
+export interface FooterTextSpan {
+  readonly start: number;
+  readonly end: number;
+}

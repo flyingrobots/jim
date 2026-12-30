@@ -13,7 +13,7 @@ The command line belongs to the workspace, not to the open file. While it is ope
 | Key | Effect |
 | --- | --- |
 | `Esc` | Close the command line without running anything. |
-| `Enter` | Accept the selected completion if that changes the input. Otherwise run the command. |
+| `Enter` | Run the command if the input is a one-letter name such as `:w`, or already matches the selected completion apart from case. Otherwise accept the completion. A command that takes an argument, such as `:e`, is always completed first. |
 | `Tab` | Accept the selected completion and keep typing. |
 | Up, Down | Select another completion. |
 | Left, Right, Backspace | Edit the input. |
@@ -31,7 +31,7 @@ As the user types, Jim shows a completion popup near the command line. The popup
 
 Completions are not a separate mode. They are part of command-line input.
 
-Commands, command arguments and files all fill the same popup. Each source supplies plain completion items, so the popup knows nothing about the file system. The code also has sources for symbols inside the editor, including one backed by Graft, but the running editor does not use them yet.
+Commands, command arguments and files all fill the same popup. Each source supplies plain completion items, so the popup knows nothing about the file system. The code also has a source for symbols inside the editor, backed by Graft, but the running editor does not use it yet.
 
 ## Commands
 
@@ -43,9 +43,9 @@ Command names ignore case. Completing or displaying a command is separate from r
 | `:write`, `:w` | Save the current file to disk. |
 | `:quit`, `:q` | Ask for confirmation, then quit. |
 | `:quit!`, `:q!` | Quit at once, without confirmation. Completions do not list it. |
-| `:wq`, `:x` | Save, then ask for confirmation to quit once the save has finished. If an edit is still waiting for its result, Jim does not go on to quit. |
+| `:wq`, `:x` | Save, then ask for confirmation to quit once the save has finished. If an edit is still waiting for its result, Jim neither saves nor quits. |
 | `:why` | Explain the last meaningful edit, or the text at the cursor. |
-| `:help [command]` | Show all commands, or help for one. |
+| `:help [command]` | Show help for a command. With no command typed, `Enter` completes to `:help edit`, so the full list cannot be reached from the keyboard at present. |
 | `:about`, `:docs`, `:github` | Show or open Jim's links. |
 | `:receipts` | List recent receipts and refusals, and who issued each. |
 | `:try-stale`, `:try-unknown` | Ask for a reading at an old or unknown head, to see who refuses it. |
@@ -73,7 +73,7 @@ When the selected command has required arguments or important variants, Jim show
 | [`src/app/workspace/command-line-validation.ts`](../../../src/app/workspace/command-line-validation.ts) | Whether the input can still become a command. |
 | [`src/app/workspace/command-line-dispatch.ts`](../../../src/app/workspace/command-line-dispatch.ts) | Running a command. |
 | [`src/app/workspace/command-completion.ts`](../../../src/app/workspace/command-completion.ts) | Command, argument and file completion. |
-| [`src/app/workspace/editor-completion.ts`](../../../src/app/workspace/editor-completion.ts) | Completion sources for text in the editor, not in use yet. |
+| [`src/app/workspace/editor-completion.ts`](../../../src/app/workspace/editor-completion.ts) | The interface for completion sources inside the editor, not in use yet. |
 | [`src/ui/inline-completion-popup.ts`](../../../src/ui/inline-completion-popup.ts) | Completion popup rendering. |
 | [`src/ui/inline-completion-popup-geometry.ts`](../../../src/ui/inline-completion-popup-geometry.ts) | Popup placement and flipping. |
 | [`src/ui/workspace-command-line-footer.ts`](../../../src/ui/workspace-command-line-footer.ts) | The input row and its error state. |

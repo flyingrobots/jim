@@ -1,5 +1,6 @@
-# CodeRabbit is paused until the owner approves its return (flyingrobots/jim#651).
-# The cleanup review of pull requests merged meanwhile is flyingrobots/jim#731.
+# CodeRabbit is paused until the owner approves its return.
+# flyingrobots/jim#731 reviews what merged meanwhile and turns auto-review back on.
+# flyingrobots/jim#651 decides when its review is required again.
 reviews:
   auto_review:
     enabled: false

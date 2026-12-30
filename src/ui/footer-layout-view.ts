@@ -42,8 +42,18 @@ const LOCAL_ROW = 0;
 const GLOBAL_ROW = 1;
 const GAP = FOOTER_GAP;
 
-export function renderFooterLayout(options: FooterLayoutViewOptions): Surface {
-  options = { ...options, background: options.presentation.mutedToken };
+/** Text keeps its own foreground; the ground it sits on belongs to the caller. */
+function onCallerBackground(options: FooterLayoutViewOptions): FooterLayoutViewOptions {
+  const { presentation, background: { bg, bgRGB } } = options;
+  return {
+    ...options,
+    background: { ...presentation.mutedToken, bg, bgRGB },
+    presentation: { ...presentation, normalToken: { ...presentation.normalToken, bg, bgRGB } },
+  };
+}
+
+export function renderFooterLayout(request: FooterLayoutViewOptions): Surface {
+  const options = onCallerBackground(request);
   const { presentation, width, background } = options;
   const surface = createSurface(width, presentation.hidden ? ONE_ROW : footerLayoutRows(presentation.layout));
   surface.fill({ char: ' ', fg: background.fg, fgRGB: background.fgRGB, bg: background.bg, bgRGB: background.bgRGB });

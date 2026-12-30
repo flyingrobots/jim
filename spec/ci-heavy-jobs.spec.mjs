@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import { buildReferenceGraph, commitReferenceGraph } from '../scripts/ci/blast-radius.mjs';
 import { changedPaths, planChangedShards } from '../scripts/ci/changed-shards.mjs';
 import { TEST_SHARD_NAMES, discoverSpecFiles } from '../scripts/ci/test-shards.mjs';
 
@@ -77,6 +78,27 @@ test('application changes skip the Rust, Edict and Echo jobs but still build and
   }
 });
 
+const REMOVED = 'src/ui/removed-module.ts';
+const FORMER_READER = 'spec/title-scene.spec.mjs';
+
+/** The base commit's files, where `readers` import the module this change removes. */
+function baseWith(...readers) {
+  const files = Object.fromEntries(readers.map((name) => [name, `import '/${REMOVED}';`]));
+  return () => buildReferenceGraph([REMOVED, ...readers], (name) => files[name] ?? '');
+}
+
+test('a deleted application file runs the specs that reached it before the change', () => {
+  const plan = planChangedShards([REMOVED], { baseGraph: baseWith(FORMER_READER, 'spec/deleted-too.spec.mjs') });
+  assert.deepEqual([plan.full, plan.heavy, plan.code, plan.specs], [false, false, true, [FORMER_READER]]);
+});
+
+test('a deleted file runs everything when the base knows no reader, an Edict job loaded it, or there is no base', () => {
+  assert.equal(planChangedShards([REMOVED], { baseGraph: baseWith() }).full, true);
+  assert.equal(planChangedShards([REMOVED], { baseGraph: baseWith(FORMER_READER, 'edict/tests/reader.mjs') }).full, true);
+  assert.equal(planChangedShards([REMOVED]).full, true);
+  assert.equal(planChangedShards(['native/removed.rs'], { baseGraph: baseWith(FORMER_READER) }).full, true);
+});
+
 test('documentation alone builds nothing and tests nothing', () => {
   for (const paths of [...DOCS_PATHS.map((name) => [name]), DOCS_PATHS]) {
     const plan = planChangedShards(paths);
@@ -129,6 +151,24 @@ test('moving a heavy-job input into a documentation directory still reports the 
     const paths = changedPaths(base, 'HEAD', directory);
     assert.deepEqual([...paths].sort(), ['docs/host.md', 'native/host.rs']);
     assert.equal(planChangedShards(paths).heavy, true);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('a commit graph still knows the readers of a file deleted since', () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'jedit-commit-graph-'));
+  try {
+    git(directory, 'init', '-q', '-b', 'main');
+    for (const folder of ['src', 'spec']) mkdirSync(path.join(directory, folder));
+    writeFileSync(path.join(directory, 'src', 'a.ts'), "export const wide = '編集…';\n");
+    writeFileSync(path.join(directory, 'src', 'b.ts'), "import './a.js';\n");
+    writeFileSync(path.join(directory, 'spec', 'b.spec.mjs'), "import '../src/b.ts';\n");
+    git(directory, 'add', '-A');
+    git(directory, 'commit', '-q', '-m', 'base');
+    const base = git(directory, 'rev-parse', 'HEAD');
+    rmSync(path.join(directory, 'src', 'a.ts'));
+    assert.deepEqual(commitReferenceGraph(base, directory).dependentsOf('src/a.ts'), ['src/a.ts', 'src/b.ts', 'spec/b.spec.mjs']);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

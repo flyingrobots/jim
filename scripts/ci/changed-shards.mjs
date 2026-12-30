@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-import { repositoryReferenceGraph } from './blast-radius.mjs';
+import { commitReferenceGraph, repositoryReferenceGraph } from './blast-radius.mjs';
 import { evaluateFrozenPaths } from './frozen-paths.mjs';
 import { classifyPackageChange, isPackagePath, PACKAGE_CHANGE_KINDS } from './package-change.mjs';
 import {
@@ -52,15 +52,15 @@ if (isMainModule()) {
 /**
  * Chooses the checks for a change. Documentation needs none. Application code, specs and tooling need
  * the specs that reach them. Everything else runs everything: an input of the Rust, Edict and Echo
- * jobs, the CI rules, an ambiguous or absent path, and a path nothing is known to read.
+ * jobs, the CI rules, an ambiguous path, and a path nothing is known to read. A deleted file has the
+ * readers it had in the base commit, so without `options.baseGraph` it runs everything.
  */
 export function planChangedShards(paths, options = {}) {
   if (paths.length === 0) {
     return fullPlan('no-changed-paths');
   }
-  const packageChangeKind = options.packageChangeKind ?? PACKAGE_CHANGE_KINDS.Full;
   const names = paths.map(normalizeRepoPath).sort(compareText);
-  const impacts = names.map((name) => ({ path: name, ...impactForPath(name, packageChangeKind) }));
+  const impacts = names.map((name) => ({ path: name, ...impactForPath(name, options) }));
   const everything = impacts.find((impact) => impact.full);
   if (everything !== undefined) {
     return fullPlan(everything.reason, names);
@@ -83,7 +83,7 @@ export function planChangedShards(paths, options = {}) {
   };
 }
 
-export function impactForPath(pathName, packageChangeKind = PACKAGE_CHANGE_KINDS.Full) {
+function impactForPath(pathName, { packageChangeKind = PACKAGE_CHANGE_KINDS.Full, baseGraph }) {
   if (pathName.split('/').some((segment) => AMBIGUOUS_SEGMENTS.includes(segment))) {
     return fullImpact('ambiguous-path');
   }
@@ -98,20 +98,21 @@ export function impactForPath(pathName, packageChangeKind = PACKAGE_CHANGE_KINDS
   if (DOCS_PATTERN.test(pathName)) {
     return { ...codeImpact('docs-change', []), code: false };
   }
-  return reachedImpact(pathName);
+  repositoryGraph ??= repositoryReferenceGraph();
+  const deleted = !repositoryGraph.has(pathName);
+  return reachedImpact(pathName, deleted && baseGraph !== undefined ? baseGraph() : repositoryGraph);
 }
 
-function reachedImpact(pathName) {
-  repositoryGraph ??= repositoryReferenceGraph();
-  const dependents = repositoryGraph.dependentsOf(pathName);
+function reachedImpact(pathName, graph) {
+  const dependents = graph.dependentsOf(pathName);
   const specs = discoverSpecFiles().filter((spec) => dependents.includes(spec));
   if (specs.length === 0) {
     return fullImpact('no-known-reader');
   }
-  if (repositoryGraph.loadedBy((name) => name.startsWith(EDICT_PREFIX)).has(pathName)) {
+  if (graph.loadedBy((name) => name.startsWith(EDICT_PREFIX)).has(pathName)) {
     return fullImpact('edict-input');
   }
-  const releaseGate = repositoryGraph.loadedBy((name) => name === RELEASE_GATE_SCRIPT).has(pathName);
+  const releaseGate = graph.loadedBy((name) => name === RELEASE_GATE_SCRIPT).has(pathName);
   return { ...codeImpact('reached-by-imports', specs), releaseGate };
 }
 
@@ -171,7 +172,10 @@ function main() {
 
   const plan = options.full
     ? fullPlan(FULL_REASON)
-    : planChangedShards(paths, { packageChangeKind: classifyPackageChange(options.baseRef, options.headRef, paths) });
+    : planChangedShards(paths, {
+      packageChangeKind: classifyPackageChange(options.baseRef, options.headRef, paths),
+      baseGraph: once(() => commitReferenceGraph(options.baseRef)),
+    });
 
   if (options.githubOutput) {
     writeGithubOutput(plan);
@@ -184,6 +188,11 @@ function main() {
   } else {
     process.stdout.write(`${plan.specs.join('\n')}\n`);
   }
+}
+
+function once(compute) {
+  let value;
+  return () => (value ??= compute());
 }
 
 function isMainModule() {

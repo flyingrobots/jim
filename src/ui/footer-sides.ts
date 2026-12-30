@@ -1,3 +1,4 @@
+import { stripAnsi } from '@flyingrobots/bijou';
 import { clipToWidth } from '@flyingrobots/bijou-tui';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
 import { fitLine, visibleLineLength } from './fit-line.js';
@@ -22,8 +23,10 @@ export interface FooterSidesBounds {
 }
 
 /** Lay two texts out at the ends of a row, mirrored for right-to-left; the right text is placed first. */
-export function placeFooterSides(left: string, right: string, bounds: FooterSidesBounds): FooterSides {
+export function placeFooterSides(leftSource: string, rightSource: string, bounds: FooterSidesBounds): FooterSides {
   const { width, direction, rightLimit } = bounds;
+  // Clipping can break a terminal sequence, which would then take cells, so sequences go first.
+  const [left, right] = [stripAnsi(leftSource), stripAnsi(rightSource)];
   const rtl = direction === I18N_TEXT_DIRECTION.Rtl;
   const rightWidth = Math.min(visibleLineLength(right), rightLimit);
   const gap = right.length === 0 ? '' : FOOTER_GAP;

@@ -194,3 +194,17 @@ async function pendingTextAuthority() {
     durability: { intent: { kind: WorkspaceBufferIntentDurabilityKinds.Pending } },
   };
 }
+
+test('A workspace name holding a hyperlink sequence shows its visible text and leaves the count alone', async () => {
+  const name = '\u001b]8;;mailto:a@b.c\u001b\\notes\u001b]8;;\u001b\\';
+  for (const locale of ['en', 'ar']) {
+    for (const footerLayout of LAYOUTS) {
+      const { model } = await setup({ locale, columns: 100, footerLayout, workspaceRoot: `/work/${name}` });
+      const count = model.i18n.t('footer.status.modified_count', { count: 1 });
+      const { rows, presentation } = await footer({ ...model, editor: DIRTY_EDITOR });
+      const label = `${locale} ${footerLayout}`;
+      assert.doesNotMatch(textOf(rows.at(-1)), /8;;|mailto/, label);
+      assert.ok(emphasizedRuns(rows.at(-1), presentation).some(([, text]) => text === count), label);
+    }
+  }
+});

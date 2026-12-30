@@ -6,7 +6,7 @@ import { openedHarness } from "./workspace-text-boundaries-fixtures.mjs";
 
 test('source highlighting consumes reading material after production edit', async () => {
   const highlightInputs = [];
-  const harness = await openedHarness({
+  const harness = await createWorkspaceEchoAppHarness({
     readings: ['before edit', 'highlight from reading'],
     sourceHighlighter: {
       highlight: async (input) => {
@@ -16,9 +16,12 @@ test('source highlighting consumes reading material after production edit', asyn
     },
   });
 
+  // The highlight started by the open must finish, or the edit's request waits behind it.
+  await harness.runAll(await harness.key('enter'));
+  harness.setModel({ ...harness.model, focusPane: 'editor', fileDrawerOpen: false });
+
   await harness.key('i');
-  const { commands } = await harness.runFirst(await harness.key('X', { shift: true }));
-  await Promise.all(commands.map((command) => command()));
+  await harness.runAll(await harness.key('X', { shift: true }));
 
   assert.equal(highlightInputs.at(-1).text, 'highlight from reading');
 });

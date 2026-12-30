@@ -12,7 +12,7 @@ import type { SourceHighlighter } from '../../ports/source-highlighter.js';
 import { directoryChangeFailure } from './directory-change-failure.js';
 import { updateInlineDirectoryKey } from './file-tree-expansion.js';
 import { withFocusPane } from './focus.js';
-import { isWorkspaceMarkdownFile } from './editor-session.js';
+import { beginMissingProjectionRefresh, isWorkspaceMarkdownFile } from './editor-session.js';
 import { ViewModes } from './view-mode.js';
 import { FocusPanes } from '../../ui/panel-focus.js';
 import type { WorkspaceModel } from './model.js';
@@ -151,7 +151,7 @@ function openEditorEntry(
   const withCurrentBuffer = syncActiveWorkspaceBufferRecord(model);
   const existingBuffer = findWorkspaceBufferRecordByPath(withCurrentBuffer, path);
   if (existingBuffer != null) {
-    return [activateWorkspaceBufferRecord(withCurrentBuffer, existingBuffer, atMs), []];
+    return beginMissingProjectionRefresh(activateWorkspaceBufferRecord(withCurrentBuffer, existingBuffer, atMs), deps);
   }
   const requestId = model.textRequestId + 1;
   return [withFocusPane({

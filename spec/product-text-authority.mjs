@@ -123,7 +123,7 @@ const slots = {
       'selectedIndex fileHoveredIndex fileExplorerPreviewRequestId textRequestId fileDrawerProgress',
       'graftDrawerProgress quitAfterSaveRequestId settingsFocusIndex graftDiagnosticsRequestId',
       'graftRequestId graftSelectedIndex expandedProjectionLaneIndex sourceHighlightRequestId',
-      'columns rows time lastFrameMs frameTimeMs',
+      'sourceHighlightInFlightId columns rows time lastFrameMs frameTimeMs',
     ].join(' '),
     'Readonly<Record<string,FileTreeNode>>': 'fileTree',
     'FileSearchState': 'fileSearch',

@@ -483,7 +483,7 @@ This section addresses the most common question from developers new to TEA: _how
 
 The `update` function processes **one message at a time**. Bijou's event loop is single-threaded (Node.js event loop). There is no possibility of two `update` calls running simultaneously.
 
-However, multiple `Cmd` effects _can be in flight concurrently_. Consider what happens when a user opens a file:
+However, multiple `Cmd` effects _can be in flight concurrently_. Consider what happens when a user opens a file while the Graft drawer is open (with the drawer closed there is no `graftRefreshCmd`):
 
 ```mermaid
 sequenceDiagram
@@ -1637,7 +1637,7 @@ sequenceDiagram
     participant API as graft-api-session adapter
     participant GraftLib as @flyingrobots/graft API
 
-    UI->>WS: file opened / graft drawer opened
+    UI->>WS: file opened with graft drawer open / graft drawer opened
     WS->>Graft: loadGraftInfo(path)
     Graft->>API: callTool("file_outline" / "graft_diff", { path })
     API->>GraftLib: createRepoLocalGraft + callGraftTool
@@ -1682,7 +1682,7 @@ sequenceDiagram
     Update->>TextSession: observeWindow(default aperture)
     TextSession-->>Reading: Observed text window + evidence posture
     Reading-->>Update: WorkspaceTextAuthority cache projection
-    Update-->>Bijou: [newModel, [graftRefreshCmd, highlightCmd]]
+    Update-->>Bijou: [newModel, [graftRefreshCmd if the Graft drawer is open, highlightCmd]]
     Bijou->>View: view(newModel)
     View-->>Bijou: Surface with file content
     Bijou->>User: terminal renders file content

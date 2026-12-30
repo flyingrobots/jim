@@ -147,9 +147,14 @@ const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export function clipFooterIdentity(identity: string, width: number): string {
   if (width <= 0) return '';
   if (visibleLineLength(identity) <= width) return identity;
-  const characters = Array.from(GRAPHEMES.segment(identity), ({ segment }) => segment);
-  while (characters.length > 0 && visibleLineLength(characters.join('')) > width - 1) characters.shift();
-  return `…${characters.join('')}`;
+  let room = width - 1;
+  let start = identity.length;
+  for (const { segment, index } of Array.from(GRAPHEMES.segment(identity)).reverse()) {
+    room -= visibleLineLength(segment);
+    if (room < 0) break;
+    start = index;
+  }
+  return `…${identity.slice(start)}`;
 }
 
 function paintFilter(surface: Surface, options: FooterLayoutViewOptions): void {

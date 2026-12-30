@@ -143,8 +143,8 @@ function renderProjectionLane(
   return [
     formatProjectionTitle(lane.title),
     `state: ${formatReceiptScalar(lane.state)}`,
-    ...(lane.digest == null ? [] : [`${lane.digest.label}: ${formatReceiptScalar(lane.digest.value)}`]),
     ...lane.metadata.map((entry) => `${entry.label}: ${formatReceiptScalar(entry.value)}`),
+    ...(lane.digest == null ? [] : [`${lane.digest.label}: ${formatReceiptScalar(lane.digest.value)}`]),
     ...lane.summaryLines.map(formatReceiptScalar),
     ...expandedProjectionPayloadLines(lane, index, expandedProjectionLaneIndex),
   ];

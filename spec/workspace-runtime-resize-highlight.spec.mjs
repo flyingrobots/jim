@@ -12,6 +12,7 @@ const SOURCE_LINES = Object.freeze(
   Array.from({ length: SOURCE_LINE_COUNT }, (_, row) => `export const row${row} = ${row};`),
 );
 const CURSOR_ROW = 30;
+const SHORT_SOURCE_LINES = Object.freeze(SOURCE_LINES.slice(0, 3));
 const GROWN_ROWS = 12;
 const WIDENED_COLUMNS = 10;
 const PREVIEW_TOGGLE_KEY = 'f3';
@@ -37,6 +38,25 @@ test('widening the workspace keeps the visible source rows and their highlights'
   await workspace.resize({ columns: columns + WIDENED_COLUMNS });
 
   assert.equal(workspace.model.columns, columns + WIDENED_COLUMNS);
+  assert.deepEqual(workspace.visibleSourceRange(), before);
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+});
+
+test('growing or shrinking below the last source row keeps the highlights of a short file', async () => {
+  const workspace = await openedWorkspace(SOURCE_FILE, SHORT_SOURCE_LINES);
+  const { rows, sourceHighlight: highlight } = workspace.model;
+  const before = workspace.visibleSourceRange();
+  assert.notEqual(highlight, undefined);
+
+  await workspace.grow();
+
+  assert.deepEqual(workspace.visibleSourceRange(), grownRange(before));
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+
+  await workspace.resize({ rows });
+
   assert.deepEqual(workspace.visibleSourceRange(), before);
   assert.deepEqual(workspace.requestedRanges(), []);
   assert.equal(workspace.model.sourceHighlight, highlight);
@@ -93,13 +113,13 @@ function grownRange(range) {
   return { ...range, lineCount: range.lineCount + GROWN_ROWS };
 }
 
-async function openedWorkspace(file) {
-  const workspace = await sourceWorkspace(file);
+async function openedWorkspace(file, lines = SOURCE_LINES) {
+  const workspace = await sourceWorkspace(file, lines);
   await workspace.open();
   return workspace;
 }
 
-async function sourceWorkspace(file) {
+async function sourceWorkspace(file, lines = SOURCE_LINES) {
   const [viewport, runtimeModule, session] = await Promise.all([
     importDist('app', 'workspace', 'viewport.js'),
     importDist('app', 'workspace', 'runtime.js'),
@@ -109,7 +129,7 @@ async function sourceWorkspace(file) {
   const text = interruptibleReadBack(session.createWorkspaceProductionTextSession(createWebEchoHost()));
   const harness = await createWorkspaceEchoAppHarness({
     ...file,
-    hostLines: SOURCE_LINES,
+    hostLines: lines,
     productionTextSession: text.session,
     sourceHighlighter: highlighter.port,
   });

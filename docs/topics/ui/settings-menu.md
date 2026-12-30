@@ -41,7 +41,7 @@ The settings drawer can include these rows, depending on runtime capabilities:
 | `Language` | Cycle the active UI locale. |
 | `Theme` | Cycle the active theme. |
 | `Theme mode` | Switch automatic, dark, or light mode. |
-| `Footer` | Toggle expanded footer details. |
+| `Footer` | Cycle the footer layout: focused, per pane or compact. |
 | `Line numbers` | Switch absolute or cursor-relative gutter line numbers. |
 | `Dim gutter` | Select the theme's dimmed gutter token set. |
 | `Causal markers` | Choose the causal head used as the gutter comparison basis. |

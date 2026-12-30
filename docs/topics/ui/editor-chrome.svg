@@ -7,7 +7,7 @@
   </style>
   <rect class="canvas" width="1200" height="760"/>
   <text class="label" x="40" y="44">Editor chrome</text>
-  <text class="small" x="40" y="70">The source viewport is framed by gutter, title, mode hints, cursor position, and posture.</text>
+  <text class="small" x="40" y="70">The source viewport is framed by gutter, title and a footer with mode, path and cursor position.</text>
 
   <text class="label" x="70" y="122">wide</text>
   <rect class="term" x="70" y="140" width="1060" height="270"/>
@@ -23,9 +23,9 @@
   <text class="yellow" x="178" y="274" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">}</text>
   <text class="code" x="154" y="296">this is a change</text>
   <rect x="286" y="283" width="9" height="19" fill="#82aaff"/>
-  <text class="small" x="94" y="382">INSERT 5:17 [text input - esc normal - ctrl+s save]</text>
-  <text class="tiny" x="94" y="400">/repo/settings.local.json</text>
-  <text class="micro" x="430" y="400">[intent:idle | causal:unsaved | file:saved | git:unknown | remote:unknown | main | fs:unmaterialized | target:main | +0/-0]</text>
+  <text class="small" x="94" y="382">INSERT modified /repo/settings.local.json   5:17</text>
+  <text class="tiny" x="94" y="400">jim.  Preview  Ln 5, Col 17  UTF-8  JSON  local  /repo</text>
+  <text class="micro" x="430" y="400">1 modified · 1 buffers</text>
 
   <text class="label" x="70" y="462">narrow</text>
   <rect class="term" x="70" y="480" width="520" height="215"/>
@@ -37,8 +37,8 @@
   <text class="code green" x="120" y="570">+</text><text class="code cyan" x="120" y="592">?</text>
   <text class="code" x="144" y="548">relative numbers</text>
   <text class="green" x="144" y="570" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">keep Vim motions usable</text>
-  <text class="tiny" x="92" y="670">NORMAL 12:4 [: command - F2]</text>
-  <text class="tiny" x="92" y="687">/repo/file.ts</text>
+  <text class="tiny" x="92" y="670">NORMAL …/file.ts   12:4</text>
+  <text class="tiny" x="92" y="687">/repo   0 modified</text>
 
   <text class="label" x="670" y="462">xs</text>
   <rect class="term" x="670" y="480" width="260" height="215"/>

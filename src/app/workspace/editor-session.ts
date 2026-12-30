@@ -91,7 +91,11 @@ function visibleSourceRowsChanged(before: WorkspaceModel, resized: WorkspaceMode
     return false;
   }
   return before.editor?.scrollRow !== resized.editor.scrollRow
-    || editorViewport(before).height !== editorViewport(resized).height;
+    || visibleSourceRowCount(before) !== visibleSourceRowCount(resized);
+}
+
+function visibleSourceRowCount(model: WorkspaceModel): number | undefined {
+  return model.editor && Math.min(editorViewport(model).height, model.editor.lines.length - model.editor.scrollRow);
 }
 
 export function beginGraftRefresh(

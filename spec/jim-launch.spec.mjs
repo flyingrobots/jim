@@ -12,7 +12,13 @@ function npm(cwd, ...args) {
   return spawnSync('npm', args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, npm_config_offline: 'true', npm_config_omit: 'dev', npm_config_audit: 'false' },
+    env: {
+      ...process.env,
+      npm_config_offline: 'true',
+      npm_config_omit: 'dev',
+      npm_config_audit: 'false',
+      npm_config_loglevel: 'notice',
+    },
   });
 }
 

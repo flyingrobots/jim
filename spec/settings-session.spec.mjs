@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { createEventBus } from '@flyingrobots/bijou-tui';
 import { createI18nMock } from './i18n-mock.mjs';
-import { REPO_ROOT, ensureDistBuilt } from './dist-helpers.mjs';
+import { REPO_ROOT, ensureDistBuilt, importDist } from './dist-helpers.mjs';
 
 const KEYBINDINGS_PATH = path.join(REPO_ROOT, 'dist', 'app', 'keybindings.js');
 const SESSION_PATH = path.join(REPO_ROOT, 'dist', 'app', 'settings-session.js');
 const THEMES_PATH = path.join(REPO_ROOT, 'dist', 'ui', 'jedit-themes.js');
+const TERMINAL_ENTER_BYTE = '\r';
+const TERMINAL_SPACE_BYTE = ' ';
 
 async function loadSettingsModules() {
   await ensureDistBuilt();
@@ -17,6 +20,34 @@ async function loadSettingsModules() {
     settings: await import(pathToFileURL(SESSION_PATH).href),
     themes: await import(pathToFileURL(THEMES_PATH).href),
   };
+}
+
+// The key message Jim's production terminal boundary emits for one raw input byte.
+async function terminalKeyMessage(rawByte) {
+  const { workspaceTerminalIO } = await importDist('adapters', 'workspace-terminal-io.js');
+  let input;
+  const rawIO = {
+    rawInput: (handler) => {
+      input = handler;
+      return { dispose() {} };
+    },
+    onResize: () => ({ dispose() {} }),
+  };
+  const bus = createEventBus();
+  const received = [];
+  bus.on((msg) => received.push(msg));
+  const connection = bus.connectIO(workspaceTerminalIO(rawIO), { mouse: true });
+  input(rawByte);
+  connection.dispose();
+  assert.equal(received.length, 1, 'the terminal parser emits one key message for one raw byte');
+  return received[0];
+}
+
+// Every handler records which settings action ran and with what argument.
+function recordingSettingsHandlers() {
+  return new Proxy({}, {
+    get: (_target, handlerName) => (model, argument) => [{ ...model, activated: { handlerName, argument } }, []],
+  });
 }
 
 test('jedit settings rows expose theme, footer, and markdown preview preferences', async () => {
@@ -213,6 +244,36 @@ test('settings key reducer closes, moves, and activates focused settings rows', 
     handlers,
   );
   assert.equal(diagnostics.diagnosticsOpened, true);
+});
+
+test('a canonical Space key event activates the same focused settings row as Enter', async () => {
+  const { settings, themes } = await loadSettingsModules();
+  const enter = await terminalKeyMessage(TERMINAL_ENTER_BYTE);
+  const space = await terminalKeyMessage(TERMINAL_SPACE_BYTE);
+  const baseModel = {
+    i18n: createI18nMock(),
+    jeditTheme: themes.availableJeditThemes()[0],
+    footerVisible: true,
+    lineNumberMode: 'absolute',
+    gutterDimmed: false,
+    causalGutterBasis: { kind: 'last-save' },
+    markdownPreviewActive: true,
+    diagnosticsAvailable: true,
+    viewMode: 'source',
+    settingsOpen: true,
+    settingsFocusIndex: 0,
+  };
+  const rows = settings.jeditSettingsRows(baseModel);
+  const handlers = recordingSettingsHandlers();
+  const activations = (keyMessage) => rows.map((row, settingsFocusIndex) => {
+    const [model] = settings.updateJeditSettingsFromKey(keyMessage, { ...baseModel, settingsFocusIndex }, rows, handlers);
+    return [row.id, model.activated];
+  });
+
+  assert.notEqual(space.key, enter.key);
+  const activatedByEnter = activations(enter);
+  assert.ok(activatedByEnter.some(([, activated]) => activated != null), 'Enter activates a focused settings row');
+  assert.deepEqual(activations(space), activatedByEnter);
 });
 
 test('jedit settings rows hide diagnostics when diagnostics are unavailable', async () => {

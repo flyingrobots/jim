@@ -40,7 +40,7 @@ The settings drawer can include these rows, depending on runtime capabilities:
 | --- | --- |
 | `Language` | Cycle the active UI locale. |
 | `Theme` | Cycle the active theme. |
-| `Light/dark` | Switch automatic, dark, or light mode. |
+| `Light/dark` | Switch between dark and light mode. |
 | `Footer` | Show or hide the footer. |
 | `Footer layout` | Cycle the footer layout: focused, per pane or compact. |
 | `Filepaths` | Show paths from the Git root or as absolute paths. |

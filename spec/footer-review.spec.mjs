@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mkdtempSync, writeFileSync, readFileSync, symlinkSync, lstatSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { openedHarness } from './workspace-echo-test-utils.mjs';
 import { importDist, mockRuntime } from './workspace-helpers.mjs';
 async function setup(overrides = {}) {
   const { createWorkspaceRuntime } = await importDist('app', 'workspace', 'runtime.js');
@@ -15,6 +16,15 @@ async function setup(overrides = {}) {
   return { runtime, model: { ...runtime.init()[0], ...overrides } };
 }
 const line = (surface, y) => Array.from({ length: surface.width }, (_, x) => surface.get(x, y).char).join('');
+/** Opens /repo/notes.md with the shipped catalogue and reads the focused footer row off the rendered workspace. */
+async function openedFooter() {
+  const { BijouI18nAdapter } = await importDist('adapters', 'bijou-i18n-adapter.js');
+  const app = await openedHarness({ i18n: new BijouI18nAdapter() });
+  const press = async (...keys) => {
+    for (const key of keys) await app.runAll(await app.key(key));
+  };
+  return { app, press, focusedRow: () => app.renderWorkspaceText().split('\n').at(-2) ?? '' };
+}
 test('RTL footer layouts align local identity logically and preserve literal paths', async () => {
   const { runtime, model } = await setup({ columns: 100, rows: 24 });
   for (const footerLayout of ['focused', 'per-pane', 'compact']) {
@@ -83,6 +93,37 @@ test('The footer renders the leader-capture hint while Settings captures a key',
   const idle = runtime.view({ ...capturing, leaderCaptureActive: false });
   const idleFooter = [line(idle, 22), line(idle, 23)].join('\n');
   assert.ok(!idleFooter.includes(model.i18n.t('settings.rows.leader.capture')), idleFooter);
+});
+test('The focused footer row names the editor mode through Insert, the Markdown preview and back to Normal', async () => {
+  const { press, focusedRow } = await openedFooter();
+  assert.match(focusedRow(), /^NORMAL \/repo\/notes\.md\s+1:1$/);
+  await press('i');
+  assert.match(focusedRow(), /^INSERT \/repo\/notes\.md\s+1:1$/);
+  await press('escape', 'f3');
+  assert.match(focusedRow(), /^PREVIEW \/repo\/notes\.md\s+1:1$/);
+  await press('f3');
+  assert.match(focusedRow(), /^NORMAL \/repo\/notes\.md\s+1:1$/);
+});
+test('A pending operator shows beside the mode until Escape cancels it', async () => {
+  const { press, focusedRow } = await openedFooter();
+  for (const operator of ['c', 'd', 'y', 'g']) {
+    await press(operator);
+    assert.match(focusedRow(), new RegExp(`^NORMAL ${operator} /repo/notes\\.md\\s+1:1$`));
+    await press('escape');
+    assert.match(focusedRow(), /^NORMAL \/repo\/notes\.md\s+1:1$/);
+  }
+});
+test('While Settings owns focus the focused row names the setting, not the editor mode or cursor', async () => {
+  const { settingsRows } = await importDist('app', 'workspace', 'settings.js');
+  const { app, press, focusedRow } = await openedFooter();
+  await press('l', 'l', 'l');
+  assert.match(focusedRow(), /^NORMAL \/repo\/notes\.md\s+1:4$/);
+  await press('f2');
+  const setting = settingsRows(app.model)[app.model.settingsFocusIndex];
+  assert.ok(focusedRow().startsWith(`SETTINGS ${setting.label} `), focusedRow());
+  assert.doesNotMatch(focusedRow(), /NORMAL|1:4/);
+  await press('escape');
+  assert.match(focusedRow(), /^NORMAL \/repo\/notes\.md\s+1:4$/);
 });
 test('Filename clipping never keeps part of a grapheme cluster', async () => {
   const { clipFooterIdentity } = await importDist('ui', 'footer-layout-view.js');

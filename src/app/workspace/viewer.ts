@@ -5,7 +5,6 @@ import {
   renderWorkspaceFooter,
   activeWorkspaceTitle,
   centerLine,
-  type WorkspaceFooterCursorPosition,
 } from '../../ui/workspace-chrome.js';
 import { paintActivePaneEdge } from '../../ui/workspace-focus-edge.js';
 import { DrawerKinds, resolveWorkspaceLayout } from '../../ui/drawer-layout.js';
@@ -17,24 +16,18 @@ import {
 import type { WorkspaceModel } from './model.js';
 import {
   createViewerContentRenderer,
-  isWorkspaceMarkdownPreviewAvailable,
   type ViewerContentRenderer,
 } from './viewer-content.js';
 import { renderDrawer } from './viewer-drawers.js';
 import { fillSurface } from './surface-fill.js';
 import { renderSmallTerminalNotice } from './small-terminal-view.js';
 import { paintWorkspaceOverlays, workspaceFeedbackOverlay } from './viewer-overlays.js';
-import {
-  workspaceFooterCommandSummary,
-  workspaceFooterTextPosture,
-} from './workspace-footer-posture.js';
 import type { JeditColorStop, JeditStyleToken } from '../../ui/jedit-theme.js';
 
 const COMMAND_LINE_WARNING_VARIABLE = 'warning';
 const COMMAND_LINE_ERROR_FALLBACK_BACKGROUND = '#6f1d1b';
 const COMMAND_LINE_ERROR_FALLBACK_FOREGROUND = '#ffeef0';
 const COMMAND_LINE_ERROR_FALLBACK_BACKGROUND_RGB: readonly [number, number, number] = [111, 29, 27];
-const CURSOR_POSITION_DISPLAY_OFFSET = 1;
 
 export { updateViewerFromKey } from './viewer-key.js';
 
@@ -129,55 +122,13 @@ function paintWorkspaceFooter(screen: Surface, model: WorkspaceModel): void {
       renderWorkspaceFooter({
         footerPresentation: workspaceFooterPresentation(model),
         i18n: model.i18n,
-        focusPane: model.focusPane,
-        fileDrawerOpen: model.fileDrawerOpen,
-        fileSearchEditing: model.fileSearchEditing,
-        graftDrawerOpen: model.graftDrawerOpen,
-        viewMode: model.viewMode,
-        markdownPreviewActive: isWorkspaceMarkdownPreviewAvailable(model),
-        editorMode: model.editor?.mode,
-        editorCursorPosition: workspaceFooterCursorPosition(model),
-        pendingNormal: model.editor?.pendingNormal,
-        settingsOpen: model.settingsOpen,
-        leaderCaptureActive: model.leaderCaptureActive,
-        cwd: model.cwd,
-        selectedEntry: model.entries[model.selectedIndex],
-        editorPath: model.editor?.path,
-        textPosture: workspaceFooterTextPosture(model),
-        graftPath: model.graftInfo?.path,
-        graftSelection: selectedGraftSelection(model),
         commandLine: model.commandLine,
         commandLineError: commandLineErrorToken(model),
-        commandSummary: workspaceFooterCommandSummary(model),
       }, model.columns, model.jeditTheme.surface.footer),
       0,
       model.rows - workspaceFooterRows(model),
     );
   }
-}
-
-function workspaceFooterCursorPosition(
-  model: WorkspaceModel,
-): WorkspaceFooterCursorPosition | undefined {
-  const editor = model.editor;
-  return editor == null
-    ? undefined
-    : {
-      line: editor.cursorRow + CURSOR_POSITION_DISPLAY_OFFSET,
-      col: editor.cursorCol + CURSOR_POSITION_DISPLAY_OFFSET,
-    };
-}
-
-function selectedGraftSelection(model: WorkspaceModel): { kind: string; name: string; startLine: number } | undefined {
-  const selected = model.graftInfo?.outlineItems[model.graftSelectedIndex];
-  if (selected == null) {
-    return undefined;
-  }
-  return {
-    kind: selected.kind,
-    name: selected.name,
-    startLine: selected.startLine,
-  };
 }
 
 function commandLineErrorToken(model: WorkspaceModel): JeditStyleToken {

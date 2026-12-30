@@ -56,6 +56,10 @@ export async function highlightedWorkspace({ marginRows } = {}) {
         provider.fail();
         await running.idle();
       },
+      async answerUnavailable() {
+        provider.answerUnavailable();
+        await running.idle();
+      },
     },
     viewport: visibleRange,
     requested: provider.requested,
@@ -150,7 +154,7 @@ function deferredHighlighter(marginRows) {
         const reading = { path, partial: false, spans: [], projection: input.projection };
         ranges.set(reading, range);
         requests = [...requests, range];
-        held.push({ resolve: () => resolve(reading), reject });
+        held.push({ path, resolve, reading, reject });
       }),
     },
     waiting: () => held.length,
@@ -160,7 +164,13 @@ function deferredHighlighter(marginRows) {
       requests = [];
     },
     finish() {
-      held.shift().resolve();
+      const { resolve, reading } = held.shift();
+      resolve(reading);
+    },
+    /** Answers as the real highlighters do when their parser fails. */
+    answerUnavailable() {
+      const { path, resolve } = held.shift();
+      resolve({ path, partial: true, spans: [], notice: 'highlighter failed' });
     },
     fail() {
       held.shift().reject(new Error('highlighter failed'));

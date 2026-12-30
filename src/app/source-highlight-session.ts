@@ -21,7 +21,7 @@ export interface SourceHighlightState {
   readonly sourceHighlightLoading: boolean;
   /** Advances when the text or file changes, so an older request's result is not published. */
   readonly sourceHighlightRequestId: number;
-  /** The text and rows the published highlight answers for. */
+  /** The text and rows last answered for. After a failure, the published highlight may hold fewer rows. */
   readonly sourceHighlightCoverage?: SourceHighlightCoverage;
   /** The request the provider is working on, and what it will answer for. Others wait until it settles. */
   readonly sourceHighlightInFlightId?: number;
@@ -158,8 +158,17 @@ export function reduceSourceHighlightMsg<Model extends SourceHighlightState>(mod
   }
   const settled = { sourceHighlightInFlightId: undefined, sourceHighlightInFlightCoverage: undefined, sourceHighlightLoading: false };
   return msg.requestId === model.sourceHighlightRequestId
-    ? Object.assign({}, model, settled, { sourceHighlight: msg.info, sourceHighlightCoverage: model.sourceHighlightInFlightCoverage })
+    ? Object.assign({}, model, settled, {
+      sourceHighlight: publishedReading(model.sourceHighlight, msg.info),
+      sourceHighlightCoverage: model.sourceHighlightInFlightCoverage,
+    })
     : Object.assign({}, model, settled);
+}
+
+// The colours still held are always for the text just asked about, so a failed answer need not remove them.
+function publishedReading(held: SourceHighlightReading | undefined, answer: SourceHighlightReading): SourceHighlightReading {
+  const failed = answer.error != null || (answer.partial && answer.spans.length === 0);
+  return failed ? held ?? answer : answer;
 }
 
 export function shouldRefreshSourceHighlight(previous: SourceHighlightEditor, next: SourceHighlightEditor): boolean {

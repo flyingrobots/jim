@@ -310,6 +310,20 @@ test('wheeling at the top of a file repeats neither a highlight nor a failed req
   assert.equal(workspace.provider.waiting(), 0);
 });
 
+for (const failure of ['fail', 'answerUnavailable']) {
+  test(`a request for the next rows that ends in ${failure} keeps the colours shown and is not repeated`, async () => {
+    const workspace = await highlightedWorkspace({ marginRows: MARGIN_ROWS });
+    const highlighted = workspace.shownRange();
+    while (workspace.provider.waiting() === 0) await workspace.key('pagedown');
+
+    await workspace.provider[failure]();
+
+    assert.deepEqual(workspace.shownRange(), highlighted);
+    workspace.tick();
+    assert.equal(workspace.provider.waiting(), 0);
+  });
+}
+
 test('an idle Markdown preview requests nothing and keeps its model', async () => {
   const workspace = await highlightedWorkspace();
   await workspace.activate(MARKDOWN_INDEX);

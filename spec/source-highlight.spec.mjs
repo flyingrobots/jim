@@ -134,6 +134,37 @@ test("source highlight painter applies jedit theme token styles to Graft-derived
   ]);
 });
 
+test("source highlight painter colours rows of a span that starts above the first drawn row", async () => {
+  const { createSurface } = await import("@flyingrobots/bijou");
+  const { port, sourceWindow, sourceHighlight, themeBuilder } =
+    await loadSourceHighlightModules();
+  const commentColor = themeBuilder.rgb(130, 130, 140);
+  const theme = themeBuilder.defineJeditTheme("source-tall-span-spec", (draft) => {
+    draft.source.comment.foregroundColor = commentColor;
+  });
+  const surface = createSurface(8, 1, { char: " ", empty: false });
+  const reading = sourceWindow.createSourceWindowReadingFromLines({
+    lines: ["/* one", "two", "three */"],
+    startLine: 1,
+    lineCount: 1,
+  });
+  const comment = {
+    role: port.SOURCE_HIGHLIGHT_ROLE.Comment,
+    range: { start: { row: 0, column: 0 }, end: { row: 2, column: 8 } },
+  };
+
+  sourceHighlight.paintHighlightedSourceWindow(
+    surface,
+    reading,
+    { path: "src/app.ts", partial: false, spans: [comment] },
+    { x: 0, y: 0, scrollCol: 0, width: 8, height: 1, theme },
+  );
+
+  const cell = surface.get(0, 0);
+  assert.equal(cell.char, "t");
+  assert.equal(cell.fg, commentColor.hex);
+});
+
 test("source highlight painter fills blank viewport rows with theme background", async () => {
   const { createSurface } = await import("@flyingrobots/bijou");
   const { sourceWindow, sourceHighlight, themeBuilder } =

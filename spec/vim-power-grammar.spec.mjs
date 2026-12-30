@@ -19,11 +19,19 @@ test('Vim grammar tokenizer matches syntax snapshots', async () => {
 test('Vim grammar token kind constants are stable for agent witnesses', async () => {
   const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
 
-  assert.equal(grammar.VimGrammarTokenKinds.Count, 'count');
-  assert.equal(grammar.VimGrammarTokenKinds.Register, 'register');
-  assert.equal(grammar.VimGrammarTokenKinds.Operator, 'operator');
-  assert.equal(grammar.VimGrammarTokenKinds.Motion, 'motion');
-  assert.equal(grammar.VimGrammarTokenKinds.TextObject, 'textObject');
-  assert.equal(grammar.VimGrammarTokenKinds.CommandLineInvocation, 'commandLineInvocation');
-  assert.equal(grammar.VimGrammarTokenKinds.MacroControl, 'macroControl');
+  assert.deepEqual(grammar.VimGrammarTokenKinds, {
+    CommandLineInvocation: 'commandLineInvocation',
+    CommandLineText: 'commandLineText',
+    Count: 'count',
+    MacroControl: 'macroControl',
+    Mark: 'mark',
+    ModeSwitch: 'modeSwitch',
+    Motion: 'motion',
+    Operator: 'operator',
+    Prefix: 'prefix',
+    Register: 'register',
+    TextObject: 'textObject',
+    Unknown: 'unknown',
+    VisualPrefix: 'visualPrefix',
+  });
 });

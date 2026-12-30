@@ -18,11 +18,13 @@ import {
   REGISTER_PREFIX,
   SINGLE_MOTIONS,
   SINGLE_OPERATORS,
+  STANDALONE_OPERATORS,
   TEXT_OBJECT_AROUND_PREFIX,
   TEXT_OBJECT_AROUND_SCOPE,
   TEXT_OBJECT_INNER_PREFIX,
   TEXT_OBJECT_INNER_SCOPE,
   TEXT_OBJECTS,
+  VimGrammarTokenKinds,
   VimMarkActionNames,
   VISUAL_PREFIXES,
   type VimCommandLineInvocationToken,
@@ -81,8 +83,17 @@ interface TokenRead {
   readonly tokens: readonly VimGrammarToken[];
 }
 
-type TokenReader = (keys: readonly string[], index: number) => TokenRead | undefined;
+type TokenReader = (
+  keys: readonly string[],
+  index: number,
+  preceding: readonly VimGrammarToken[],
+) => TokenRead | undefined;
 type KeyTokenReader = (key: string, index: number) => TokenRead | undefined;
+
+// Tokens that can follow a visual prefix without ending the selection.
+const SELECTION_TOKEN_KINDS: ReadonlySet<VimGrammarToken['kind']> = new Set([
+  VimGrammarTokenKinds.Count, VimGrammarTokenKinds.Motion, VimGrammarTokenKinds.TextObject,
+]);
 
 const TOKEN_READERS: readonly TokenReader[] = [
   readCommandLine,
@@ -108,16 +119,16 @@ export function tokenizeVimKeys(keys: readonly string[]): readonly VimGrammarTok
   const tokens: VimGrammarToken[] = [];
   let index = 0;
   while (index < keys.length) {
-    const read = readToken(keys, index);
+    const read = readToken(keys, index, tokens);
     tokens.push(...read.tokens);
     index = read.nextIndex;
   }
   return tokens;
 }
 
-function readToken(keys: readonly string[], index: number): TokenRead {
+function readToken(keys: readonly string[], index: number, preceding: readonly VimGrammarToken[]): TokenRead {
   for (const reader of TOKEN_READERS) {
-    const read = reader(keys, index);
+    const read = reader(keys, index, preceding);
     if (read != null) {
       return read;
     }
@@ -157,13 +168,26 @@ function readRegister(keys: readonly string[], index: number): TokenRead | undef
   return singleToken(registerToken(name, index), index + 2);
 }
 
-function readTextObject(keys: readonly string[], index: number): TokenRead | undefined {
+function readTextObject(
+  keys: readonly string[],
+  index: number,
+  preceding: readonly VimGrammarToken[],
+): TokenRead | undefined {
   const scope = textObjectScope(keys[index]);
   const target = TEXT_OBJECTS.get(keys[index + 1] ?? '');
-  if (scope == null || target == null) {
+  if (scope == null || target == null || !(awaitsOperatorTarget(preceding) || extendsVisualSelection(preceding))) {
     return undefined;
   }
   return singleToken(textObjectToken(scope, target, keys.slice(index, index + 2), index), index + 2);
+}
+
+function awaitsOperatorTarget(preceding: readonly VimGrammarToken[]): boolean {
+  const last = preceding.findLast((token) => token.kind !== VimGrammarTokenKinds.Count);
+  return last?.kind === VimGrammarTokenKinds.Operator && !STANDALONE_OPERATORS.has(last.operator);
+}
+
+function extendsVisualSelection(preceding: readonly VimGrammarToken[]): boolean {
+  return preceding.findLast((token) => !SELECTION_TOKEN_KINDS.has(token.kind))?.kind === VimGrammarTokenKinds.VisualPrefix;
 }
 
 function readMacro(keys: readonly string[], index: number): TokenRead | undefined {

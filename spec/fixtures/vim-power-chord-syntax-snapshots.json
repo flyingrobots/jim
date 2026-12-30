@@ -265,17 +265,18 @@
     }
   },
   {
-    "name": "stray text object",
+    "name": "insert mode switch with a trailing quote",
     "keys": ["i", "\""],
     "syntax": {
       "kind": "invalid",
-      "family": "textObject",
+      "family": "modeSwitch",
       "keys": ["i", "\""],
       "tokens": [
-        { "kind": "textObject", "raw": ["i", "\""], "at": 0, "scope": "inner", "target": "doubleQuote" }
+        { "kind": "modeSwitch", "raw": ["i"], "at": 0, "modeSwitch": "insertBefore" },
+        { "kind": "prefix", "raw": ["\""], "at": 1, "prefix": "\"" }
       ],
-      "textObject": { "scope": "inner", "target": "doubleQuote" },
-      "obstruction": "strayTextObject"
+      "modeSwitch": "insertBefore",
+      "obstruction": "trailingTokens"
     }
   },
   {

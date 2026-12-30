@@ -2,6 +2,7 @@ import type { WorkspaceModel } from './model.js';
 import { WorkspaceTextAuthorityKinds } from './workspace-text-authority.js';
 import { WorkspaceBufferIntentDurabilityKinds } from './workspace-buffer-durability.js';
 import { footerStatusSegments } from './footer-status-segments.js';
+import type { FooterTextSpan } from './footer-observation.js';
 
 const COPY = Object.freeze({
   ModifiedCount: 'footer.status.modified_count', PendingCount: 'footer.status.pending_count', BufferCount: 'footer.status.buffer_count',
@@ -26,8 +27,21 @@ export function footerGlobalObservation(model: WorkspaceModel) {
   return {
     workspace: model.workspaceRoot,
     statusSegments: footerStatusSegments(model),
-    globalEmphasis: [modified > 0 ? modifiedText : '', pendingText].filter(Boolean),
+    globalEmphasis: nonzeroCountSpans({ modified, modifiedText, pendingText }),
     globalSummary: [modifiedText, pendingText, model.i18n.t(COPY.BufferCount, { count: bufferCount })].filter(Boolean).join(SUMMARY_SEPARATOR),
     globalCompact: [modifiedText, pendingText].filter(Boolean).join(SUMMARY_SEPARATOR),
   };
+}
+
+interface SummaryCounts {
+  readonly modified: number;
+  readonly modifiedText: string;
+  readonly pendingText: string;
+}
+
+/** Where the nonzero counts sit in a summary, which always leads with the modified and pending counts. */
+function nonzeroCountSpans({ modified, modifiedText, pendingText }: SummaryCounts): readonly FooterTextSpan[] {
+  const pendingStart = modifiedText.length + SUMMARY_SEPARATOR.length;
+  const spans = pendingText.length > 0 ? [{ start: pendingStart, end: pendingStart + pendingText.length }] : [];
+  return modified > 0 ? [{ start: 0, end: modifiedText.length }, ...spans] : spans;
 }

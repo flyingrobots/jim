@@ -79,6 +79,8 @@ or persistent index is created.
 
 Open the Graft drawer with `ctrl+g` when structural data is available.
 
+Graft data for a file is read only while the drawer is open. Opening a file with the drawer closed reads nothing; opening the drawer later loads the active buffer, and an open drawer follows each file you open.
+
 The Graft drawer is a projection surface. It can show symbols, structure, and
 projection posture, but it does not own source text. If the projection is stale
 or unavailable, the drawer should say so directly.

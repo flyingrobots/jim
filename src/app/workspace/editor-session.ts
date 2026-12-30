@@ -15,6 +15,7 @@ import {
   updateInsertMode,
   updateNormalMode,
 } from './editor-editing.js';
+import { reduceSourceHighlightMsg, type SourceHighlightMsg } from '../source-highlight-session.js';
 import { beginWorkspaceSourceHighlightRefresh } from './workspace-source-highlight.js';
 
 export interface EditorSessionPorts {
@@ -73,6 +74,18 @@ export function beginEditorSourceHighlightRefresh(
   ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
 ): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
   return beginWorkspaceSourceHighlightRefresh(model, editorViewport(model), ports.sourceHighlighter);
+}
+
+// A result for a superseded viewport leaves the editor without a highlight, so the viewport shown now is requested.
+export function settleEditorSourceHighlight(
+  model: WorkspaceModel,
+  msg: SourceHighlightMsg,
+  ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
+): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  const settled = reduceSourceHighlightMsg(model, msg);
+  return settled === model || settled.sourceHighlight != null
+    ? [settled, []]
+    : beginEditorSourceHighlightRefresh(settled, ports);
 }
 
 // A resize that brings no new source row on screen keeps the highlights.

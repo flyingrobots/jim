@@ -252,7 +252,7 @@ classes into jedit source highlight roles.
 
 When the result returns, jedit stores a `SourceHighlightReading` in the model if the request id still matches the newest request. This prevents old async highlight results from overwriting newer ones.
 
-Only one request runs at a time. A viewport change that arrives while a request is running starts no second one; when the running request returns or fails, jedit asks once for the viewport shown at that moment.
+Only one request runs at a time. A viewport change that arrives while a request is running starts no second one; when the running request returns or fails and the active editor still has no highlight, jedit asks once for the viewport shown at that moment.
 
 During rendering, source highlights are used only when the reading path matches
 the active editor path:

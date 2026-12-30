@@ -125,6 +125,65 @@ test('a burst settling after a switch to a highlighted buffer leaves that buffer
   workspace.assertHighlighted();
 });
 
+for (const scrolls of [1, 2]) {
+  test(`switching buffers after ${scrolls} pending scroll(s) leaves both buffers highlighted`, async () => {
+    const workspace = await highlightedWorkspace();
+    await workspace.activate(SECOND_INDEX);
+    await workspace.provider.finish();
+    await workspace.activate(FIRST_INDEX);
+    for (let step = 0; step < scrolls; step += 1) workspace.scroll();
+    await workspace.activate(SECOND_INDEX);
+
+    await workspace.provider.finish();
+    workspace.assertHighlighted();
+
+    await workspace.activate(FIRST_INDEX);
+    await workspace.provider.finish();
+    workspace.assertHighlighted();
+  });
+}
+
+test('a buffer hidden while the workspace grew is highlighted to its new height when shown', async () => {
+  const workspace = await highlightedWorkspace();
+  await workspace.activate(SECOND_INDEX);
+  await workspace.provider.finish();
+  await workspace.activate(FIRST_INDEX);
+  workspace.grow();
+  await workspace.provider.finish();
+
+  await workspace.activate(SECOND_INDEX);
+  await workspace.provider.finish();
+
+  workspace.assertHighlighted();
+});
+
+test('a burst that settles while the Markdown preview is shown requests nothing for the hidden source', async () => {
+  const { ViewModes } = await importDist('app', 'workspace', 'view-mode.js');
+  const workspace = await highlightedWorkspace();
+  workspace.scroll();
+  workspace.scroll();
+  workspace.showView(ViewModes.Preview);
+
+  await workspace.provider.finish();
+
+  assert.equal(workspace.provider.waiting(), 0);
+  assert.equal(workspace.model.sourceHighlightLoading, false);
+});
+
+test('a result that arrives after the source was cleared is not published', async () => {
+  const { beginSourceHighlightRefresh, reduceSourceHighlightMsg } = await importDist('app', 'source-highlight-session.js');
+  const provider = { highlight: async ({ path }) => ({ path, partial: false, spans: [] }) };
+  const refresh = (model, editor) => beginSourceHighlightRefresh(model, editor, { height: 1 }, provider, (message) => message);
+  const idle = { sourceHighlightLoading: false, sourceHighlightRequestId: 0 };
+  const [requested, [command]] = refresh(idle, { path: FIRST_PATH, lines: ['text'], scrollRow: 0 });
+  const [cleared] = refresh(requested, undefined);
+
+  const settled = reduceSourceHighlightMsg(cleared, await command());
+
+  assert.equal(settled.sourceHighlight, undefined);
+  assert.equal(settled.sourceHighlightInFlightId, undefined);
+});
+
 test('an edit admitted during a pending highlight publishes only spans of the new head', async () => {
   const workspace = await highlightedWorkspace();
   const before = workspace.viewport().headId;
@@ -188,6 +247,7 @@ async function highlightedWorkspace() {
     grow: () => running.update({
       type: Resize, columns: harness.model.columns, rows: harness.model.rows + GROWN_ROWS,
     }),
+    showView: (viewMode) => harness.setModel({ ...harness.model, viewMode }),
     async key(name, modifiers) {
       running.start(await harness.key(name, modifiers));
       await running.idle();

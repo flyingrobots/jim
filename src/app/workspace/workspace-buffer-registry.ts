@@ -41,12 +41,26 @@ function activeRegisters(model: WorkspaceModel): WorkspaceModel['carriedRegister
   return { register, registers };
 }
 
+// Work still running for the buffer being left must not describe the one shown next.
+function supersededRequests(model: WorkspaceModel): Pick<WorkspaceModel, 'graftRequestId' | 'sourceHighlightRequestId'> {
+  return { graftRequestId: model.graftRequestId + 1, sourceHighlightRequestId: model.sourceHighlightRequestId + 1 };
+}
+
+/** A highlight covers the height it was requested for, so hidden buffers need a new one once the view grows. */
+export function forgetHiddenBufferHighlights(model: WorkspaceModel): WorkspaceModel {
+  const buffers = Object.entries(workspaceBuffers(model)).map(([bufferId, record]) => (
+    [bufferId, bufferId === model.activeBufferId ? record : { ...record, sourceHighlight: undefined }]
+  ));
+  return { ...model, buffers: Object.fromEntries(buffers) };
+}
+
 export function clearActiveWorkspaceBuffer(model: WorkspaceModel): WorkspaceModel {
   return {
     ...model,
     activeBufferId: undefined,
     carriedRegisters: activeRegisters(model),
     editor: undefined,
+    ...supersededRequests(model),
     sourceHighlight: undefined,
     sourceHighlightLoading: false,
     graftInfo: undefined,
@@ -83,6 +97,7 @@ export function activateWorkspaceBufferRecord(
     viewMode: ViewModes.Source,
     focusPane: FocusPanes.Editor,
     fileSearchEditing: false,
+    ...supersededRequests(model),
     sourceHighlight: record.sourceHighlight,
     sourceHighlightLoading: false,
     graftInfo: record.graftInfo,

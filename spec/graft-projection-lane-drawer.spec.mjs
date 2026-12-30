@@ -69,3 +69,52 @@ test('Graft drawer keeps a projection title with control characters on one row',
     assert.deepEqual(rows.toSpliced(HEADING_ROW, 1), control.toSpliced(HEADING_ROW, 1), heading);
   }
 });
+
+test('Graft drawer lists Echo Target IR metadata before its digest', async () => {
+  const rows = await drawerRows({
+    edictCoreProjection: { state: 'available', digest: 'sha256:2222', summaryLines: ['review: apiVersion'] },
+    echoTargetIrProjection: {
+      state: 'available',
+      digest: 'sha256:3333',
+      domain: 'echo.span-ir/v1',
+      targetCoordinate: 'echo.dpo@1',
+      targetProfileDigest: 'sha256:1111',
+      summaryLines: ['review: intents'],
+    },
+  }, 22);
+  assert.deepEqual(rows.slice(HEADING_ROW, rows.indexOf('outline')), [
+    'Ambyte Core',
+    'state: available',
+    'core digest: sha256:2222',
+    'review: apiVersion',
+    'echo target ir',
+    'state: available',
+    'domain: echo.span-ir/v1',
+    'target: echo.dpo@1',
+    'target profile: sha256:1111',
+    'target ir digest: sha256:3333',
+    'review: intents',
+  ]);
+});
+
+test('Graft drawer lists every generic lane row in the same order', async () => {
+  const digest = { label: 'schema digest', value: 'sha256:4444' };
+  const rows = await drawerRows({
+    projectionLanes: [projectionLane({ digest }), projectionLane({ digest, metadata: [] }), projectionLane()],
+  }, 26);
+  assert.deepEqual(rows.slice(HEADING_ROW, rows.indexOf('outline')), [
+    'wesley schema',
+    'state: available',
+    'profile: echo-contract-sdl',
+    'schema digest: sha256:4444',
+    'descriptor: echoContractHost',
+    'wesley schema',
+    'state: available',
+    'schema digest: sha256:4444',
+    'descriptor: echoContractHost',
+    'wesley schema',
+    'state: available',
+    'profile: echo-contract-sdl',
+    'descriptor: echoContractHost',
+  ]);
+});

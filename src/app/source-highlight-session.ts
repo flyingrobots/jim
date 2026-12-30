@@ -23,9 +23,12 @@ export interface SourceHighlightState {
   readonly sourceHighlightInFlightId?: number;
 }
 
+/** Identifies a text window without keeping its text. */
+type SourceHighlightBasis = Pick<NonNullable<SourceHighlightInput['projection']>, 'basisHeadId' | 'byteRange'>;
+
 export interface SourceHighlightCoverage {
   readonly path: string;
-  readonly projection?: SourceHighlightInput['projection'];
+  readonly basis?: SourceHighlightBasis;
   readonly startRow: number;
   readonly endRow: number;
 }
@@ -87,23 +90,24 @@ function showsCoveredRows(model: SourceHighlightState, shown: SourceHighlightCov
   const answered = model.sourceHighlight != null || model.sourceHighlightInFlightId === model.sourceHighlightRequestId;
   return answered && covered != null
     && covered.path === shown.path
-    && sameProjectionBasis(covered.projection, shown.projection)
+    && sameProjectionBasis(covered.basis, shown.basis)
     && covered.startRow <= shown.startRow
     && covered.endRow >= shown.endRow;
 }
 
 function coverageOf(editor: SourceHighlightEditor, viewport: SourceHighlightViewport): SourceHighlightCoverage {
+  const { projection } = editor;
   return {
     path: editor.path,
-    projection: editor.projection,
+    basis: projection && { basisHeadId: projection.basisHeadId, byteRange: projection.byteRange },
     startRow: editor.scrollRow,
     endRow: Math.min(editor.scrollRow + viewport.height, editor.lines.length),
   };
 }
 
 export function sameProjectionBasis(
-  left: SourceHighlightInput['projection'],
-  right: SourceHighlightInput['projection'],
+  left: SourceHighlightBasis | undefined,
+  right: SourceHighlightBasis | undefined,
 ): boolean {
   return left?.basisHeadId === right?.basisHeadId
     && left?.byteRange.startByte === right?.byteRange.startByte

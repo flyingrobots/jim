@@ -152,6 +152,7 @@ const slots = {
     'GraftDiagnosticsReport': 'graftDiagnostics',
     'GraftInfo': 'graftInfo',
     'SourceHighlightReading': 'sourceHighlight',
+    'SourceHighlightCoverage': 'sourceHighlightCoverage',
     'readonly number[]': 'frameTimeHistory',
     'ProfilerState': 'profiler',
     'WorkspaceCommandLineState': 'commandLine',
@@ -177,8 +178,14 @@ const slots = {
     'EditorState': 'editorProjection',
     'WorkspaceMaterializationKind': 'materializationState',
     'SourceHighlightReading': 'sourceHighlight',
+    'SourceHighlightCoverage': 'sourceHighlightCoverage',
     'GraftInfo': 'graftInfo',
     'number': 'graftSelectedIndex lastActivatedAt',
+  },
+  SourceHighlightCoverage: {
+    'string': 'path',
+    'SourceHighlightBasis': 'basis',
+    'number': 'startRow endRow',
   },
   WorkspaceTextAuthorityNone: { 'typeof AUTHORITY_NONE': 'kind', TextRuntimeProfile: 'profile' },
   WorkspaceTextAuthorityPendingOpen: {
@@ -324,6 +331,7 @@ export function auditTerminal(read) {
       assert.equal(alias.type.getText().replace(/\s/g, ''), 'Readonly<Record<string,WorkspaceBufferRecord>>');
     }
   }
+  checkProjection(parse(read, 'app/source-highlight-session'), 'SourceHighlightCoverage');
   const adapter = parse(read, 'adapters/echo-text-contract-host-process');
   const process = declaration(adapter, ts.isClassDeclaration, 'EchoTextContractHostProcess');
   checkTransport(process);

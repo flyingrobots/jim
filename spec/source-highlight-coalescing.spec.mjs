@@ -306,7 +306,7 @@ test('the same rows need a new highlight once their text has another head or win
     sourceHighlight: { path: FIRST_PATH, partial: false, spans: [] },
     sourceHighlightLoading: false,
     sourceHighlightRequestId: 1,
-    sourceHighlightCoverage: { path: FIRST_PATH, projection, startRow: 0, endRow: 1 },
+    sourceHighlightCoverage: { path: FIRST_PATH, basis: projection, startRow: 0, endRow: 1 },
   };
   const needs = (change) => needsSourceHighlight(
     highlighted, { path: FIRST_PATH, lines: ['text'], scrollRow: 0, projection: { ...projection, ...change } }, { height: 1 },

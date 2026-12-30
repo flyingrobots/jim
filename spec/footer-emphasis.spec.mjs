@@ -147,13 +147,7 @@ test('A clipped summary emphasizes only the part of the count that is still visi
 });
 
 test('Pending and modified counts are emphasized where the summary shows them', async () => {
-  const { WorkspaceTextAuthorityKinds } = await importDist('app', 'workspace', 'workspace-text-authority.js');
-  const { WorkspaceBufferIntentDurabilityKinds } = await importDist('app', 'workspace', 'workspace-buffer-durability.js');
-  const textAuthority = {
-    kind: WorkspaceTextAuthorityKinds.Opened,
-    bufferId: 'main',
-    durability: { intent: { kind: WorkspaceBufferIntentDurabilityKinds.Pending } },
-  };
+  const textAuthority = await pendingTextAuthority();
   for (const footerLayout of LAYOUTS) {
     for (const dirty of [false, true]) {
       const { model } = await setup({ columns: 100, footerLayout, workspaceRoot: '/work/1 pending' });
@@ -166,3 +160,37 @@ test('Pending and modified counts are emphasized where the summary shows them', 
     }
   }
 });
+
+test('The modified flag is emphasized beside the mode, and a clean buffer leaves its zero count muted', async () => {
+  for (const footerLayout of LAYOUTS) {
+    const { model } = await setup({ columns: 100, footerLayout, workspaceRoot: '/work' });
+    const flag = model.i18n.t('footer.status.modified');
+    const dirty = await footer({ ...model, editor: DIRTY_EDITOR });
+    assert.ok(emphasizedRuns(dirty.rows[0], dirty.presentation).some(([, text]) => text === flag), footerLayout);
+
+    const clean = await footer({ ...model, editor: { ...DIRTY_EDITOR, dirty: false } });
+    assert.match(textOf(clean.rows.at(-1)), /0 modified/);
+    assert.deepEqual(emphasizedRuns(clean.rows.at(-1), clean.presentation), [], footerLayout);
+  }
+});
+
+test('A right-to-left summary too wide for its space leaves the filter beside it alone', async () => {
+  const { fileFilterPromptWidth, fileFilterPromptX } = await importDist('ui', 'workspace-file-filter-prompt.js');
+  const textAuthority = await pendingTextAuthority();
+  const { model } = await setup({ locale: 'fa', columns: 45, footerLayout: 'compact', ...FILTERING, editor: DIRTY_EDITOR });
+  const filtering = { ...model, textAuthority, fileSearch: { input: 'notes', cursorIndex: 0 } };
+  const from = fileFilterPromptX(filtering);
+  const filterCells = ({ rows }) => rows[0].slice(from, from + fileFilterPromptWidth(filtering));
+
+  assert.deepEqual(filterCells(await footer(filtering)), filterCells(await footer(filtering, { emphasis: false })));
+});
+
+async function pendingTextAuthority() {
+  const { WorkspaceTextAuthorityKinds } = await importDist('app', 'workspace', 'workspace-text-authority.js');
+  const { WorkspaceBufferIntentDurabilityKinds } = await importDist('app', 'workspace', 'workspace-buffer-durability.js');
+  return {
+    kind: WorkspaceTextAuthorityKinds.Opened,
+    bufferId: 'main',
+    durability: { intent: { kind: WorkspaceBufferIntentDurabilityKinds.Pending } },
+  };
+}

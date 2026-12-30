@@ -17,8 +17,17 @@ export interface SourceHighlightState {
   readonly sourceHighlightLoading: boolean;
   /** The newest viewport asked for. Only its result is published. */
   readonly sourceHighlightRequestId: number;
+  /** The text and rows the published or running request answers for. */
+  readonly sourceHighlightCoverage?: SourceHighlightCoverage;
   /** The request the provider is working on. Newer viewports wait until it settles. */
   readonly sourceHighlightInFlightId?: number;
+}
+
+export interface SourceHighlightCoverage {
+  readonly path: string;
+  readonly projection?: SourceHighlightInput['projection'];
+  readonly startRow: number;
+  readonly endRow: number;
 }
 
 export interface SourceHighlightEditor {
@@ -53,18 +62,61 @@ export function beginSourceHighlightRefresh<Model extends SourceHighlightState, 
     return [wanted, []];
   }
   return [
-    Object.assign({}, wanted, { sourceHighlightInFlightId: requestId }),
+    Object.assign({}, wanted, {
+      sourceHighlightInFlightId: requestId,
+      sourceHighlightCoverage: coverageOf(editor, viewport),
+    }),
     [requestSourceHighlightCmd(requestId, editor, viewport, highlighter, mapMessage)],
   ];
+}
+
+/** Whether no published, running or waiting request answers for the rows shown. */
+export function needsSourceHighlight(
+  model: SourceHighlightState,
+  editor: SourceHighlightEditor,
+  viewport: SourceHighlightViewport,
+): boolean {
+  const waiting = model.sourceHighlightLoading
+    && model.sourceHighlightInFlightId != null
+    && model.sourceHighlightInFlightId !== model.sourceHighlightRequestId;
+  return !waiting && !showsCoveredRows(model, coverageOf(editor, viewport));
+}
+
+function showsCoveredRows(model: SourceHighlightState, shown: SourceHighlightCoverage): boolean {
+  const covered = model.sourceHighlightCoverage;
+  const answered = model.sourceHighlight != null || model.sourceHighlightInFlightId === model.sourceHighlightRequestId;
+  return answered && covered != null
+    && covered.path === shown.path
+    && sameProjectionBasis(covered.projection, shown.projection)
+    && covered.startRow <= shown.startRow
+    && covered.endRow >= shown.endRow;
+}
+
+function coverageOf(editor: SourceHighlightEditor, viewport: SourceHighlightViewport): SourceHighlightCoverage {
+  return {
+    path: editor.path,
+    projection: editor.projection,
+    startRow: editor.scrollRow,
+    endRow: Math.min(editor.scrollRow + viewport.height, editor.lines.length),
+  };
+}
+
+export function sameProjectionBasis(
+  left: SourceHighlightInput['projection'],
+  right: SourceHighlightInput['projection'],
+): boolean {
+  return left?.basisHeadId === right?.basisHeadId
+    && left?.byteRange.startByte === right?.byteRange.startByte
+    && left?.byteRange.endByte === right?.byteRange.endByte;
 }
 
 export function reduceSourceHighlightMsg<Model extends SourceHighlightState>(model: Model, msg: SourceHighlightMsg): Model {
   if (msg.requestId !== model.sourceHighlightInFlightId) {
     return model;
   }
-  const settled = { sourceHighlightInFlightId: undefined };
+  const settled = { sourceHighlightInFlightId: undefined, sourceHighlightLoading: false };
   return msg.requestId === model.sourceHighlightRequestId
-    ? Object.assign({}, model, settled, { sourceHighlight: msg.info, sourceHighlightLoading: false })
+    ? Object.assign({}, model, settled, { sourceHighlight: msg.info })
     : Object.assign({}, model, settled);
 }
 
@@ -123,9 +175,10 @@ function highlightStartLine(editor: SourceHighlightEditor): number {
 }
 
 // Advancing the request ID keeps a result still in flight from being published over the cleared state.
-function clearSourceHighlight<Model extends SourceHighlightState>(model: Model): Model {
+export function clearSourceHighlight<Model extends SourceHighlightState>(model: Model): Model {
   return Object.assign({}, model, {
     sourceHighlight: undefined,
+    sourceHighlightCoverage: undefined,
     sourceHighlightLoading: false,
     sourceHighlightRequestId: model.sourceHighlightRequestId + 1,
   });

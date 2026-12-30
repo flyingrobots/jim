@@ -147,12 +147,14 @@ test('a resize requests no source highlights until the admitted head has been re
   assert.deepEqual(workspace.requestedRanges(), []);
 
   await workspace.settle(readBack);
+  const shownAtReadBack = workspace.visibleSourceRange();
+  assert.deepEqual(workspace.requestedRanges(), [shownAtReadBack]);
   await workspace.grow();
 
   const readBackRange = workspace.visibleSourceRange();
   assert.notEqual(readBackRange.headId, before.headId);
   assert.deepEqual(readBackRange, { ...grownRange(grownRange(before)), headId: readBackRange.headId });
-  assert.deepEqual(workspace.requestedRanges(), [readBackRange]);
+  assert.deepEqual(workspace.requestedRanges(), [shownAtReadBack, readBackRange]);
 });
 
 test('a Markdown preview requests the grown source range only after returning to source', async () => {

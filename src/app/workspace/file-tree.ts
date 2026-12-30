@@ -12,7 +12,7 @@ import type { SourceHighlighter } from '../../ports/source-highlighter.js';
 import { directoryChangeFailure } from './directory-change-failure.js';
 import { updateInlineDirectoryKey } from './file-tree-expansion.js';
 import { withFocusPane } from './focus.js';
-import { beginMissingProjectionRefresh, isWorkspaceMarkdownFile } from './editor-session.js';
+import { beginGraftRefresh, isWorkspaceMarkdownFile } from './editor-session.js';
 import { ViewModes } from './view-mode.js';
 import { FocusPanes } from '../../ui/panel-focus.js';
 import type { WorkspaceModel } from './model.js';
@@ -151,7 +151,9 @@ function openEditorEntry(
   const withCurrentBuffer = syncActiveWorkspaceBufferRecord(model);
   const existingBuffer = findWorkspaceBufferRecordByPath(withCurrentBuffer, path);
   if (existingBuffer != null) {
-    return beginMissingProjectionRefresh(activateWorkspaceBufferRecord(withCurrentBuffer, existingBuffer, atMs), deps);
+    const activated = activateWorkspaceBufferRecord(withCurrentBuffer, existingBuffer, atMs);
+    // A buffer opened while the Graft drawer was closed has no Graft data yet.
+    return activated.graftDrawerOpen ? beginGraftRefresh(activated, { force: false }, deps.graftSession) : [activated, []];
   }
   const requestId = model.textRequestId + 1;
   return [withFocusPane({

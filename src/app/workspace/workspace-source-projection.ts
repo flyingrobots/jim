@@ -3,6 +3,7 @@ import type {
   SourceGutterLineMarker,
 } from '../../ui/source-viewer.js';
 import type { JeditCommandTarget } from './command-provenance.js';
+import { sameProjectionBasis } from '../source-highlight-session.js';
 import type { WorkspaceModel } from './model.js';
 import {
   WorkspaceBufferCausalDurabilityKinds,
@@ -283,13 +284,4 @@ function hasRetainedTickReceiptSupport(
 ): boolean {
   return markerTickReceiptIds.length > 0
     && markerTickReceiptIds.every(tickReceiptId => retainedTickReceiptIds.has(tickReceiptId));
-}
-
-function sameProjectionBasis(
-  left: NonNullable<WorkspaceModel['sourceHighlight']>['projection'],
-  right: NonNullable<WorkspaceModel['sourceHighlight']>['projection'],
-): boolean {
-  return left?.basisHeadId === right?.basisHeadId
-    && left?.byteRange.startByte === right?.byteRange.startByte
-    && left?.byteRange.endByte === right?.byteRange.endByte;
 }

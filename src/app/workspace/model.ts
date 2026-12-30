@@ -8,6 +8,7 @@ import type { GraftDiagnosticsReport } from "../../ports/graft-diagnostics.js";
 import type { GraftInfo } from "../../ports/graft-session.js";
 import type { I18nPort } from "../../ports/i18n.js";
 import type { SourceHighlightReading } from "../../ports/source-highlighter.js";
+import type { SourceHighlightCoverage } from "../source-highlight-session.js";
 import type { JeditTheme } from "../../ui/jedit-theme.js";
 import type { SourceLineNumberMode } from "../../ui/source-line-number-mode.js";
 import type { FocusPane } from "../../ui/panel-focus.js";
@@ -91,6 +92,7 @@ export interface WorkspaceModel
   readonly sourceHighlightLoading: boolean;
   readonly sourceHighlightRequestId: number;
   readonly sourceHighlightInFlightId?: number;
+  readonly sourceHighlightCoverage?: SourceHighlightCoverage;
   readonly columns: number;
   readonly rows: number;
   readonly time: number;

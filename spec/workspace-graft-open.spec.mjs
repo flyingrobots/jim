@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setImmediate as waitForTurn } from 'node:timers/promises';
 import { openFileDrawerIndex, twoFileHarness } from './workspace-echo-test-utils.mjs';
+import { importDist } from './workspace-helpers.mjs';
 
 const FIRST_PATH = '/repo/a.txt';
 const SECOND_PATH = '/repo/b.txt';
@@ -113,6 +114,24 @@ test('leaving a newly opened file before it has its Graft data keeps the drawer 
   assert.equal(workspace.model.graftInfo.path, FIRST_PATH);
 });
 
+for (const destination of [FIRST_INDEX, SECOND_INDEX]) {
+  test(`opening file ${destination} during a manual Graft refresh does not bring back the old data`, async () => {
+    const workspace = await graftWorkspace();
+    await workspace.open(FIRST_INDEX);
+    await workspace.toggleGraftDrawer();
+    const stale = workspace.model.graftInfo;
+    const refresh = await workspace.startGraftRefresh();
+
+    await workspace.open(destination);
+    await workspace.runAll(refresh);
+    await workspace.open(FIRST_INDEX);
+
+    assert.equal(workspace.model.graftInfo.path, FIRST_PATH);
+    assert.notEqual(workspace.model.graftInfo, stale);
+    assert.equal(workspace.model.graftLoading, false);
+  });
+}
+
 async function graftWorkspace() {
   let held = Promise.resolve();
   const graftReads = [];
@@ -151,6 +170,11 @@ async function graftWorkspace() {
     highlighted: () => highlighted,
     runAll: (commands) => harness.runAll(commands),
     startGraftDrawer,
+    async startGraftRefresh() {
+      const { FocusPanes } = await importDist('ui', 'panel-focus.js');
+      harness.setModel({ ...harness.model, focusPane: FocusPanes.Graft });
+      return harness.key('r');
+    },
     startOpen,
     holdGraftReads() {
       let release;

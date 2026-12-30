@@ -45,7 +45,7 @@ const APPLICATION_PATHS = Object.freeze([
   'src/main.ts',
   'src/app/workspace/runtime.ts',
   'src/web/canvas-presenter.ts',
-  'spec/workspace-footer.spec.mjs',
+  'spec/footer-review.spec.mjs',
   'tests/web-presenter.spec.mjs',
   'translations.json',
 ]);

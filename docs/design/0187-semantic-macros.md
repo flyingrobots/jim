@@ -150,7 +150,7 @@ Use settled policies so that the next toggle operates on the current letter.
 - [x] Jim records, authenticates and executes the script across restart.
 - [x] The report matches each settled step and the first refused entry.
 - [x] The terminal and protocol preserve Jim's authority.
-- [x] Regenerated packages, ownership documentation and changelog agree.
+- [x] Regenerated packages, and ownership documentation agree.
 
 ## Validation Plan
 

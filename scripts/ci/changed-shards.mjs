@@ -3,12 +3,13 @@ import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
+import { repositoryReferenceGraph } from './blast-radius.mjs';
 import { evaluateFrozenPaths } from './frozen-paths.mjs';
-import { classifyHeaviness } from './heavy-paths.mjs';
 import { classifyPackageChange, isPackagePath, PACKAGE_CHANGE_KINDS } from './package-change.mjs';
 import {
   TEST_SHARDS,
   TEST_SHARD_NAMES,
+  discoverSpecFiles,
   normalizeRepoPath,
   testShardForSpec,
 } from './test-shards.mjs';
@@ -16,7 +17,6 @@ import {
 export { PACKAGE_CHANGE_KINDS };
 
 const FULL_REASON = 'full-ci';
-const RELEASE_GATE_REASON = 'release-gate';
 const GITHUB_OUTPUT_ENV = 'GITHUB_OUTPUT';
 const GITHUB_STEP_SUMMARY_ENV = 'GITHUB_STEP_SUMMARY';
 const JSON_FLAG = '--json';
@@ -28,131 +28,95 @@ const BASE_FLAG = '--base';
 const HEAD_FLAG = '--head';
 const DEFAULT_BASE_REF = 'origin/main';
 const DEFAULT_HEAD_REF = 'HEAD';
-const SPEC_PATH_PATTERN = /\.spec\.mjs$/;
 const BIJOU_DEPENDENCY_REASON = 'bijou-dependency-change';
-const FULL_CI_PATH_PREFIXES = Object.freeze([
-  '.github/',
-  'scripts/ci/',
+const BIJOU_SHARDS = Object.freeze([
+  TEST_SHARDS.ContractApi, TEST_SHARDS.EchoAuthority, TEST_SHARDS.TitleRendering, TEST_SHARDS.WorkspaceUi,
 ]);
-const FULL_CI_PATHS = Object.freeze([
-  'tsconfig.json',
-]);
-const FULL_CI_PATH_PATTERNS = Object.freeze([
-  /^scripts\/quality/,
-  /^quality-baseline\.json$/,
-]);
-const CONTRACT_PATH_PREFIXES = Object.freeze([
-  'contracts/',
-  'src/generated/',
-]);
-const CONTRACT_PATH_PATTERNS = Object.freeze([
-  /^scripts\/gen-/,
-]);
-const ECHO_PATH_PATTERNS = Object.freeze([
-  /^scripts\/jedit-echo/,
-  /^scripts\/jedit-production/,
-  /^scripts\/ports\/echo/,
-  /^src\/adapters\/.*(?:echo|jedit|production|recovery|wsc)/,
-  /^src\/app\/.*(?:echo|jedit|production|recovery|restart|text-runtime|wsc)/,
-  /^src\/ports\/.*(?:echo|jedit|production|recovery|wsc)/,
-  /^src\/transport\//,
-]);
-const WORKSPACE_PATH_PATTERNS = Object.freeze([
-  /^src\/adapters\/workspace/,
-  /^src\/app\/workspace\//,
-  /^src\/ports\/file-system/,
-  /^src\/ui\/.*(?:drawer|editor|feedback|footer|markdown|panel|source|workspace)/,
-]);
-const TITLE_PATH_PATTERNS = Object.freeze([
-  /^src\/adapters\/title/,
-  /^src\/app\/title/,
-  /^src\/ui\/.*(?:theme|title|bunny|teapot)/,
-]);
-const WEB_SITE_PATH_PATTERNS = Object.freeze([
-  /^src\/web\//,
-  /^src\/adapters\/web\//,
-  /^site\//,
-]);
-const DOCS_PATH_PREFIXES = Object.freeze([
-  'docs/',
-]);
-const DOCS_PATHS = Object.freeze([
-  'ARCHITECTURE.md',
-  'README.md',
-]);
+// The CI rules, and the inputs of the Rust, Edict and Echo jobs.
+const EVERYTHING_PREFIXES = Object.freeze(['.github/workflows/ci.yml', 'scripts/ci/', 'native/', 'edict/', 'contracts/']);
+const EVERYTHING_PATHS = Object.freeze(['tsconfig.json']);
+// Tests never read Markdown, except that one checks the issue templates.
+const DOCS_PATTERN = /^docs\/|^LICENSE$|^(?!\.github\/).*\.md$/u;
+const EDICT_PREFIX = 'edict/';
+const RELEASE_GATE_SCRIPT = 'scripts/jedit-echo-host-witness.mjs';
+// The authority evidence names these tests, so every run of their shard includes them.
+const WITNESS_SPEC = 'spec/jedit-echo-host-witness.spec.mjs';
+const AMBIGUOUS_SEGMENTS = Object.freeze(['', '.', '..']);
+
+let repositoryGraph;
 
 if (isMainModule()) {
   main();
 }
 
+/**
+ * Chooses the checks for a change. Documentation needs none. Application code, specs and tooling need
+ * the specs that reach them. Everything else runs everything: an input of the Rust, Edict and Echo
+ * jobs, the CI rules, an ambiguous or absent path, and a path nothing is known to read.
+ */
 export function planChangedShards(paths, options = {}) {
   if (paths.length === 0) {
-    return fullPlan(['no-changed-paths']);
+    return fullPlan('no-changed-paths');
   }
-
-  const shardSet = new Set();
-  const reasons = [];
-  let releaseGate = false;
   const packageChangeKind = options.packageChangeKind ?? PACKAGE_CHANGE_KINDS.Full;
-
-  for (const pathName of paths.map(normalizeRepoPath)) {
-    const impact = impactForPath(pathName, packageChangeKind);
-    reasons.push({ path: pathName, reason: impact.reason, shards: impact.shards });
-    if (impact.full) {
-      return fullPlan([impact.reason], paths);
-    }
-    for (const shard of impact.shards) {
-      shardSet.add(shard);
-    }
-    releaseGate = releaseGate || impact.releaseGate;
+  const names = paths.map(normalizeRepoPath).sort(compareText);
+  const impacts = names.map((name) => ({ path: name, ...impactForPath(name, packageChangeKind) }));
+  const everything = impacts.find((impact) => impact.full);
+  if (everything !== undefined) {
+    return fullPlan(everything.reason, names);
   }
-
+  const reached = new Set(impacts.flatMap((impact) => impact.specs));
+  if ([...reached].some((spec) => testShardForSpec(spec) === TEST_SHARDS.EchoAuthority)) {
+    reached.add(WITNESS_SPEC);
+  }
+  const specs = discoverSpecFiles().filter((spec) => reached.has(spec));
+  const shards = new Set(specs.map(testShardForSpec));
   return {
     full: false,
-    heavy: classifyHeaviness(paths).heavy,
-    releaseGate,
-    testShards: sortedShards([...shardSet]),
-    changedPaths: paths.map(normalizeRepoPath).sort(compareText),
-    reasons,
+    code: impacts.some((impact) => impact.code),
+    heavy: impacts.some((impact) => impact.heavy),
+    releaseGate: impacts.some((impact) => impact.releaseGate),
+    testShards: TEST_SHARD_NAMES.filter((shard) => shards.has(shard)),
+    specs,
+    changedPaths: names,
+    reasons: impacts.map(({ path, reason, specs: own }) => ({ path, reason, specs: own.length })),
   };
 }
 
 export function impactForPath(pathName, packageChangeKind = PACKAGE_CHANGE_KINDS.Full) {
+  if (pathName.split('/').some((segment) => AMBIGUOUS_SEGMENTS.includes(segment))) {
+    return fullImpact('ambiguous-path');
+  }
   if (isPackagePath(pathName) && packageChangeKind === PACKAGE_CHANGE_KINDS.BijouOnly) {
-    return shardImpact(BIJOU_DEPENDENCY_REASON, [
-      TEST_SHARDS.ContractApi,
-      TEST_SHARDS.EchoAuthority,
-      TEST_SHARDS.TitleRendering,
-      TEST_SHARDS.WorkspaceUi,
-    ], true);
+    // The Edict toolchain lock pins both package files, so its jobs still run.
+    const specs = discoverSpecFiles().filter((spec) => BIJOU_SHARDS.includes(testShardForSpec(spec)));
+    return { ...codeImpact(BIJOU_DEPENDENCY_REASON, specs), heavy: true, releaseGate: true };
   }
-  if (isFullCiPath(pathName)) {
-    return fullImpact('ci-or-package-change');
+  if (isEverythingPath(pathName)) {
+    return fullImpact('ci-package-or-native-change');
   }
-  if (SPEC_PATH_PATTERN.test(pathName)) {
-    return shardImpact('changed-spec', [testShardForSpec(pathName)], false);
+  if (DOCS_PATTERN.test(pathName)) {
+    return { ...codeImpact('docs-change', []), code: false };
   }
-  if (isContractPath(pathName)) {
-    return shardImpact('contract-or-codegen-change', [TEST_SHARDS.ContractApi, TEST_SHARDS.EchoAuthority], true);
+  return reachedImpact(pathName);
+}
+
+function reachedImpact(pathName) {
+  repositoryGraph ??= repositoryReferenceGraph();
+  const dependents = repositoryGraph.dependentsOf(pathName);
+  const specs = discoverSpecFiles().filter((spec) => dependents.includes(spec));
+  if (specs.length === 0) {
+    return fullImpact('no-known-reader');
   }
-  if (matchesAny(pathName, ECHO_PATH_PATTERNS)) {
-    return shardImpact('echo-authority-change', [TEST_SHARDS.EchoAuthority, TEST_SHARDS.WorkspaceUi], true);
+  if (repositoryGraph.loadedBy((name) => name.startsWith(EDICT_PREFIX)).has(pathName)) {
+    return fullImpact('edict-input');
   }
-  if (matchesAny(pathName, TITLE_PATH_PATTERNS)) {
-    return shardImpact('title-rendering-change', [TEST_SHARDS.TitleRendering, TEST_SHARDS.WorkspaceUi], false);
-  }
-  if (matchesAny(pathName, WORKSPACE_PATH_PATTERNS)) {
-    return shardImpact('workspace-ui-change', [TEST_SHARDS.WorkspaceUi, TEST_SHARDS.EchoAuthority], false);
-  }
-  if (matchesAny(pathName, WEB_SITE_PATH_PATTERNS)) {
-    // Every shard, because the browser code is imported across them; no release gate, because no
-    // Echo host input changed. The heavy jobs are skipped by heavy-paths.mjs, not here.
-    return shardImpact('web-or-site-change', TEST_SHARD_NAMES, false);
-  }
-  if (isDocsPath(pathName)) {
-    return shardImpact('docs-change', [], false);
-  }
-  return fullImpact('unknown-path');
+  const releaseGate = repositoryGraph.loadedBy((name) => name === RELEASE_GATE_SCRIPT).has(pathName);
+  return { ...codeImpact('reached-by-imports', specs), releaseGate };
+}
+
+function codeImpact(reason, specs) {
+  return { full: false, code: true, heavy: false, releaseGate: false, reason, specs };
 }
 
 function parseArgs(args) {
@@ -206,7 +170,7 @@ function main() {
   }
 
   const plan = options.full
-    ? fullPlan([FULL_REASON])
+    ? fullPlan(FULL_REASON)
     : planChangedShards(paths, { packageChangeKind: classifyPackageChange(options.baseRef, options.headRef, paths) });
 
   if (options.githubOutput) {
@@ -218,7 +182,7 @@ function main() {
   if (options.json) {
     process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
   } else {
-    process.stdout.write(`${plan.testShards.join('\n')}\n`);
+    process.stdout.write(`${plan.specs.join('\n')}\n`);
   }
 }
 
@@ -237,7 +201,7 @@ function requiredValue(args, index, flag) {
 
 export function changedPaths(baseRef, headRef, cwd = process.cwd()) {
   // --no-renames: a rename lists its old path as a deletion too, so moving a heavy-job input into
-  // a light directory cannot hide the source path.
+  // `docs/` cannot hide the source path.
   const result = spawnSync('git', ['diff', '--name-only', '--no-renames', baseRef, headRef], {
     cwd,
     encoding: 'utf8',
@@ -249,59 +213,28 @@ export function changedPaths(baseRef, headRef, cwd = process.cwd()) {
   return result.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
-function fullPlan(reasons, paths = []) {
+function fullPlan(reason, paths = []) {
+  const specs = discoverSpecFiles();
   return {
     full: true,
+    code: true,
     heavy: true,
     releaseGate: true,
     testShards: [...TEST_SHARD_NAMES],
-    changedPaths: paths.map(normalizeRepoPath).sort(compareText),
-    reasons: reasons.map((reason) => ({ path: '*', reason, shards: [...TEST_SHARD_NAMES] })),
+    specs,
+    changedPaths: paths,
+    reasons: [{ path: '*', reason, specs: specs.length }],
   };
 }
 
 function fullImpact(reason) {
-  return {
-    full: true,
-    releaseGate: true,
-    reason,
-    shards: [...TEST_SHARD_NAMES],
-  };
+  return { ...codeImpact(reason, []), full: true };
 }
 
-function shardImpact(reason, shards, releaseGate) {
-  return {
-    full: false,
-    releaseGate,
-    reason,
-    shards: sortedShards(shards),
-  };
-}
-
-function isFullCiPath(pathName) {
+function isEverythingPath(pathName) {
   return isPackagePath(pathName)
-    || FULL_CI_PATHS.includes(pathName)
-    || FULL_CI_PATH_PREFIXES.some((prefix) => pathName.startsWith(prefix))
-    || matchesAny(pathName, FULL_CI_PATH_PATTERNS);
-}
-
-function isContractPath(pathName) {
-  return CONTRACT_PATH_PREFIXES.some((prefix) => pathName.startsWith(prefix))
-    || matchesAny(pathName, CONTRACT_PATH_PATTERNS);
-}
-
-function isDocsPath(pathName) {
-  return DOCS_PATHS.includes(pathName)
-    || DOCS_PATH_PREFIXES.some((prefix) => pathName.startsWith(prefix));
-}
-
-function matchesAny(pathName, patterns) {
-  return patterns.some((pattern) => pattern.test(pathName));
-}
-
-function sortedShards(shards) {
-  const allowed = new Set(shards);
-  return TEST_SHARD_NAMES.filter((shard) => allowed.has(shard));
+    || EVERYTHING_PATHS.includes(pathName)
+    || EVERYTHING_PREFIXES.some((prefix) => pathName.startsWith(prefix));
 }
 
 function writeGithubOutput(planValue) {
@@ -310,6 +243,8 @@ function writeGithubOutput(planValue) {
     return;
   }
   appendFileSync(outputPath, `test_shards=${JSON.stringify(planValue.testShards)}\n`);
+  appendFileSync(outputPath, `specs=${JSON.stringify(planValue.specs)}\n`);
+  appendFileSync(outputPath, `code=${String(planValue.code)}\n`);
   appendFileSync(outputPath, `release_gate=${String(planValue.releaseGate)}\n`);
   appendFileSync(outputPath, `full=${String(planValue.full)}\n`);
   appendFileSync(outputPath, `heavy=${String(planValue.heavy)}\n`);
@@ -320,13 +255,14 @@ function writeSummary(planValue) {
     '### CI shard plan',
     '',
     `Full CI: ${String(planValue.full)}`,
-    `Rust, Edict and Echo jobs: ${planValue.heavy ? 'run' : 'skipped (web, docs and site paths only)'}`,
+    `Rust, Edict and Echo jobs: ${planValue.heavy ? 'run' : 'skipped (no input of theirs changed)'}`,
     `Release gate: ${String(planValue.releaseGate)}`,
-    `Test shards: ${planValue.testShards.join(', ')}`,
+    `Build and tests: ${planValue.code ? 'run' : 'skipped (documentation only)'}`,
+    `Specs: ${String(planValue.specs.length)} of ${String(discoverSpecFiles().length)}, in ${planValue.testShards.join(', ') || 'no shard'}`,
     '',
-    '| Path | Reason | Shards |',
+    '| Path | Reason | Specs |',
     '| --- | --- | --- |',
-    ...planValue.reasons.map((reason) => `| ${reason.path} | ${reason.reason} | ${reason.shards.join(', ')} |`),
+    ...planValue.reasons.map(({ path, reason, specs }) => `| ${path} | ${reason} | ${String(specs)} |`),
     '',
   ].join('\n');
   const summaryPath = process.env[GITHUB_STEP_SUMMARY_ENV];

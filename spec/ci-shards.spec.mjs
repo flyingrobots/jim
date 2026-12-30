@@ -12,14 +12,18 @@ import {
   specsByShard,
   testShardForSpec,
 } from '../scripts/ci/test-shards.mjs';
-import { PACKAGE_CHANGE_KINDS, impactForPath, planChangedShards } from '../scripts/ci/changed-shards.mjs';
+import { PACKAGE_CHANGE_KINDS, planChangedShards } from '../scripts/ci/changed-shards.mjs';
 
 const TYPESCRIPT_BUILD_SNIPPET = 'node_modules/typescript/bin/' + 'tsc';
+const TITLE_SPEC = 'spec/title-scene.spec.mjs';
+// These shards hold checks that read every spec file.
+const SPEC_READER_SHARDS = [TEST_SHARDS.CycleProofs, TEST_SHARDS.MiscFast];
+const ECHO_SPEC = 'spec/jim-range-client.spec.mjs';
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const PACKAGE_JSON_PATH = 'package.json';
 const FULL_PREBUILT_TEST_SCRIPT =
   'npm run build && npm run echo:test && npm run test:edict-rope && ' +
-  'JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs';
+  'node scripts/ci/local-shards.ts';
 
 test('test shard manifest assigns every spec to one non-empty shard', () => {
   const specs = discoverSpecFiles();
@@ -42,28 +46,26 @@ test('known specs map to stable shard owners', () => {
   assert.equal(testShardForSpec('tests/anchor-transform-cycle.spec.mjs'), TEST_SHARDS.CycleProofs);
 });
 
-test('planner runs no test shards for docs-only changes', () => {
-  const plan = planChangedShards(['docs/method/ci.md']);
+test('planner selects exactly the specs that reach an application change', () => {
+  const plan = planChangedShards(['src/ui/title-scene-math.ts']);
 
   assert.equal(plan.full, false);
-  assert.equal(plan.releaseGate, false);
-  assert.deepEqual(plan.testShards, []);
+  assert.ok(plan.specs.includes('spec/focused-graft-drawer.spec.mjs'));
+  assert.ok(!plan.specs.includes(ECHO_SPEC));
+  assert.ok(plan.specs.length < discoverSpecFiles().length);
+  assert.deepEqual(plan.testShards, TEST_SHARD_NAMES.filter((name) => plan.specs.some((spec) => testShardForSpec(spec) === name)));
 });
 
-test('planner routes workspace changes through workspace and Echo authority shards', () => {
-  const plan = planChangedShards(['src/app/workspace/runtime.ts']);
-
-  assert.equal(plan.full, false);
-  assert.equal(plan.releaseGate, false);
-  assert.deepEqual(plan.testShards, [TEST_SHARDS.EchoAuthority, TEST_SHARDS.WorkspaceUi]);
+test('planner runs the release gate only when the host witness loads the change', () => {
+  assert.equal(planChangedShards(['scripts/jedit-echo-host-witness.mjs']).releaseGate, true);
+  assert.equal(planChangedShards(['src/ui/title-scene-math.ts']).releaseGate, false);
 });
 
-test('planner routes Echo authority changes through release gate', () => {
-  const plan = planChangedShards(['src/adapters/jedit-echo-runtime.ts']);
+test('a plan that runs the Echo authority shard always includes its required witness', () => {
+  const plan = planChangedShards([ECHO_SPEC]);
 
-  assert.equal(plan.full, false);
-  assert.equal(plan.releaseGate, true);
-  assert.deepEqual(plan.testShards, [TEST_SHARDS.EchoAuthority, TEST_SHARDS.WorkspaceUi]);
+  assert.ok(plan.testShards.includes(TEST_SHARDS.EchoAuthority));
+  assert.ok(plan.specs.includes('spec/jedit-echo-host-witness.spec.mjs'));
 });
 
 test('planner narrows Bijou-only dependency bumps to runtime compatibility shards', () => {
@@ -72,6 +74,7 @@ test('planner narrows Bijou-only dependency bumps to runtime compatibility shard
   });
 
   assert.equal(plan.full, false);
+  assert.equal(plan.heavy, true);
   assert.equal(plan.releaseGate, true);
   assert.deepEqual(plan.testShards, [
     TEST_SHARDS.ContractApi,
@@ -85,16 +88,13 @@ test('planner narrows Bijou-only dependency bumps to runtime compatibility shard
   );
 });
 
-test('planner forces full CI for planner and unknown paths', () => {
-  assert.equal(impactForPath('scripts/ci/test-shards.mjs').full, true);
-  assert.equal(impactForPath('assets/unknown.bin').full, true);
-});
-
-test('planner routes changed specs to their owning shard', () => {
-  const plan = planChangedShards(['spec/title-scene.spec.mjs']);
+test('planner runs a changed spec and the checks that read every spec', () => {
+  const plan = planChangedShards([TITLE_SPEC]);
 
   assert.equal(plan.full, false);
-  assert.deepEqual(plan.testShards, [TEST_SHARDS.TitleRendering]);
+  assert.ok(plan.specs.includes(TITLE_SPEC));
+  assert.ok(plan.specs.includes('spec/quality-gate.spec.mjs'));
+  assert.deepEqual(plan.testShards.filter((shard) => !SPEC_READER_SHARDS.includes(shard)), [TEST_SHARDS.TitleRendering]);
 });
 
 test('spec files use the dist helper instead of per-spec TypeScript builds', () => {

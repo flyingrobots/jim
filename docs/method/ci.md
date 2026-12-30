@@ -2,36 +2,22 @@
 
 This document owns how Jedit CI decides what to run. The executable rules live in `scripts/ci/` and `.github/workflows/ci.yml`; when this page and those files disagree, the scripts are right and this page is wrong.
 
+## What runs where
+
+| When | Runs |
+| --- | --- |
+| `git commit` | The quality gate and the typecheck, on the staged tree. |
+| `git push` | The same two, on each pushed commit. No tests. |
+| Pull request | What the plan selects (see [Planning rules](#planning-rules)). Any base branch counts, so each pull request in a stack is tested against its own base. |
+| Push to `main`, a `release/*` pull request, the `full-ci` label, or a manual run with `full` | Everything. |
+
 ## Choose a local check
 
-Use `npm run check:sharded` for feedback across all Node shards. After one
-build, two workers run the CI inventory against the same prebuilt dist.
-Child output can interleave. Read the final PASS or FAIL lines for shard
-names and elapsed milliseconds. A build failure stops the command. A shard
-failure lets the remaining shards finish and returns a nonzero status.
-Rerun a failing shard with `JEDIT_DIST_PREBUILT=1 npm run ci:shard -- misc-fast`
-(replace the example name and rebuild first if sources changed).
+Use `npm run check:sharded` for feedback across all Node shards. After one build, two workers run the CI inventory against the same prebuilt dist. Child output can interleave. Read the final PASS or FAIL lines for shard names and elapsed milliseconds. A build failure stops the command. A shard failure lets the remaining shards finish and returns a nonzero status. Rerun a failing shard with `JEDIT_DIST_PREBUILT=1 npm run ci:shard -- misc-fast` (replace the example name and rebuild first if sources changed). Add `JIM_TEST_CONCURRENCY=4` to run that many of its spec files at once.
 
-Use `npm run check` for full validation or when running two shards would
-strain local resources. It includes native Echo tests, Edict rope tests,
-serial Node tests and quality checks. The sharded command covers only
-the Node shard inventory after building.
+To see what CI would run for a branch, use `npm run ci:plan -- --base origin/main --head HEAD --summary`.
 
-## Run CI for a stacked pull request
-
-A PR targeting `feature/**` falls outside the automatic CI base filter. For a
-same-repository PR, use the existing `workflow_dispatch` trigger after each push.
-
-1. Record the full commit SHA at the PR head. In **Actions → CI → Run workflow**,
-   select the PR head branch (the source branch), leave `full` enabled and run
-   the workflow. If you lack access or the head is in a fork, ask a maintainer
-   for help before proceeding.
-2. Verify that the run commit matches the current PR head SHA and that the
-   aggregate `check` job succeeded. A run on the base branch or a previous head
-   cannot verify this change.
-3. In the PR body, include the full head SHA and a direct link to the successful
-   CI run. Replace both after each new push. This evidence covers the head commit
-   only. All merge and review requirements still apply.
+Use `npm run check` for full validation. It adds the native Echo tests, the Edict rope tests and the quality gate to the sharded Node tests.
 
 ## Jobs
 
@@ -39,18 +25,17 @@ same-repository PR, use the existing `workflow_dispatch` trigger after each push
 
 | Job | Runs |
 | --- | --- |
-| `plan` | `scripts/ci/changed-shards.mjs` chooses the test shards, whether the release gate runs and whether the heavy jobs run (its `heavy` output, from `scripts/ci/heavy-paths.mjs`). |
-| `static / build` | `npm ci`, the TypeScript build, and the native Echo host; uploads `dist` and the host binary. |
-| `test / <shard>` | One job per planned shard, using the uploaded `dist` with `JEDIT_DIST_PREBUILT=1`. |
+| `plan` | `scripts/ci/changed-shards.mjs` chooses the specs, their shards, and whether the build, the release gate and the heavy jobs run (its `code`, `release_gate` and `heavy` outputs). |
+| `static / build` | `npm ci`, the TypeScript build, and the native Echo host; uploads `dist` and the host binary. Skipped when only documentation changed. |
+| `test / <shard>` | One job per planned shard, running that shard's selected specs, four files at a time, against the uploaded `dist` with `JEDIT_DIST_PREBUILT=1`. |
 | `quality` | `scripts/quality-gate.mjs`, the locale catalog check (`node scripts/gen-i18n.mjs --check`: `src/generated/i18n.ts` must equal what `scripts/gen-i18n.mjs` generates from `translations.json`; regenerate with `node scripts/gen-i18n.mjs`, #541), the bounded-read CI wiring check (`edict/bounded-read/tests/ci-wiring.spec.mjs`), then `scripts/ci/shellcheck.sh` (see [ShellCheck](#shellcheck)). |
 | `release-gate / jedit-echo` | The Echo host witness, when the plan requires it. |
 | `edict / replace-range package and pure runtime chain` | The pinned Ambyte and Echo package chain for `edict/replace-range`: the authored draft module-pin and inventory-provenance checks, the compiled pure runtime host, the proof harness (`proof-harness.spec.mjs`, with its adversarial regressions) and the rope source, lawpack and runtime cases. Runs on every heavy change. |
 | `edict / bounded-read package chain` | The bounded-read chain for `edict/bounded-read` (`package-chain.spec.mjs`): the authored read builds to Echo's retained package and runs through Jim's host and Echo's tick. Split from the job above so the two run in parallel (#670); every command is unchanged. |
 | `edict / rope runtime and W9 low-U mutation` | The rope vendor rebuild with the static-bound check, the [observer package](../design/0173-observer-lawpacks.md) verifier reports and byte comparisons, the rope runtime consumer (`cargo test --locked --test consumer` in `edict/replace-range/rope/runtime`, whose committed packages must stay admissible on the pinned Echo), plus two parallel checks, `W9 low-U mutation run (echo#1085 option 3)` (`edict/bounded-read/low-u/mutation.sh`) and its calibration (`calibration.sh`). The mutation run builds the host against a mutated scratch copy of Echo in its own target directory and passes only when the host publishes `ChargeExceedsBound`. The calibration applies a patch that leaves the guard's price intact: its inner run stops after it reads the intact bound `M + 8`, before building the host, and the wrapper exits 0 only on that outcome. Neither touches the normal build or run. |
 | `echo / no text intrinsic` | `scripts/ci/echo-no-text-intrinsic.mjs` (#296). For every Echo commit a jedit `Cargo.lock` or the toolchain lock pins, it scans Echo's production sources (every Rust file outside a crate root's own `tests/`, `benches/` or `examples/` target directory, so `build.rs`, nested crates, `xtask/` and module folders under `src` are included, and `packages/*/src` minus test paths; harness crates nested under Echo's top-level `tests/` are test tooling and excluded, but a target-directory file that production code names in `#[path]` or `include!` is scanned; Rust comments and `#[cfg(test)]` items are skipped, while package sources are scanned whole, comments included) and fails on any ReplaceRange, rope, split/join/balance, `Buffer`, TextWindow or `jedit.text` name, including in string literals, where an intrinsic would be named. Zero files scanned also fails. Lexical and path-filtered: it shows the names are absent from the scanned files only. Any other Rust file is skipped only when its parent module declares it and every declaration is `#[cfg(test)]` or sits in a test-only parent, no `#[path]` or `include!` in a scanned file can reach it, and it is not a library, binary or build-script target (#455). A crate whose kept production text invokes a macro (function-like, attribute or derive; string literals excluded) that could declare a module keeps every production-path file scanned, under either proof (#480). A macro is ruled out only when it is a built-in attribute or derive or a standard macro no Echo `macro_rules!` shadows; when it is an Echo `macro_rules!` (bare and not imported from another crate, or through `crate`, `self`, `super`, `$crate` or a workspace package the file does not rebind with a same-name `mod`, an `as` binding or a `use` importing that name from elsewhere (#498)) and no body, following nested calls eight deep, emits `mod`, a `path` attribute or `include!`; or when `scripts/ci/echo-macro-catalogue.json` lists it with a verified reason for every version of its crate the invoking package's own `Cargo.lock` entry depends on and every locked version of the proc-macro crates that expand it. A glob import from another crate (grouped globs included) or an `extern crate` of another crate can shadow a standard macro unless the catalogue lists that crate's complete exports; a derive helper attribute passes only beside its derive and when no `use` imports that name. A built-in derive name counts only when no glob from another crate is in scope and every `use` naming it comes from std, or from this crate or workspace while no `pub use` in the tree re-exports that name (or a glob) from another crate; an external glob is checked before a same-name Echo `macro_rules!` is trusted; a call whose arguments hold `mod`, a `path` attribute or `include!` counts as declaring; string contents cannot open a `macro_rules!`; macro names follow Rust's Unicode identifier rules. Another crate is a root `Cargo.lock` or a manifest dependency key names, or any name bound with `as`; a local path, named or glob, to a name some `pub use` takes from another crate proves nothing. Bare names resolve through the file's `use` items and, via `use super::`, its parents'. An uncatalogued version keeps the crate scanned. A gated `#[path]` module counts as test-only evidence only for the file Rust would load: outside inline modules the path is relative to the declaring file's directory, inside them it adds the inline module names (under the file stem for a file that is not `mod.rs`, a Cargo target root, or `src/lib.rs`, `src/main.rs`, `src/bin/*.rs` or `src/bin/*/main.rs` at its own package's root), and one inside a comment, a string literal, a macro token body or a function body, on an inline module, under an inline module with its own `path` (in its head or as an inner `#![path]`, read with bracket nesting), behind a module head the scan cannot read whole, or written as `cfg_attr(..., path = ...)` (its predicate is not evaluated), proves nothing; a `mod` carrying a `path = ...` attribute (directly or through `cfg_attr`) does not declare the default file; the declaration's attributes are read back from `mod` over its visibility with delimiters balanced, so spacing and order do not matter, and a declaration whose attributes cannot be read does not count, nor does one inside a nested block comment (comments nest) or inside macro tokens (#614), while commented-out attributes and other attributes that merely contain the word `path` do not matter (#527). A rebound workspace package name never matches a catalogue entry by name, including through a glob import that could supply a bare call (#498). A file such a `#[path]` or `include!` reaches is scanned with the files under its module directory, and a crate with an argument the scan cannot resolve (`concat!`) is scanned whole. |
-| `echo / jedit-echo-host tests` | `cargo test --locked --no-fail-fast` for `native/jedit-echo-host` at the toolchain lock's Rust (#469): the ReplaceRange charge pins (`replace_range_tick`), the schema-2 row runner (`replace_range_rows`), the negative cases and the rest of the host's tests. Tests marked `#[ignore]` need a package another job builds and stay there. Registry and target are cached by `Cargo.lock`; a cold run takes a few minutes. |
-| `check` | The aggregate. It fails if plan, build or quality did not succeed, if shards or the release gate failed rather than being skipped, or if any of the three Ambyte chain jobs, the Echo no-text-intrinsic gate or the jedit-echo-host tests (the heavy jobs) did not succeed. A heavy job may be skipped only when the plan's `heavy` output is exactly `false`; skipped under any other value, or with no value, fails. |
-| `PR Changelog` | The [read-only integration check](#changelog-entries) validates the fragment in the proposed merge against the event's base, head and PR number. |
+| `echo / jedit-echo-host tests` | `cargo test --locked --no-fail-fast` for `native/jedit-echo-host` at the toolchain lock's Rust (#469), split over four runners by `scripts/ci/host-tests.mjs` because Cargo runs test binaries one after another; `spec/ci-host-tests.spec.mjs` checks the parts cover every target once: the ReplaceRange charge pins (`replace_range_tick`), the schema-2 row runner (`replace_range_rows`), the negative cases and the rest of the host's tests. Tests marked `#[ignore]` need a package another job builds and stay there. Registry and target are cached by `Cargo.lock`; a cold run takes a few minutes. |
+| `check` | The aggregate. It fails if plan or quality did not succeed, if the build was neither successful nor skipped under a plan whose `code` output is exactly `false`, if shards or the release gate failed rather than being skipped, or if any of the three Ambyte chain jobs, the Echo no-text-intrinsic gate or the jedit-echo-host tests (the heavy jobs) did not succeed. A heavy job may be skipped only when the plan's `heavy` output is exactly `false`; skipped under any other value, or with no value, fails. |
 
 ## Verify authority evidence
 
@@ -166,44 +151,16 @@ Specs that import compiled modules load them through `spec/dist-helpers.mjs`, so
 
 The workflow token has `contents: read` only, set once at the top; no job in `ci.yml` widens it. Only the Pages deploy job has a write exception. Every action is pinned to a full commit SHA with its release in a trailing comment (`actions/checkout@<sha> # v6.0.2`), and every checkout sets `persist-credentials: false`, because no later step needs git credentials (#533). `spec/ci-workflow-hardening.spec.mjs` enforces all three. The exception is `.github/workflows/pages.yml` (owner decision, 2026-12-07, #617): its `deploy` job alone also holds `pages: write` and `id-token: write`, the top level stays `contents: read`, and `spec/pages-workflow-hardening.spec.mjs` checks every workflow against the same pin, credential and permission rules. To bump an action, resolve the release tag's commit (`git ls-remote https://github.com/actions/<name>.git 'refs/tags/<tag>^{}'`) and update the SHA and comment together.
 
-## Changelog entries
-
-Open a draft, then commit one new `.changelog/fragments/<number>.md` using the decimal PR number. Write up to 64 KiB of UTF-8 Markdown without a heading, or just `none: <reason>`. Keep old fragments unchanged. Give a revert or correction its own entry referencing the original PR. A same-repository `release/*` branch may also update `CHANGELOG.md`.
-
-The [accepted decision](committed-changelog-fragments.md) defines the integration and recovery rules. The gate requires two parents and the exact event head. The first parent must match the event base unless TRAIN advances. For a moving TRAIN, the fetched TRAIN first-parent history must contain the merge parent followed by the older event base. The gate extracts the scripts from that verified parent into a fresh directory and checks the merge against the same parent. Missing history blocks validation. The transition requires an exact base. [Transition PR #771](https://github.com/flyingrobots/jim/pull/771) passed both the legacy description check and the pinned bootstrap validator. Later PRs use the validator from the current base. Ordinary CI runs the proposed tooling tests separately. The recorder and its #665 write exception retired together.
-
-Use Node 22.23.1 or later with native TypeScript support. Run `node --test spec/changelog-tooling.spec.mjs spec/changelog-workflow.spec.mjs` to exercise the offline commands and workflow locally. The gate selects the TypeScript entry point from the verified scripts directory. Only a historical checkout that predates the port uses its original Python checker. A failing TypeScript check stops the job. The proposal never supplies a fallback.
-
-### Boundary and offline release
-
-The [release configuration](../../release/changelog-cutover) identifies the first main integration that added both the format marker and [its own fragment](../../.changelog/fragments/771.md). The bootstrap validator commit identifies the code that checked that transition. Use the integration commit for releases.
-
-Use one PR per merge commit. Update older branches against main and supply a permanent fragment before merging. Direct pushes, rebase merges and queue batches fall outside this format. Preserve the marker and every previous fragment. Publication remains blocked for ranges with unapproved historical gaps.
-
-From a complete local history, check out the reviewed tooling revision and record it with the range, version, explicit date and any reviewed archive SHA. Read the boundary from that revision even when the range predates it. For an entirely fragment-era range run
-
-```sh
-set -euo pipefail
-CUTOVER=$(git show HEAD:release/changelog-cutover)
-node scripts/changelog_sections.mts release "$FROM" "$TO" "$VERSION" \
-  --date "$DATE" --cutover "$CUTOVER"
-```
-
-For a range containing older integrations, append `--archive "$ARCHIVE"` with the full reviewed archive commit ID.
-
-Review Markdown on stdout and JSON coverage on stderr. The range excludes FROM and includes TO. Coverage identifies landed bytes and leaves platform attribution unverified offline. Repeat with `--write` to update the file atomically. Give the release PR its own reasoned omission and record the exact range with the release tag. A failure blocks publication. Preserve evidence and repair forward.
-
-For historical integrations, pin a separately reviewed archive commit containing `.changelog/legacy/<commit>.json` and `.changelog/approvals/<commit>.json`. Both objects carry the same full `commit`, integer `pr`, lowercase `sha256` of the exact UTF-8 text, `provenance`, array of distinct `sources` and `approval` reference. Only the record adds `text`. Confirm source authenticity and individual approval before trusting that pin. Use `original_event` for authenticated originals and `corroborated_recovery` for approved reconstructions. Keep private snapshots outside the repository. Missing or inconsistent evidence blocks the range.
-
 ## Planning rules
 
-- Main requires both `check` and `PR Changelog` on an up-to-date branch.
-- Every push (not only to `main`), manual runs with `full`, and pull requests labelled `full-ci` run every shard and the release gate.
-- Changes to `.github/`, `scripts/ci/`, the quality gate, TypeScript configuration, or non-Bijou package changes run every shard and the release gate. A package change that only bumps Bijou dependencies runs a narrower compatibility set.
-- Contract and generated-contract changes run `contract-api`, `echo-authority`, and the release gate. Echo authority surfaces run `echo-authority`, `workspace-ui`, and the release gate. Workspace, title, and other UI surfaces run their owning shards. Changes under `docs/`, `ARCHITECTURE.md`, and `README.md` run no test shard, because tests never read documentation; other root documents count as unrecognised paths. A changed spec runs its own shard.
-- A path the planner does not recognise runs every shard and the release gate.
-- Faster, not lighter (E5). The heavy jobs are the three `edict /` chain jobs, `echo / no text intrinsic` and `echo / jedit-echo-host tests`. They are skipped only when every changed path is web (`src/web/`, `src/adapters/web/`, `tests/web-*.spec.mjs`), docs (`docs/`, `README.md`, `ARCHITECTURE.md`) or site (`site/`); the allowlist is in `scripts/ci/heavy-paths.mjs`. Web and site changes run every shard and no release gate; docs changes run no shard. Anything else, an empty or unreadable diff, a path with `.`, `..` or empty segments, a mixed change with one non-light path, and every file of the filter and the gate that reads it (`.github/`, `scripts/ci/`, the quality gate, and the specs that wire them) run the heavy jobs. Build and quality always run. `edict/bounded-read/tests/ci-wiring.spec.mjs` runs the aggregate step under every combination of result and `heavy` value, so a skip counted as success under a heavy plan fails the `quality` job. Add a path to the allowlist only when no heavy job reads it.
-- Every plan runs build and quality.
+- `main` requires `check` on an up-to-date branch.
+- Pushes, `release/*` pull requests, `full-ci` and manual `full` runs run everything: every spec, the release gate and the heavy jobs. The heavy jobs are the three `edict /` chain jobs, `echo / no text intrinsic` and `echo / jedit-echo-host tests`.
+- Documentation alone (`docs/`, `LICENSE`, and Markdown outside `.github/`, `native/`, `edict/` and `contracts/`) runs `plan`, `quality` and `check`. No build and no tests, because tests never read documentation.
+- Inputs of the heavy jobs and the CI rules themselves run everything: `native/`, `edict/`, `contracts/`, `scripts/ci/`, `ci.yml`, `tsconfig.json`, the package files, and any file the Edict chains load from elsewhere (such as `src/adapters/bounded-read-proof.ts`). A package change that only bumps Bijou runs the heavy jobs and four shards.
+- Any other change runs the specs that can reach it. `scripts/ci/blast-radius.mjs` reads every tracked script for the names of other files (imports, `importDist` calls, joined paths, script arguments), then walks from the changed files to the specs that load them. The release gate runs when the host witness loads a changed file.
+- A path that no spec reaches, a deleted path, an ambiguous spelling and an empty or unreadable diff run everything. The graph may select too much; it must not select too little. If a spec loads a file in a way the graph cannot see, name the file in the spec.
+- A plan that uses the `echo-authority` shard always includes its required witness spec.
+- `plan` and `quality` always run. `edict/bounded-read/tests/ci-wiring.spec.mjs` runs the aggregate step under every combination of result, `heavy` and `code`, so a skip the plan did not order fails the `quality` job.
 - Local `npm run check` runs the build, the full test suite, and the quality gate. ShellCheck runs in CI; run `scripts/ci/shellcheck.sh` locally when ShellCheck is installed.
 
 ## ShellCheck

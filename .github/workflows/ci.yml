@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [ main, enhancements ]
+  # Any base, so every pull request in a stack is tested.
   pull_request:
-    branches: [ main ]
     types: [ opened, synchronize, reopened, labeled, unlabeled ]
   workflow_dispatch:
     inputs:
@@ -32,6 +32,8 @@ jobs:
       release_gate: ${{ steps.plan.outputs.release_gate }}
       full: ${{ steps.plan.outputs.full }}
       heavy: ${{ steps.plan.outputs.heavy }}
+      code: ${{ steps.plan.outputs.code }}
+      specs: ${{ steps.plan.outputs.specs }}
 
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -49,7 +51,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          FULL_CI: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.full || github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          FULL_CI: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.full || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'full-ci') || startsWith(github.head_ref, 'release/')) }}
           ENFORCE_FROZEN: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'title-unfreeze') }}
         run: |
           args=(--base "$BASE_SHA" --head "$HEAD_SHA" --json --summary --github-output)
@@ -63,6 +65,8 @@ jobs:
 
   build:
     name: static / build
+    needs: [ plan ]
+    if: needs.plan.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -142,6 +146,8 @@ jobs:
         env:
           JEDIT_DIST_PREBUILT: '1'
           JIM_SHARD_FILE: ${{ runner.temp }}/${{ matrix.shard }}.json
+          JIM_SELECTED_SPECS: ${{ needs.plan.outputs.specs }}
+          JIM_TEST_CONCURRENCY: '4'
         run: npm run ci:shard -- ${{ matrix.shard }}
 
       - name: Retain gate observation
@@ -651,6 +657,10 @@ jobs:
     name: echo / jedit-echo-host tests
     needs: [ plan ]
     if: needs.plan.outputs.heavy == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rows, replace-range, jim, core]
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -680,7 +690,9 @@ jobs:
       # (replace_range_rows) and negative cases run on every pull request.
       # The ignored tests need a package the edict job builds; they stay there.
       - name: Run the jedit-echo-host tests
-        run: cargo +${{ steps.toolchain.outputs.rust }} test --locked --no-fail-fast --manifest-path native/jedit-echo-host/Cargo.toml
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.toolchain.outputs.rust }}
+        run: node scripts/ci/host-tests.mjs ${{ matrix.part }}
 
   check:
     name: check
@@ -693,6 +705,7 @@ jobs:
         env:
           PLAN_RESULT: ${{ needs.plan.result }}
           PLAN_HEAVY: ${{ needs.plan.outputs.heavy }}
+          PLAN_CODE: ${{ needs.plan.outputs.code }}
           BUILD_RESULT: ${{ needs.build.result }}
           TEST_SHARDS_RESULT: ${{ needs.test-shards.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
@@ -704,13 +717,17 @@ jobs:
           ECHO_HOST_TESTS_RESULT: ${{ needs.echo-host-tests.result }}
         run: |
           failed=0
-          for result in "$PLAN_RESULT" "$BUILD_RESULT" "$QUALITY_RESULT"; do
+          for result in "$PLAN_RESULT" "$QUALITY_RESULT"; do
             if [[ "$result" != "success" ]]; then
               failed=1
             fi
           done
-          # The Rust, Edict and Echo jobs may be skipped only when the plan itself said so (E5):
-          # heavy is exactly false. Any other value, or no value, requires success.
+          # A job may be skipped only when the plan itself said so: `code` is exactly false for the
+          # build, `heavy` is exactly false for the Rust, Edict and Echo jobs. Any other value, or
+          # no value, requires success.
+          if [[ "$BUILD_RESULT" != "success" && ! ( "$PLAN_CODE" == "false" && "$BUILD_RESULT" == "skipped" ) ]]; then
+            failed=1
+          fi
           for result in "$EDICT_REPLACE_RANGE_RESULT" "$EDICT_BOUNDED_READ_CHAIN_RESULT" "$EDICT_ROPE_W9_RESULT" "$ECHO_NO_TEXT_INTRINSIC_RESULT" "$ECHO_HOST_TESTS_RESULT"; do
             if [[ "$result" != "success" && ! ( "$PLAN_HEAVY" == "false" && "$result" == "skipped" ) ]]; then
               failed=1

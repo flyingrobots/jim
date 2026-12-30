@@ -10,7 +10,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { assertAggregatePropagates, assertRequiredStep, jobNeeds, parseJob } from "./workflow-steps.mjs";
+import { assertAggregatePropagates, assertRequiredStep, jobNeeds, parseJob, runAggregateStep } from "./workflow-steps.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 // #670: the chain runs as three parallel jobs. Every command below must still run in exactly
@@ -44,8 +44,7 @@ const WIRING_COMMAND = "node --test edict/bounded-read/tests/ci-wiring.spec.mjs"
 const AGGREGATE_JOB = "check";
 // #469: the jedit-echo-host tests (charge pins, schema-2 rows, negatives).
 const HOST_TESTS_JOB = "echo-host-tests";
-const HOST_TESTS_COMMAND =
-  "cargo +${{ steps.toolchain.outputs.rust }} test --locked --no-fail-fast --manifest-path native/jedit-echo-host/Cargo.toml";
+const HOST_TESTS_COMMAND = "node scripts/ci/host-tests.mjs ${{ matrix.part }}";
 const AGGREGATE_STEP = "Verify required jobs";
 // E5: the Rust, Edict and Echo jobs run only when the plan says so; `check` accepts their
 // skip only when the plan's `heavy` output is exactly false.
@@ -59,7 +58,8 @@ const ALWAYS_REQUIRED = ["plan", "build", WIRING_JOB];
 const FULL_CI_EXPRESSION =
   "${{ github.event_name == 'push' ||"
   + " github.event_name == 'workflow_dispatch' && inputs.full ||"
-  + " github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci') }}";
+  + " github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'full-ci')"
+  + " || startsWith(github.head_ref, 'release/')) }}";
 
 async function workflowText() {
   return readFile(path.join(projectRoot, ".github", "workflows", "ci.yml"), "utf8");
@@ -320,6 +320,17 @@ test("the wiring check refuses each way of bypassing the chain step", async () =
     assert.notEqual(mutated, workflow, label);
     assert.throws(() => assertWired(mutated), { message: diagnostic }, label);
   }
+});
+
+test("the build may be skipped only when the plan found no code change", async () => {
+  const workflow = await workflowText();
+  const run = (result, code) =>
+    runAggregateStep(workflow, AGGREGATE_JOB, AGGREGATE_STEP, { build: result }, { "plan.code": code, "plan.heavy": "false" });
+  assert.equal(run("skipped", "false"), 0);
+  assert.equal(run("success", "true"), 0);
+  for (const code of ["true", "", "False", "false "]) assert.notEqual(run("skipped", code), 0, code);
+  for (const result of ["failure", "cancelled"]) assert.notEqual(run(result, "false"), 0, result);
+  assert.equal(parseJob(workflow, "build").keys.if, "needs.plan.outputs.code == 'true'");
 });
 
 test("the low-U mutation run is a labelled step that never builds in the ordinary target directory", async () => {

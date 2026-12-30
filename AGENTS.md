@@ -105,9 +105,9 @@ The repo is still converging toward the full architecture doctrine.
 
 ## Delivery Workflow
 
-- Open a draft to get its number. Add one permanent
-  `.changelog/fragments/<number>.md` with the entry or `none: <reason>`.
-  Only release PRs edit `CHANGELOG.md`. See `docs/method/ci.md`.
+- Push and let CI run the tests; the hooks only lint and typecheck. CI picks the
+  tests a change can affect. See `docs/method/ci.md`.
+- There is no changelog. Write what changed in the pull request.
 - Add or update tests/specs first when behavior changes.
 - Make invalid states unrepresentable at runtime where possible.
 - Move stringly external data into runtime objects at the boundary immediately.

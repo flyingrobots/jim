@@ -6,5 +6,5 @@ export const FOOTER_COPY = Object.freeze({
   Settings: 'footer.mode.settings', Filter: 'footer.status.filter', FilterHint: 'footer.hints.slash_filter',
   Nav: 'footer.status.nav', Loading: 'footer.status.loading', ReadOnly: 'footer.status.read_only',
   Modified: 'footer.status.modified', StartupTitle: 'startupFileModal.title',
-  LeaderCapture: LEADER_SETTINGS_COPY.Capture,
+  LeaderCapture: LEADER_SETTINGS_COPY.Capture, LeaderCaptureShort: LEADER_SETTINGS_COPY.CaptureHint,
 } as const);

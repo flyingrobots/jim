@@ -40,7 +40,7 @@ The settings drawer can include these rows, depending on runtime capabilities:
 | --- | --- |
 | `Language` | Cycle the active UI locale. |
 | `Theme` | Cycle the active theme. |
-| `Light/dark` | Switch automatic, dark, or light mode. |
+| `Light/dark` | Switch between dark and light mode. |
 | `Footer` | Show or hide the footer. |
 | `Footer layout` | Cycle the footer layout: focused, per pane or compact. |
 | `Filepaths` | Show paths from the Git root or as absolute paths. |
@@ -173,6 +173,8 @@ While settings has focus, the footer should describe settings focus. It should
 not show the editor cursor as if the user were still editing source. A footer
 such as `SETTINGS 9:1` is misleading if `9:1` came from the hidden editor
 cursor.
+
+While Leader capture waits for a key, every footer layout keeps the instruction for cancelling whole. The per-pane Settings segment grows past the drawer to fit it, and a compact footer without enough room shows the shorter wording the drawer uses.
 
 ## Implementation Map
 

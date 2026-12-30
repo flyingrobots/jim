@@ -31,6 +31,7 @@ import {
 } from './vim-chord-token-guards.js';
 import {
   INCOMPLETE_PREFIX_KEYS, LINEWISE_OPERATOR_KEYS,
+  STANDALONE_OPERATORS,
   TEXT_OBJECT_AROUND_PREFIX,
   TEXT_OBJECT_INNER_PREFIX,
   VimOperatorNames,
@@ -185,10 +186,6 @@ const OBSTRUCTION_UNKNOWN_TOKEN = VimChordObstructions.UnknownToken;
 
 const OPERATOR_PUT_AFTER = VimOperatorNames.PutAfter;
 const OPERATOR_PUT_BEFORE = VimOperatorNames.PutBefore;
-const STANDALONE_OPERATORS: ReadonlySet<VimOperatorName> = new Set([
-  VimOperatorNames.ChangeToLineEnd, VimOperatorNames.DeleteChar, VimOperatorNames.DeleteToLineEnd, VimOperatorNames.JoinNoSpace,
-  VimOperatorNames.JoinWithSpace, VimOperatorNames.PutAfter, VimOperatorNames.PutBefore, VimOperatorNames.YankLine,
-]);
 
 const COMMAND_LINE_TEXT_INDEX = 1;
 const COMMAND_LINE_COMPLETE_TOKEN_COUNT = 2;

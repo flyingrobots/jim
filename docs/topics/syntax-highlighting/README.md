@@ -13,8 +13,7 @@ for spans, then painting the visible cells with the active `JeditTheme`.
 
 The production path is:
 
-1. The workspace opens, edits, scrolls, or returns from Markdown preview to
-   source view.
+1. The workspace opens, edits, scrolls, returns from Markdown preview to source view, or is resized so that new source rows come on screen.
 2. `beginSourceHighlightRefresh()` creates a source-highlight request for the
    current editor.
 3. The request includes the file path, the full in-memory buffer text, the

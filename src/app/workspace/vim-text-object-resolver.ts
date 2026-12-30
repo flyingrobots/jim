@@ -121,7 +121,7 @@ function textObjectRange(
   if (target === PARAGRAPH_TARGET) {
     return paragraphRange(editor, scope, count);
   }
-  return delimiterRange(editor, scope, target);
+  return delimiterRange(editor, scope, target, count);
 }
 
 function wordObjectRange(
@@ -242,13 +242,14 @@ function delimiterRange(
   editor: EditorState,
   scope: VimTextObjectScope,
   target: VimTextObjectTarget,
+  count: number,
 ): VimTextRange | undefined {
   const pair = delimiterPair(target);
   if (pair == null) {
     return undefined;
   }
   const text = editorText(editor);
-  const pairRange = enclosingDelimiterRange(text, cursorIndex(editor), pair);
+  const pairRange = enclosingDelimiterRange(text, cursorIndex(editor), pair, count);
   if (pairRange == null) {
     return undefined;
   }
@@ -264,30 +265,32 @@ function enclosingDelimiterRange(
   text: string,
   cursor: number,
   pair: DelimiterPair,
+  count: number,
 ): CandidateRange | undefined {
   return pair.open === pair.close
     ? enclosingSymmetricDelimiterRange(text, cursor, pair.open)
-    : enclosingPairedDelimiterRange(text, cursor, pair);
+    : enclosingPairedDelimiterRanges(text, cursor, pair)[count - DEFAULT_COUNT];
 }
 
-function enclosingPairedDelimiterRange(
+// Pairs that contain the cursor nest inside each other, so the scan closes them innermost first.
+function enclosingPairedDelimiterRanges(
   text: string,
   cursor: number,
   pair: DelimiterPair,
-): CandidateRange | undefined {
+): readonly CandidateRange[] {
   const stack: number[] = [];
-  let best: CandidateRange | undefined;
+  const enclosing: CandidateRange[] = [];
   for (let index = FIRST_INDEX; index < text.length; index += INNER_OFFSET) {
     if (text[index] === pair.open) {
       stack.push(index);
     } else if (text[index] === pair.close) {
       const start = stack.pop();
       if (start != null && delimiterContainsCursor(start, index, cursor)) {
-        best = narrowerRange(best, { start, end: index + INNER_OFFSET });
+        enclosing.push({ start, end: index + INNER_OFFSET });
       }
     }
   }
-  return best;
+  return enclosing;
 }
 
 function enclosingSymmetricDelimiterRange(
@@ -412,17 +415,6 @@ function obstructedTextObject(
   };
 }
 
-function narrowerRange(
-  current: CandidateRange | undefined,
-  next: CandidateRange,
-): CandidateRange {
-  return current == null || rangeLength(next) < rangeLength(current) ? next : current;
-}
-
-function rangeLength(range: CandidateRange): number {
-  return range.end - range.start;
-}
-
 function cursorIndex(editor: EditorState): number {
   return lineStartTextIndex(editor.lines, editor.cursorRow) + editor.cursorCol;
 }
@@ -439,5 +431,6 @@ function supportsCount(target: VimTextObjectTarget, count: number): boolean {
   return count === DEFAULT_COUNT ||
     target === WORD_TARGET ||
     target === WORD_BIG_TARGET ||
-    target === PARAGRAPH_TARGET;
+    target === PARAGRAPH_TARGET ||
+    bracketDelimiterPair(target) != null;
 }

@@ -75,6 +75,29 @@ export function beginEditorSourceHighlightRefresh(
   return beginWorkspaceSourceHighlightRefresh(model, editorViewport(model), ports.sourceHighlighter);
 }
 
+// A resize that brings no new source row on screen keeps the highlights.
+export function beginResizedEditorSourceHighlightRefresh(
+  before: WorkspaceModel,
+  resized: WorkspaceModel,
+  ports: Pick<EditorSessionPorts, 'sourceHighlighter'>,
+): [WorkspaceModel, Cmd<WorkspaceMsg>[]] {
+  return resizeRevealsSourceRows(before, resized)
+    ? beginEditorSourceHighlightRefresh(resized, ports)
+    : [resized, []];
+}
+
+function resizeRevealsSourceRows(before: WorkspaceModel, resized: WorkspaceModel): boolean {
+  if (before.editor == null || resized.editor == null || resized.viewMode !== ViewModes.Source) {
+    return false;
+  }
+  return resized.editor.scrollRow < before.editor.scrollRow
+    || visibleSourceEndRow(resized) > visibleSourceEndRow(before);
+}
+
+function visibleSourceEndRow(model: WorkspaceModel): number {
+  return model.editor == null ? 0 : Math.min(model.editor.scrollRow + editorViewport(model).height, model.editor.lines.length);
+}
+
 export function beginGraftRefresh(
   model: WorkspaceModel,
   options: GraftRefreshOptions,

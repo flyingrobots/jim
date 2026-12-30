@@ -12,7 +12,7 @@ Jim uses several help surfaces:
 
 | Surface | Purpose |
 | --- | --- |
-| Footer | The focused surface, its mode and any pending operator. It lists no keys, except while Settings waits for a new Leader key. |
+| Footer | The focused surface, its mode, its path and the cursor position. |
 | Command completions | Command names, aliases, and one-line descriptions. |
 | Inline command help | Argument shape and focused-command details. |
 | `:help` | Browseable help for commands and concepts. |
@@ -43,7 +43,7 @@ INSERT modified /repo/notes.md         1:2
 SETTINGS Language         < English > 1/21
 ```
 
-A pending operator such as `d` shows beside the mode until it completes or Escape cancels it. While Settings waits for a new Leader key, the footer shows how to cancel. Use `:help` for key bindings. [Editor Chrome](editor-chrome.md#footer) describes the footer's rows and layouts.
+A pending `c`, `d`, `y` or `g` shows beside the mode until it completes or Escape cancels it. While Settings waits for a new Leader key, the row asks for one. Use `:help` for key bindings. [Editor Chrome](editor-chrome.md#footer) describes the footer's rows and layouts.
 
 ## Command Details
 

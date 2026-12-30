@@ -82,11 +82,11 @@ rendering does not hard-code colors or borrow syntax-highlighting tokens.
 
 ## Footer
 
-The focused row shows the active mode or surface, any pending operator, `modified` and `read-only` flags, the path, and the `line:col` cursor position. When Settings or another surface owns focus, the row describes that surface instead of the hidden editor cursor. A path that does not fit loses its beginning, behind `…`.
+The focused row shows the active mode or surface, a pending `c`, `d`, `y` or `g`, `modified` and `read-only` flags, the path, and the `line:col` cursor position. When Settings or another surface owns focus, the row describes that surface instead of the hidden editor cursor. A path that does not fit loses its beginning, behind `…`.
 
 The global row shows the wordmark, the text authority badge, position, encoding, language, authority state and workspace path, then the modified, pending and open buffer counts. When they do not all fit, the status segments before the path are dropped from the end, whole, so the path stays complete for as long as it can.
 
-The `Footer` setting chooses the layout:
+The `Footer` setting shows or hides the footer. The `Footer layout` setting chooses the layout:
 
 | Layout | Rows |
 | --- | --- |

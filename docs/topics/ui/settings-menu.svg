@@ -16,7 +16,7 @@
   <rect class="drawer" x="96" y="178" width="318" height="174"/>
   <text class="code" x="220" y="198">Settings</text>
   <rect class="select" x="116" y="216" width="278" height="24"/>
-  <text class="dark" x="130" y="233">Language   &lt; English &gt; 1/14</text>
+  <text class="dark" x="130" y="233">Language   &lt; English &gt; 1/21</text>
   <text class="tiny" x="130" y="258">en LTR</text>
   <text class="code" x="130" y="278">Theme      terminal</text>
   <text class="code" x="130" y="300">Line nums  Relative</text>
@@ -30,7 +30,7 @@
   <rect class="panel" x="812" y="286" width="250" height="52"/>
   <text class="yellow" x="830" y="309" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">Settings changed</text>
   <text class="code" x="830" y="330">Dim gutter: Off -&gt; On</text>
-  <text class="small" x="94" y="393">SETTINGS [j/k move - enter change - f2 close - esc close]</text>
+  <text class="small" x="94" y="393">SETTINGS Language   &lt; English &gt; 1/21</text>
 
   <text class="label" x="70" y="462">narrow</text>
   <rect class="term" x="70" y="480" width="520" height="215"/>
@@ -38,14 +38,14 @@
   <rect class="drawer" x="92" y="514" width="250" height="120"/>
   <text class="code" x="180" y="534">Settings</text>
   <rect class="select" x="108" y="548" width="218" height="23"/>
-  <text class="dark" x="118" y="565">&lt; English &gt; 1/14</text>
+  <text class="dark" x="118" y="565">&lt; English &gt; 1/21</text>
   <text class="code" x="118" y="590">Line nums Relative</text>
   <text class="code" x="118" y="610">Dim gutter Off</text>
   <text class="code" x="118" y="630">Causal Last save</text>
   <rect class="panel" x="358" y="514" width="204" height="120"/>
   <text class="tiny" x="372" y="540">diagnostics beside</text>
   <text class="tiny" x="372" y="562">when room exists</text>
-  <text class="tiny" x="92" y="678">SETTINGS [j/k - enter - esc]</text>
+  <text class="tiny" x="92" y="678">SETTINGS Language   1/21</text>
 
   <text class="label" x="670" y="462">xs</text>
   <rect class="term" x="670" y="480" width="260" height="215"/>
@@ -54,11 +54,11 @@
   <text class="code" x="760" y="532">Settings</text>
   <rect class="select" x="708" y="548" width="184" height="23"/>
   <text class="dark" x="718" y="565">&lt; English &gt;</text>
-  <text class="tiny" x="718" y="586">1/14 en LTR</text>
+  <text class="tiny" x="718" y="586">1/21 en LTR</text>
   <text class="code" x="718" y="608">Line nums Rel</text>
   <text class="tiny" x="718" y="628">Dim gutter Off</text>
   <text class="tiny" x="718" y="646">Causal Save</text>
-  <text class="tiny" x="692" y="678">SETTINGS [enter]</text>
+  <text class="tiny" x="692" y="678">SETTINGS</text>
   <rect class="panel" x="965" y="498" width="165" height="174"/>
   <text class="code" x="986" y="526">rules</text>
   <text class="tiny" x="986" y="554">no alternating</text>

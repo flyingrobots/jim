@@ -27,7 +27,7 @@
   <rect class="panel" x="520" y="296" width="260" height="48"/>
   <text class="yellow" x="538" y="318" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">why inline panel</text>
   <text class="tiny" x="538" y="336">anchored near explained line</text>
-  <text class="small" x="94" y="393">DRAWER [j/k move - enter open - esc close]</text>
+  <text class="small" x="94" y="393">FILES NAV /repo/src   1/12</text>
 
   <text class="label" x="70" y="462">narrow</text>
   <rect class="term" x="70" y="480" width="520" height="215"/>
@@ -39,7 +39,7 @@
   <text class="code" x="306" y="540">Editor / panel stack</text>
   <text class="tiny" x="306" y="564">right drawers collapse to</text>
   <text class="tiny" x="306" y="586">one readable surface</text>
-  <text class="tiny" x="92" y="678">DRAWER [enter open - esc close]</text>
+  <text class="tiny" x="92" y="678">FILES NAV /repo/src   1/12</text>
 
   <text class="label" x="670" y="462">xs</text>
   <rect class="term" x="670" y="480" width="260" height="215"/>
@@ -48,7 +48,7 @@
   <text class="code" x="712" y="540">One panel</text>
   <text class="tiny" x="712" y="564">files, help, why, or</text>
   <text class="tiny" x="712" y="586">diagnostics dominates</text>
-  <text class="tiny" x="692" y="678">PANEL [esc]</text>
+  <text class="tiny" x="692" y="678">NORMAL …/file.ts</text>
   <rect class="panel" x="965" y="498" width="165" height="174"/>
   <text class="code" x="986" y="526">rules</text>
   <text class="tiny" x="986" y="554">durable reading</text>

@@ -33,6 +33,26 @@ test('Vim grammar tokenizer builds a count from individual decimal digit keys', 
   ]);
 });
 
+test('Vim grammar tokenizer reads a repeated line operator key as the operator and the current line', async () => {
+  const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
+
+  for (const [key, operator] of [
+    ['c', 'change'],
+    ['d', 'delete'],
+    ['y', 'yank'],
+    ['>', 'indent'],
+    ['<', 'outdent'],
+    ['=', 'format'],
+    ['!', 'filter'],
+  ]) {
+    assert.deepEqual(grammar.tokenizeVimKeys(['3', key, key]), [
+      { kind: 'count', raw: ['3'], at: 0, value: 3 },
+      { kind: 'operator', raw: [key], at: 1, operator },
+      { kind: 'motion', raw: [key], at: 2, motion: 'lineCurrent' },
+    ], key);
+  }
+});
+
 test('Vim grammar tokenizer reads a leading zero as the line-start motion, not a count', async () => {
   const grammar = await importDist('app', 'workspace', 'vim-grammar.js');
 

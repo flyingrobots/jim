@@ -68,5 +68,5 @@ and error.
 | --- | --- |
 | [`src/ui/help.ts`](../../../src/ui/help.ts) | Help surface rendering. |
 | [`src/app/workspace/command-completion.ts`](../../../src/app/workspace/command-completion.ts) | Command completion and details. |
-| [`src/ui/workspace-chrome.ts`](../../../src/ui/workspace-chrome.ts) | Footer hint rendering. |
+| [`src/ui/footer-layout-view.ts`](../../../src/ui/footer-layout-view.ts) | Footer rendering. |
 | [`src/ui/why-inline-panel.ts`](../../../src/ui/why-inline-panel.ts) | Causal explanation panel rendering. |

@@ -1,6 +1,7 @@
 import { JEDIT_TEXT_MODIFIER, type JeditTheme, type JeditStyleToken } from './jedit-theme.js';
 import { legibleOn } from './theme-contrast.js';
-const MIN_SELECTION_CONTRAST = 4.5;
+/** The contrast every filled selection must reach between its text and its fill. */
+export const MIN_SELECTION_CONTRAST = 4.5;
 const HEX_RADIX = 16;
 const HEX_PAIR_WIDTH = 2;
 

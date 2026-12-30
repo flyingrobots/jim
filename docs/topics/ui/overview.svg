@@ -55,8 +55,8 @@
   <text class="dim" x="832" y="240">Graft / Echo / Settings</text>
   <text class="dim" x="832" y="264">diagnostics can sit beside</text>
   <text class="dim" x="832" y="288">the active drawer</text>
-  <text class="small" x="92" y="393">NORMAL 6:1 [i insert - : command - F2 settings]</text>
-  <text class="small" x="822" y="393">[dirty | main | fs:materialized]</text>
+  <text class="small" x="92" y="393">NORMAL modified /repo/file.ts   6:1</text>
+  <text class="small" x="822" y="393">1 modified · 1 buffers</text>
 
   <text class="label" x="70" y="462">narrow</text>
   <rect class="term" x="70" y="480" width="520" height="215" />
@@ -70,7 +70,7 @@
   <text class="code" x="344" y="550">drawer</text>
   <text class="dim" x="344" y="574">preview hidden or</text>
   <text class="dim" x="344" y="598">stacked below focus</text>
-  <text class="tiny" x="92" y="678">NORMAL 6:1 [: command - F2 settings]</text>
+  <text class="tiny" x="92" y="678">NORMAL modified /repo/file.ts   6:1</text>
 
   <text class="label" x="670" y="462">xs</text>
   <rect class="term" x="670" y="480" width="260" height="215" />

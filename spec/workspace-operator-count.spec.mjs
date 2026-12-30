@@ -90,6 +90,25 @@ test('counted register targets and motion prefixes consume only the pending chor
   assert.deepEqual(editor.lines, ['one', 'two', 'three']);
 });
 
+for (const chord of ['>>', '<<', '==', '!!', '3>>', '>3>', '"a>>']) {
+  test(`${chord} completes without an edit because Jim has no such line operation`, async () => {
+    const pending = await applyKeys(['  one', 'two', 'three'], 'x' + chord.slice(0, -1));
+    assert.deepEqual(pending.pendingVimKeys, [...chord.slice(0, -1)]);
+
+    const editor = await applyKeys(['  one', 'two', 'three'], 'x' + chord);
+    assert.deepEqual(editor.lines, [' one', 'two', 'three']);
+    assert.equal(editor.mode, 'normal');
+    assert.deepEqual([editor.cursorRow, editor.cursorCol], [0, 0]);
+    assert.equal(editor.pendingVimKeys, undefined);
+    assert.equal(editor.register.text, ' ');
+    assert.equal(editor.registers.a, undefined);
+    assert.deepEqual(editor.lastVimEdit.keys, ['x']);
+
+    const repeated = await applyKeys(['  one', 'two', 'three'], 'x' + chord + '.');
+    assert.deepEqual(repeated.lines, ['one', 'two', 'three']);
+  });
+}
+
 test('the largest safe target count stops at the editable line boundary', async () => {
   const editor = await applyKeys(['abc', 'def'], 'd9007199254740991l');
   assert.deepEqual(editor.lines, ['', 'def']);

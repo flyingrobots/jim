@@ -221,6 +221,7 @@ test('Leaving the filter prompt through Ctrl+G releases the temporary footer row
 test('Mode badges meet contrast in every built-in theme and nonzero counts use normal foreground', async () => {
   const { availableJeditThemes, oppositeJeditTheme } = await importDist('ui', 'jedit-themes.js');
   const { contrastRatio } = await importDist('ui', 'theme-contrast.js');
+  const { MIN_SELECTION_CONTRAST } = await importDist('ui', 'filled-selection-token.js');
   const { runtime, model } = await setup({
     editor: {
       path: '/repo/main.ts',
@@ -237,7 +238,7 @@ test('Mode badges meet contrast in every built-in theme and nonzero counts use n
   for (const theme of availableJeditThemes().flatMap((t) => [t, oppositeJeditTheme(t)])) {
     const surface = runtime.view({ ...model, jeditTheme: theme });
     const mode = surface.get(0, model.rows - 2);
-    assert.ok(contrastRatio(mode.fgRGB, mode.bgRGB) >= 4.45, theme.name);
+    assert.ok(contrastRatio(mode.fgRGB, mode.bgRGB) >= MIN_SELECTION_CONTRAST, theme.name);
     const row = Array.from({ length: model.columns }, (_, x) => surface.get(x, model.rows - 1).char).join('');
     const count = row.indexOf('1 modified');
     assert.ok(count >= 0);
@@ -274,4 +275,46 @@ test('Rejected filepath saves retain the previous choice and show an error', asy
   assert.equal(next.filepathStyle, model.filepathStyle);
   assert.match(JSON.stringify(next.notifications), /Could not save/);
   assert.ok(commands.length > 0);
+});
+
+test('Every layout paints the background its caller passes and keeps the muted and normal text colors', async () => {
+  const { renderWorkspaceFooter, workspaceFooterPresentation } = await importDist('ui', 'workspace-chrome.js');
+  const editor = {
+    path: '/repo/main.ts',
+    lines: ['x'],
+    mode: 'normal',
+    cursorRow: 0,
+    cursorCol: 0,
+    scrollRow: 0,
+    scrollCol: 0,
+    dirty: true,
+    readOnly: false,
+  };
+  const background = { fg: '#abcdef', fgRGB: [171, 205, 239], bg: '#123456', bgRGB: [18, 52, 86] };
+  for (const footerLayout of ['focused', 'per-pane', 'compact']) {
+    const { model } = await setup({ footerLayout, editor });
+    const footerPresentation = workspaceFooterPresentation(model);
+    const badge = footerPresentation.activeToken.bg;
+    for (const commandLine of [undefined, { active: true, input: 'write', cursorIndex: 5 }]) {
+      const surface = renderWorkspaceFooter(
+        { footerPresentation, i18n: model.i18n, commandLine },
+        model.columns,
+        background,
+      );
+      const cells = Array.from({ length: surface.height }, (_, y) =>
+        Array.from({ length: surface.width }, (_, x) => surface.get(x, y)),
+      );
+      const plain = cells.flat().filter((cell) => cell.bg !== badge);
+      assert.deepEqual([...new Set(plain.map((cell) => cell.bg))], ['#123456'], footerLayout);
+      assert.ok(plain.every((cell) => cell.bgRGB?.join() === '18,52,86'));
+      const status = cells.at(-1);
+      const count = status
+        .map((cell) => cell.char)
+        .join('')
+        .indexOf('1 modified');
+      assert.equal(status[count].fg, footerPresentation.normalToken.fg);
+      assert.equal(status[count - 1].fg, footerPresentation.mutedToken.fg);
+      assert.ok(cells.flat().every((cell) => cell.fg !== background.fg));
+    }
+  }
 });

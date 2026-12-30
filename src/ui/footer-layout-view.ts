@@ -1,6 +1,6 @@
 import type { FooterSurfaceFacts } from '../app/workspace/footer-observation.js';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
-import { createSurface, stringToSurface, type Surface } from '@flyingrobots/bijou';
+import { createSurface, stringToSurface, stripAnsi, type Surface } from '@flyingrobots/bijou';
 import { clipToWidth } from '@flyingrobots/bijou-tui';
 import type { JeditStyleToken } from './jedit-theme.js';
 import { emphasizeFooterPhrases } from './footer-cell-style.js';
@@ -42,8 +42,18 @@ const LOCAL_ROW = 0;
 const GLOBAL_ROW = 1;
 const GAP = FOOTER_GAP;
 
-export function renderFooterLayout(options: FooterLayoutViewOptions): Surface {
-  options = { ...options, background: options.presentation.mutedToken };
+/** Text keeps its own foreground; the ground it sits on belongs to the caller. */
+function onCallerBackground(options: FooterLayoutViewOptions): FooterLayoutViewOptions {
+  const { presentation, background: { bg, bgRGB } } = options;
+  return {
+    ...options,
+    background: { ...presentation.mutedToken, bg, bgRGB },
+    presentation: { ...presentation, normalToken: { ...presentation.normalToken, bg, bgRGB } },
+  };
+}
+
+export function renderFooterLayout(request: FooterLayoutViewOptions): Surface {
+  const options = onCallerBackground(request);
   const { presentation, width, background } = options;
   const surface = createSurface(width, presentation.hidden ? ONE_ROW : footerLayoutRows(presentation.layout));
   surface.fill({ char: ' ', fg: background.fg, fgRGB: background.fgRGB, bg: background.bg, bgRGB: background.bgRGB });
@@ -144,12 +154,19 @@ function localObservationLine(observation: FooterSurfaceObservation, width: numb
 }
 
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+/** Keep the longest suffix that fits. Terminal sequences take no cells, so they go before anything is cut. */
 export function clipFooterIdentity(identity: string, width: number): string {
   if (width <= 0) return '';
   if (visibleLineLength(identity) <= width) return identity;
-  const characters = Array.from(GRAPHEMES.segment(identity), ({ segment }) => segment);
-  while (characters.length > 0 && visibleLineLength(characters.join('')) > width - 1) characters.shift();
-  return `…${characters.join('')}`;
+  const text = stripAnsi(identity);
+  let room = width - 1;
+  let start = text.length;
+  for (const { segment, index } of Array.from(GRAPHEMES.segment(text)).reverse()) {
+    room -= visibleLineLength(segment);
+    if (room < 0) break;
+    start = index;
+  }
+  return `…${text.slice(start)}`;
 }
 
 function paintFilter(surface: Surface, options: FooterLayoutViewOptions): void {

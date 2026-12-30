@@ -11,7 +11,6 @@ import {
   type WorkspaceBufferIntentDurability,
 } from './workspace-buffer-durability.js';
 import type { WorkspaceModel } from './model.js';
-import { jeditCommandFooterSummary } from './command-provenance-summaries.js';
 import { workspaceFooterWhyEvidence } from './workspace-causal-evidence-explainers.js';
 
 const WHY_FOOTER_I18N_KEYS = Object.freeze({
@@ -59,10 +58,6 @@ export function workspaceBufferDurabilityFooterPosture(
     `git:${durability.localGit.kind}`,
     `remote:${durability.remoteGit.kind}`,
   ].join(' | ');
-}
-
-export function workspaceFooterCommandSummary(model: WorkspaceModel): string | undefined {
-  return jeditCommandFooterSummary(model.editor, model.textAuthority);
 }
 
 function workspaceFooterAuthorityPosture(model: WorkspaceModel): string {

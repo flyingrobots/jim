@@ -12,7 +12,7 @@ Jim uses several help surfaces:
 
 | Surface | Purpose |
 | --- | --- |
-| Footer hints | Always-visible mode-specific key reminders. |
+| Footer | The focused surface, its mode, its path and the cursor position. |
 | Command completions | Command names, aliases, and one-line descriptions. |
 | Inline command help | Argument shape and focused-command details. |
 | `:help` | Browseable help for commands and concepts. |
@@ -33,18 +33,17 @@ help surface should be keyboard navigable and should include at least:
 For command-line use, `:help <command>` should eventually jump to the command's
 help entry.
 
-## Footer Hints
+## Footer
 
-Footer hints are for short reminders, not manuals. They should name the active
-mode and the next useful keys. Examples:
+The footer says where you are; it does not teach keys. Its focused row names the surface that owns focus:
 
 ```text
-NORMAL [i insert - o open line - ctrl+s save - ctrl+t theme]
-COMMAND [tab accept - enter run - esc cancel]
-SETTINGS [j/k move - enter change - f2 close - esc close]
+NORMAL /repo/notes.md                  1:1
+INSERT modified /repo/notes.md         1:2
+SETTINGS Language         < English > 1/21
 ```
 
-When a surface owns focus, the footer should describe that surface.
+A pending `c`, `d`, `y` or `g` shows beside the mode until it completes or Escape cancels it. While Settings waits for a new Leader key, the row asks for one. Use `:help` for key bindings. [Editor Chrome](editor-chrome.md#footer) describes the footer's rows and layouts.
 
 ## Command Details
 

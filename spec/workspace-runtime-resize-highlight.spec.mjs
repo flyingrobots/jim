@@ -62,6 +62,69 @@ test('growing or shrinking below the last source row keeps the highlights of a s
   assert.equal(workspace.model.sourceHighlight, highlight);
 });
 
+test('shrinking with the cursor at the top hides the last rows and keeps the highlights', async () => {
+  const workspace = await openedWorkspace(SOURCE_FILE, SOURCE_LINES, 0);
+  const { rows, sourceHighlight: highlight } = workspace.model;
+  const before = workspace.visibleSourceRange();
+  assert.notEqual(highlight, undefined);
+
+  await workspace.resize({ rows: rows - 1 });
+
+  assert.deepEqual(workspace.visibleSourceRange(), { ...before, lineCount: before.lineCount - 1 });
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+});
+
+test('shrinking the workspace over a long file keeps the highlights of the rows still shown', async () => {
+  const workspace = await openedWorkspace(SOURCE_FILE);
+  const { rows, sourceHighlight: highlight } = workspace.model;
+  const before = workspace.visibleSourceRange();
+  assert.notEqual(highlight, undefined);
+
+  await workspace.resize({ rows: rows - 1 });
+
+  assert.equal(workspace.visibleSourceRange().lineCount, before.lineCount - 1);
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+
+  await workspace.resize({ rows });
+
+  assert.equal(workspace.visibleSourceRange().lineCount, before.lineCount);
+  assert.deepEqual(workspace.requestedRanges(), [workspace.visibleSourceRange()]);
+});
+
+test('shrinking until the view scrolls keeps the highlights, since no new row appears', async () => {
+  const workspace = await openedWorkspace(SOURCE_FILE);
+  const { rows, sourceHighlight: highlight } = workspace.model;
+  const before = workspace.visibleSourceRange();
+
+  await workspace.resize({ rows: Math.ceil(rows / 2) });
+
+  assert.ok(workspace.visibleSourceRange().startLine > before.startLine, 'the view scrolled to keep the cursor');
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+});
+
+test('a resize that scrolls back up to the cursor requests the rows above', async () => {
+  const { ViewModes } = await importDist('app', 'workspace', 'view-mode.js');
+  const workspace = await openedWorkspace(MARKDOWN_FILE);
+  await workspace.key(PREVIEW_TOGGLE_KEY);
+  while (workspace.visibleSourceRange().startLine <= CURSOR_ROW) {
+    await workspace.key('j');
+  }
+  await workspace.key(PREVIEW_TOGGLE_KEY);
+  assert.equal(workspace.model.viewMode, ViewModes.Source);
+  const scrolled = workspace.visibleSourceRange();
+  assert.ok(scrolled.startLine > CURSOR_ROW, 'the preview left the cursor above the view');
+  const requested = workspace.requestedRanges().length;
+
+  await workspace.resize({ rows: workspace.model.rows - 1 });
+
+  const returned = workspace.visibleSourceRange();
+  assert.equal(returned.startLine, CURSOR_ROW);
+  assert.deepEqual(workspace.requestedRanges().slice(requested), [returned]);
+});
+
 test('growing a workspace without an active editor requests no source highlights', async () => {
   const workspace = await sourceWorkspace(SOURCE_FILE);
   const rows = workspace.model.rows;
@@ -113,9 +176,9 @@ function grownRange(range) {
   return { ...range, lineCount: range.lineCount + GROWN_ROWS };
 }
 
-async function openedWorkspace(file, lines = SOURCE_LINES) {
+async function openedWorkspace(file, lines = SOURCE_LINES, cursorRow = CURSOR_ROW) {
   const workspace = await sourceWorkspace(file, lines);
-  await workspace.open();
+  await workspace.open(cursorRow);
   return workspace;
 }
 
@@ -163,9 +226,9 @@ async function sourceWorkspace(file, lines = SOURCE_LINES) {
       startLine: harness.model.editor.scrollRow,
       lineCount: viewport.editorViewport(harness.model).height,
     }),
-    async open() {
+    async open(cursorRow) {
       await key('enter');
-      for (let row = 0; row < CURSOR_ROW; row += 1) {
+      for (let row = 0; row < cursorRow; row += 1) {
         await key('j');
       }
       highlighter.forgetRequests();

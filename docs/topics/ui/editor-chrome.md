@@ -1,7 +1,7 @@
 # Editor Chrome
 
 Editor chrome is the persistent frame around the current buffer: source
-viewport, gutter, header title, footer hints, dirty markers, and coordinate
+viewport, gutter, header title, footer, dirty markers, and coordinate
 readouts.
 
 <img src="./editor-chrome.svg" alt="Editor chrome layout across wide, narrow, and xs terminal profiles." />
@@ -82,30 +82,21 @@ rendering does not hard-code colors or borrow syntax-highlighting tokens.
 
 ## Footer
 
-The footer is the main low-friction status surface. It should show:
+The focused row shows the active mode or surface, a pending `c`, `d`, `y` or `g`, `modified` and `read-only` flags, the path, and the `line:col` cursor position. When Settings or another surface owns focus, the row describes that surface instead of the hidden editor cursor. A path that does not fit loses its beginning, behind `…`.
 
-- current mode;
-- `line:col` cursor position when a source cursor is active;
-- mode-specific hints;
-- pending-intent and admitted causal-head posture;
-- saved or exported file-basis posture;
-- separately observed local and remote Git posture;
-- target branch or runtime posture when available;
-- command-line input when `:` mode is active.
+The global row shows the wordmark, the text authority badge, position, encoding, language, authority state and workspace path, then the modified, pending and open buffer counts. When they do not all fit, the status segments before the path are dropped from the end, whole, so the path stays complete for as long as it can.
 
-When settings or another non-source overlay owns focus, the footer should show
-that surface's focus state instead of leaking the editor cursor coordinate.
+The `Footer` setting shows or hides the footer. The `Footer layout` setting chooses the layout:
 
-On wide terminals, the lower-right status segment reports `intent:*`,
-`causal:*`, `file:*`, `git:*`, and `remote:*` independently. `causal:unsaved`
-means the admitted rope head differs from the last
-successful host projection basis. It does not mean that Git is dirty. Git and
-remote posture remain `unknown` until an external observer supplies evidence.
+| Layout | Rows |
+| --- | --- |
+| Focused | One row for the surface with focus, then the global row. |
+| Per pane | One segment for each visible pane, then the global row. |
+| Compact | One row: the focused surface and the modified and pending counts. |
 
-The complete status is omitted when it cannot fit beside the path. Jim never
-clips a durability claim mid-token. Narrow and xs profiles retain mode,
-`line:col`, hints, and path without pretending that omitted evidence has a
-different value.
+An active `:` command line or Files filter takes the first row. A hidden footer comes back as one row while either is active.
+
+The footer does not report causal, exported-file, Git or remote state. Use `:why` for causal evidence.
 
 ## Implementation Map
 

@@ -40,8 +40,10 @@ The settings drawer can include these rows, depending on runtime capabilities:
 | --- | --- |
 | `Language` | Cycle the active UI locale. |
 | `Theme` | Cycle the active theme. |
-| `Theme mode` | Switch automatic, dark, or light mode. |
-| `Footer` | Toggle expanded footer details. |
+| `Light/dark` | Switch automatic, dark, or light mode. |
+| `Footer` | Show or hide the footer. |
+| `Footer layout` | Cycle the footer layout: focused, per pane or compact. |
+| `Filepaths` | Show paths from the Git root or as absolute paths. |
 | `Line numbers` | Switch absolute or cursor-relative gutter line numbers. |
 | `Dim gutter` | Select the theme's dimmed gutter token set. |
 | `Causal markers` | Choose the causal head used as the gutter comparison basis. |
@@ -54,7 +56,7 @@ show only the current locale and position, for example:
 
 ```text
 <- English ->
-1/14
+1/21
 ```
 
 Jim may render that as one row when terminal height is tight. The important

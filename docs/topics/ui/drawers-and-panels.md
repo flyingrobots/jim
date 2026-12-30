@@ -11,7 +11,7 @@ use theme tokens, and close predictably.
 All drawers and panels should:
 
 - have one clear focused row or focused control;
-- keep keyboard instructions in the footer or a compact hint row;
+- keep any keyboard instructions inside the panel, not in the footer;
 - wrap prose at word boundaries;
 - clip paths and machine identifiers only when wrapping is impossible;
 - avoid hardcoded foreground or background colors;

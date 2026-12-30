@@ -58,8 +58,8 @@ Fuzz and stress:
 ## Contracts touched
 Every output, message, schema, exit code, flag, file format or exported name this changes, and whether each change is breaking. "None" is an answer.
 
-## Docs and changelog
-The pages and changelog entries this updates, or "none, because X".
+## Docs
+The pages this updates, or "none, because X".
 
 ## Risks
 What could go wrong after this merges, and how we would notice.

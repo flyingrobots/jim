@@ -9,7 +9,8 @@ import { assertKnownShard, specsForShard, TEST_SHARDS } from './test-shards.mjs'
 
 const LIST_FLAG = '--list';
 const GITHUB_STEP_SUMMARY_ENV = 'GITHUB_STEP_SUMMARY';
-const TEST_CONCURRENCY_FLAG = '--test-concurrency=1';
+const TEST_CONCURRENCY_FLAG = '--test-concurrency=';
+const SERIAL = '1';
 const TEST_FLAG = '--test';
 const shardName = process.argv[2];
 
@@ -32,14 +33,16 @@ if (shardProblems.length > 0) {
   process.exit(1);
 }
 
-const specs = specsForShard(shardName);
+// CI passes the specs its plan selected (JSON, `[...]`) and how many files may run at once.
+const { JIM_SHARD_FILE, JIM_SELECTED_SPECS, JIM_TEST_CONCURRENCY = SERIAL, ...testEnvironment } = process.env;
+const selected = JIM_SELECTED_SPECS ? new Set(JSON.parse(JIM_SELECTED_SPECS)) : undefined;
+const specs = specsForShard(shardName).filter((spec) => selected?.has(spec) ?? true);
 if (specs.length === 0) {
-  process.stderr.write(`test shard has no specs: ${shardName}\n`);
+  process.stderr.write(`test shard has no specs to run: ${shardName}\n`);
   process.exit(1);
 }
 
 // Keep the original TAP stream. The sidecar consumes only typed test events.
-const { JIM_SHARD_FILE, ...testEnvironment } = process.env;
 const timed = shardName === TEST_SHARDS.CycleProofs;
 const reporters = timed || JIM_SHARD_FILE ? [
   '--test-reporter=tap', '--test-reporter-destination=stdout',
@@ -51,7 +54,7 @@ if (timed) {
   reporters.push('--test-reporter=./scripts/ci/file-timing.ts', '--test-reporter-destination=stderr');
 }
 const startedAt = performance.now();
-const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG, ...reporters, ...specs], {
+const result = spawnSync(process.execPath, [TEST_FLAG, TEST_CONCURRENCY_FLAG + JIM_TEST_CONCURRENCY, ...reporters, ...specs], {
   cwd: REPO_ROOT,
   env: { ...testEnvironment, JIM_SHARD_EVIDENCE: shardName },
   stdio: 'inherit',

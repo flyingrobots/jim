@@ -18,7 +18,7 @@
     "witness:echo": "npm run build && node scripts/jedit-echo-host-witness.mjs --json",
     "release-gate:jedit-echo": "npm run witness:echo",
     "quality": "node scripts/quality-gate.mjs",
-    "test:all": "npm run build && npm run echo:test && npm run test:edict-rope && JEDIT_DIST_PREBUILT=1 node --test --test-concurrency=1 spec/**/*.spec.mjs tests/**/*.spec.mjs",
+    "test:all": "npm run build && npm run echo:test && npm run test:edict-rope && node scripts/ci/local-shards.ts",
     "test": "npm run test:all",
     "ci:plan": "node scripts/ci/changed-shards.mjs",
     "ci:profile": "node scripts/ci/profile-check.mjs",

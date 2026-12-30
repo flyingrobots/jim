@@ -1,7 +1,7 @@
 import type { FooterSurfaceFacts } from '../app/workspace/footer-observation.js';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
-import { createSurface, stringToSurface, type Surface } from '@flyingrobots/bijou';
-import { clipToWidth, stripAnsi } from '@flyingrobots/bijou-tui';
+import { createSurface, stringToSurface, stripAnsi, type Surface } from '@flyingrobots/bijou';
+import { clipToWidth } from '@flyingrobots/bijou-tui';
 import type { JeditStyleToken } from './jedit-theme.js';
 import { emphasizeFooterPhrases } from './footer-cell-style.js';
 import { FILE_FILTER_PROMPT_LABEL, renderFileSearchInput, type FileSearchInputOptions } from './file-search-input.js';

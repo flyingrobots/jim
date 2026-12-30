@@ -42,7 +42,9 @@ until Graft's parser runtime can answer it.
 
 This is a readiness wait, not an editor mutation. While it is pending, the editor can continue to change. When the result returns, `jedit` compares the message request ID with the newest source-highlight request ID and does not publish stale results.
 
-The editor runs one source-highlight request at a time. Changes that arrive while one is running are not sent to the highlighter; when it returns or fails and the active editor still has no highlight, `jedit` requests the viewport shown then. Nothing is requested while the Markdown preview covers the source. Switching to an open file requests a highlight if that file has none. File Explorer previews use their own entry point and do not take part in this.
+After every update, `jedit` checks whether a published or running request covers the source rows on screen, and requests them if not. Scrolling, resizing, switching files and leaving the Markdown preview need no request of their own. One request runs at a time; views that change while it runs wait for it, and then only the newest is requested. Colours stay on screen until the new ones arrive, unless the text or file changed.
+
+A highlighter may declare `marginRows`: rows to include above and below the screen. Graft and the browser's Rust highlighter parse the whole text for any request, so both ask for 500 extra rows each way, and scrolling requests more only after using half of them. A failed request is not repeated for the same rows. Nothing is requested while the Markdown preview covers the source. File Explorer previews use their own entry point and do not take part in this.
 
 ## Span roles
 

@@ -137,8 +137,10 @@ function textWorkspaceModel(modeModule, authority, profile, editorOverrides) {
     graftRequestId: 0,
     graftSelectedIndex: 0,
     sourceHighlight: undefined,
-    sourceHighlightLoading: false,
-    sourceHighlightRequestId: 0,
+    // The rows shown wait behind a running highlight, so updates ask for no other.
+    sourceHighlightLoading: true,
+    sourceHighlightInFlightId: 1,
+    sourceHighlightRequestId: 2,
     columns: 80,
     rows: 24,
     viewMode: "source",

@@ -102,6 +102,9 @@ function inWindow(span: SyntaxSpan, input: PreviewHighlightInput, textStartLine:
   return span.range.end.row >= first && span.range.start.row <= last;
 }
 
+// Every request parses the whole text, so more rows cost little and save later requests.
+const HIGHLIGHT_MARGIN_ROWS = 500;
+
 export function createWebRustHighlighter(
   options: WebRustHighlighterOptions = {},
 ): SourceHighlighter & PreviewHighlighter {
@@ -131,5 +134,5 @@ export function createWebRustHighlighter(
     }
   }
 
-  return { highlight: read, highlightPreview: read };
+  return { marginRows: HIGHLIGHT_MARGIN_ROWS, highlight: read, highlightPreview: read };
 }

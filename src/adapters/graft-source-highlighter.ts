@@ -17,6 +17,8 @@ export type {
   LoadGraftDiagnosticsRuntime,
 } from './graft-diagnostics-adapter.js';
 
+// Graft parses the whole text for any request, so more rows cost little and save later requests.
+const HIGHLIGHT_MARGIN_ROWS = 500;
 const EDITOR_HEAD_BASIS_KIND = 'editor_head';
 const COLORFUL_CLI_COMMAND = 'colorful';
 const PROCESS_RUNNER_ENCODING = 'utf8';
@@ -127,6 +129,7 @@ export function createGraftSourceHighlighter(options: GraftSourceHighlighterOpti
   const loadRuntime = options.loadRuntime ?? defaultRuntimeLoader();
 
   return {
+    marginRows: HIGHLIGHT_MARGIN_ROWS,
     highlight: (input) => highlightInput(loadRuntime, input),
     highlightPreview: (input) => highlightInput(loadRuntime, input),
   };

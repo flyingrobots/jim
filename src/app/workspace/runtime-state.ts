@@ -38,6 +38,7 @@ export function applyGraftInfo(model: WorkspaceModel, info: GraftInfo): Workspac
     ...model,
     graftInfo: info,
     graftLoading: false,
+    graftOutdated: undefined,
     graftSelectedIndex: clampIndex(model.graftSelectedIndex, info.outlineItems.length),
     expandedProjectionLaneIndex: refreshedProjectionLaneIndex(info, model.expandedProjectionLaneIndex),
   };

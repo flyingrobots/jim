@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { DIGEST, ObserverReport, packagesSha256, WITNESS } from './native-trace.ts';
@@ -11,10 +11,21 @@ const OPEN = { kind: 'open', initialText: 'abc' };
 const WORKSPACE_OPEN = { ...OPEN, bufferKey: 'witness.txt', projectionPath: null, hostBasis: { kind: 'missing' } };
 const FLAGS = ['--jim'];
 
+// The host may exit before it reads a request, so requests come from a file: a pipe would break.
 function launch(binary: string, cwd: string, flags: string[], frames: object[]) {
-  const input = frames.map((frame, index) => JSON.stringify({ requestId: index + 1, ...frame })).join('\n') + '\n';
+  const requests = join(mkdtempSync(join(dirname(cwd), 'requests-')), 'frames');
+  writeFileSync(requests, frames.map((frame, index) => JSON.stringify({ requestId: index + 1, ...frame })).join('\n') + '\n');
+  const stdin = openSync(requests, 'r');
+  try {
+    return run(binary, cwd, flags, stdin);
+  } finally {
+    closeSync(stdin);
+  }
+}
+
+function run(binary: string, cwd: string, flags: string[], stdin: number) {
   const result = spawnSync(binary, flags, {
-    input, cwd, encoding: 'utf8', timeout: TIMEOUT_MS, killSignal: 'SIGKILL',
+    stdio: [stdin, 'pipe', 'pipe'], cwd, encoding: 'utf8', timeout: TIMEOUT_MS, killSignal: 'SIGKILL',
     env: { ...process.env, JEDIT_ECHO_WAL_DIR: join(cwd, 'realm') },
   });
   if (result.error || result.signal) throw Error('Echo host unavailable');

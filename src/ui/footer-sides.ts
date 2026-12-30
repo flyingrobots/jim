@@ -1,7 +1,7 @@
 import { clipToWidth } from '@flyingrobots/bijou-tui';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
 import { fitLine, visibleLineLength } from './fit-line.js';
-import { FOOTER_GAP, halfFooterWidth } from './footer-layout.js';
+import { FOOTER_GAP } from './footer-layout.js';
 
 /** Text laid out on a footer row: what is left of it after clipping, and the cell it starts at. */
 export interface FooterPlacedText {
@@ -14,10 +14,18 @@ export interface FooterSides {
   readonly right: FooterPlacedText;
 }
 
-/** Lay two texts out at the ends of a row, mirrored for right-to-left; the right text takes at most half. */
-export function placeFooterSides(left: string, right: string, width: number, direction: I18nDirection): FooterSides {
+export interface FooterSidesBounds {
+  readonly width: number;
+  readonly direction: I18nDirection;
+  /** The most cells the right text may take. */
+  readonly rightLimit: number;
+}
+
+/** Lay two texts out at the ends of a row, mirrored for right-to-left; the right text is placed first. */
+export function placeFooterSides(left: string, right: string, bounds: FooterSidesBounds): FooterSides {
+  const { width, direction, rightLimit } = bounds;
   const rtl = direction === I18N_TEXT_DIRECTION.Rtl;
-  const rightWidth = Math.min(visibleLineLength(right), halfFooterWidth(width));
+  const rightWidth = Math.min(visibleLineLength(right), rightLimit);
   const gap = right.length === 0 ? '' : FOOTER_GAP;
   const leftWidth = Math.max(0, width - rightWidth - gap.length);
   const leftText = clipToWidth(left, leftWidth);

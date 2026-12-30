@@ -172,6 +172,8 @@ not show the editor cursor as if the user were still editing source. A footer
 such as `SETTINGS 9:1` is misleading if `9:1` came from the hidden editor
 cursor.
 
+While Leader capture waits for a key, every footer layout keeps the instruction for cancelling whole. The per-pane Settings segment grows past the drawer to fit it, and a compact footer without enough room shows the shorter wording the drawer uses.
+
 ## Implementation Map
 
 | File | Responsibility |

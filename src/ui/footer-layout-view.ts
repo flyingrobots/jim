@@ -91,7 +91,9 @@ function paintCompactSummary(surface: Surface, options: FooterLayoutViewOptions,
 function paintGlobalRow(surface: Surface, options: FooterLayoutViewOptions): void {
   const { presentation, width, background } = options;
   const bounds = { row: GLOBAL_ROW, x: 0, width };
-  const sides = placeFooterSides(globalLeftSide(presentation, width), presentation.globalSummary, width, presentation.direction);
+  const sides = placeFooterSides(globalLeftSide(presentation, width), presentation.globalSummary, {
+    width, direction: presentation.direction, rightLimit: halfFooterWidth(width),
+  });
   paintLine(surface, sides.line, bounds, background);
   emphasizeFooterSpans(surface, bounds, sides.right, presentation.globalEmphasis, presentation.normalToken);
 }
@@ -115,10 +117,13 @@ function paintPaneStatuses(surface: Surface, options: FooterLayoutViewOptions): 
 
 function paintLocalObservation(surface: Surface, observation: FooterSurfaceObservation, width: number, options: FooterLayoutViewOptions): void {
   const { activeToken, normalToken, direction } = options.presentation;
-  const { label, emphasis = '', detail } = observation;
+  const { label, emphasis = '' } = observation;
+  const { detail, limit } = localDetail(observation, width);
   const bounds = { row: LOCAL_ROW, x: observation.x, width };
   const prefix = [label, emphasis].filter(Boolean).join(' ');
-  const { line, left, right } = placeFooterSides(localLeftSide(observation, prefix, width), detail, width, direction);
+  const { line, left, right } = placeFooterSides(
+    localLeftSide(`${prefix} `, observation.identity, width - detailRoom(detail, limit)), detail, { width, direction, rightLimit: limit },
+  );
   paintLine(surface, line, bounds, options.background);
   if (observation.active) emphasizeFooterSpans(surface, bounds, left, [{ start: 0, end: label.length }], activeToken);
   emphasizeFooterSpans(surface, bounds, left, [{ start: prefix.length - emphasis.length, end: prefix.length }], normalToken);
@@ -147,11 +152,26 @@ function paintLine(surface: Surface, text: string, bounds: { row: number; x: num
   surface.blit(line, x, row);
 }
 
-function localLeftSide(observation: FooterSurfaceObservation, prefix: string, width: number): string {
-  const detailWidth = Math.min(visibleLineLength(observation.detail), halfFooterWidth(width));
-  const gapWidth = detailWidth === 0 ? 0 : GAP.length;
-  const identityWidth = Math.max(0, width - detailWidth - gapWidth - visibleLineLength(prefix) - 1);
-  return `${prefix} ${clipFooterIdentity(observation.identity, identityWidth)}`.trimEnd();
+interface FooterLocalDetail {
+  readonly detail: string;
+  /** The most cells the detail may take. */
+  readonly limit: number;
+}
+
+/** A detail shares the row with the identity, except one the user has to read: that one comes first. */
+function localDetail({ label, detail, detailShort }: FooterSurfaceObservation, width: number): FooterLocalDetail {
+  if (detailShort == null) return { detail, limit: halfFooterWidth(width) };
+  const limit = Math.max(0, width - GAP.length);
+  return { detail: visibleLineLength(label) + visibleLineLength(detail) <= limit ? detail : detailShort, limit };
+}
+
+function detailRoom(detail: string, limit: number): number {
+  const cells = Math.min(visibleLineLength(detail), limit);
+  return cells === 0 ? 0 : cells + GAP.length;
+}
+
+function localLeftSide(prefix: string, identity: string, width: number): string {
+  return `${prefix}${clipFooterIdentity(identity, width - visibleLineLength(prefix))}`.trimEnd();
 }
 
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

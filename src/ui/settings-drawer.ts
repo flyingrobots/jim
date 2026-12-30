@@ -12,7 +12,7 @@ import type { JeditSettingsRow } from '../app/settings-session.js';
 import { JEDIT_SETTING_ROW_KIND } from '../app/settings-session.js';
 import { JEDIT_SETTINGS_CLOSE_LABEL, JEDIT_SETTINGS_TOGGLE_LABEL } from '../app/keybindings.js';
 import { JEDIT_MARKDOWN_TOKEN, JEDIT_SOURCE_TOKEN, type JeditStyleToken, type JeditTheme } from './jedit-theme.js';
-import { fitLine } from './fit-line.js';
+import { fitLine, wrapLine } from './fit-line.js';
 
 const SETTINGS_DRAWER_MIN_WIDTH = 28;
 const SETTINGS_DRAWER_MAX_WIDTH = 42;
@@ -106,7 +106,7 @@ function renderSettingsDrawerFallback(options: RenderSettingsDrawerOptions, cont
 function renderSettingsDrawerBody(options: RenderSettingsDrawerOptions): Surface {
   const surface = createSurface(options.width, options.height);
   fillSurface(surface, options.theme.surface.drawer);
-  paintText(surface, options.closeHint ?? SETTINGS_CLOSE_HINT, SETTINGS_LEFT_PAD, SETTINGS_HINT_ROW, settingsHintToken(options));
+  paintSettingsHint(surface, options);
   const firstVisibleRow = firstVisibleSettingsRow(options.rows, options.selectedIndex, options.height);
   for (const layout of settingsRowLayouts(options.rows, firstVisibleRow)) {
     if (layout.section != null && layout.sectionY != null) {
@@ -133,6 +133,14 @@ function renderSettingsDrawerBody(options: RenderSettingsDrawerOptions): Surface
     }
   }
   return surface;
+}
+
+/** A hint too wide for the drawer wraps into the blank row above the settings. */
+function paintSettingsHint(surface: Surface, options: RenderSettingsDrawerOptions): void {
+  const lines = wrapLine(options.closeHint ?? SETTINGS_CLOSE_HINT, surface.width - SETTINGS_LEFT_PAD);
+  for (const [index, line] of lines.slice(0, SETTINGS_FIRST_ROW - SETTINGS_HINT_ROW).entries()) {
+    paintText(surface, line, SETTINGS_LEFT_PAD, SETTINGS_HINT_ROW + index, settingsHintToken(options));
+  }
 }
 
 function paintSettingsRow(surface: Surface, options: PaintSettingsRowOptions): void {

@@ -36,7 +36,7 @@ test('test shard manifest assigns every spec to one non-empty shard', () => {
 
 test('known specs map to stable shard owners', () => {
   assert.equal(testShardForSpec('spec/title-screen.spec.mjs'), TEST_SHARDS.TitleRendering);
-  assert.equal(testShardForSpec('spec/workspace-footer.spec.mjs'), TEST_SHARDS.WorkspaceUi);
+  assert.equal(testShardForSpec('spec/footer-review.spec.mjs'), TEST_SHARDS.WorkspaceUi);
   assert.equal(testShardForSpec('spec/jedit-echo-host-witness.spec.mjs'), TEST_SHARDS.EchoAuthority);
   assert.equal(testShardForSpec('spec/graph-rope-contract.spec.mjs'), TEST_SHARDS.ContractApi);
   assert.equal(testShardForSpec('tests/anchor-transform-cycle.spec.mjs'), TEST_SHARDS.CycleProofs);

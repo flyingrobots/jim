@@ -1,7 +1,6 @@
 import type { FooterSurfaceFacts, FooterTextSpan } from '../app/workspace/footer-observation.js';
 import { I18N_TEXT_DIRECTION, type I18nDirection } from '../ports/i18n.js';
-import { createSurface, stringToSurface, type Surface } from '@flyingrobots/bijou';
-import { stripAnsi } from '@flyingrobots/bijou-tui';
+import { createSurface, stringToSurface, stripAnsi, type Surface } from '@flyingrobots/bijou';
 import type { JeditStyleToken } from './jedit-theme.js';
 import { emphasizeFooterSpans } from './footer-cell-style.js';
 import { placeFooterSides } from './footer-sides.js';

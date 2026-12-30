@@ -162,6 +162,18 @@ child surfaces into the correct positions.
 This means renderers do not print directly to stdout. They paint cells into
 surfaces. Bijou handles terminal output after the final composed surface exists.
 
+Slow work runs beside the frame loop, so an answer can arrive after the user has moved on. Text, Graft and highlight requests carry a request ID that the model also holds. When an answer's ID no longer matches, Jim drops the answer.
+
+### Startup Settings
+
+`src/main-workspace.ts` reads these environment variables when the workspace starts:
+
+| Variable | Effect |
+| --- | --- |
+| `JEDIT_PERF=1` | Show the frame-time overlay from the start. The backtick key toggles it at any time outside Insert mode. |
+| `JEDIT_PROFILE=1` | Append a record for every frame to `.jedit/perf-session.jsonl`. |
+| `JEDIT_TEXT_RUNTIME` | Leave this unset. `echoHosted` is the only accepted value, and any other value stops startup with an error. |
+
 ## Layout And Viewport
 
 The render path separates terminal layout from buffer projection.

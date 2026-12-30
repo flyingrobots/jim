@@ -10,7 +10,11 @@ import {
   reduceSourceHighlightMsg,
   SOURCE_HIGHLIGHT_MESSAGE,
 } from "../source-highlight-session.js";
-import { ensureEditorVisible, editorViewport } from "./editor-session.js";
+import {
+  beginResizedEditorSourceHighlightRefresh,
+  ensureEditorVisible,
+  editorViewport,
+} from "./editor-session.js";
 import { updateFromKey } from "./key-bindings.js";
 import { updateFromMouse } from "./mouse.js";
 import { createWorkspaceRenderer } from "./viewer.js";
@@ -170,13 +174,18 @@ function updateResizeMessage(
   if (msg.type !== WorkspaceInputMessageTypes.Resize) {
     return undefined;
   }
-  const resized = resizeWorkspaceModel(model, msg);
-  return applyNotificationState(
+  const [resized, highlightCommands] = beginResizedEditorSourceHighlightRefresh(
+    model,
+    resizeWorkspaceModel(model, msg),
+    deps,
+  );
+  const [notified, notificationCommands] = applyNotificationState(
     resized,
     resized.notifications,
     deps.nowMs(),
     deps.createNotificationTickCmd,
   );
+  return [notified, [...highlightCommands, ...notificationCommands]];
 }
 
 function resizeWorkspaceModel(

@@ -25,6 +25,7 @@ const MANIFEST_WORD = /[\w./:-]+/gu;
 const FILE_WORD = /[\w./-]+\.[cm]?[jt]s\b/gu;
 // `npm run NAME` in a command, or `'run', 'NAME'` in an argument list.
 const SCRIPT_NAME = /\brun(?:\s+|['"]\s*,\s*['"])(?:--silent(?:\s+|['"]\s*,\s*['"]))?([\w:-]+)/gu;
+const MAX_GIT_OUTPUT = 256 * 1024 * 1024;
 const NPM = /\bnpm\b/u;
 const INTERPOLATION = '${';
 // Alone, dots are a key, a separator or path arithmetic (`part === '..'`), not a folder that is read.
@@ -32,12 +33,36 @@ const DOTS_ONLY = /^[./]*$/u;
 const COMPILED_EXTENSIONS = Object.freeze([['.js', '.ts'], ['.mjs', '.mts']]);
 
 export function repositoryReferenceGraph(root = REPO_ROOT) {
-  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
-  if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
-  return buildReferenceGraph(
-    listed.stdout.split('\0').filter(Boolean),
-    (name) => readFileSync(path.join(root, name), 'utf8'),
-  );
+  const paths = git(root, ['ls-files', '-z']).toString().split('\0').filter(Boolean);
+  return buildReferenceGraph(paths, (name) => readFileSync(path.join(root, name), 'utf8'));
+}
+
+/** The same graph for a commit, so a file the change deletes still has the readers it had there. */
+export function commitReferenceGraph(commit, root = REPO_ROOT) {
+  const paths = git(root, ['ls-tree', '-r', '-z', '--name-only', commit]).toString().split('\0').filter(Boolean);
+  const read = paths.filter((name) => SCRIPT_PATTERN.test(name) || name === PACKAGE_MANIFEST);
+  const texts = commitTexts(root, commit, read);
+  return buildReferenceGraph(paths, (name) => texts.get(name));
+}
+
+/** `git cat-file --batch` answers each name with a header line ending in the byte count, then the bytes. */
+function commitTexts(root, commit, names) {
+  const output = git(root, ['cat-file', '--batch'], names.map((name) => `${commit}:${name}\n`).join(''));
+  const texts = new Map();
+  let start = 0;
+  for (const name of names) {
+    const header = output.indexOf('\n', start);
+    const end = header + 1 + Number(output.toString('utf8', start, header).split(' ').at(-1));
+    texts.set(name, output.toString('utf8', header + 1, end));
+    start = end + 1;
+  }
+  return texts;
+}
+
+function git(root, args, input) {
+  const result = spawnSync('git', args, { cwd: root, input, maxBuffer: MAX_GIT_OUTPUT });
+  if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${String(result.stderr)}`);
+  return result.stdout;
 }
 
 export function buildReferenceGraph(paths, read) {
@@ -88,6 +113,10 @@ class ReferenceGraph {
     this.#references = references;
     this.#loaders = readersOf(references, ({ files }) => files);
     this.#listers = readersOf(references, ({ listed }) => listed);
+  }
+
+  has(name) {
+    return this.#tree.files.has(name);
   }
 
   /** The path itself and everything that reads it, directly or not. Empty for an absent path. */

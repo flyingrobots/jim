@@ -16,6 +16,21 @@ function bindPaste(textarea: HTMLTextAreaElement, dispatch: (key: KeyMsg) => voi
   return () => textarea.removeEventListener('paste', paste, { capture: true });
 }
 
+// Browsers report this code for a keydown the input method handles. Chrome sends one before
+// compositionstart and Safari one after compositionend, so Bijou's composing state misses both.
+const INPUT_METHOD_KEY_CODE = 229;
+
+function watchInputMethod(textarea: HTMLTextAreaElement) {
+  let ownsKey = false;
+  const keydown = (event: KeyboardEvent) => { ownsKey = event.keyCode === INPUT_METHOD_KEY_CODE; };
+  // Capture runs before Bijou's keydown listener asks whether to pass the key through.
+  textarea.addEventListener('keydown', keydown, { capture: true });
+  return {
+    ownsKey: () => ownsKey,
+    stop: () => textarea.removeEventListener('keydown', keydown, { capture: true }),
+  };
+}
+
 export function bindBrowserInput(container: HTMLElement, canvas: HTMLCanvasElement, dispatch: (key: KeyMsg) => void) {
   const textarea = document.createElement('textarea');
   textarea.tabIndex = -1;
@@ -24,6 +39,7 @@ export function bindBrowserInput(container: HTMLElement, canvas: HTMLCanvasEleme
   textarea.ariaLabel = 'Jim editor';
   container.appendChild(textarea);
   const stopPaste = bindPaste(textarea, dispatch);
+  const inputMethod = watchInputMethod(textarea);
   const browserShortcut = createPassThrough('other');
   // Bijou checks shortcuts only for keydown and emits each accepted key synchronously.
   // Paste, composition and input bypass that check, even for a single letter.
@@ -31,7 +47,7 @@ export function bindBrowserInput(container: HTMLElement, canvas: HTMLCanvasEleme
   const io = createWebInteractiveIO({
     textarea,
     passThrough(event) {
-      physicalKey = !event.meta && !browserShortcut(event);
+      physicalKey = !inputMethod.ownsKey() && !event.meta && !browserShortcut(event);
       return !physicalKey;
     },
   });
@@ -47,6 +63,7 @@ export function bindBrowserInput(container: HTMLElement, canvas: HTMLCanvasEleme
   return () => {
     canvas.removeEventListener('focus', focus);
     stopPaste();
+    inputMethod.stop();
     io.dispose();
     textarea.remove();
   };

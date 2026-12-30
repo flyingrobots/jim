@@ -89,3 +89,76 @@ test('markdown preview paints headings and code blocks with distinct tokens', as
   assert.equal(codeCell.fg, codeForeground.hex);
   assert.equal(codeCell.bg, codeBackground.hex);
 });
+
+const BODY_COLOR = [201, 202, 203];
+const INLINE_CODE_COLOR = [41, 142, 243];
+
+async function paintBodyAndInlineCode(text, width) {
+  const { preview, themeBuilder } = await loadMarkdownPreviewModules();
+  const { createSurface } = await import('@flyingrobots/bijou');
+  const body = themeBuilder.rgb(...BODY_COLOR);
+  const inlineCode = themeBuilder.rgb(...INLINE_CODE_COLOR);
+  const theme = themeBuilder.defineJeditTheme('markdown-columns-spec', (draft) => {
+    draft.markdown.body.foregroundColor = body;
+    draft.markdown.inlineCode.foregroundColor = inlineCode;
+  });
+  const surface = createSurface(width + 1, 1, { char: '.', empty: false });
+  preview.paintMarkdownPreview(surface, { text, scrollRow: 0, x: 0, y: 0, width, height: 1, theme });
+
+  const tones = new Map([[body.hex, 'body'], [inlineCode.hex, 'code']]);
+  return Array.from({ length: surface.width }, (_, column) => {
+    const cell = surface.get(column, 0);
+    return [cell.char, tones.get(cell.fg) ?? 'page'];
+  });
+}
+
+const DISPLAY_COLUMN_CASES = [
+  {
+    name: 'a wide grapheme takes two columns before inline code',
+    text: '漢`X`',
+    width: 4,
+    cells: [['漢', 'body'], ['', 'body'], ['X', 'code'], ['.', 'page'], ['.', 'page']],
+  },
+  {
+    name: 'a combining grapheme takes one column before inline code',
+    text: 'e\u0301`Y`',
+    width: 3,
+    cells: [['e\u0301', 'body'], ['Y', 'code'], ['.', 'page'], ['.', 'page']],
+  },
+  {
+    name: 'wide inline code moves the body text after it by two columns',
+    text: 'a`漢`b',
+    width: 4,
+    cells: [['a', 'body'], ['漢', 'code'], ['', 'code'], ['b', 'body'], ['.', 'page']],
+  },
+  {
+    name: 'a wide grapheme that exactly fits the edge is kept whole',
+    text: 'a`漢`b',
+    width: 3,
+    cells: [['a', 'body'], ['漢', 'code'], ['', 'code'], ['.', 'page']],
+  },
+  {
+    name: 'a wide grapheme cut by the edge ends the row, so later text cannot take its column',
+    text: 'a漢`X`',
+    width: 2,
+    cells: [['a', 'body'], [' ', 'body'], ['.', 'page']],
+  },
+  {
+    name: 'a tab expands without losing the text after it',
+    text: 'a\tb`X`',
+    width: 6,
+    cells: [['a', 'body'], [' ', 'body'], [' ', 'body'], ['b', 'body'], ['X', 'code'], ['.', 'page'], ['.', 'page']],
+  },
+  {
+    name: 'control bytes and zero-width characters take no column',
+    text: 'a\u0007\u200bb`X`',
+    width: 4,
+    cells: [['a', 'body'], ['b', 'body'], ['X', 'code'], ['.', 'page'], ['.', 'page']],
+  },
+];
+
+for (const { name, text, width, cells } of DISPLAY_COLUMN_CASES) {
+  test(`markdown preview display columns: ${name}`, async () => {
+    assert.deepEqual(await paintBodyAndInlineCode(text, width), cells);
+  });
+}

@@ -1,5 +1,7 @@
-import { clipToWidth, stringToSurface, type Surface } from '@flyingrobots/bijou';
+import { createSurface, sanitizeTerminalText, type Surface } from '@flyingrobots/bijou';
+import { visibleLineLength } from './fit-line.js';
 import { JEDIT_MARKDOWN_TOKEN, type JeditMarkdownToken, type JeditStyleToken, type JeditTheme } from './jedit-theme.js';
+import { sourceCells } from './source-cells.js';
 
 const FENCE_RE = /^\s*```/;
 const HEADING_RE = /^\s*(#{1,6})\s+(.*)$/;
@@ -237,20 +239,37 @@ function paintPreviewSegments(
       return;
     }
 
-    const clipped = clipToWidth(segment.text, end - cursor);
-    if (clipped.length === 0) {
+    const segmentSurface = segmentCells(segment.text, end - cursor);
+    if (segmentSurface.width === 0) {
       continue;
     }
 
-    const segmentSurface = stringToSurface(clipped, [...clipped].length, 1);
     applyToken(
       segmentSurface,
       tokenForTone(options.theme, segment.tone),
       { target: surface, x: cursor, y: options.y },
     );
     surface.blit(segmentSurface, cursor, options.y);
-    cursor += [...clipped].length;
+    cursor += segmentSurface.width;
   }
+}
+
+// The surface is exactly as wide as the columns the segment occupies, so its
+// width is also how far the next segment moves. Terminal control bytes are
+// stripped before anything is measured: a Markdown file carrying a CSI
+// clear-screen or a BEL must not reach the diff writer, nor claim a column. A
+// wide grapheme cut by the edge becomes a space, which ends the row instead of
+// leaving its column to a later segment.
+function segmentCells(text: string, available: number): Surface {
+  const printable = sanitizeTerminalText(text);
+  const width = Math.min(visibleLineLength(printable), available);
+  const cells = createSurface(width, 1);
+  let column = 0;
+  for (const { char } of sourceCells(printable, 0, width)) {
+    cells.set(column, 0, { char, empty: false });
+    column += 1;
+  }
+  return cells;
 }
 
 interface PaintedBeneath {
@@ -259,13 +278,6 @@ interface PaintedBeneath {
   readonly y: number;
 }
 
-// Composed on a scratch surface and blitted rather than written cell by cell.
-// stringToSurface strips terminal control bytes -- a Markdown file carrying a
-// CSI clear-screen or a BEL would otherwise have them written verbatim into
-// cells and concatenated straight into terminal output by the diff writer --
-// and it places graphemes by display width, so CJK and emoji occupy the cells
-// they actually need.
-//
 // A scratch cell has no background of its own, and every markdown token except
 // Code and InlineCode leaves bg undefined, so blitting one carried an undefined
 // background over the page and punched a hole through to the terminal's own:

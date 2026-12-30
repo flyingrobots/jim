@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { DISGUISED_JOB_GRANTS, grantFaults, withJobGrant } from './workflow-grant-helpers.mjs';
 
 const WORKFLOW = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const USES = /^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm;
@@ -20,8 +21,7 @@ test('every CI action is pinned to an immutable commit', () => {
 // #533: the token gets read-only contents access, and no job widens it.
 test('the CI token is limited to reading repository contents', () => {
   assert.match(WORKFLOW, /^permissions:\n {2}contents: read\n/m);
-  assert.doesNotMatch(WORKFLOW, /^\s+permissions:/m);
-  assert.doesNotMatch(WORKFLOW, /:\s*write\s*$/m);
+  assert.deepEqual(grantFaults(WORKFLOW), []);
 });
 
 // #533: no later step needs git credentials, so no checkout leaves them behind.
@@ -29,4 +29,21 @@ test('every checkout drops its credentials', () => {
   const checkouts = WORKFLOW.split(/\n(?=\s+-\s)/).filter((step) => /uses:\s*actions\/checkout@/.test(step));
   assert.ok(checkouts.length > 0);
   for (const step of checkouts) assert.match(step, /persist-credentials:\s*false/, step);
+});
+
+// #666: YAML can spell a grant so that the plain words never appear in the file.
+test('a disguised write grant or permissions key in any CI job is refused', () => {
+  assert.notEqual(withJobGrant(WORKFLOW, ''), WORKFLOW);
+  const missed = DISGUISED_JOB_GRANTS.filter((grant) => grantFaults(withJobGrant(WORKFLOW, grant)).length === 0);
+  assert.deepEqual(missed, []);
+});
+
+test('a write grant added to the top-level CI token is refused in any spelling', () => {
+  const grants = ['actions: write', 'actions: write # x', 'actions: "write"', 'actions: "\\x77rite"', 'actions: "wri\\\n    te"'];
+  const missed = grants.filter((grant) => {
+    const text = WORKFLOW.replace(/^ {2}contents: read\n/m, (line) => `${line}  ${grant}\n`);
+    assert.notEqual(text, WORKFLOW);
+    return grantFaults(text).length === 0;
+  });
+  assert.deepEqual(missed, []);
 });

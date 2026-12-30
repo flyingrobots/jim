@@ -303,7 +303,7 @@ Behavior tests required:
 
 Documentation and process tests, only if relevant:
 
-- [ ] <design/changelog/backlog/process assertion>
+- [ ] <design/backlog/process assertion>
 
 Rule: documentation tests cannot be the only proof for implementation work.
 
@@ -315,7 +315,7 @@ The work is done when:
 - [ ] Rendered output or runtime API proves <user-visible outcome>
 - [ ] Lower modes are covered, if relevant
 - [ ] New strings have supported translations, if relevant
-- [ ] Docs, changelog, or dogfood are updated when behavior or direction changes
+- [ ] Docs or dogfood are updated when behavior or direction changes
 - [ ] Issue and PR are linked correctly
 - [ ] CI and local validation are green
 

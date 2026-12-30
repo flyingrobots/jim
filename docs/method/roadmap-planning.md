@@ -31,7 +31,6 @@ an executable or inspectable software surface.
 | Acceptance Criteria | Completion contract | Docs and issue bodies |
 | Validation Plan | Required proof commands | Design docs and PR bodies |
 | Pull Request | Review and merge vehicle | GitHub PR |
-| Changelog Entry | Release notes | `CHANGELOG.md` |
 
 ## Relationship Model
 
@@ -52,7 +51,6 @@ erDiagram
   PULL_REQUEST ||--o{ COMMIT : contains
   PULL_REQUEST }o--o{ GOALPOST : lands
   PULL_REQUEST ||--o{ VALIDATION_RESULT : reports
-  PULL_REQUEST ||--o{ CHANGELOG_ENTRY : records
 
   ROADMAP {
     string id PK
@@ -122,10 +120,6 @@ erDiagram
     string status
   }
 
-  CHANGELOG_ENTRY {
-    string path PK
-    string summary
-  }
 ```
 
 The same hierarchy in words is:
@@ -252,7 +246,7 @@ Authority flows in this order:
    generated artifacts, command output, and CI checks.
 3. GitHub Issues and pull requests.
 4. Design docs and roadmap docs.
-5. `CHANGELOG.md`, the README's *Current posture*, and release notes.
+5. The README's *Current posture* and release notes.
 6. Coordination memory.
 
 Memory notes help coordination, but they do not override files, commits,

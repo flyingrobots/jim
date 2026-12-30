@@ -26,6 +26,10 @@ import { cleanGitEnv, git } from './git-fixture-helpers.mjs';
 // git's repository variables were still set.
 const HOOKS = path.join(REPO_ROOT, 'scripts', 'hooks');
 const NATIVE = path.join('native', 'jedit-echo-host');
+const PUSH_CHECKS = Object.freeze([
+  'run npm run --silent quality',
+  'run npx --no-install tsc -p tsconfig.json --noEmit',
+]);
 const NPM_CI = 'run npm ci --prefer-offline --no-audit --no-fund';
 
 const STUB = `#!/usr/bin/env bash
@@ -334,24 +338,24 @@ test('pre-commit checkouts keep staged modes, symlink targets, and attributes', 
   assert.ok(seen(result).includes('saw a.txt a'), 'sources are copies, not links into the checkout');
 });
 
-test('pre-push runs the suite in a removed checkout of the pushed commit', (t) => {
+test('pre-push runs the quality gate then the typecheck in a removed checkout of the pushed commit', (t) => {
   const fixture = makeRepository(t);
   const remote = addRemote(fixture);
   const head = git(fixture.repo, 'rev-parse', 'HEAD');
   const result = push(fixture, path.join(fixture.repo, 'sub'), ['main']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(lines(result, 'run ')[0], NPM_CI, 'dependencies are installed first');
-  assert.deepEqual(runs(result), ['run npm run --silent test:all']);
+  assert.deepEqual(runs(result), PUSH_CHECKS);
   assertRemovedCheckout(fixture, result);
   assert.deepEqual(lines(result, 'install-cwd '), [`install-cwd ${onlyDirectory(result)}`], 'in the checkout');
-  assert.deepEqual(lines(result, 'head '), [`head ${head}`]);
-  assert.deepEqual(lines(result, 'deps '), ['deps none'], 'the checkout never borrows node_modules');
-  assert.deepEqual(lines(result, 'target '), [`target ${path.join(fixture.repo, NATIVE, 'target')}`]);
+  assert.deepEqual(distinct(result, 'head '), [`head ${head}`]);
+  assert.deepEqual(distinct(result, 'deps '), ['deps none'], 'the checkout never borrows node_modules');
+  assert.deepEqual(distinct(result, 'target '), [`target ${path.join(fixture.repo, NATIVE, 'target')}`]);
   assert.deepEqual(lines(result, 'leak '), []);
   assert.notEqual(remoteRefs(remote), '');
 });
 
-test('pre-push blocks the push when the suite fails and still removes the checkout', (t) => {
+test('pre-push blocks the push when a check fails and still removes the checkout', (t) => {
   const fixture = makeRepository(t);
   const remote = addRemote(fixture);
   const result = push(fixture, fixture.repo, ['main'], 'npm run');
@@ -383,7 +387,7 @@ test('pre-push tests a pushed branch that is not checked out', (t) => {
   git(fixture.repo, 'switch', '-q', 'main');
   const result = push(fixture, fixture.repo, ['other']);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(lines(result, 'head '), [`head ${other}`]);
+  assert.deepEqual(distinct(result, 'head '), [`head ${other}`]);
   assert.ok(seen(result).includes('saw a.txt other'));
 });
 
@@ -409,10 +413,10 @@ test('pre-push tests the commit each pushed ref will point to, once per commit',
   git(fixture.repo, 'branch', 'same');
   const result = push(fixture, fixture.repo, ['main', 'same']);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(runs(result), ['run npm run --silent test:all']);
+  assert.deepEqual(runs(result), PUSH_CHECKS);
 });
 
-test('pre-push lets a branch deletion through without running the suite', (t) => {
+test('pre-push lets a branch deletion through without running a check', (t) => {
   const fixture = makeRepository(t);
   const remote = addRemote(fixture);
   git(fixture.repo, 'push', '-q', '--no-verify', 'origin', 'main:gone');

@@ -28,7 +28,7 @@ async function resolveObject(text, cursorCol, request) {
   return textObjects.resolveVimTextObject({ editor: mockEditor(mode, { lines: [text], cursorCol }), ...request });
 }
 
-// Every expectation in this file is what Vim 9.1 does with the same keys.
+// Every bracket expectation in this file is what Vim 9.1 does with the same keys. Counted quotes differ: Jim refuses them.
 for (const [keys, text, expected, removed] of [
   ['lll2di)', '((alpha))', '()', '(alpha)'],
   ['llld2i)', '((alpha))', '()', '(alpha)'],

@@ -62,6 +62,19 @@ test('growing or shrinking below the last source row keeps the highlights of a s
   assert.equal(workspace.model.sourceHighlight, highlight);
 });
 
+test('shrinking with the cursor at the top hides the last rows and keeps the highlights', async () => {
+  const workspace = await openedWorkspace(SOURCE_FILE, SOURCE_LINES, 0);
+  const { rows, sourceHighlight: highlight } = workspace.model;
+  const before = workspace.visibleSourceRange();
+  assert.notEqual(highlight, undefined);
+
+  await workspace.resize({ rows: rows - 1 });
+
+  assert.deepEqual(workspace.visibleSourceRange(), { ...before, lineCount: before.lineCount - 1 });
+  assert.deepEqual(workspace.requestedRanges(), []);
+  assert.equal(workspace.model.sourceHighlight, highlight);
+});
+
 test('shrinking the workspace over a long file keeps the highlights of the rows still shown', async () => {
   const workspace = await openedWorkspace(SOURCE_FILE);
   const { rows, sourceHighlight: highlight } = workspace.model;
@@ -163,9 +176,9 @@ function grownRange(range) {
   return { ...range, lineCount: range.lineCount + GROWN_ROWS };
 }
 
-async function openedWorkspace(file, lines = SOURCE_LINES) {
+async function openedWorkspace(file, lines = SOURCE_LINES, cursorRow = CURSOR_ROW) {
   const workspace = await sourceWorkspace(file, lines);
-  await workspace.open();
+  await workspace.open(cursorRow);
   return workspace;
 }
 
@@ -213,9 +226,9 @@ async function sourceWorkspace(file, lines = SOURCE_LINES) {
       startLine: harness.model.editor.scrollRow,
       lineCount: viewport.editorViewport(harness.model).height,
     }),
-    async open() {
+    async open(cursorRow) {
       await key('enter');
-      for (let row = 0; row < CURSOR_ROW; row += 1) {
+      for (let row = 0; row < cursorRow; row += 1) {
         await key('j');
       }
       highlighter.forgetRequests();

@@ -250,9 +250,9 @@ The current adapter is `createGraftSourceHighlighter(...)` in
 for a projection bundle over the current editor text, and converts Graft syntax
 classes into jedit source highlight roles.
 
-When the result returns, jedit stores a `SourceHighlightReading` in the model if
-the request id still matches the current request. This prevents old async
-highlight results from overwriting newer ones.
+When the result returns, jedit stores a `SourceHighlightReading` in the model if the request id still matches the newest request. This prevents old async highlight results from overwriting newer ones.
+
+Only one request runs at a time. A viewport change that arrives while a request is running starts no second one; when the running request returns or fails, jedit asks once for the viewport shown at that moment.
 
 During rendering, source highlights are used only when the reading path matches
 the active editor path:

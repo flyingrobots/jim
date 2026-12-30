@@ -40,10 +40,9 @@ projections. `ensureParserReady()` is the readiness boundary for that runtime.
 keeps the editor adapter honest: a highlight request is not considered complete
 until Graft's parser runtime can answer it.
 
-This is a readiness wait, not an editor mutation. While it is pending, the
-editor can continue to change. When the result returns, `jedit` compares the
-message request ID with the current source-highlight request ID and ignores
-stale results.
+This is a readiness wait, not an editor mutation. While it is pending, the editor can continue to change. When the result returns, `jedit` compares the message request ID with the newest source-highlight request ID and does not publish stale results.
+
+The editor runs one source-highlight request at a time. Changes that arrive while one is running are not sent to the highlighter; when it returns or fails, `jedit` requests the viewport the active editor shows then. File Explorer previews use their own entry point and do not take part in this.
 
 ## Span roles
 
@@ -203,7 +202,7 @@ meaning.
 | File | Responsibility |
 | --- | --- |
 | [`src/ports/source-highlighter.ts`](../../../src/ports/source-highlighter.ts) | Port contract for highlight requests and span readings. |
-| [`src/app/source-highlight-session.ts`](../../../src/app/source-highlight-session.ts) | Request lifecycle, stale-result rejection, and error-to-reading conversion. |
+| [`src/app/source-highlight-session.ts`](../../../src/app/source-highlight-session.ts) | Request lifecycle, one request at a time, stale-result rejection, and error-to-reading conversion. |
 | [`src/adapters/graft-source-highlighter.ts`](../../../src/adapters/graft-source-highlighter.ts) | Production Graft adapter and Colorful CLI projector wiring. |
 | [`src/app/workspace/editor-session.ts`](../../../src/app/workspace/editor-session.ts) | Workspace projection refresh orchestration. |
 | [`src/app/workspace/viewer-content.ts`](../../../src/app/workspace/viewer-content.ts) | Selection of highlighted source rendering versus other viewer modes. |

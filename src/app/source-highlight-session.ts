@@ -15,7 +15,10 @@ export interface SourceHighlightMsg {
 export interface SourceHighlightState {
   readonly sourceHighlight?: SourceHighlightReading;
   readonly sourceHighlightLoading: boolean;
+  /** The newest viewport asked for. Only its result is published. */
   readonly sourceHighlightRequestId: number;
+  /** The request the provider is working on. Newer viewports wait until it settles. */
+  readonly sourceHighlightInFlightId?: number;
 }
 
 export interface SourceHighlightEditor {
@@ -45,20 +48,24 @@ export function beginSourceHighlightRefresh<Model extends SourceHighlightState, 
   }
 
   const requestId = model.sourceHighlightRequestId + 1;
+  const wanted = wantSourceHighlight(model, requestId);
+  if (model.sourceHighlightInFlightId != null) {
+    return [wanted, []];
+  }
   return [
-    startSourceHighlight(model, requestId),
+    Object.assign({}, wanted, { sourceHighlightInFlightId: requestId }),
     [requestSourceHighlightCmd(requestId, editor, viewport, highlighter, mapMessage)],
   ];
 }
 
 export function reduceSourceHighlightMsg<Model extends SourceHighlightState>(model: Model, msg: SourceHighlightMsg): Model {
-  if (msg.requestId !== model.sourceHighlightRequestId) {
+  if (msg.requestId !== model.sourceHighlightInFlightId) {
     return model;
   }
-  return Object.assign({}, model, {
-    sourceHighlight: msg.info,
-    sourceHighlightLoading: false,
-  });
+  const settled = { sourceHighlightInFlightId: undefined };
+  return msg.requestId === model.sourceHighlightRequestId
+    ? Object.assign({}, model, settled, { sourceHighlight: msg.info, sourceHighlightLoading: false })
+    : Object.assign({}, model, settled);
 }
 
 export function shouldRefreshSourceHighlight(previous: SourceHighlightEditor, next: SourceHighlightEditor): boolean {
@@ -115,14 +122,16 @@ function highlightStartLine(editor: SourceHighlightEditor): number {
   return Math.max(projectionStartLine, Math.min(editor.scrollRow, projectionEndLine));
 }
 
+// Advancing the request ID keeps a result still in flight from being published over the cleared state.
 function clearSourceHighlight<Model extends SourceHighlightState>(model: Model): Model {
   return Object.assign({}, model, {
     sourceHighlight: undefined,
     sourceHighlightLoading: false,
+    sourceHighlightRequestId: model.sourceHighlightRequestId + 1,
   });
 }
 
-function startSourceHighlight<Model extends SourceHighlightState>(model: Model, requestId: number): Model {
+function wantSourceHighlight<Model extends SourceHighlightState>(model: Model, requestId: number): Model {
   return Object.assign({}, model, {
     sourceHighlight: undefined,
     sourceHighlightLoading: true,

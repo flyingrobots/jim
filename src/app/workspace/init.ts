@@ -131,6 +131,7 @@ function initialSourceHighlightState() {
     sourceHighlight: undefined,
     sourceHighlightLoading: false,
     sourceHighlightRequestId: 0,
+    sourceHighlightInFlightId: undefined,
   };
 }
 

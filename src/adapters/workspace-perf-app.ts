@@ -9,6 +9,21 @@ import {
 } from "@flyingrobots/bijou-tui";
 import type { WorkspaceModel } from "../app/workspace/model.js";
 import type { WorkspaceMsg } from "../app/workspace/msg.js";
+
+const MINIMUM_SURFACE_DIMENSION = 0;
+const SURFACE_METHODS: readonly (keyof Surface)[] = [
+  "clear",
+  "get",
+  "set",
+  "setRGB",
+  "fill",
+  "blit",
+  "transform",
+  "getRow",
+  "setRow",
+  "clone",
+];
+
 export interface PerfAppOptions {
   readonly initialPerfVisible: boolean;
 }
@@ -84,11 +99,16 @@ function isSurface(value: ViewOutput): value is Surface {
   return (
     value != null &&
     typeof value === "object" &&
-    "width" in value &&
-    "height" in value &&
-    "set" in value &&
-    "get" in value
+    "cells" in value &&
+    isSurfaceDimension(value.width) &&
+    isSurfaceDimension(value.height) &&
+    Array.isArray(value.cells) &&
+    SURFACE_METHODS.every((method) => typeof value[method] === "function")
   );
+}
+
+function isSurfaceDimension(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= MINIMUM_SURFACE_DIMENSION;
 }
 
 class WorkspacePerfOverlayError extends Error {

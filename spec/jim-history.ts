@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { runHistory } from '../scripts/jim-metrics/history-control.ts';
+import type { Segment } from '../scripts/jim-metrics/history-control.ts';
+import { legacyHistory, launchFixture } from './fixtures/jim-policy-evidence.ts';
+import { Failure } from '../scripts/jim-metrics/qualification-contract.ts';
+import { Phase, Status } from '../scripts/jim-metrics/timing.ts';
+
+function fixture(fault: 'refuse' | 'reset' | 'late') {
+  const evidence = legacyHistory();
+  const calls: Segment[] = [];
+  const run = async (segment: Segment) => {
+    calls.push(segment);
+    const item = evidence.launches[segment.index];
+    assert.ok(item);
+    if (segment.recovery) {
+      const prior = evidence.launches[1];
+      assert.ok(prior);
+      const last = prior.entries.at(-1);
+      assert.ok(last?.state && last.accounting);
+      const ids = evidence.launches.slice(0, 2).flatMap(s => s.entries.map(e => String(e.recordId)));
+      const n = ids.length;
+      const recovered = { state: last.state, accounting: last.accounting, recordIds: ids,
+        replayedRecords: n, derivedGenesisExecutions: n * (n + 1) / 2 };
+      const launch = launchFixture({ index: segment.index, phases: [Phase.Reopen, Phase.Shutdown] });
+      return { item: { ...item, recovered, launch, entries: [] }, safe: true, failure: null };
+    }
+    if (fault === 'reset' && segment.index === 1) return { item: null, safe: false, failure: 'cold-prefix-mismatch' };
+    if (fault === 'refuse' && segment.index === 1) {
+      const row = item.launch.report.rows.at(-2);
+      assert.ok(row);
+      row.status = Status.Refused;
+      item.launch.report.rows.pop();
+      item.entries = item.entries.slice(0, -1);
+      return { item, safe: true, failure: 'refused' };
+    }
+    if (fault === 'late' && segment.index === 3) {
+      const rows = item.launch.report.rows;
+      for (const [i, row] of rows.entries()) {
+        const start = i * 200_000_000;
+        Object.assign(row, { dispatchNs: start, intendedNs: start, decidedNs: start + 101_000_000, frameNs: start + 101_000_000 });
+      }
+    }
+    return { item, safe: true, failure: null };
+  };
+  return { run, calls, evidence };
+}
+
+test('the refused hundredth physical key ends editing and reopens the exact 99-command prefix', async () => {
+  const f = fixture('refuse');
+  const result = await runHistory(f.evidence.manifest, f.evidence.realm, f.run);
+  assert.deepEqual(f.calls.map(s => [s.start, s.end, s.recovery]), [[0, 10, false], [10, 100, false], [99, 99, true]]);
+  assert.equal(result.verdict.firstRefusal?.acceptedBefore, 99);
+  assert.equal(result.verdict.failureRecovery.status, 'proven');
+});
+
+test('a late final ten leaves every key and every checkpoint available to the frozen verdict', async () => {
+  const f = fixture('late');
+  const result = await runHistory(f.evidence.manifest, f.evidence.realm, f.run);
+  assert.equal(result.verdict.accepted, 318);
+  assert.ok(result.verdict.issues.some(issue => issue.code === Failure.KeyLatency));
+  assert.equal(result.verdict.checkpoints.at(-1)?.lastTenNs?.p95, 101_000_000);
+});
+
+test('a cold reset with uncertain custody cannot dispatch a subsequent key or launch', async () => {
+  const f = fixture('reset');
+  const result = await runHistory(f.evidence.manifest, f.evidence.realm, f.run);
+  assert.deepEqual(f.calls.map(s => s.start), [0, 10]);
+  assert.equal(result.failure, 'cold-prefix-mismatch');
+  assert.equal(result.verdict.failureRecovery.status, 'missing');
+});

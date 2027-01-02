@@ -28,7 +28,11 @@ export interface Invocation {
 function signalGroup(pid: number, signal: NodeJS.Signals | 0): boolean {
   try { process.kill(-pid, signal); return true; }
   catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return false;
+    if (error instanceof Error && 'code' in error) {
+      if (error.code === 'ESRCH') return false;
+      // Darwin can report EPERM while a killed group is exiting. Only ESRCH confirms absence.
+      if (error.code === 'EPERM') return true;
+    }
     throw error;
   }
 }
@@ -104,14 +108,19 @@ export async function launchGroup(inv: Invocation, observer: Observer): Promise<
     const groups = terminalPid ? [terminalPid, pid] : [pid];
     // A leader that exits while a descendant still owns the group did not complete cleanly.
     const leaked = !stop && groups.some(group => signalGroup(group, 0));
-    if (stop || leaked) for (const group of groups) signalGroup(group, killSignal);
+    const active = new Set(groups);
+    function confirmExit() {
+      for (const group of active) if (!signalGroup(group, stop || leaked ? killSignal : 0)) active.delete(group);
+      return active.size === 0;
+    }
+    confirmExit();
     observer.signal?.removeEventListener('abort', interrupt);
     child.stdin.destroy();
     const deadline = performance.now() + teardownMs;
-    while ((!closed || groups.some(group => signalGroup(group, 0))) && performance.now() < deadline) {
+    while ((!confirmExit() || !closed) && performance.now() < deadline) {
       await delay(idleMs);
     }
-    return { code: leaked || fault ? null : code, signal, quiescent: closed && groups.every(group => !signalGroup(group, 0)) };
+    return { code: leaked || fault ? null : code, signal, quiescent: closed && confirmExit() };
   }
   return {
     group: { exited: () => exited, fault: () => fault || (inv.pty && exited && !terminalPid), settle }, streamed: () => streamed,

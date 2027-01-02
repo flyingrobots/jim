@@ -118,3 +118,32 @@ test('the backing floor reserves a whole image rewrite even when its extents are
   assert.equal((await f.run()).outcome, Outcome.Denied);
   assert.equal(f.state.launches, 0);
 });
+
+test('a slow final custody check cannot certify a cancelled or stale run', async () => {
+  for (const outcome of ['cancel', 'stale', 'deadline']) {
+    const f = fixture();
+    let settled = false;
+    f.ports.launch = async () => ({
+      exited: () => true, fault: () => false, settle: async () => { settled = true; return childExit; },
+    });
+    f.ports.admitted = async () => {
+      if (settled && outcome === 'cancel') f.controller.abort();
+      if (settled && outcome === 'stale') f.state.time += ceilings.freshnessMs + 1;
+      if (settled && outcome === 'deadline') f.state.time += ceilings.durationMs;
+      return true;
+    };
+    assert.equal((await f.run()).outcome, Outcome.Stopped, outcome);
+  }
+});
+
+test('an unlisted low-space backing of a declared data root refuses before launch', async () => {
+  const { backingCensus } = await import('../scripts/jim-scale-guard/storage.ts');
+  const { privateControl } = await import('../scripts/jim-scale-guard/manifest.ts');
+  const plan = privateControl('/worker', ['/usr/bin/true']);
+  plan.inventory.data.push('/external-fixtures');
+  const backing = await backingCensus(plan, async path => path === '/external-fixtures' ? 1 : ceilings.free + 100);
+  const f = fixture();
+  f.ports.measure = async () => ({ ...usage, free: Math.min(...backing.map(b => b.bytes)), backing });
+  assert.equal((await f.run()).outcome, Outcome.Denied);
+  assert.equal(f.state.launches, 0);
+});

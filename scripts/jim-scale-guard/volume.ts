@@ -46,7 +46,11 @@ export async function openVolume(plan: Plan, otherRoots: string[]) {
     || otherRoots.some(p => within(p, volume) || within(volume, p) || within(image, p)) || within(image, volume)) {
     throw new Unavailable('invalid or overlapping quota image');
   }
-  return async () => {
+  const imageIdentity = {
+    path: image, device: file.dev, inode: file.ino, birthMs: file.birthtimeMs,
+    imageBytes: file.size, capacity: binding.capacity, mountDevice: mount.dev, mountedAs: binding.device,
+  };
+  const read = async () => {
     const [live, backing, space, list] = await Promise.all([stat(volume), stat(image), statfs(volume), output('/sbin/mount', [])]);
     const mounts = list.trimEnd().split('\n');
     if (live.dev !== mount.dev || backing.ino !== file.ino || backing.dev !== file.dev || backing.size !== file.size
@@ -58,4 +62,5 @@ export async function openVolume(plan: Plan, otherRoots: string[]) {
     const allocated = backing.blocks * diskBlock;
     return { used: allocated, rewrite: file.size, pending: Math.max(file.size - allocated, 0), free, pressure: free <= fullVolumeReserve };
   };
+  return { imageIdentity, read };
 }

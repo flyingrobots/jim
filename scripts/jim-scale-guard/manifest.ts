@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isAbsolute, normalize } from 'node:path';
+import { sandboxArgs } from './confinement.ts';
+import type { openVolume } from './volume.ts';
 import { ceilings } from './trial.ts';
 
 export const measureKey = 'host/services/jim-scale-measurement/';
@@ -23,10 +25,19 @@ export interface Plan {
   argv: string[]; env: Record<string, string>; profile: string;
   terminal: "pipe" | "pty";
 }
-export interface FrozenTrial { plan: Plan; digest: string }
-export function freezeTrial(plan: Plan): FrozenTrial {
+export type ImageIdentity = NonNullable<Awaited<ReturnType<typeof openVolume>>>['imageIdentity'];
+function enforcementFor(copy: Plan) {
+  return { profile: sandboxArgs(copy), imageFormat: 'UDRW', fs: 'hfs', evidenceBytes, sampleMs, teardownMs, controlVolumeBytes };
+}
+export interface FrozenTrial {
+  plan: Plan; digest: string; image: ImageIdentity | null; enforcement: ReturnType<typeof enforcementFor>;
+}
+export function freezeTrial(plan: Plan): FrozenTrial { return sealManifest(plan, null); }
+export function sealManifest(plan: Plan, image: ImageIdentity | null): FrozenTrial {
   const copy = structuredClone(plan);
-  return { plan: copy, digest: createHash('sha256').update(JSON.stringify(copy)).digest('hex') };
+  const enforcement = enforcementFor(copy);
+  const digest = createHash('sha256').update(JSON.stringify({ plan: copy, image, enforcement })).digest('hex');
+  return { plan: copy, image: structuredClone(image), enforcement, digest };
 }
 export function privateControl(cwd: string, argv: string[]): Plan {
   return {
@@ -50,8 +61,12 @@ function custodyValid(plan: Plan) {
   return lease.mode === productMode && lease.key === measureKey && lease.job.length > 0 && lease.acquisition.length > 0;
 }
 export function validManifest(frozen: FrozenTrial) {
+  return validPlan(frozen) && (frozen.plan.writableVolume === null ? frozen.image === null : frozen.image != null);
+}
+export function validPlan(frozen: FrozenTrial) {
   const p = frozen.plan;
-  return frozen.digest === freezeTrial(p).digest && p.version === guardVersion
+  return JSON.stringify(frozen.enforcement) === JSON.stringify(enforcementFor(p))
+    && frozen.digest === sealManifest(p, frozen.image).digest && p.version === guardVersion
     && JSON.stringify(p.ceilings) === JSON.stringify(ceilings) && pathsValid(p.inventory) && custodyValid(p)
     && Buffer.byteLength(JSON.stringify(p)) <= evidenceBytes / 4
     && (p.writableVolume === null ? p.backingImage === null : typeof p.backingImage === 'string' && pathValid(p.backingImage))

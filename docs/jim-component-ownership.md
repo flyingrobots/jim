@@ -1145,6 +1145,10 @@ uncertain publication, recovery under the fence precedes reclamation.
 committed roots, even before acknowledgment, and any dependencies still
 needed for an unresolved outcome.
 
+Exact redelivery in the scale profile will return the retained terminal
+evidence at its original sequence without another Tick. An independently
+verified current reading will govern display even after later commands.
+
 A recovered edit will advance the session's text history. A future
 `:w` will freeze a selected head in Keep and witness a private path
 binding. Its saved byte identity is independent of rope shape. Filesystem

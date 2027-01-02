@@ -103,7 +103,9 @@ packages and checks the independent rope program's static budget.
 Use a clean Jim checkout with `npm ci`, Node 22.23.1 and rustup. Install
 the [locked Rust toolchain](../../edict/replace-range/edict.toolchain-lock.json).
 Set `EDICT_REPO` and `ECHO_REPO` to the roots of clean compiler and
-runtime checkouts at the commits in that file. Run from Jim's root.
+runtime checkouts at the commits in that file. Follow the
+[local provider check](#check-the-local-jim-provider) for custody and
+build output. Run from Jim's root.
 
 ```sh
 node scripts/ci/native-proof.ts
@@ -186,6 +188,40 @@ current/historical inventory provenance regressions, and `draft-modules.mjs
 --check`. The standalone historical character-boundary runtime replay is a
 manual guarded Docker witness: its retained compiler/provider inputs are not
 part of the CI checkout. It is not counted as full ReplaceRange acceptance.
+
+## Check the local Jim provider
+
+Before running `node edict/jim/verify.mts`, run `node scripts/ci/jim-pin.ts`
+from a clean Jim checkout. The verifier repeats this preflight before
+starting the compiler. Its JSON receipt identifies the three commits and
+the Rust toolchain without recording checkout paths.
+
+Use a private bare or no-checkout clone of Echo. Set `JIM_ECHO_ADMIN` to
+that clone and `ECHO_REPO` to its only linked worktree, detached at the
+Echo commit from `edict/replace-range/edict.toolchain-lock.json`. Keep the
+clone's primary checkout unused. Set `EDICT_REPO` to a clean Ambyte checkout
+at the lock's Edict commit and `RUST_TOOLCHAIN` to its Rust version. Use
+the rustup proxies on PATH. In each Jim worktree create a separate
+directory directly under `.build` and set `CARGO_TARGET_DIR` to its
+absolute physical path. The preflight checks the manifest bytes,
+provider identity, declared Echo dependencies and locked resolutions.
+Local Cargo metadata uses the cached dependencies with `--locked --offline`.
+If dependencies are missing, provision them before retrying the check.
+
+When provisioning a new private clone, its conductor records custody
+once from the Jim root. Never register an existing shared checkout.
+
+```sh
+git -C "$JIM_ECHO_ADMIN" config --local --add jim.owner "$(git rev-parse --path-format=absolute --git-common-dir)"
+```
+
+The isolated flag covers the registered project, checkout layout and
+worker output location. Git cannot detect an unregistered external reader.
+The conductor retains the JSON receipt with a separate local record of
+the assigned worktree, output directory, remaining budget and final
+disposition. Check disk headroom before building and release only owned
+outputs after all workers finish. Leave shared checkouts untouched.
+GitHub Actions uses the clean, pinned `echo` checkout under its workspace.
 
 ## Parallel package checks
 

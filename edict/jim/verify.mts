@@ -1,43 +1,4 @@
-// Build once before dispatch. Each worker owns one application directory.
-import { Worker } from 'node:worker_threads';
-import { rmSync } from 'node:fs';
-import { buildCompiler } from '../replace-range/tests/compiler.mjs';
-import { compileObserver } from '../replace-range/tests/rope-static-bound.mjs';
-import { jimPrograms, prepareJim } from './build.mts';
-import { anchors, preview } from './verification-targets.mts';
+import { preflight } from '../../scripts/ci/jim-pin.ts';
+import { verifyPackages } from './verify-packages.mts';
 
-const concurrency = 2;
-const { ECHO_REPO, EDICT_REPO, RUST_TOOLCHAIN } = process.env;
-if (!ECHO_REPO || !EDICT_REPO || !RUST_TOOLCHAIN) throw new Error('Missing pinned Jim toolchain');
-const compiler = buildCompiler(EDICT_REPO, RUST_TOOLCHAIN);
-const template = prepareJim(ECHO_REPO, compileObserver(compiler));
-const pending = [...jimPrograms, anchors, preview].values();
-
-function check(program: string) {
-  return new Promise<void>((resolve, reject) => {
-    const worker = new Worker(new URL('./verify-program.mts', import.meta.url), {
-      argv: [compiler, template, program],
-    });
-    let verified = false;
-    let failure: Error | undefined;
-    worker.once('message', result => { verified = result === program; });
-    worker.once('error', error => { failure = error; });
-    worker.once('exit', code => {
-      if (code === 0 && verified && !failure) resolve();
-      else reject(new Error(program + ' verification failed (exit ' + code + ')', { cause: failure }));
-    });
-  });
-}
-
-async function consume() {
-  for (const program of pending) await check(program);
-}
-
-try {
-  const results = await Promise.allSettled(Array.from({ length: concurrency }, consume));
-  for (const result of results) {
-    if (result.status === 'rejected') throw result.reason;
-  }
-} finally {
-  rmSync(template, { recursive: true, force: true });
-}
+await verifyPackages(preflight());

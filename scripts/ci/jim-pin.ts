@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { checkout, checkoutEnv } from './native-checkout.ts';
@@ -8,9 +9,12 @@ import { checkout, checkoutEnv } from './native-checkout.ts';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const revision = z.string().regex(/^[a-f0-9]{40}$/u);
 const pinned = z.object({ commit: revision });
+const identity = z.object({ coordinate: z.string().min(1), digest: z.string().regex(/^sha256:[a-f0-9]{64}$/u) });
+const provider = identity.extend({ manifestSha256: z.string().regex(/^[a-f0-9]{64}$/u) });
+const manifestPath = 'schemas/edict-provider/package/v1/provider-manifest.echo.json';
 const lock = z.object({
   schema: z.literal('jedit.edict-toolchain-lock/v1'),
-  echo: pinned, edict: pinned, rust: z.object({ toolchain: z.string().regex(/^\d+\.\d+\.\d+$/u) }),
+  echo: pinned.extend({ provider }), edict: pinned, rust: z.object({ toolchain: z.string().regex(/^\d+\.\d+\.\d+$/u) }),
 });
 const dependency = z.object({ name: z.string(), source: z.string().nullable() });
 const metadata = z.object({ packages: z.array(dependency.extend({ dependencies: z.array(dependency) })) });
@@ -21,7 +25,7 @@ const timeout = 60_000;
 const bufferLimit = 32 * 1024 * 1024;
 const dedicated = 'Expected a dedicated detached Echo worktree';
 type Package = z.infer<typeof dependency> & { dependencies?: z.infer<typeof dependency>[] };
-type Custody = { workspace: string } | { admin: string };
+type Custody = { workspace: string } | { admin: string, owner: string };
 type Pins = Readonly<{ echo: string, edict: string, rust: string }>;
 type Probe = {
   provider: () => string,
@@ -64,7 +68,16 @@ function runtime(toolchain: string, ci: boolean) {
   return runtimePin(metadata.parse(JSON.parse(output)).packages);
 }
 
-function localCustody(echo: string, admin: string) {
+export function checkManifest(bytes: Buffer, expected: z.infer<typeof provider>) {
+  const actual = z.object({ provider: identity }).parse(JSON.parse(bytes.toString('utf8'))).provider;
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  if (sha !== expected.manifestSha256 || actual.digest !== expected.digest || actual.coordinate !== expected.coordinate) {
+    throw Error('Echo provider manifest does not match the Jim toolchain lock');
+  }
+  return sha;
+}
+
+function localCustody(echo: string, admin: string, project: string) {
   const git = (...args: string[]) => execFileSync('git', ['--no-replace-objects', ...args], {
     cwd: echo, encoding: 'utf8', env: checkoutEnv(), timeout,
   });
@@ -78,6 +91,10 @@ function localCustody(echo: string, admin: string) {
   if (first.includes('bare') ? common !== owner : common !== join(owner, '.git') || existsSync(join(common, 'index'))) {
     throw Error(dedicated);
   }
+  const owners = git('config', '--local', '--null', '--list', '--name-only').split('\0').filter(key => key === 'jim.owner');
+  if (owners.length !== 1 || git('config', '--local', '--get', 'jim.owner').trim() !== realpathSync(project)) {
+    throw Error('Missing or conflicting Jim project custody for Echo');
+  }
 }
 
 export function inspectProvider(path: string, custody: Custody, expected: string) {
@@ -85,7 +102,7 @@ export function inspectProvider(path: string, custody: Custody, expected: string
   if ('workspace' in custody) {
     if (echo !== join(realpathSync(custody.workspace), 'echo')) throw Error('Expected the provisioned CI provider');
   } else {
-    localCustody(echo, custody.admin);
+    localCustody(echo, custody.admin, custody.owner);
   }
   return checkout(echo, expected);
 }
@@ -96,16 +113,32 @@ function required(name: string) {
   return value;
 }
 
-export function preflight() {
+export function checkOutput(jim: string, output: string) {
+  if (!isAbsolute(output) || dirname(output) !== join(realpathSync(jim), '.build') ||
+      realpathSync(output) !== output || !statSync(output).isDirectory()) throw Error('Expected a private Jim output directory');
+  return output;
+}
+
+export function preflight(lockedRust?: string) {
   const ci = process.env['GITHUB_ACTIONS'] === 'true';
-  const custody = ci ? { workspace: required('GITHUB_WORKSPACE') } : { admin: required('JIM_ECHO_ADMIN') };
+  const custody = ci ? { workspace: required('GITHUB_WORKSPACE') } : {
+    admin: required('JIM_ECHO_ADMIN'),
+    owner: execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+      cwd: root, env: checkoutEnv(), encoding: 'utf8', timeout,
+    }).trim(),
+  };
   const echo = required('ECHO_REPO');
   const edict = required('EDICT_REPO');
-  const rust = required('RUST_TOOLCHAIN');
+  const rust = lockedRust ?? required('RUST_TOOLCHAIN');
+  if (!ci) checkOutput(root, required('CARGO_TARGET_DIR'));
   const input = lock.parse(JSON.parse(readFileSync(join(root, 'edict/replace-range/edict.toolchain-lock.json'), 'utf8')));
   const pins = { echo: input.echo.commit, edict: input.edict.commit, rust: input.rust.toolchain };
   const evidence = verifyPins(pins, rust, {
-    provider: () => inspectProvider(echo, custody, pins.echo),
+    provider: () => {
+      const head = inspectProvider(echo, custody, pins.echo);
+      checkManifest(readFileSync(join(echo, manifestPath)), input.echo.provider);
+      return head;
+    },
     compiler: () => checkout(edict, pins.edict),
     runtime: () => runtime(rust, ci),
     revision: () => checkout(root),

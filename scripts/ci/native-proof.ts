@@ -9,6 +9,7 @@ import { verifyJim } from '../../edict/jim/build.mts';
 import { observe } from './native-observer.ts';
 import { DIGEST, SOURCE, sourceSha256, WITNESS } from './native-trace.ts';
 import { checkout } from './native-checkout.ts';
+import { preflight } from './jim-pin.ts';
 
 const HOST = 'native/jedit-echo-host/Cargo.toml';
 const ROPE = 'edict/replace-range/rope';
@@ -71,9 +72,10 @@ function checkInputs(edict: string, echo: string, lock: z.infer<typeof Toolchain
 async function prove() {
   const edict = requiredPath('EDICT_REPO');
   const echo = requiredPath('ECHO_REPO');
-  const jim = checkout('.', process.env['GITHUB_SHA']);
   const lock = Toolchain.parse(JSON.parse(readFileSync('edict/replace-range/edict.toolchain-lock.json', 'utf8')));
   const toolchain = lock.rust.toolchain;
+  preflight(toolchain);
+  const jim = checkout('.', process.env['GITHUB_SHA']);
   checkInputs(edict, echo, lock);
   stage = 'verifier';
   const verifierSha256 = digest(readFileSync(join(echo, VERIFIER)));

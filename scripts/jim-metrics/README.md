@@ -34,16 +34,17 @@ For example, run the read-only smoke with `node --test --test-name-pattern='guar
 JIM_METRICS_CALIBRATION_ROOT="$calibration_root" node --test --test-name-pattern='guarded two-process' spec/jim-metrics.spec.mjs
 ```
 
-An observed two-process control from this suite recorded the following fields. The toggle took 63,283,792 ns from physical dispatch through its delayed final byte.
+In one two-process control, dispatch occurred at 175,365,583 ns and the delayed final byte arrived at 237,449,666 ns. The toggle took 62,084,083 ns. The same receipt supplied these fields.
 
 ```json
 {
   "version": "jim-terminal-metrics/1",
+  "digest": "c760d0dc83f8f7099aed6ffb396795257d623926a13a1cfad11fe39b9628343f",
   "expectedPhases": ["cold-import", "toggle"],
   "valid": true,
   "memory": {
-    "lowerBytes": 65093632,
-    "upperBytes": 66682880,
+    "lowerBytes": 65126400,
+    "upperBytes": 66715648,
     "coverage": "within"
   }
 }

@@ -5,6 +5,7 @@ export const ceilings = Object.freeze({
   build: 20 * GiB, data: 4 * GiB, logs: 128 * MiB, free: 50 * GiB,
   durationMs: 30 * 60_000, freshnessMs: 5_000,
 });
+export const GuardReason = Object.freeze({ Cancelled: 'cancelled' });
 export const Outcome = Object.freeze({ Denied: 'denied', Completed: 'completed', Stopped: 'stopped' });
 export interface Usage {
   measuredMs: number;
@@ -46,7 +47,7 @@ export interface Receipt {
 export function refusal(reason: string): Receipt {
   return { outcome: Outcome.Denied, reason: reason.slice(0, 1024), initial: null, final: null, exit: null, elapsedMs: 0 };
 }
-function fits(u: Usage, now: number): boolean {
+export function usageWithinBudget(u: Usage, now: number): boolean {
   const bytes = [u.build, u.data, u.logs, u.free, u.pendingData, u.pendingLogs, u.pendingBacking];
   if (!Array.isArray(u.backing) || !u.backing.length || !u.backing.every(b =>
     typeof b.path === 'string' && b.path.length > 0 && Number.isSafeInteger(b.bytes) && b.bytes >= u.free)) return false;
@@ -65,8 +66,8 @@ async function observe(ports: GuardPorts, receipt: Receipt, signal: AbortSignal,
   ports.onUsage?.(structuredClone(sample));
   if (!await ports.admitted()) throw new Stop('exclusive custody unavailable');
   const now = ports.now();
-  if (!fits(sample, now)) throw new Stop('incomplete, stale or insufficient capacity');
-  if (signal.aborted) throw new Stop('cancelled');
+  if (!usageWithinBudget(sample, now)) throw new Stop('incomplete, stale or insufficient capacity');
+  if (signal.aborted) throw new Stop(GuardReason.Cancelled);
   if (!Number.isFinite(now) || now < start || now - start >= ceilings.durationMs) throw new Stop('deadline');
 }
 export async function runGuardedTrial(ports: GuardPorts, signal: AbortSignal): Promise<Receipt> {
@@ -98,8 +99,8 @@ export async function runGuardedTrial(ports: GuardPorts, signal: AbortSignal): P
       const custody = normal ? await ports.admitted() : false;
       const now = ports.now();
       if (!receipt.exit.quiescent) receipt.reason = 'group still active';
-      else if (!fits(receipt.final, now)) receipt.reason = 'final usage invalid';
-      else if (normal && signal.aborted) receipt.reason = 'cancelled';
+      else if (!usageWithinBudget(receipt.final, now)) receipt.reason = 'final usage invalid';
+      else if (normal && signal.aborted) receipt.reason = GuardReason.Cancelled;
       else if (normal && receipt.exit.code !== 0) receipt.reason = 'child or stream failed';
       else if (normal && !custody) receipt.reason = 'exclusive custody unavailable';
       else if (normal && (!Number.isFinite(now) || now < start || now - start >= ceilings.durationMs)) receipt.reason = 'deadline';

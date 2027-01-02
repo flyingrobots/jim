@@ -53,3 +53,103 @@ In one two-process control, dispatch occurred at 175,365,583 ns and the delayed 
 These are selected fields from a disposable calibration. Replacing the transitive delay module before admission denied the run with zero frames. Changing the module at exit preserved the frame observations and left the memory upper bound unqualified.
 
 A separate control observed 1,654,784 resident bytes for host PID 55299. The exit counter for that same sole waited child reported 1,589,248 bytes. Its upper bound is `null` and its coverage is `incomplete`. The process table records a PID's lifetime across exec. This trace does not identify which executable image owned the pages at sampling time. Preserve such runs when reporting calibration results.
+
+## Judge the frozen qualification
+
+Use `new Qualification(source).judge()` from [qualification.ts](qualification.ts)
+with a typed `QualificationSource` from the terminal witness. The
+`jim-terminal-qualification/1` JSON record retains the submitted evidence,
+trial and class distributions, refusals, and failure codes with their
+locations. Keep raw records in guarded storage. Publish the redacted timings,
+hashes, counts and outcomes after removing local paths and lease details.
+The gate consumes timestamped frames and audited observations. A favorable
+`valid` bit or precomputed percentile cannot release a trial.
+
+### Freeze the reference and admit the runs
+
+1. Verify the reference Apple M5 Pro Mac has 18 CPU cores, 64 GiB RAM and
+   macOS 27.0.1 arm64. Use AC power with low-power mode off, Node 26.15.1
+   and Rust 1.96.0. Assign one redacted machine ID and record the exact Jim
+   revision, Echo pin, release, CLI and native host SHA-256 hashes and
+   staged runtime digest. Evidence from a different configuration belongs
+   in a separate control.
+2. Build the locked native host with Cargo's standard release profile.
+   Stage the verified binary at the unmodified CLI's expected path in an
+   isolated run tree. Use the audited exit-time adapter above. Record the
+   product grant, plan digest and artifact audit for each guarded launch.
+   Take `beginNs` and `endNs` around each launch, including guard settlement,
+   on the same machine monotonic clock as `monotonic()`. Freeze the policy
+   and reference manifest before the first launch using the same clock.
+3. Use seed 951 and the streaming source oracle. Capture exact logical
+   length, allocated bytes, regular-file status, generator version and
+   distinct block count. Require a majority of blocks to be distinct and
+   allocated bytes to cover the source length. Verify the original source
+   digest after editing. Run the matched 64 MiB then 1 GiB in trials 1 and
+   3, and 1 GiB then 64 MiB in trial 2. In each size run, finish the mixed
+   session and reopen, the toggle history, the motion history, and the
+   cadence session, reopen and overload control in that order. Use a new
+   realm for each workload. Only that realm's cold checks reopen it.
+4. Recheck the guard before every launch. Keep the default OS cache state
+   and leave caches unflushed. Use a fresh terminal process at each reopen
+   and time through the independently verified frame. Preserve the
+   source-verification interval and bytes read inside the restart time.
+   Measure corpus creation and oracle setup outside the key timings.
+
+### Execute and score the fixed schedules
+
+- **Mixed.** Use a fresh realm and five warm-up `l/h` pairs. Seek to the
+  midpoint (original `N/2`), byte zero, original byte 8,191 adjusted for
+  earlier deletions, and current length minus 128, in that order. At each
+  anchor type the full `:byte <live-offset>` plus CR, verify the marker
+  against the independent oracle, then submit 25 `~`, one `l`, 25 `x` and
+  12 `l/h` pairs. Finish with Shift-G, Ctrl-B, Ctrl-F and `h`. Capture one
+  row for each of the 318 commands and count the seek keystrokes and draft
+  frames individually. Record the physical key count, input byte count,
+  host invocation count and invocation bytes separately. Every accepted
+  command needs one Tick and a distinct receipt. The three timed classes
+  have exactly 100 successful commands each. Warm-ups, seeks and final
+  moves have separate distributions.
+- **Histories.** Run the toggle and unchanged-head `l/h` workloads
+  independently on the fixed-size source. Preserve each realm through
+  10, 100, 300 and 318 accepted commands, verifying the same retained
+  prefix at each cold restart. Save the first, 100th, 300th and last
+  latency, each checkpoint's overall and early/late ten-command
+  distributions, per-command invocation bytes, WAL image length,
+  cumulative logical writes, observed replayed records and source-derived
+  Genesis executions. A refusal or timeout retains its raw outcome and
+  the last durable prefix proof. Recover that prefix without rotating or
+  truncating the realm.
+- **Cadence.** In an independent realm schedule 75 `~/l/~/h` cycles at
+  absolute 100 ms intervals within a 30 s window. Record the intended
+  slot, scheduler wake, physical dispatch and completed frame. Permit
+  one outstanding request and at most one waiting input. Require all
+  300 outcomes, no dropped or coalesced inputs, no unmatched frames, and
+  an empty queue after drain. Cold-recover the verified state. A separate
+  fixed four-key overload control records three accepted keys and one
+  visible `cadence-overflow` refusal with zero Ticks for the refused key.
+  Keep deliberate refusals out of positive latency distributions.
+
+The frozen ceilings are 512 MiB combined CLI and native host peak RSS,
+100 ms p95 by timed class and in each history checkpoint including its
+last ten commands, 120 s cold import and 30 s cold-process reopen.
+Cadence applies the 100 ms p95 ceiling to intended dispatch through
+completion. It reports scheduling and queue delays separately. Compare
+the matched mixed p95s with a strict 25% regression flag. Every trial and
+required control must pass its budgets. A straddling or unsupported RSS
+bound, missing phase, missing source I/O, timeout or unexpected refusal
+leaves the result unqualified. Preserve each trial and its raw evidence.
+
+### Run the deterministic controls
+
+```sh
+node --test spec/jim-policy.spec.mjs
+```
+
+The fixture source supplies a complete synthetic series and rejection
+cases. A passing series returns `fixture-passed`. The suite also exercises
+`judgeLegacyHistory(evidence)` with a two-byte `aA` control. The legacy
+adapter keeps one initial import and four cold reopens in the same realm,
+with the final reopen containing zero more edits. A complete observed
+reference run can return `legacy-passed` for that early feasibility gate.
+The tiny series cannot satisfy the full qualification. Product
+measurements and independent operator review remain pending.

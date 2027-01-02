@@ -28,7 +28,7 @@ test('the guarded macOS control caps output, kills its grandchild and preserves 
       });
       assert.equal(output, 'ready');
       assert.equal(receipt.outcome, Outcome.Stopped);
-      assert.equal(receipt.exit?.quiescent, true);
+      assert.equal(receipt.exit?.quiescent, true, JSON.stringify(receipt));
       assert.equal(readFileSync(marker, 'utf8'), 'prior');
       const louder = freezeTrial({ ...plan, argv: [process.execPath, '-e', "process.stdout.write('x'.repeat(1024))"], streamBytes: 8 });
       let seen = 0;
@@ -91,7 +91,7 @@ test('guarded PTY connects input to the real terminal and delivers incremental f
       });
       assert.equal(log, 'READYFRAME:~', receipt.reason);
       assert.equal(receipt.outcome, Outcome.Completed, receipt.reason);
-      assert.equal(receipt.exit?.quiescent, true);
+      assert.equal(receipt.exit?.quiescent, true, JSON.stringify(receipt));
     } finally {
       clearTimeout(timer);
       rmSync(root, { recursive: true, force: true });
@@ -119,7 +119,7 @@ test('PTY cancellation reaps the workload and an attempted detached grandchild b
       });
       assert.ok(pid > 1 && descendant > 1, bytes);
       assert.equal(receipt.outcome, Outcome.Stopped);
-      assert.equal(receipt.exit?.quiescent, true);
+      assert.equal(receipt.exit?.quiescent, true, JSON.stringify(receipt));
       for (const member of [pid, descendant]) assert.throws(() => process.kill(member, 0), { code: 'ESRCH' });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -127,22 +127,74 @@ test('PTY cancellation reaps the workload and an attempted detached grandchild b
   });
 
 test('product manifests require a verified image, every project account, and exclusive custody', async () => {
-  const { validManifest, measureKey } = await import('../scripts/jim-scale-guard/manifest.ts');
+  const { validManifest, validPlan, measureKey } = await import('../scripts/jim-scale-guard/manifest.ts');
   const control = privateControl('/worker', ['/usr/bin/true']);
   const product = {
     ...control, profile: 'history-legacy', writableVolume: '/worker', backingImage: '/backing/image.dmg',
     inventory: { build: ['/build'], logs: ['/logs'], data: ['/data'], evidence: ['/receipts'], backing: ['/backing'] },
     lease: { mode: 'product', key: measureKey, job: 'trial', acquisition: 'custody' },
   };
-  assert.equal(validManifest(freezeTrial(product)), true);
+  assert.equal(validPlan(freezeTrial(product)), true);
+  assert.equal(validManifest(freezeTrial(product)), false);
   for (const role of Object.keys(product.inventory)) {
     const inventory = { ...product.inventory, [role]: [] };
-    assert.equal(validManifest(freezeTrial({ ...product, inventory })), false, role);
+    assert.equal(validPlan(freezeTrial({ ...product, inventory })), false, role);
   }
   for (const plan of [
     { ...product, writableVolume: null }, { ...product, backingImage: null },
     { ...product, lease: { ...product.lease, acquisition: '' } },
     { ...product, lease: { ...product.lease, key: 'different' } },
     { ...product, lease: control.lease }, { ...control, profile: 'history-legacy' },
-  ]) assert.equal(validManifest(freezeTrial(plan)), false);
+  ]) assert.equal(validPlan(freezeTrial(plan)), false);
+});
+
+test('overlapping calls using the same product acquisition launch just one trial', async () => {
+  const { withTrialSlot } = await import('../scripts/jim-scale-guard/slot.ts');
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jim-slot-')));
+  const lane = join(root, 'active');
+  const plan = privateControl(root, ['/usr/bin/true']);
+  plan.lease = { mode: 'product', key: 'host/services/jim-scale-measurement/', job: 'same-job', acquisition: 'same-acquisition' };
+  let count = 0;
+  let firstEntered = () => {};
+  const entered = new Promise<void>(resolve => { firstEntered = resolve; });
+  let finish = () => {};
+  const wait = new Promise<void>(resolve => { finish = resolve; });
+  const invoke = () => withTrialSlot(structuredClone(plan), lane, async () => plan.lease.acquisition === 'same-acquisition', async owned => {
+    assert.equal(await owned(), true);
+    count++; firstEntered(); await wait;
+    return { exit: { quiescent: true }, outcome: Outcome.Completed };
+  });
+  try {
+    const first = invoke();
+    await entered;
+    try { await assert.rejects(invoke(), { code: 'EEXIST' }); } finally { finish(); await first; }
+    assert.equal(count, 1);
+    await invoke();
+    assert.equal(count, 2);
+  } finally { finish(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('an inventory filesystem omitted from the extra backing list still gates free space', async () => {
+  const { backingCensus } = await import('../scripts/jim-scale-guard/storage.ts');
+  const plan = privateControl('/owned', ['/usr/bin/true']);
+  plan.inventory = { build: ['/build'], data: ['/generated'], logs: ['/logs'], evidence: ['/owned'], backing: ['/extra'] };
+  const records = await backingCensus(plan, async path => path === '/logs' ? 1 : 100);
+  assert.equal(Math.min(...records.map(record => record.bytes)), 1);
+  assert.deepEqual(records.map(record => record.path).sort(), ['/', '/build', '/extra', '/generated', '/logs', '/owned']);
+});
+
+test('admission requires the frozen inode and capacity even when mount paths match', async () => {
+  const { Storage } = await import('../scripts/jim-scale-guard/storage.ts');
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jim-guard-binding-')));
+  const identity = { path: root, device: 1, inode: 7, birthMs: 20, imageBytes: 8192, capacity: 8192, mountDevice: 2, mountedAs: '/dev/disk4' };
+  const plan = privateControl(root, ['/usr/bin/true']);
+  const storage = new Storage(plan, async () => ({
+    imageIdentity: identity, read: async () => ({ used: 0, pending: 0, rewrite: 8192, free: 8192, pressure: false }),
+  }));
+  try {
+    await storage.prepare(identity);
+    for (const change of [{ capacity: 16384 }, { inode: 8 }]) {
+      await assert.rejects(storage.prepare({ ...identity, ...change }), /image identity or capacity changed/);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

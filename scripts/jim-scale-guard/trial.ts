@@ -94,12 +94,14 @@ export async function runGuardedTrial(ports: GuardPorts, signal: AbortSignal): P
       receipt.exit = await group.settle(!normal);
       receipt.final = await ports.measure();
       ports.onUsage?.(structuredClone(receipt.final));
+      const custody = normal ? await ports.admitted() : false;
+      const now = ports.now();
       if (!receipt.exit.quiescent) receipt.reason = 'group still active';
-      else if (!fits(receipt.final, ports.now())) receipt.reason = 'final usage invalid';
+      else if (!fits(receipt.final, now)) receipt.reason = 'final usage invalid';
       else if (normal && signal.aborted) receipt.reason = 'cancelled';
       else if (normal && receipt.exit.code !== 0) receipt.reason = 'child or stream failed';
-      else if (normal && !await ports.admitted()) receipt.reason = 'exclusive custody unavailable';
-      else if (normal && ports.now() - start >= ceilings.durationMs) receipt.reason = 'deadline';
+      else if (normal && !custody) receipt.reason = 'exclusive custody unavailable';
+      else if (normal && (!Number.isFinite(now) || now < start || now - start >= ceilings.durationMs)) receipt.reason = 'deadline';
       else if (normal) receipt.outcome = Outcome.Completed;
     } catch (error) {
       receipt.reason = error instanceof Error ? error.message || 'final accounting failed' : 'final accounting failed';

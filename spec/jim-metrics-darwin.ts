@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtemp, realpath, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { guardMacTrial, privateControl, freezeTrial } from '../scripts/jim-scale-guard/macos.ts';
+import { guardMacTrial, privateControl, freezeTrial, freezeMacTrial } from '../scripts/jim-scale-guard/macos.ts';
 import { Phase, Status } from '../scripts/jim-metrics/timing.ts';
 import { OracleFrame } from '../scripts/jim-metrics/frame.ts';
 import { measureTerminal, monotonic } from '../scripts/jim-metrics/run.ts';
@@ -89,7 +89,7 @@ for (const extra of [false, true]) test(extra ? 'an additional short-lived child
     const time = monotonic();
     const sampler = new DarwinSampler(time.now, interval, account);
     const result = await measureTerminal({
-      frozen: freezeTrial(plan), info, signal: AbortSignal.timeout(timeout),
+      frozen: await freezeMacTrial(plan), info, signal: AbortSignal.timeout(timeout),
       driver: { opening: { phase: Phase.ColdImport, frame: new OracleFrame(Buffer.from('READY')) }, onFrame: session => {
         if (session.timing.rows.length === 1) session.submit({ phase: Phase.Toggle, input: Buffer.from('~'), frame: new OracleFrame(Buffer.from('frame:~!')) });
         else session.done();

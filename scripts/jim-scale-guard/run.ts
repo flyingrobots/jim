@@ -1,5 +1,5 @@
 import { open } from 'node:fs/promises';
-import { guardMacTrial, freezeTrial } from './macos.ts';
+import { guardMacTrial, freezeMacTrial } from './macos.ts';
 import { validManifest, evidenceBytes } from './manifest.ts';
 import { refusal, Outcome } from './trial.ts';
 
@@ -22,7 +22,7 @@ async function main() {
     if (offset > evidenceBytes) throw new RangeError('manifest too large');
     text = buffer.toString('utf8', 0, offset);
   } finally { await file.close(); }
-  const frozen = freezeTrial(JSON.parse(text));
+  const frozen = await freezeMacTrial(JSON.parse(text));
   if (!validManifest(frozen)) throw new RangeError('invalid manifest');
   if (mode === 'freeze') { console.log(frozen.digest); return; }
   const controller = new AbortController();

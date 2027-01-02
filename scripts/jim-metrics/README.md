@@ -233,5 +233,14 @@ visits the stored parent prefix and its new invocation. Cold recovery
 visits that prefix once per record. At 300 records, the nth command,
 session and cold recovery therefore account for 600, 90,300 and 45,150
 executions. The observer checks these formulas against record parent
-positions. Run the deterministic boundary cases with
+positions. On the two-toggle control, the execution model independently
+enumerates every action identity visited during prepare, settle and replay
+using the live and cold stamp sequences. Its report records that source
+basis, each ordered pass and the resulting tally. The control compares
+the tally with the derived counts. Internal host calls are modeled.
+
+At a live barrier, each replacement image has new storage. The observer
+walks the retained metadata from the fixed header and checks each length
+before reading its stamp or the next record. This takes linear metadata
+reads per barrier and skips all invocation payloads. Run the deterministic boundary cases with
 `node --test spec/jim-ledger.spec.mjs`.

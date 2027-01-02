@@ -145,12 +145,12 @@ export function checkMixed(findings: Findings, evidence: MixedEvidence, requirem
   for (const [index, step] of steps.entries()) {
     const event = events[index], row = mixed.report.rows[index + 1];
     const located = findings.at(index + 1);
-    if (event === undefined || row === undefined) { located.require(false, Failure.Sample); continue; }
+    if (!event?.command || !row) { located.require(false, Failure.Sample); continue; }
     checkInput(located, event.command, row, step);
     checkAccepted(located, event.command, receipts);
     verifyPosition(located, event.position, step.position);
   }
   const classes = timedClasses.map(phase => checkP95(findings.at(phase), mixed.report.rows, phase));
   return { classes, seeks: summarize(mixed.report.rows, Phase.Positioning), warmups: summarize(mixed.report.rows, Phase.Warmup),
-    finalMoves: summarize(mixed.report.rows, Phase.Final), totals: proofTotal(events.map(event => event.command)) };
+    finalMoves: summarize(mixed.report.rows, Phase.Final), totals: proofTotal(events.map(event => event?.command)) };
 }

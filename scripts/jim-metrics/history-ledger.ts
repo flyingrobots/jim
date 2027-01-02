@@ -74,12 +74,22 @@ export class HistoryLedger {
     this.stopped = false;
     return this.row(0, null);
   }
+  private *prefix(file: MetadataFile) {
+    let offset: number = walFormat.header;
+    for (const [parent, entry] of this.entries.entries()) {
+      const record = proposalMetadata(file, offset, parent, entry.proposal.next);
+      requireLedger(sameRecord(record, entry.proposal), 'changed historical proposal');
+      offset = record.next;
+      yield record;
+    }
+  }
   private next(file: MetadataFile, last: Header, terminal: LedgerTerminal) {
     const header = imageMetadata(file);
     requireLedger(header.genesis === last.genesis, 'replaced genesis');
     const previous = this.entries.at(-1)?.proposal;
-    if (previous) requireLedger(stamp(file, last.end - walFormat.hash) === previous.recordId, 'lost predecessor');
-    const record = proposalMetadata(file, last.end, this.entries.length, header.end);
+    let offset: number = walFormat.header;
+    for (const checked of this.prefix(file)) offset = checked.next;
+    const record = proposalMetadata(file, offset, this.entries.length, header.end);
     requireLedger(record.attempt === terminal.attempt, 'unmatched proposal or additional writer');
     requireLedger(!previous || record.realm === previous.realm, 'changed fence realm');
     requireLedger(!this.stamps.has(record.recordId), 'reused record stamp');
@@ -115,17 +125,15 @@ export class HistoryLedger {
   stop() { this.stopped = true; }
   private scan(file: MetadataFile, last: Header) {
     const header = imageMetadata(file);
-    requireLedger(header.end === last.end && stamp(file, header.end) === last.seal && header.genesis === last.genesis, 'different recovery image');
+    requireLedger(header.end === last.end && header.genesis === last.genesis, 'different recovery image');
     const recordIds: string[] = [];
     let offset: number = walFormat.header, work = 0;
-    for (const [parent, entry] of this.entries.entries()) {
-      const record = proposalMetadata(file, offset, parent, entry.proposal.next);
-      requireLedger(sameRecord(record, entry.proposal), 'changed historical proposal');
+    for (const record of this.prefix(file)) {
       offset = record.next;
       work += record.evaluatedActions;
       recordIds.push(record.recordId);
     }
-    requireLedger(offset === header.end && work === counts(recordIds.length).coldRecovery, 'incomplete replay');
+    requireLedger(offset === header.end && stamp(file, offset) === last.seal && work === counts(recordIds.length).coldRecovery, 'incomplete replay');
     return { recordIds, replayedRecords: recordIds.length, derivedGenesisExecutions: work };
   }
   reopen(launch: LedgerLaunch, frame: LedgerFrame) {

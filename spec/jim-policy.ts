@@ -5,7 +5,7 @@ import { legacyHistory } from './fixtures/jim-policy-evidence.ts';
 import { Qualification, Failure, VerdictStatus, frozenPolicy, EvidenceKind } from '../scripts/jim-metrics/qualification.ts';
 import { Acquisition, Memory } from '../scripts/jim-metrics/memory.ts';
 import { Phase, Status } from '../scripts/jim-metrics/timing.ts';
-import { ms } from './fixtures/jim-policy-evidence.ts';
+import { launchFixture, ms } from './fixtures/jim-policy-evidence.ts';
 import { qualificationFixture, resetDurations } from './fixtures/jim-policy-trial.ts';
 
 test('a complete legacy fixture passes only the legacy fixture gate', () => {
@@ -34,7 +34,7 @@ test('all alternating fixture trials retain exact phase counts and raw workload 
       assert.equal(run.mixed.totals.ticks, 318);
       assert.ok(run.mixed.totals.inputKeys > 318);
       assert.equal(run.mixed.totals.invocations, 318);
-      assert.equal(run.refusals.length, 1);
+      assert.equal(run.cadence.overload.refused, 1);
     }
   }
   assert.equal(result.raw.trials.length, 3);
@@ -133,7 +133,7 @@ test('one late history segment or a refusal prevents the tiny gate and leaves th
   assert.equal(result.firstRefusal?.row.ordinal, 2);
   assert.equal(result.firstRefusal?.processId, fourth.processId);
   assert.equal(result.firstRefusal?.acceptedBefore, 300);
-  assert.equal(result.firstRefusal?.checkpoint.replayedRecords, 300);
+  assert.equal(result.firstRefusal?.openingCheckpoint.replayedRecords, 300);
 });
 
 test('cold verification must be witnessed through every cumulative checkpoint', () => {
@@ -156,7 +156,7 @@ test('reordered or truncated legacy history cannot qualify even if timings and m
 test('zero Tick coverage and a Tick on the expected refusal each fail independently', () => {
   const { evidence, scale } = qualificationFixture();
   const command = scale.mixed.events[13]?.command;
-  const refused = scale.cadence.overloadCommands.at(-1);
+  const refused = scale.cadence.overloadRefusal.command;
   assert.ok(command && refused);
   command.ticks = 0;
   refused.ticks = 1;
@@ -212,4 +212,110 @@ test('a toggle must change its immediate text head even when the bytes later ret
   first.state.head = first.predecessor;
   const result = judgeLegacyHistory(evidence);
   assert.ok(result.issues.some(issue => issue.code === Failure.History && issue.path === 'history.0.1'));
+});
+
+test('relabeling every fixture record cannot supply product guard provenance', () => {
+  const { evidence } = qualificationFixture();
+  for (const pair of evidence.trials) for (const run of pair.runs) {
+    const launches = [run.mixed.mixed, run.mixed.reopened, run.cadence.paced, run.cadence.reopened, run.cadence.overload,
+      ...run.toggleHistory.launches.map(item => item.launch), ...run.motionHistory.launches.map(item => item.launch)];
+    for (const item of launches) item.audit.kind = EvidenceKind.Product;
+  }
+  const result = verdict({ ...evidence, manifest: { ...evidence.manifest, kind: EvidenceKind.Product } });
+  assert.equal(result.status, VerdictStatus.Unqualified);
+});
+
+test('holes cannot stand in for required trials or matched runs', () => {
+  const { evidence } = qualificationFixture();
+  const first = evidence.trials[0];
+  assert.ok(first);
+  const trials = [first];
+  trials.length = 3;
+  assert.equal(verdict({ ...evidence, trials }).status, VerdictStatus.Unqualified);
+  const control = first.runs[0];
+  assert.ok(control);
+  const runs = [control];
+  runs.length = 2;
+  assert.equal(verdict({ ...evidence, trials: [{ ...first, runs }, ...evidence.trials.slice(1)] }).status, VerdictStatus.Unqualified);
+});
+
+test('a positive guard needs an explicit deadline observation and bounded elapsed time', () => {
+  const { evidence, scale } = qualificationFixture();
+  const guard = scale.mixed.mixed.report.guard;
+  delete guard.timedOut;
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Guard));
+  guard.timedOut = false;
+  guard.elapsedMs = 30 * 60_000;
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Guard));
+  guard.elapsedMs = 1;
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Guard));
+});
+
+test('an overload label on serial timing is no evidence of a waiting key and stalled request', () => {
+  const { evidence, scale } = qualificationFixture();
+  resetDurations(scale.cadence.overload, () => ms);
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Negative));
+});
+
+test('the cadence timestamps establish how many keys waited concurrently', () => {
+  const { evidence, scale } = qualificationFixture();
+  const rows = scale.cadence.paced.report.rows;
+  const first = rows[1], second = rows[2], third = rows[3];
+  assert.ok(first && second && third && third.dispatchNs !== null);
+  const clock = third.dispatchNs + 4 * ms;
+  first.frameNs = first.decidedNs = clock;
+  second.dispatchNs = clock;
+  second.frameNs = second.decidedNs = clock + ms;
+  third.dispatchNs = clock + ms;
+  third.frameNs = third.decidedNs = clock + 2 * ms;
+  scale.cadence.queuedPeak = 1;
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Cadence));
+});
+
+test('an invalid completed entry cannot enlarge the prefix before a later refusal', () => {
+  const evidence = legacyHistory();
+  const launch = evidence.launches[3];
+  assert.ok(launch);
+  const state = launch.entries[9]?.state;
+  const refusal = launch.launch.report.rows[12];
+  assert.ok(state && refusal);
+  state.cursor = 1;
+  refusal.status = Status.Refused;
+  const result = judgeLegacyHistory(evidence);
+  assert.equal(result.firstRefusal?.acceptedBefore, 309);
+});
+
+test('reopen rejects a reordered receipt prefix with unchanged head and content', () => {
+  const evidence = legacyHistory();
+  const recovery = evidence.launches[1]?.recovered;
+  assert.ok(recovery);
+  const recordIds = Array.from({ length: 10 }, (_, index) => String(10 - index).padStart(64, '0'));
+  Object.assign(recovery, { recordIds });
+  assert.ok(judgeLegacyHistory(evidence).issues.some(issue => issue.code === Failure.History && issue.path === 'history.1'));
+});
+
+test('a refusal at 312 needs fresh recovery of 311 and an exact ordered WAL prefix', () => {
+  const full = legacyHistory();
+  const failed = full.launches[3];
+  assert.ok(failed);
+  const row = failed.launch.report.rows[12];
+  const previous = failed.entries[10];
+  assert.ok(row && previous?.state && previous.accounting);
+  row.status = Status.Refused;
+  const evidence = { ...full, launches: full.launches.slice(0, 4) };
+  const missing = judgeLegacyHistory(evidence);
+  assert.equal(missing.firstRefusal?.acceptedBefore, 311);
+  assert.equal(missing.failureRecovery.status, 'missing');
+  const launch = launchFixture({ index: 4, phases: [Phase.Reopen, Phase.Shutdown] });
+  const recovery = {
+    realm: evidence.realm, launch, entries: [],
+    recovered: { state: previous.state, accounting: previous.accounting, replayedRecords: 311,
+      derivedGenesisExecutions: 311 * 312 / 2, recordIds: Array.from({ length: 311 }, (_, index) => String(index + 1).padStart(64, '0')) },
+  };
+  const proven = judgeLegacyHistory({ ...evidence, failureRecovery: recovery });
+  assert.equal(proven.status, VerdictStatus.Unqualified);
+  assert.equal(proven.failureRecovery.status, 'proven');
+  assert.equal(proven.failureRecovery.prefix?.accepted, 311);
+  recovery.recovered.recordIds[310] = String(999).padStart(64, '0');
+  assert.equal(judgeLegacyHistory({ ...evidence, failureRecovery: recovery }).failureRecovery.status, 'unqualified');
 });

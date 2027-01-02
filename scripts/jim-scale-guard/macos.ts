@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import { sandboxArgs } from './confinement.ts';
 import { withTrialSlot, productSlot } from './slot.ts';
 import { openVolume } from './volume.ts';
 import { sealManifest, sampleMs, privateMode, validPlan, validManifest, teardownMs } from './manifest.ts';
+import type { Receipt } from './trial.ts';
 import type { FrozenTrial, Plan } from './manifest.ts';
 import { ceilings, refusal, runGuardedTrial } from './trial.ts';
 import { Storage } from './storage.ts';
@@ -71,6 +73,13 @@ export async function freezeMacTrial(input: Plan): Promise<FrozenTrial> {
   await volume?.read();
   return sealManifest(plan, volume?.imageIdentity ?? null);
 }
+interface ObservedTrial { receipt: Receipt; frozen: FrozenTrial }
+const observedTrials = new WeakMap<Receipt, ObservedTrial>();
+export function observedMacTrial(receipt: Receipt) {
+  const captured = observedTrials.get(receipt);
+  return captured && isDeepStrictEqual(captured.receipt, receipt) ? structuredClone(captured.frozen) : null;
+}
+
 export async function guardMacTrial(frozen: FrozenTrial, observer: Observer = {}) {
   const id = frozen.digest;
   try {
@@ -79,7 +88,9 @@ export async function guardMacTrial(frozen: FrozenTrial, observer: Observer = {}
     if (process.platform !== 'darwin') throw new Unavailable('macOS storage and confinement unavailable');
     const { plan } = captured;
     const receipt = await withTrialSlot(plan, productSlot, () => custody(plan, performance.now()), owned => guarded(captured, observer, owned));
-    return { ...receipt, digest: id, image: captured.image, enforcement: captured.enforcement, manifest: plan };
+    const result = { ...receipt, digest: id, image: captured.image, enforcement: captured.enforcement, manifest: plan };
+    observedTrials.set(result, { receipt: structuredClone(result), frozen: structuredClone(captured) });
+    return result;
   } catch (error) {
     return { ...refusal(error instanceof Error ? error.message : 'admission failed'), digest: id, manifest: null };
   }

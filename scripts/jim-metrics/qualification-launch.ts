@@ -1,12 +1,12 @@
-import { GuardReason, Outcome, usageWithinBudget } from '../jim-scale-guard/trial.ts';
+import { ceilings, Outcome, usageWithinLimits } from '../jim-scale-guard/trial.ts';
 import { Coverage, Memory } from './memory.ts';
 import { summarize } from './report.ts';
-import { count, Phase, Status, TimingFault } from './timing.ts';
+import { count, Phase, Status } from './timing.ts';
 import type { PhaseName, TimedEvent } from './timing.ts';
 import {
   epoch, EvidenceKind, Failure, frozenPolicy, hasText, hostLabel, referenceHost, sha256, toolchainLabel, versionPin,
 } from './qualification-contract.ts';
-import type { Findings, Launch, Manifest, PolicyDeclaration, TerminalReport } from './qualification-contract.ts';
+import type { Findings, Launch, Manifest, PolicyDeclaration, ProductGuardPort, TerminalReport } from './qualification-contract.ts';
 
 export type OpeningPhase = typeof Phase.ColdImport | typeof Phase.Reopen;
 
@@ -25,12 +25,22 @@ export function checkDeclaration(findings: Findings, policy: PolicyDeclaration, 
     && sha256(manifest.cliSha256) && sha256(manifest.hostSha256) && sha256(manifest.runtimeDigest) && hasText(manifest.release), Failure.Identity);
 }
 
-export function checkSerial(findings: Findings, manifest: Manifest, launches: readonly Launch[]) {
+export function checkProductGuard(findings: Findings, item: Launch, port: ProductGuardPort | undefined) {
+  const evidence = port?.inspect(item.report);
+  findings.require(evidence !== undefined && evidence !== null && evidence.digest === item.report.digest
+    && evidence.timedOut === false && evidence.elapsedMs === item.report.guard.elapsedMs
+    && evidence.cliSha256 === item.cliSha256 && evidence.hostSha256 === item.hostSha256
+    && evidence.runtimeDigest === item.runtimeDigest && evidence.phases.length === item.report.expectedPhases.length
+    && evidence.phases.every((phase, index) => phase === item.report.expectedPhases[index]), Failure.Identity);
+}
+
+export function checkSerial(findings: Findings, manifest: Manifest, launches: readonly Launch[], port?: ProductGuardPort) {
   let last = epoch(manifest.frozenNs);
   const processes = new Set<string>();
   const guards = new Set<string>();
   for (const item of launches) {
     const path = findings.at(item.processId);
+    if (manifest.kind === EvidenceKind.Product) checkProductGuard(path, item, port);
     const begin = epoch(item.beginNs), end = epoch(item.endNs), origin = epoch(item.report.epochNs);
     path.require(last !== null && begin !== null && end !== null && origin !== null
       && begin > last && end > begin && origin >= begin && origin < end, Failure.Serial);
@@ -68,7 +78,7 @@ export function completedNs(row: TimedEvent | undefined) {
   return row.frameNs - row.dispatchNs;
 }
 
-function timingFits(row: TimedEvent, ordinal: number) {
+export function timingFits(row: TimedEvent, ordinal: number) {
   if (row.ordinal !== ordinal || !count(row.intendedNs) || row.decidedNs === null || !count(row.decidedNs)) return false;
   if (row.dispatchNs === null) return row.status === Status.Missed && row.frameNs === null && row.decidedNs >= row.intendedNs;
   if (!count(row.dispatchNs) || row.dispatchNs < row.intendedNs || row.decidedNs < row.dispatchNs) return false;
@@ -85,24 +95,29 @@ function checkSourceIo(findings: Findings, report: TerminalReport) {
     && io.readBytes >= report.workloadBytes, Failure.SourceIO);
 }
 
-export const LaunchMode = Object.freeze({ Positive: 'positive', Overload: 'overload' });
 export interface LaunchRequirement {
   opening: OpeningPhase;
   bytes: number;
   order: number;
-  mode: typeof LaunchMode[keyof typeof LaunchMode];
 }
 
-function checkGuard(findings: Findings, report: TerminalReport, requirement: LaunchRequirement) {
-  const { guard, usage } = report;
+function checkGuard(findings: Findings, item: Launch) {
+  const { guard, usage, rows, epochNs } = item.report;
   const normal = guard.outcome === Outcome.Completed && guard.exit?.code === 0 && guard.exit.signal === null;
-  const stopped = requirement.mode === LaunchMode.Overload && guard.outcome === Outcome.Stopped && guard.reason === GuardReason.Cancelled;
-  const schedulingOnly = stopped && report.errors.length === 1 && report.errors[0] === TimingFault.UnfinishedSchedule;
-  findings.require((normal || stopped) && !guard.timedOut && guard.exit?.quiescent === true && guard.initial !== null && guard.final !== null
-    && (report.errors.length === 0 || schedulingOnly) && usage.length >= 2 && Number.isFinite(guard.elapsedMs) && guard.elapsedMs >= 0, Failure.Guard);
+  const origin = epoch(epochNs), end = epoch(item.endNs);
+  const startOfFrames = rows[0]?.dispatchNs;
+  const endOfFrames = rows.at(-1)?.decidedNs;
+  const nsPerMs = 1_000_000;
+  findings.require(normal && guard.timedOut === false && guard.exit?.quiescent === true
+    && item.report.errors.length === 0 && usage.length >= 2 && Number.isFinite(guard.elapsedMs)
+    && guard.elapsedMs > 0 && guard.elapsedMs < ceilings.durationMs && origin !== null && end !== null
+    && guard.elapsedMs <= Number(end - origin) / nsPerMs && startOfFrames != null && endOfFrames != null
+    && (endOfFrames - startOfFrames) / nsPerMs <= guard.elapsedMs, Failure.Guard);
   const { initial, final } = guard;
   findings.require(initial !== null && final !== null && usage[0]?.measuredMs === initial.measuredMs
-    && usage.at(-1)?.measuredMs === final.measuredMs && usage.every(sample => usageWithinBudget(sample, sample.measuredMs)), Failure.Guard);
+    && usage.at(-1)?.measuredMs === final.measuredMs && final.measuredMs - initial.measuredMs <= guard.elapsedMs
+    && usage.every((sample, index) => usageWithinLimits(sample) && Number.isFinite(sample.measuredMs)
+      && sample.measuredMs >= (usage[index - 1]?.measuredMs ?? 0)), Failure.Guard);
 }
 
 function checkClock(findings: Findings, item: Launch) {
@@ -110,6 +125,7 @@ function checkClock(findings: Findings, item: Launch) {
   const origin = epoch(report.epochNs), end = epoch(item.endNs);
   let previousIntended = 0;
   for (const [index, row] of report.rows.entries()) {
+    if (!row) { findings.at(index + 1).require(false, Failure.Sample); continue; }
     const observed = row.decidedNs;
     findings.at(row.ordinal).require(timingFits(row, index + 1) && row.intendedNs >= previousIntended
       && observed !== null && count(observed) && origin !== null && end !== null && origin + BigInt(observed) <= end, Failure.Timing);
@@ -126,7 +142,7 @@ export function checkLaunch(findings: Findings, item: Launch, manifest: Manifest
   findings.require(report.hostClass === hostLabel && report.toolchain === toolchainLabel && report.osCache === referenceHost.osCache
     && report.seed === frozenPolicy.seed && report.workloadBytes === requirement.bytes && report.runOrder === requirement.order
     && report.freshProcess === true, Failure.Reference);
-  checkGuard(findings, report, requirement);
+  checkGuard(findings, item);
   checkMemory(findings, report);
   checkClock(findings, item);
   const first = report.rows[0];
@@ -141,14 +157,15 @@ export function checkLaunch(findings: Findings, item: Launch, manifest: Manifest
 }
 
 export function checkPhases(findings: Findings, report: TerminalReport, expected: readonly PhaseName[]) {
-  findings.require(report.rows.length === expected.length && report.rows.every((row, i) => row.phase === expected[i]), Failure.Schedule);
+  findings.require(report.rows.length === expected.length && expected.every((phase, i) => report.rows[i]?.phase === phase), Failure.Schedule);
   const declared = report.expectedPhases;
-  findings.require(Array.isArray(declared) && declared.length === expected.length && declared.every((phase, i) => phase === expected[i]), Failure.Schedule);
+  findings.require(Array.isArray(declared) && declared.length === expected.length && expected.every((phase, i) => declared[i] === phase), Failure.Schedule);
 }
 
 export function checkSamples(findings: Findings, report: TerminalReport) {
   let lastFrame = 0;
-  for (const row of report.rows) {
+  for (const [index, row] of report.rows.entries()) {
+    if (!row) { findings.at(index + 1).require(false, Failure.Sample); continue; }
     findings.at(row.ordinal).require(row.status === Status.Complete && row.frameNs !== null, Failure.Sample);
     findings.at(row.ordinal).require(row.dispatchNs !== null && row.dispatchNs >= lastFrame, Failure.Timing);
     lastFrame = row.frameNs ?? lastFrame;

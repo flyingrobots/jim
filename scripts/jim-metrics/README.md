@@ -57,8 +57,14 @@ A separate control observed 1,654,784 resident bytes for host PID 55299. The exi
 ## Judge the frozen qualification
 
 Use `new Qualification(source).judge()` from [qualification.ts](qualification.ts)
-with a typed `QualificationSource` from the terminal witness. The
-`jim-terminal-qualification/1` JSON record retains the submitted evidence,
+with a typed `QualificationSource` from the terminal witness. Provide
+`productGuard` from [run.ts](run.ts) for product evidence. It recognizes
+the exact live report emitted by `measureTerminal` with a validated frozen
+product grant and audited CLI/native exit accounting. It checks that the
+report remains unchanged and binds it to the frozen phase schedule,
+runtime, and guard receipt. Treat the guard and witness adapters as trusted
+inputs. A copied or decoded report is available for inspection and fixture
+analysis. The `jim-terminal-qualification/1` JSON record retains the evidence,
 trial and class distributions, refusals, and failure codes with their
 locations. Keep raw records in guarded storage. Publish the redacted timings,
 hashes, counts and outcomes after removing local paths and lease details.
@@ -80,6 +86,8 @@ The gate consumes timestamped frames and audited observations. A favorable
    Take `beginNs` and `endNs` around each launch, including guard settlement,
    on the same machine monotonic clock as `monotonic()`. Freeze the policy
    and reference manifest before the first launch using the same clock.
+   Keep the actual elapsed guard duration and explicit deadline outcome.
+   Use one `runOrder` ordinal per size run, or 1 for the legacy control.
 3. Use seed 951 and the streaming source oracle. Capture exact logical
    length, allocated bytes, regular-file status, generator version and
    distinct block count. Require a majority of blocks to be distinct and
@@ -117,8 +125,14 @@ The gate consumes timestamped frames and audited observations. A favorable
   distributions, per-command invocation bytes, WAL image length,
   cumulative logical writes, observed replayed records and source-derived
   Genesis executions. A refusal or timeout retains its raw outcome and
-  the last durable prefix proof. Recover that prefix without rotating or
-  truncating the realm.
+  the ordered WAL record stamps bound to accepted terminal receipts.
+  Independently reread those stamps after each cold reopen and compare
+  their complete order, including unchanged-head motions. After a refusal
+  or interrupted prefix, put the separate guarded, no-command cold reopen
+  in `failureRecovery`. This reports `missing`, `unqualified` or
+  `proven` for the exact verified prefix. For example a refusal at 312
+  requires recovery of 311, even though the last regular checkpoint was
+  300. Keep the same realm throughout.
 - **Cadence.** In an independent realm schedule 75 `~/l/~/h` cycles at
   absolute 100 ms intervals within a 30 s window. Record the intended
   slot, scheduler wake, physical dispatch and completed frame. Permit
@@ -126,8 +140,13 @@ The gate consumes timestamped frames and audited observations. A favorable
   300 outcomes, no dropped or coalesced inputs, no unmatched frames, and
   an empty queue after drain. Cold-recover the verified state. A separate
   fixed four-key overload control records three accepted keys and one
-  visible `cadence-overflow` refusal with zero Ticks for the refused key.
-  Keep deliberate refusals out of positive latency distributions.
+  visible `cadence-overflow` refusal. Schedule a genuine delay so the
+  fourth wake overlaps a dispatched request and one waiting key. Record
+  the local refusal with its intended, wake and visible timestamps, zero
+  host invocations and zero Ticks. Let all accepted keys complete and
+  drain the queue. The refusal stays outside the three accepted PTY timing
+  rows. The verdict reconstructs the paced queue peak from wake and
+  dispatch timestamps.
 
 The frozen ceilings are 512 MiB combined CLI and native host peak RSS,
 100 ms p95 by timed class and in each history checkpoint including its
@@ -149,7 +168,7 @@ The fixture source supplies a complete synthetic series and rejection
 cases. A passing series returns `fixture-passed`. The suite also exercises
 `judgeLegacyHistory(evidence)` with a two-byte `aA` control. The legacy
 adapter keeps one initial import and four cold reopens in the same realm,
-with the final reopen containing zero more edits. A complete observed
-reference run can return `legacy-passed` for that early feasibility gate.
+with the final reopen containing zero more edits. Pass the live guard port
+as the second argument for product evidence. A complete reference run can return `legacy-passed` for that early feasibility gate.
 The tiny series cannot satisfy the full qualification. Product
 measurements and independent operator review remain pending.

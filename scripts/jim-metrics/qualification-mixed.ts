@@ -2,7 +2,7 @@ import { CursorAnchor, checkAccepted, checkInput, Key, proofTotal } from './qual
 import type { Anchor, ExpectedInput } from './qualification-command.ts';
 import { Failure, frozenPolicy, hasText, sha256 } from './qualification-contract.ts';
 import type { CommandProof, Findings, Launch, Manifest } from './qualification-contract.ts';
-import { checkLaunch, checkP95, checkPhases, checkSamples, LaunchMode } from './qualification-launch.ts';
+import { checkLaunch, checkP95, checkPhases, checkSamples } from './qualification-launch.ts';
 import { summarize } from './report.ts';
 import { count, Phase } from './timing.ts';
 import type { PhaseName } from './timing.ts';
@@ -133,8 +133,8 @@ export function recoveryMatches(before: RecoveryFrame, after: RecoveryFrame, ret
 export function checkMixed(findings: Findings, evidence: MixedEvidence, requirement: RunRequirement) {
   const { mixed, reopened, events } = evidence;
   const steps = plannedMixed(requirement.bytes);
-  checkLaunch(findings.at('mixed'), mixed, requirement.manifest, { ...requirement, opening: Phase.ColdImport, mode: LaunchMode.Positive });
-  checkLaunch(findings.at('reopen'), reopened, requirement.manifest, { ...requirement, opening: Phase.Reopen, mode: LaunchMode.Positive });
+  checkLaunch(findings.at('mixed'), mixed, requirement.manifest, { ...requirement, opening: Phase.ColdImport });
+  checkLaunch(findings.at('reopen'), reopened, requirement.manifest, { ...requirement, opening: Phase.Reopen });
   checkPhases(findings, mixed.report, [Phase.ColdImport, ...steps.map(step => step.phase), Phase.Shutdown]);
   checkPhases(findings, reopened.report, [Phase.Reopen, Phase.Shutdown]);
   checkSamples(findings, mixed.report);

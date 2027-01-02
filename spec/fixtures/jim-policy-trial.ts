@@ -2,8 +2,8 @@ import { type CadenceEvidence } from '../../scripts/jim-metrics/qualification-ca
 import type { Launch } from '../../scripts/jim-metrics/qualification-contract.ts';
 import type { MixedCommand, PositionProof, RecoveryFrame } from '../../scripts/jim-metrics/qualification-mixed.ts';
 import type { QualificationEvidence, SizeRun } from '../../scripts/jim-metrics/qualification.ts';
-import { frozenPolicy, referenceHost } from '../../scripts/jim-metrics/qualification-contract.ts';
-import { Phase, Status } from '../../scripts/jim-metrics/timing.ts';
+import { frozenPolicy, Obstruction, referenceHost } from '../../scripts/jim-metrics/qualification-contract.ts';
+import { Phase } from '../../scripts/jim-metrics/timing.ts';
 import type { PhaseName } from '../../scripts/jim-metrics/timing.ts';
 import { historyFixture, launchFixture, manifest, ms, productSource, productToggled, proof } from './jim-policy-evidence.ts';
 
@@ -61,15 +61,21 @@ function cadenceFixture(index: number, runOrder: number, bytes: number): Cadence
     shutdown.frameNs = shutdown.decidedNs = 30_002 * ms;
   }
   const reopened = launchFixture({ index: index + 1, runOrder, bytes, phases: [Phase.Reopen, Phase.Shutdown] });
-  const overload = launchFixture({ index: index + 2, runOrder, bytes, phases: [Phase.ColdImport, ...phases.slice(0, 4)] });
-  const row = overload.report.rows.at(-1);
-  if (row) row.status = Status.Refused;
-  const overloadCommands = inputs.slice(0, 4).map((input, i) => proof(i + 2, input));
-  const command = overloadCommands.at(-1);
-  if (command) Object.assign(command, { ticks: 0, invocations: 0, invocationBytes: 0, receipt: null, obstruction: 'cadence-overflow' });
+  const overload = launchFixture({ index: index + 2, runOrder, bytes,
+    phases: [Phase.ColdImport, ...phases.slice(0, 3), Phase.Shutdown] });
+  const stalled = overload.report.rows[2], waiting = overload.report.rows[3], settled = overload.report.rows[4];
+  if (!stalled || !waiting || !settled) throw new RangeError('missing overload timing fixture');
+  Object.assign(stalled, { intendedNs: 101 * ms, dispatchNs: 101 * ms, frameNs: 402 * ms, decidedNs: 402 * ms });
+  Object.assign(waiting, { intendedNs: 201 * ms, dispatchNs: 402 * ms, frameNs: 403 * ms, decidedNs: 403 * ms });
+  Object.assign(settled, { intendedNs: 403 * ms, dispatchNs: 403 * ms, frameNs: 404 * ms, decidedNs: 404 * ms });
+  const overloadCommands = inputs.slice(0, 3).map((input, i) => proof(i + 2, input));
+  const overloadRefusal = { intendedNs: 301 * ms, visibleNs: 301 * ms, command: {
+    ...proof(5, 'h'), ticks: 0, invocations: 0, invocationBytes: 0, receipt: null, obstruction: Obstruction.Overflow,
+  } };
+  const overloadWakeNs = [1, 101, 201, 301].map(value => value * ms);
   const before = frame(`cadence-${runOrder}`, 300);
   return { paced, reopened, overload, before, after: { ...before }, overloadRealm: `overload-${runOrder}`,
-    commands: inputs.map((input, i) => proof(i + 2, input)), overloadCommands, outstandingPeak: 1, outstandingFinal: 0,
+    commands: inputs.map((input, i) => proof(i + 2, input)), overloadCommands, overloadRefusal, overloadWakeNs, outstandingPeak: 1, outstandingFinal: 0,
     queuedFinal: 0, queuedPeak: 0, wakeNs: inputs.map((_, index) => ms + index * 100 * ms), coalesced: 0, dropped: 0, unmatchedFrames: 0 };
 }
 

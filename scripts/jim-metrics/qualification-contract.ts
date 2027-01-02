@@ -1,5 +1,6 @@
 import { rssLimit } from './memory.ts';
 import type { measureReport } from './report.ts';
+import type { PhaseName } from './timing.ts';
 
 
 const MiB = 1024 ** 2;
@@ -60,6 +61,20 @@ export interface Manifest {
 }
 
 export type TerminalReport = ReturnType<typeof measureReport>;
+
+export interface ProductGuardObservation {
+  digest: string;
+  phases: readonly PhaseName[];
+  elapsedMs: number;
+  timedOut: false;
+  cliSha256: string;
+  hostSha256: string;
+  runtimeDigest: string;
+}
+
+export interface ProductGuardPort {
+  inspect(report: TerminalReport): ProductGuardObservation | null;
+}
 
 export interface LaunchAudit {
   kind: EvidenceKindName;
@@ -127,6 +142,8 @@ export const Failure = Object.freeze({
   Trial: 'missing-trial-or-wrong-order',
   Corpus: 'invalid-corpus',
   History: 'truncated-or-rotated-history',
+  RecoveryMissing: 'failure-prefix-recovery-missing',
+  Recovery: 'failure-prefix-recovery-unqualified',
   Ledger: 'incomplete-history-accounting',
   Cadence: 'incorrect-cadence',
   Negative: 'unexpected-negative-outcome',

@@ -47,14 +47,18 @@ export interface Receipt {
 export function refusal(reason: string): Receipt {
   return { outcome: Outcome.Denied, reason: reason.slice(0, 1024), initial: null, final: null, exit: null, elapsedMs: 0 };
 }
-export function usageWithinBudget(u: Usage, now: number): boolean {
+function usageWithinBudget(u: Usage, now: number): boolean {
+  return usageWithinLimits(u) && Number.isFinite(u.measuredMs) && u.measuredMs >= 0 && u.measuredMs <= now
+    && now - u.measuredMs <= ceilings.freshnessMs;
+}
+
+export function usageWithinLimits(u: Usage): boolean {
   const bytes = [u.build, u.data, u.logs, u.free, u.pendingData, u.pendingLogs, u.pendingBacking];
   if (!Array.isArray(u.backing) || !u.backing.length || !u.backing.every(b =>
     typeof b.path === 'string' && b.path.length > 0 && Number.isSafeInteger(b.bytes) && b.bytes >= u.free)) return false;
   if (u.quotaFree !== null && (!Number.isSafeInteger(u.quotaFree) || u.quotaFree < 0)) return false;
   return u.pressure === false && bytes.every(n => Number.isSafeInteger(n) && n >= 0)
-    && Number.isFinite(u.measuredMs) && u.measuredMs >= 0 && u.measuredMs <= now
-    && now - u.measuredMs <= ceilings.freshnessMs && u.logs <= u.data && u.pendingLogs <= u.pendingData
+    && u.logs <= u.data && u.pendingLogs <= u.pendingData
     && u.build <= ceilings.build && u.data <= ceilings.data - u.pendingData
     && u.logs <= ceilings.logs - u.pendingLogs && u.pendingBacking >= u.pendingData
     && u.free - u.pendingBacking >= ceilings.free;

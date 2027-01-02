@@ -50,7 +50,7 @@ export function launchFixture(options: LaunchOptions): Launch {
   const memory = rss.result({ complete: true, pids: [3, 4], highWater: processes });
   const verification = phases[0] === Phase.Reopen ? { beginNs: 0, endNs: ms, readBytes: bytes } : null;
   const initial = structuredClone(usage), final = structuredClone(usage);
-  const guard = { outcome: Outcome.Completed, reason: 'completed', elapsedMs: Number(end - begin) / ms,
+  const guard = { timedOut: false, outcome: Outcome.Completed, reason: 'completed', elapsedMs: Number(end - begin) / ms,
     initial, final, exit: { code: 0, signal: null, quiescent: true } };
   const info = { revision: manifest.revision, hostClass: hostLabel, toolchain: toolchainLabel, runOrder,
     seed: frozenPolicy.seed, workloadBytes: bytes, freshProcess: true, emptyJimCache: phases[0] === Phase.ColdImport,
@@ -65,6 +65,9 @@ export function launchFixture(options: LaunchOptions): Launch {
     processId: `process-${index}`, beginNs: String(begin), endNs: String(end),
     report: { ...report, expectedPhases: phases } };
 }
+
+function recordId(ordinal: number) { return String(ordinal).padStart(64, '0'); }
+function recordIds(retained: number) { return Array.from({ length: retained }, (_, index) => recordId(index + 1)); }
 
 function state(retained: number): HistoryState {
   return {
@@ -86,12 +89,12 @@ export function legacyHistory(): LegacyHistoryEvidence {
     const length = (checkpoints[index + 1] ?? retained) - retained;
     const entries: HistoryEntry[] = Array.from({ length }, (_, step) => ({
       command: { ...proof(step + 2, '~'), receipt: `legacy-receipt-${retained + step + 1}` },
-      predecessor: state(retained + step).head, state: state(retained + step + 1), accounting: accounting(retained + step + 1),
+      predecessor: state(retained + step).head, recordId: recordId(retained + step + 1), state: state(retained + step + 1), accounting: accounting(retained + step + 1),
     }));
     const opening = index === 0 ? Phase.ColdImport : Phase.Reopen;
     return { realm, entries, launch: launchFixture({
       index, phases: [opening, ...Array.from({ length }, () => Phase.Toggle), Phase.Shutdown],
-    }), recovered: { state: state(retained), accounting: accounting(retained), replayedRecords: retained,
+    }), recovered: { state: state(retained), accounting: accounting(retained), replayedRecords: retained, recordIds: recordIds(retained),
       derivedGenesisExecutions: retained * (retained + 1) / 2 } };
   });
   return { policy: frozenPolicy, manifest, realm, launches };
@@ -120,12 +123,12 @@ export function historyFixture(options: HistoryFixture) {
       const n = retained + step + 1;
       const input = motion ? (n % 2 ? 'l' : 'h') : '~';
       return { command: { ...proof(step + 2, input), receipt: `history-${firstIndex}-${n}` },
-        predecessor: historyState(n - 1).head, state: historyState(n), accounting: accounting(n) };
+        predecessor: historyState(n - 1).head, recordId: recordId(n), state: historyState(n), accounting: accounting(n) };
     });
     const opening = index === 0 ? Phase.ColdImport : Phase.Reopen;
     return { realm, entries, launch: launchFixture({ runOrder, bytes, index: firstIndex + index,
       phases: [opening, ...entries.map(() => motion ? Phase.Navigation : Phase.Toggle), Phase.Shutdown],
-    }), recovered: { state: historyState(retained), accounting: accounting(retained), replayedRecords: retained,
+    }), recovered: { state: historyState(retained), accounting: accounting(retained), replayedRecords: retained, recordIds: recordIds(retained),
       derivedGenesisExecutions: retained * (retained + 1) / 2 } };
   });
   return { realm, launches };

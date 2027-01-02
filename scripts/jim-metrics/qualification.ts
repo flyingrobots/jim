@@ -1,8 +1,8 @@
 import { checkCadence } from './qualification-cadence.ts';
 import type { CadenceEvidence } from './qualification-cadence.ts';
 import { EvidenceKind, Failure, Findings, frozenPolicy, hasText, sha256, VerdictStatus } from './qualification-contract.ts';
-import type { Launch, Manifest, PolicyDeclaration } from './qualification-contract.ts';
-import { checkHistory, judgeLegacyHistory } from './qualification-history.ts';
+import type { Launch, Manifest, PolicyDeclaration, ProductGuardPort } from './qualification-contract.ts';
+import { checkHistory, historyLaunches, judgeLegacyHistory } from './qualification-history.ts';
 import { HistoryMode } from './qualification-history-types.ts';
 import type { HistoryEvidence } from './qualification-history-types.ts';
 import { checkDeclaration, checkSerial } from './qualification-launch.ts';
@@ -47,7 +47,7 @@ export interface QualificationEvidence {
   trials: readonly TrialPair[];
 }
 
-export interface QualificationSource { read(): QualificationEvidence }
+export interface QualificationSource { read(): QualificationEvidence; productGuard?: ProductGuardPort }
 
 function checkCorpus(findings: Findings, corpus: CorpusEvidence) {
   const blocks = corpus.bytes / corpus.blockBytes;
@@ -62,8 +62,8 @@ function checkCorpus(findings: Findings, corpus: CorpusEvidence) {
 function launchesOf(run: SizeRun): Launch[] {
   return [
     run.mixed.mixed, run.mixed.reopened,
-    ...run.toggleHistory.launches.map(item => item.launch),
-    ...run.motionHistory.launches.map(item => item.launch),
+    ...historyLaunches(run.toggleHistory),
+    ...historyLaunches(run.motionHistory),
     run.cadence.paced, run.cadence.reopened, run.cadence.overload,
   ];
 }
@@ -72,14 +72,14 @@ function realmsOf(run: SizeRun) {
   return [run.mixed.before.realm, run.toggleHistory.realm, run.motionHistory.realm, run.cadence.before.realm, run.cadence.overloadRealm];
 }
 
-function summarizeRun(findings: Findings, run: SizeRun, manifest: Manifest, order: number) {
+function summarizeRun(findings: Findings, run: SizeRun, manifest: Manifest, order: number, productGuard?: ProductGuardPort) {
   const { corpus } = run;
   checkCorpus(findings.at('corpus'), corpus);
   const requirement = { manifest, order, bytes: corpus.bytes, sourceDigest: corpus.digest };
   const mixed = checkMixed(findings.at('mixed'), run.mixed, requirement);
-  const toggleHistory = checkHistory(findings.at('toggle-history'), { history: run.toggleHistory, manifest,
+  const toggleHistory = checkHistory(findings.at('toggle-history'), { history: run.toggleHistory, manifest, productGuard,
     requirement: { ...requirement, mode: HistoryMode.Toggle, toggledDigest: corpus.toggledDigest } });
-  const motionHistory = checkHistory(findings.at('motion-history'), { history: run.motionHistory, manifest,
+  const motionHistory = checkHistory(findings.at('motion-history'), { history: run.motionHistory, manifest, productGuard,
     requirement: { ...requirement, mode: HistoryMode.Motion, toggledDigest: null } });
   const cadence = checkCadence(findings.at('cadence'), run.cadence, requirement);
   const refusals = launchesOf(run).flatMap(launch => launch.report.rows
@@ -103,12 +103,17 @@ function regressions(runs: readonly RunResult[]) {
   });
 }
 
-function checkPair(findings: Findings, manifest: Manifest, pair: TrialPair, index: number) {
+function complete<T>(items: readonly T[], count: number) {
+  return items.length === count && Array.from({ length: count }, (_, index) =>
+    Object.hasOwn(items, index) && items[index] !== undefined && items[index] !== null).every(Boolean);
+}
+
+function checkPair(findings: Findings, manifest: Manifest, pair: TrialPair, index: number, productGuard?: ProductGuardPort) {
   const scaleFirst = index % 2 === 1;
   const sizes = scaleFirst ? [frozenPolicy.scaleBytes, frozenPolicy.controlBytes] : [frozenPolicy.controlBytes, frozenPolicy.scaleBytes];
-  findings.require(pair.trial === index + 1 && pair.runs.length === sizes.length
+  findings.require(pair.trial === index + 1 && complete(pair.runs, sizes.length)
     && pair.runs.every((run, order) => run.corpus.bytes === sizes[order]), Failure.Trial);
-  const runs = pair.runs.map((run, order) => summarizeRun(findings.at(order + 1), run, manifest, index * sizes.length + order + 1));
+  const runs = pair.runs.flatMap((run, order) => run == null ? [] : [summarizeRun(findings.at(order + 1), run, manifest, index * sizes.length + order + 1, productGuard)]);
   return { trial: pair.trial, runs, regressions: regressions(runs) };
 }
 
@@ -123,14 +128,14 @@ export class Qualification {
     const findings = new Findings();
     const { manifest, policy, trials } = evidence;
     checkDeclaration(findings, policy, manifest);
-    findings.require(trials.length === frozenPolicy.trialCount, Failure.Trial);
-    const runs = trials.flatMap(trial => trial.runs);
+    findings.require(complete(trials, frozenPolicy.trialCount), Failure.Trial);
+    const runs = trials.flatMap(trial => trial?.runs.filter(run => run != null) ?? []);
     const realms = runs.flatMap(realmsOf);
     const generators = new Set(runs.map(run => run.corpus.generatorVersion));
     findings.require(realms.every(hasText) && new Set(realms).size === realms.length, Failure.History);
     findings.require(generators.size === 1, Failure.Corpus);
-    checkSerial(findings.at('launches'), manifest, runs.flatMap(launchesOf));
-    const results = trials.map((trial, index) => checkPair(findings.at('trials').at(index + 1), manifest, trial, index));
+    checkSerial(findings.at('launches'), manifest, runs.flatMap(launchesOf), this.source.productGuard);
+    const results = trials.flatMap((trial, index) => trial == null ? [] : [checkPair(findings.at('trials').at(index + 1), manifest, trial, index, this.source.productGuard)]);
     const pass = manifest.kind === EvidenceKind.Product ? VerdictStatus.Qualified : VerdictStatus.FixturePassed;
     return { version: frozenPolicy.version, status: findings.issues.length ? VerdictStatus.Unqualified : pass,
       results, issues: findings.issues, raw: evidence };

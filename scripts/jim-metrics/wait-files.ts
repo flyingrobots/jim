@@ -37,10 +37,17 @@ async function verify(path: string, digest: string) {
   for await (const part of createReadStream(path)) hash.update(part);
   if (hash.digest('hex') !== digest) throw new RangeError('audited process topology changed');
 }
+interface ObservedRuntime { guardDigest: string; cliSha256: string; hostSha256: string; runtimeDigest: string }
+const observedRuntime = new WeakMap<Lifetimes, ObservedRuntime>();
+export function waitedRuntime(lifetimes: Lifetimes) {
+  return observedRuntime.get(lifetimes) ?? null;
+}
+
 export class DarwinWaitFiles implements Accounting {
   private readonly audit: AuditedTree;
   private readonly report: string;
   private readonly lifetimes: string;
+  private guardDigest = '';
   private identity = '';
   private verified = false;
   private command: string[] = [];
@@ -71,6 +78,7 @@ export class DarwinWaitFiles implements Accounting {
   }
   async beforeLaunch(frozen: FrozenTrial) {
     this.verified = false;
+    this.guardDigest = '';
     const { writableVolume, argv, env } = frozen.plan;
     const roots = [...this.audit.runtimeRoots, this.preload];
     if (!writableVolume || !containsPath(writableVolume, this.report) || !containsPath(writableVolume, this.lifetimes)
@@ -83,6 +91,7 @@ export class DarwinWaitFiles implements Accounting {
       || Object.keys(env).some(key => /^(NODE_OPTIONS|NODE_PATH|DYLD_|LD_)/.test(key))) throw new RangeError('changed instrumented launch');
     if (await this.seal() !== this.identity) throw new RangeError('runtime replaced before launch');
     await Promise.all([absent(this.report), absent(this.lifetimes)]);
+    this.guardDigest = frozen.digest;
     this.verified = true;
   }
   private environment() {
@@ -110,7 +119,12 @@ export class DarwinWaitFiles implements Accounting {
     const host = hosts[0];
     const complete = single === 1 && hosts.length === 1 && host !== undefined;
     if (complete) highWater.push({ pid: host, bytes: hostBytes });
-    return { complete, pids: [cli, ...hosts], highWater };
+    const lifetimes = { complete, pids: [cli, ...hosts], highWater };
+    if (complete) {
+      const { cliSha256, hostSha256, runtimeDigest } = this.audit;
+      observedRuntime.set(lifetimes, Object.freeze({ guardDigest: this.guardDigest, cliSha256, hostSha256, runtimeDigest }));
+    }
+    return lifetimes;
   }
   instrumentationPids() { return this.group ? [this.group] : []; }
 }

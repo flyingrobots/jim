@@ -22,6 +22,7 @@ export interface HistoryAccounting {
 export interface HistoryEntry {
   command: CommandProof;
   predecessor: string | null;
+  recordId: string | null;
   state: HistoryState | null;
   accounting: HistoryAccounting | null;
 }
@@ -30,6 +31,7 @@ export interface RecoveredHistory {
   state: HistoryState;
   accounting: HistoryAccounting;
   replayedRecords: number;
+  recordIds: readonly string[];
   derivedGenesisExecutions: number;
 }
 
@@ -43,6 +45,7 @@ export interface HistoryLaunch {
 export interface HistoryEvidence {
   realm: string;
   launches: readonly HistoryLaunch[];
+  failureRecovery?: HistoryLaunch;
 }
 
 export interface LegacyHistoryEvidence extends HistoryEvidence {

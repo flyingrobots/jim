@@ -1,6 +1,6 @@
-import { Failure, Obstruction } from './qualification-contract.ts';
+import { Failure } from './qualification-contract.ts';
 import type { CommandProof, Findings } from './qualification-contract.ts';
-import { count, Status } from './timing.ts';
+import { count } from './timing.ts';
 import type { TimedEvent } from './timing.ts';
 
 export const Key = Object.freeze({
@@ -49,10 +49,4 @@ export function checkAccepted(findings: Findings, proof: CommandProof, receipts:
     && typeof receipt === 'string' && receipt.trim().length > 0 && !receipts.has(receipt)
     && proof.obstruction === null, Failure.Proof);
   if (receipt) receipts.add(receipt);
-}
-
-export function matchingRefusal(row: TimedEvent, proof: CommandProof, expected: typeof Obstruction[keyof typeof Obstruction]) {
-  return proof.row === row.ordinal && row.status === Status.Refused && row.frameNs !== null && proof.obstruction === expected
-    && proof.ticks === 0 && proof.receipt === null && count(proof.invocations) && count(proof.invocationBytes)
-    && (proof.invocations > 0 ? proof.invocationBytes > 0 : proof.invocationBytes === 0);
 }

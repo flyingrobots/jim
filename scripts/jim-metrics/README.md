@@ -172,3 +172,75 @@ with the final reopen containing zero more edits. Pass the live guard port
 as the second argument for product evidence. A complete reference run can return `legacy-passed` for that early feasibility gate.
 The tiny series cannot satisfy the full qualification. Product
 measurements and independent operator review remain pending.
+
+### Reconcile the pinned Echo history
+
+For a disposable control, prepare the fixed 8 MiB HFS+ image and build the
+audited release host first. Under the canonical control root, use
+`ledger.dmg`, its mounted `mount` directory and a separate private
+`evidence` directory. Give the run a fresh empty directory under `mount`.
+Supply the exact executable hash, Echo pin from the verified build and Jim
+release identity established independently on the same fixture.
+
+```sh
+node scripts/jim-metrics/calibrate-ledger.ts "$root" "$host" "$host_sha256" "$echo_pin" "$release_id" "$realm_name"
+```
+
+The control submits two fresh toggles to the release host on `aA`, closes it
+and opens the same realm under a new guarded process. Each checked reply
+provides a frame barrier. The synthetic and disposable controls agree on
+invocations of 1,217 and 1,285 bytes, sealed images of 72, 1,406 and 2,808
+bytes and 4,286 cumulative logical bytes including genesis. Cold recovery
+validates both records. Each proposal's 117 framing bytes include an
+85-byte metadata prefix and a 32-byte record stamp. The replacement's final
+32-byte seal appears once in each logical write. Device writes, filesystem
+metadata and process timings fall outside these counts.
+
+For the guarded history witness, construct a `WalDirectory` with the
+canonical fresh realm directory. Construct one `HistoryLedger` before
+the first open with that source, the verified Echo pin, independently
+frozen release and writer PID from the guard. Retain this ledger for
+the entire run. At each independently checked complete reply:
+
+1. Pass the genesis projection's sequence, basis and null terminal to
+   `open`. Any pre-existing image refuses fresh accounting and reports its
+   byte length.
+2. Submit exactly one fresh attempt. After its successful frame, call
+   `accept(launch, frame)` before the next input. Supply the checked
+   sequence and basis and the live edit or motion terminal's order,
+   release, attempt and receipt. Match the request and projection in the
+   driver. Store the returned `recordId`, `accounting` and invocation
+   size beside that command.
+3. At a checkpoint, quiesce the current guarded process. Reopen the same
+   realm through a freshly admitted Echo process. Only after Echo returns
+   its authenticated cold projection, pass its new launch and frame to
+   `reopen`. The result contains `accounting`, independently reread
+   ordered `recordIds`, `replayedRecords` and `derivedGenesisExecutions`.
+4. On a refusal, cancellation, timeout or missing frame, call `stop()`.
+   Quiesce and cold-check the last accepted prefix. Any mismatch prevents
+   certification. A stopped ledger can check a cold prefix but cannot
+   admit more commands.
+
+The observer uses positional metadata reads of at most 85 bytes per call.
+Echo owns verification of the complete record, stamps and image seal at
+cold open. The guard owns process custody. Keep the realm exclusive to
+that guarded writer between barriers. The ledger checks pin, release,
+writer, ordinal, fence epoch, attempt, receipt and ordered record
+metadata. Its output contains byte counts and opaque stamp identities.
+`sourceDerived` counts calls to `Genesis::execute` under the pinned
+prepare, settlement and replay paths. For record `n`, each live evaluation
+visits the stored parent prefix and its new invocation. Cold recovery
+visits that prefix once per record. At 300 records, the nth command,
+session and cold recovery therefore account for 600, 90,300 and 45,150
+executions. The observer checks these formulas against record parent
+positions. On the two-toggle control, the execution model independently
+enumerates every action identity visited during prepare, settle and replay
+using the live and cold stamp sequences. Its report records that source
+basis, each ordered pass and the resulting tally. The control compares
+the tally with the derived counts. Internal host calls are modeled.
+
+At a live barrier, each replacement image has new storage. The observer
+walks the retained metadata from the fixed header and checks each length
+before reading its stamp or the next record. This takes linear metadata
+reads per barrier and skips all invocation payloads. Run the deterministic boundary cases with
+`node --test spec/jim-ledger.spec.mjs`.

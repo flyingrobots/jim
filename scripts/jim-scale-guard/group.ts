@@ -18,6 +18,10 @@ export interface Session {
   end(): void;
 }
 export interface Observer {
+  beforeLaunch?(frozen: import('./manifest.ts').FrozenTrial): Promise<void> | undefined;
+  onTimeout?(): void;
+  onRelease?(): void;
+  onUsage?(usage: import('./trial.ts').Usage): void;
   onStarted?(session: Session): void;
   onBytes?(bytes: Buffer): void;
   signal?: AbortSignal;
@@ -85,6 +89,7 @@ export async function launchGroup(inv: Invocation, observer: Observer): Promise<
         terminalPid = 0; fault = true; return;
       }
       if (observer.signal?.aborted) { signalGroup(terminalPid, killSignal); fault = true; return; }
+      observer.onRelease?.();
       child.stdin.write('GO\n');
       opened(terminalPid);
       deliver(header.subarray(start[0].length));

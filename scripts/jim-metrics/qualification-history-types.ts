@@ -45,6 +45,7 @@ export interface HistoryLaunch {
 export interface HistoryEvidence {
   realm: string;
   launches: readonly HistoryLaunch[];
+  stopped?: true;
   failureRecovery?: HistoryLaunch;
 }
 

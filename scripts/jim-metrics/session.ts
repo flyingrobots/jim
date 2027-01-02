@@ -1,4 +1,4 @@
-import { Phase, Status, Timing } from './timing.ts';
+import { Phase, Status, Timing, TimingFault } from './timing.ts';
 import type { Clock, PhaseName } from './timing.ts';
 import type { Session } from '../jim-scale-guard/group.ts';
 import { OracleFrame } from './frame.ts';
@@ -68,6 +68,6 @@ export class TerminalSession {
   }
   finish(unfinished: typeof Status.Missing | typeof Status.Timeout) {
     if (this.expected) { this.timing.finish(unfinished); this.expected = null; }
-    if (!this.closed) this.faults.push('unfinished schedule');
+    if (!this.closed) this.faults.push(TimingFault.UnfinishedSchedule);
   }
 }

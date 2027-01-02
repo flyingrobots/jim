@@ -36,21 +36,31 @@ async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Pro
   let wait = async () => {};
   const deadline = AbortSignal.timeout(ceilings.durationMs);
   const signal = observer.signal ? AbortSignal.any([deadline, observer.signal]) : deadline;
-  return runGuardedTrial({
+  const receipt = await runGuardedTrial({
     now: () => performance.now(), wait: () => wait(),
-    enforce: async () => { await store.prepare(frozen.image); await output(sandbox, [...args, '/usr/bin/true']); },
+    enforce: async () => {
+      await store.prepare(frozen.image);
+      await observer.beforeLaunch?.(structuredClone(frozen));
+      await output(sandbox, [...args, '/usr/bin/true']);
+    },
     admitted: async () => await owned() && await custody(plan, start),
     measure: () => store.measure(readStreamed()),
     onUsage: observer.onUsage,
     launch: async () => {
       const result = await launchGroup({
         argv: command, cwd: plan.cwd, env, pty: plan.terminal === 'pty', streamBytes: plan.streamBytes,
-      }, { ...observer, signal });
+      }, { ...observer, signal, onBytes: bytes => {
+        if (deadline.aborted || performance.now() - start >= ceilings.durationMs) observer.onTimeout?.();
+        else if (!signal.aborted) observer.onBytes?.(bytes);
+      } });
       wait = () => result.wait(sampleMs);
       readStreamed = result.streamed;
       return result.group;
     },
   }, signal);
+  receipt.timedOut = deadline.aborted || performance.now() - start >= ceilings.durationMs;
+  if (receipt.timedOut && receipt.reason === 'cancelled') receipt.reason = 'deadline';
+  return receipt;
 }
 export async function freezeMacTrial(input: Plan): Promise<FrozenTrial> {
   const plan = structuredClone(input);

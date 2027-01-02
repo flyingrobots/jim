@@ -35,6 +35,7 @@ export interface GuardPorts {
   launch(): Promise<Group>;
 }
 export interface Receipt {
+  timedOut?: boolean;
   outcome: string;
   reason: string;
   initial: Usage | null;

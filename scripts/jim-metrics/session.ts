@@ -21,6 +21,7 @@ export class TerminalSession {
   private readonly driver: Driver;
   private readonly stop: () => void;
   private closed = false;
+  private expired = false;
   constructor(clock: Clock, driver: Driver, stop: () => void) {
     this.timing = new Timing(clock);
     this.driver = driver;
@@ -33,7 +34,7 @@ export class TerminalSession {
   }
   attach(transport: Session) { this.transport = transport; }
   submit(gesture: Gesture, intendedNs = this.timing.now()) {
-    if (this.closed || !this.transport) throw new RangeError('terminal unavailable');
+    if (this.closed || this.expired || !this.transport) throw new RangeError('terminal unavailable');
     if (this.expected) { this.timing.miss(gesture.phase, intendedNs); return; }
     this.expected = gesture.frame;
     this.timing.start(gesture.phase, intendedNs);
@@ -45,7 +46,12 @@ export class TerminalSession {
       this.stop();
     }
   }
+  timeout() {
+    this.expired = true;
+    if (this.expected) { this.timing.finish(Status.Timeout); this.expected = null; }
+  }
   bytes(bytes: Buffer) {
+    if (this.expired) return;
     const observedNs = this.timing.now();
     if (!this.expected) { this.faults.push('unsolicited output'); this.stop(); return; }
     const status = this.expected.feed(bytes);

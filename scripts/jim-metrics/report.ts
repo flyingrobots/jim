@@ -31,7 +31,7 @@ export interface RunInfo {
 }
 export interface Verification { beginNs: number; endNs: number; readBytes: number }
 export interface Proof {
-  guard: Receipt; digest: string; rows: TimedEvent[]; memory: ReturnType<Memory['result']>; usage: Usage[];
+  expectedPhases: readonly PhaseName[]; guard: Receipt; digest: string; rows: TimedEvent[]; memory: ReturnType<Memory['result']>; usage: Usage[];
   backpressure: number[]; verification: Verification | null; errors: string[]; epochNs: string;
 }
 function verifiedReopen(rows: TimedEvent[], io: Verification | null, info: RunInfo) {
@@ -51,7 +51,9 @@ export function measureReport(info: RunInfo, proof: Proof) {
   const measured = usage.length > 1;
   const observedScratchPeakBytes = measured ? Math.max(...usage.map(u => u.data - u.logs)) : null;
   const observedLogPeakBytes = measured ? Math.max(...usage.map(u => u.logs)) : null;
-  const valid = Boolean(runInfo && guard.outcome === Outcome.Completed && guard.exit?.quiescent && measured && !errors.length
+  const ordered = proof.expectedPhases?.length === rows.length
+    && rows.every((r, i) => r.ordinal === i + 1 && r.phase === proof.expectedPhases[i]);
+  const valid = Boolean(ordered && runInfo && guard.outcome === Outcome.Completed && !guard.timedOut && guard.exit?.quiescent && measured && !errors.length
     && rows.length && rows.every(r => r.status === Status.Complete) && verifiedReopen(rows, verification, info)
     && proof.memory.coverage === Coverage.Within);
   return { version: 'jim-terminal-metrics/1', ...info, ...proof, phases, observedScratchPeakBytes, observedLogPeakBytes, valid };

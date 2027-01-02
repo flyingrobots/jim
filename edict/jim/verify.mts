@@ -5,10 +5,10 @@ import { buildCompiler } from '../replace-range/tests/compiler.mjs';
 import { compileObserver } from '../replace-range/tests/rope-static-bound.mjs';
 import { jimPrograms, prepareJim } from './build.mts';
 import { anchors, preview } from './verification-targets.mts';
+import { preflight } from '../../scripts/ci/jim-pin.ts';
 
 const concurrency = 2;
-const { ECHO_REPO, EDICT_REPO, RUST_TOOLCHAIN } = process.env;
-if (!ECHO_REPO || !EDICT_REPO || !RUST_TOOLCHAIN) throw new Error('Missing pinned Jim toolchain');
+const { echo: ECHO_REPO, edict: EDICT_REPO, rust: RUST_TOOLCHAIN } = preflight();
 const compiler = buildCompiler(EDICT_REPO, RUST_TOOLCHAIN);
 const template = prepareJim(ECHO_REPO, compileObserver(compiler));
 const pending = [...jimPrograms, anchors, preview].values();

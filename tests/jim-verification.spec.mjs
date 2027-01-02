@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,10 +11,12 @@ function verify(fault = '') {
   try {
     mkdirSync(join(root, 'schemas/edict-provider/package/v1'), { recursive: true });
     const env = { ...process.env, TMPDIR: root, ECHO_REPO: root, EDICT_REPO: root, RUST_TOOLCHAIN: 'fixture', FAULT: fault };
-    const args = ['--import', './tests/jim-compiler.mts', 'edict/jim/verify.mts'];
+    const args = ['--import', './tests/jim-compiler.mts', 'tests/jim-verification-fixture.mts'];
     const result = spawnSync(process.execPath, args, { cwd: REPO_ROOT, env, encoding: 'utf8', timeout: 30000 });
     if (result.error) throw result.error;
-    const events = readFileSync(join(root, 'events'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    const eventFile = join(root, 'events');
+    assert.ok(existsSync(eventFile), result.stderr || 'Compiler emitted no events');
+    const events = readFileSync(eventFile, 'utf8').trim().split('\n').map(line => JSON.parse(line));
     const dispatch = JSON.parse(readFileSync(join(root, 'dispatch'), 'utf8'));
     return { ...result, events, dispatch };
   } finally {

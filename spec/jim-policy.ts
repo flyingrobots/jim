@@ -299,6 +299,18 @@ test('missing command proofs retain a negative verdict and the original observat
   }
 });
 
+test('a missing overflow record or refusal proof leaves the observations unqualified', () => {
+  for (const field of ['command', 'overloadRefusal']) {
+    const { evidence, scale } = qualificationFixture();
+    const target = field === 'command' ? scale.cadence.overloadRefusal : scale.cadence;
+    assert.ok(Reflect.deleteProperty(target, field));
+    const result = verdict(evidence);
+    assert.equal(result.status, VerdictStatus.Unqualified);
+    assert.equal(result.raw, evidence);
+    assert.ok(result.issues.some(issue => issue.code === Failure.Sample));
+  }
+});
+
 test('an invalid completed entry cannot enlarge the prefix before a later refusal', () => {
   const evidence = legacyHistory();
   const launch = evidence.launches[3];

@@ -115,6 +115,10 @@ function checkOverload(findings: Findings, evidence: CadenceEvidence, requiremen
       || wake < planned || row.dispatchNs === null || wake > row.dispatchNs) located.require(false, Failure.Negative);
     else waiting.push({ wake, dispatch: row.dispatchNs });
   }
+  if (!overloadRefusal?.command) {
+    findings.require(false, Failure.Sample);
+    return { refused: 0, refusal: null, totals: proofTotal(overloadCommands) };
+  }
   const refused = checkOverflow(findings, evidence, waiting);
   return { refused: refused ? 1 : 0, refusal: overloadRefusal, totals: proofTotal([...overloadCommands, overloadRefusal.command]) };
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { modelTinyPasses, reconcileTinyPasses } from '../scripts/jim-metrics/ledger-passes.ts';
 import { HistoryLedger } from '../scripts/jim-metrics/history-ledger.ts';
 import type { MetadataFile } from '../scripts/jim-metrics/wal-metadata.ts';
 
@@ -166,6 +167,11 @@ test('the synthetic two-toggle trace matches the guarded released host byte for 
   assert.deepEqual(first.accounting, { walBytes: 1406, cumulativeLogicalWrites: 1478 });
   assert.deepEqual(second.accounting, { walBytes: 2808, cumulativeLogicalWrites: 4286 });
   assert.equal(second.commandReplacementBytes, 4214);
+  assert.ok(first.recordId && second.recordId);
+  const ids = [first.recordId, second.recordId];
+  const independent = reconcileTinyPasses(modelTinyPasses(ids, recovered.recordIds), ids);
+  assert.deepEqual(independent, second.sourceDerived);
+  assert.equal(independent.coldRecovery, recovered.derivedGenesisExecutions);
   assert.equal(recovered.replayedRecords, 2);
   assert.equal(recovered.derivedGenesisExecutions, 3);
 });
@@ -202,4 +208,18 @@ test('a resolve record or a truncated image cannot direct a metadata read into i
     } else source.image = source.image.subarray(0, 200);
     assert.throws(() => ledger.accept(launch, frame(1)), /ledger/u, fault);
   }
+});
+
+test('a longer replacement for an earlier proposal cannot move a live metadata read into its payload', () => {
+  const { source, ledger } = fresh();
+  for (const n of [1, 2]) {
+    source.append(n, 3);
+    ledger.accept(launch, frame(n));
+  }
+  source.genesis();
+  source.payloads = [];
+  source.append(1, 400);
+  source.append(2, 3);
+  source.append(3, 3);
+  assert.throws(() => ledger.accept(launch, frame(3)), /history ledger: proposal length/u);
 });

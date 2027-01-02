@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { freezeMacTrial, guardMacTrial, privateControl } from '../jim-scale-guard/macos.ts';
 import type { Session } from '../jim-scale-guard/macos.ts';
 import { Outcome } from '../jim-scale-guard/trial.ts';
+import { modelTinyPasses, reconcileTinyPasses } from './ledger-passes.ts';
 import { HistoryLedger } from './history-ledger.ts';
 import { WalDirectory } from './wal-directory.ts';
 import { LedgerError, requireLedger, walFormat } from './wal-metadata.ts';
@@ -111,7 +112,14 @@ export async function calibrateLedger(input: Inputs, sink: GuardSink = () => {})
   requireLedger(initial?.accounting.walBytes === 72 && first?.invocationBytes === 1217 && first.accounting.walBytes === 1406
     && second?.invocationBytes === 1285 && second.accounting.walBytes === 2808 && second.accounting.cumulativeLogicalWrites === 4286
     && state.recovered.replayedRecords === 2 && state.recovered.derivedGenesisExecutions === 3, 'differs from two-toggle calibration');
-  return { profile: 'disposable-control', units: 'bytes', echoPin, release, hostSha, guards: [live, cold], rows, recovered: state.recovered };
+  requireLedger(first.recordId !== null && second.recordId !== null, 'missing live stamp identities');
+  const acceptedIds = [first.recordId, second.recordId];
+  const passes = modelTinyPasses(acceptedIds, state.recovered.recordIds);
+  const tally = reconcileTinyPasses(passes, acceptedIds);
+  requireLedger(tally.nthCommand === second.sourceDerived.nthCommand && tally.session === second.sourceDerived.session
+    && tally.coldRecovery === state.recovered.derivedGenesisExecutions, 'independent execution tally mismatch');
+  const executionModel = { basis: 'pinned Echo source and verified live and cold WAL stamp identities', passes, tally };
+  return { profile: 'disposable-control', executionModel, units: 'bytes', echoPin, release, hostSha, guards: [live, cold], rows, recovered: state.recovered };
 }
 
 if (import.meta.main) {

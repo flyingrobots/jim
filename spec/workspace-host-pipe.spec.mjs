@@ -17,3 +17,10 @@ for (const binaryPath of ['/usr/bin/false', '/missing-jim-host-binary-937']) {
     }
   });
 }
+
+test('closing immediately after a failed spawn does not need an exit event', { timeout: 5000 }, async () => {
+  const { createEchoTextContractHostProcess } = await importDist('adapters', 'echo-text-contract-host-process.js');
+  const host = createEchoTextContractHostProcess({ binaryPath: '/missing-jim-host-binary-937' });
+  await host.close();
+  await host.close();
+});

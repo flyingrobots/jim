@@ -19,6 +19,11 @@ the selected file. To save a deliberate edit, type `:w` and press Enter.
 Wait for the write result before typing `:q` and pressing Enter. Confirm
 quit when prompted. On the title screen, `q` opens quit confirmation.
 
+Redirecting workspace output prints one initial frame and exits with status
+0. No file is opened, so this also works when the compiled entry point runs
+without a built Echo host. In a normal interactive terminal, `NO_COLOR=1`
+keeps the workspace interactive. Press `q`, then `y` to exit from the title screen.
+
 Use a scratch file. While an insert is pending, Jim queues further typing
 and applies it in order against each new observation. A refusal cancels
 the dependent input and any queued save. Check the buffer before retrying.

@@ -222,7 +222,9 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
         `Echo host exited (code=${String(code)}, signal=${String(signal)})${detail.length === 0 ? '' : `: ${detail}`}`,
       );
     });
-    process.once('exit', () => this.#child.kill());
+    const killHost = () => this.#child.kill();
+    process.once('exit', killHost);
+    this.#child.once('close', () => process.off('exit', killHost));
   }
 
   async openBuffer(request: EchoTextHostOpenRequest): Promise<EchoTextHostOpenOutcome> {
@@ -356,8 +358,10 @@ class EchoTextContractHostProcess implements EchoTextContractHostPort, EchoBound
       return;
     }
     await new Promise<void>((resolve) => {
-      this.#child.once('exit', () => resolve());
-      this.#child.stdin.end();
+      // A single-frame run can finish before spawn succeeds or fails.
+      // Failed spawns emit error and close, but no exit.
+      this.#child.once('close', () => resolve());
+      if (this.#child.stdin.writable) this.#child.stdin.end();
     });
   }
 

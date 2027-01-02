@@ -31,6 +31,7 @@ export interface GuardPorts {
   enforce(): Promise<void>;
   admitted(): Promise<boolean>;
   measure(): Promise<Usage>;
+  onUsage?(usage: Usage): void;
   launch(): Promise<Group>;
 }
 export interface Receipt {
@@ -60,6 +61,7 @@ class Stop extends Error {}
 async function observe(ports: GuardPorts, receipt: Receipt, signal: AbortSignal, start: number) {
   const sample = await ports.measure();
   if (!receipt.initial) receipt.initial = sample;
+  ports.onUsage?.(structuredClone(sample));
   if (!await ports.admitted()) throw new Stop('exclusive custody unavailable');
   const now = ports.now();
   if (!fits(sample, now)) throw new Stop('incomplete, stale or insufficient capacity');
@@ -91,6 +93,7 @@ export async function runGuardedTrial(ports: GuardPorts, signal: AbortSignal): P
     try {
       receipt.exit = await group.settle(!normal);
       receipt.final = await ports.measure();
+      ports.onUsage?.(structuredClone(receipt.final));
       if (!receipt.exit.quiescent) receipt.reason = 'group still active';
       else if (!fits(receipt.final, ports.now())) receipt.reason = 'final usage invalid';
       else if (normal && signal.aborted) receipt.reason = 'cancelled';

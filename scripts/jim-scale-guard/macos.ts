@@ -55,6 +55,7 @@ async function guarded(plan: Plan, observer: Observer, privateLease: () => Promi
     enforce: async () => { await store.prepare(); await output(sandbox, [...args, '/usr/bin/true']); },
     admitted: () => plan.lease.mode === privateMode ? privateLease() : custody(plan, start),
     measure: () => store.measure(readStreamed()),
+    onUsage: observer.onUsage,
     launch: async () => {
       const result = await launchGroup({
         argv: command, cwd: plan.cwd, env, pty: plan.terminal === 'pty', streamBytes: plan.streamBytes,

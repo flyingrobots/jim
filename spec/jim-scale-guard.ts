@@ -118,3 +118,16 @@ test('the backing floor reserves a whole image rewrite even when its extents are
   assert.equal((await f.run()).outcome, Outcome.Denied);
   assert.equal(f.state.launches, 0);
 });
+
+test('a failing usage observer cannot discard the final storage or child exit receipt', async () => {
+  const trial = fixture();
+  trial.ports.onUsage = sample => {
+    sample.logs = 999;
+    if (trial.state.rounds === 3) throw new RangeError('observer failed');
+  };
+  const receipt = await trial.run();
+  assert.equal(receipt.outcome, Outcome.Stopped);
+  assert.equal(receipt.reason, 'observer failed');
+  assert.deepEqual(receipt.exit, childExit);
+  assert.equal(receipt.final?.logs, usage.logs);
+});

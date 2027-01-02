@@ -1,3 +1,4 @@
+import { renderDelayMs } from './jim-metrics-delay.ts';
 import { spawn } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 
@@ -10,7 +11,7 @@ process.stdin.setRawMode(true);
 process.stdin.once('data', (input: Buffer) => host.stdin.end(input));
 host.stdout.once('data', async key => {
   process.stdout.write('frame:' + key);
-  await setTimeout(60);
+  await setTimeout(renderDelayMs);
   process.stdout.write('!');
   process.stdin.destroy();
 });

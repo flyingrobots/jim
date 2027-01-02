@@ -187,6 +187,27 @@ current/historical inventory provenance regressions, and `draft-modules.mjs
 manual guarded Docker witness: its retained compiler/provider inputs are not
 part of the CI checkout. It is not counted as full ReplaceRange acceptance.
 
+## Check the local Jim provider
+
+Before running `node edict/jim/verify.mts`, run `node scripts/ci/jim-pin.ts`
+from a clean Jim checkout. The verifier repeats this preflight before
+starting the compiler. Its JSON receipt identifies the three commits and
+the Rust toolchain without recording checkout paths.
+
+Use a private bare or no-checkout clone of Echo. Set `JIM_ECHO_ADMIN` to
+that clone and `ECHO_REPO` to its only linked worktree, detached at the
+Echo commit from `edict/replace-range/edict.toolchain-lock.json`. Keep the
+clone's primary checkout unused. Set `EDICT_REPO` to a clean Ambyte checkout
+at the lock's Edict commit and `RUST_TOOLCHAIN` to its Rust version. Use
+the rustup proxies on PATH and a separate `CARGO_TARGET_DIR` per worker.
+Local Cargo metadata uses the cached dependencies with `--locked --offline`.
+If dependencies are missing, provision them before retrying the check.
+
+The conductor owns the clone and its detached worktree until verification
+ends. Check disk headroom before building and release only owned outputs
+after all workers finish. Leave shared dependency checkouts untouched.
+GitHub Actions uses the clean, pinned `echo` checkout under its workspace.
+
 ## Parallel package checks
 
 Each PR update supersedes earlier CI for that PR. The replacement run reads

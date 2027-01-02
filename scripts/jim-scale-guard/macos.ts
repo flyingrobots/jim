@@ -41,6 +41,7 @@ async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Pro
     enforce: async () => { await store.prepare(frozen.image); await output(sandbox, [...args, '/usr/bin/true']); },
     admitted: async () => await owned() && await custody(plan, start),
     measure: () => store.measure(readStreamed()),
+    onUsage: observer.onUsage,
     launch: async () => {
       const result = await launchGroup({
         argv: command, cwd: plan.cwd, env, pty: plan.terminal === 'pty', streamBytes: plan.streamBytes,

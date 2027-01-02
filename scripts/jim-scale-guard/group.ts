@@ -18,6 +18,8 @@ export interface Session {
   end(): void;
 }
 export interface Observer {
+  beforeLaunch?(frozen: import('./manifest.ts').FrozenTrial): Promise<void> | undefined;
+  onTimeout?(): void;
   onRelease?(): void;
   onUsage?(usage: import('./trial.ts').Usage): void;
   onStarted?(session: Session): void;

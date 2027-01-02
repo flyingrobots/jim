@@ -1,3 +1,4 @@
+import type { FrozenTrial } from '../jim-scale-guard/macos.ts';
 import { output } from '../jim-scale-guard/system.ts';
 import { count } from './timing.ts';
 import type { Clock } from './timing.ts';
@@ -28,6 +29,7 @@ export function groupRss(text: string, group: number): Resident[] {
 export interface Accounting {
   // Only trusted, independent lifecycle accounting may mark this census complete.
   // The same PID across distinct lifetimes is unsupported and must invalidate it.
+  beforeLaunch?(frozen: FrozenTrial): Promise<void>;
   start?(group: number): void;
   finish(): Promise<Lifetimes>;
   instrumentationPids(): number[];
@@ -48,6 +50,7 @@ export class DarwinSampler {
     this.accounting = accounting;
     this.memory = new Memory(intervalMs * nsPerMs);
   }
+  async beforeLaunch(frozen: FrozenTrial) { await this.accounting.beforeLaunch?.(frozen); }
   start(group: number) {
     if (this.running) throw new RangeError('sampler already active');
     this.accounting.start?.(group);

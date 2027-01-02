@@ -4,6 +4,8 @@ import { mkdtemp, realpath, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { guardMacTrial, privateControl, freezeTrial, freezeMacTrial } from '../scripts/jim-scale-guard/macos.ts';
+import { sealRuntime } from '../scripts/jim-metrics/runtime-seal.ts';
+import { withMetricSchedule } from '../scripts/jim-metrics/schedule.ts';
 import { Phase, Status } from '../scripts/jim-metrics/timing.ts';
 import { OracleFrame } from '../scripts/jim-metrics/frame.ts';
 import { measureTerminal, monotonic } from '../scripts/jim-metrics/run.ts';
@@ -32,7 +34,7 @@ test('a guarded raw PTY times the final delayed byte and its OS process census e
     const time = monotonic();
     const plan = privateControl(cwd, [process.execPath, join(import.meta.dirname, 'fixtures/jim-metrics-child.ts'), String(delayMs)]);
     plan.terminal = 'pty';
-    const frozen = freezeTrial(plan);
+    const frozen = freezeTrial(withMetricSchedule(plan, [Phase.ColdImport, Phase.Toggle]));
     let pid = 0;
     const sampler = new DarwinSampler(time.now, interval, { finish: async () => noLifetimes(), instrumentationPids: () => [] });
     const guard: typeof guardMacTrial = (f, observer) => guardMacTrial(f, { ...observer, onStarted: port => {
@@ -66,20 +68,28 @@ test('a guarded raw PTY times the final delayed byte and its OS process census e
   });
 
 const mounted = process.env['JIM_METRICS_CALIBRATION_ROOT'];
-for (const extra of [false, true]) test(extra ? 'an additional short-lived child invalidates the lifetime ledger'
-  : 'a guarded two-process control accounts for the short-lived native host through exit',
+const controls = ['positive', 'extra-child', 'changed-before-launch', 'changed-at-exit'];
+for (const mode of controls) test('guarded two-process lifetime evidence: ' + mode,
   { skip: !mounted || process.platform !== 'darwin', timeout: timeout * 2 }, async () => {
     if (!mounted) throw new RangeError('missing private image root');
-    const { readFile, mkdir } = await import('node:fs/promises');
+    const extra = mode === 'extra-child';
+    const { readFile, mkdtemp, copyFile, appendFile, writeFile } = await import('node:fs/promises');
     const { createHash } = await import('node:crypto');
     const { DarwinWaitFiles } = await import('../scripts/jim-metrics/wait-files.ts');
     const cwd = join(await realpath(mounted), 'mount');
-    const directory = join(cwd, 'trial-' + process.pid + '-' + Number(extra));
-    await mkdir(directory, { mode: 0o700 });
-    const cliPath = join(import.meta.dirname, 'fixtures/jim-metrics-cli.ts');
+    const directory = await mkdtemp(join(cwd, 'trial-'));
+    const runtime = await mkdtemp(join(mounted, 'evidence/runtime-'));
+    const cliPath = join(runtime, 'jim-metrics-cli.ts');
+    const helper = join(runtime, 'jim-metrics-delay.ts');
+    await copyFile(join(import.meta.dirname, 'fixtures/jim-metrics-cli.ts'), cliPath);
+    await copyFile(join(import.meta.dirname, 'fixtures/jim-metrics-delay.ts'), helper);
+    await writeFile(join(runtime, 'package.json'), '{"type":"module"}');
+
     const hostPath = '/bin/cat';
     const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
-    const audit = { cliPath, hostPath, cliSha256: await hash(cliPath), hostSha256: await hash(hostPath) };
+    const runtimeRoots = [runtime, hostPath];
+    const runtimeDigest = (await sealRuntime(runtimeRoots)).digest;
+    const audit = { runtimeRoots, runtimeDigest, cliPath, hostPath, cliSha256: await hash(cliPath), hostSha256: await hash(hostPath) };
     const account = await DarwinWaitFiles.fresh(directory, audit);
     const instrument = account.instrument(extra ? [process.execPath, cliPath, 'extra-child'] : [process.execPath, cliPath]);
     const plan = privateControl(cwd, instrument.argv);
@@ -88,13 +98,33 @@ for (const extra of [false, true]) test(extra ? 'an additional short-lived child
     plan.inventory.backing = [mounted];
     const time = monotonic();
     const sampler = new DarwinSampler(time.now, interval, account);
+    if (mode === 'changed-before-launch') await appendFile(helper, '\n');
+    const guard: typeof guardMacTrial = async (frozen, observer) => {
+      const receipt = await guardMacTrial(frozen, observer);
+      if (mode === 'changed-at-exit') await appendFile(helper, '\n');
+      return receipt;
+    };
     const result = await measureTerminal({
-      frozen: await freezeMacTrial(plan), info, signal: AbortSignal.timeout(timeout),
+      frozen: await freezeMacTrial(withMetricSchedule(plan, [Phase.ColdImport, Phase.Toggle])), info, signal: AbortSignal.timeout(timeout),
       driver: { opening: { phase: Phase.ColdImport, frame: new OracleFrame(Buffer.from('READY')) }, onFrame: session => {
         if (session.timing.rows.length === 1) session.submit({ phase: Phase.Toggle, input: Buffer.from('~'), frame: new OracleFrame(Buffer.from('frame:~!')) });
         else session.done();
       } },
-    }, { guard: guardMacTrial, time, sampler, verification: () => null, sink: () => {} });
+    }, { guard, time, sampler, verification: () => null, sink: () => {} });
+    if (mode === 'changed-before-launch') {
+      assert.equal(result.guard.outcome, 'denied');
+      assert.match(result.guard.reason, /audited runtime differs/);
+      assert.equal(result.guard.exit, null);
+      assert.equal(result.rows.length, 0);
+      assert.equal(result.valid, false);
+      return;
+    }
+    if (mode === 'changed-at-exit') {
+      assert.equal(result.guard.outcome, 'completed');
+      assert.equal(result.memory.upperBytes, null);
+      assert.equal(result.valid, false);
+      return;
+    }
     assert.equal(result.guard.outcome, 'completed', result.guard.reason + ' ' + JSON.stringify(result.errors));
     if (extra) {
       assert.equal(result.memory.lifetimes.pids.length, 3);
@@ -106,6 +136,21 @@ for (const extra of [false, true]) test(extra ? 'an additional short-lived child
     }
     assert.equal(result.memory.lifetimes.highWater.length, 2, JSON.stringify(result.memory));
     assert.ok(result.memory.lifetimes.highWater.every(p => p.bytes > 0));
+    assert.ok(result.memory.series.length);
+    assert.deepEqual(result.memory.faults, []);
+    const peaks = new Map(result.memory.lifetimes.highWater.map(row => [row.pid, row.bytes]));
+    const discrepancies = result.memory.series.flatMap(sample => sample.processes.filter(row => {
+      const exitBytes = peaks.get(row.pid);
+      assert.ok(exitBytes, 'unaccounted PID ' + row.pid);
+      return row.bytes > exitBytes;
+    }));
+    if (discrepancies.length) {
+      assert.equal(result.memory.coverage, Coverage.Incomplete);
+      assert.equal(result.memory.upperBytes, null);
+      assert.equal(result.valid, false);
+      console.log(JSON.stringify({ digest: result.digest, discrepancies, memory: result.memory }));
+      return;
+    }
     assert.equal(result.memory.coverage, Coverage.Within, JSON.stringify(result.memory));
     assert.equal(result.valid, true);
     console.log(JSON.stringify({ version: result.version, digest: result.digest, status: result.guard.outcome, valid: result.valid,

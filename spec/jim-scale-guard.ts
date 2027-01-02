@@ -2,6 +2,35 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runGuardedTrial, ceilings, Outcome } from '../scripts/jim-scale-guard/trial.ts';
 import type { GroupExit, GuardPorts, Usage } from '../scripts/jim-scale-guard/trial.ts';
+import { guardedObserver } from '../scripts/jim-scale-guard/macos.ts';
+import type { Session } from '../scripts/jim-scale-guard/group.ts';
+
+for (const action of ['expire', 'cancel', 'continue']) {
+  test('guarded terminal input checks ' + action + ' at the write inside the frame callback', () => {
+    const deadline = 100;
+    let now = deadline - 1;
+    const controller = new AbortController();
+    const delivered: number[] = [];
+    const bytes = Uint8Array.of(126);
+    let frames = 0;
+    let held: Session | undefined;
+    const callbacks = guardedObserver({
+      onStarted: session => { held = session; },
+      onBytes: () => {
+        frames++;
+        assert.ok(held);
+        if (action === 'expire') now = deadline;
+        if (action === 'cancel') controller.abort();
+        if (action === 'continue') assert.equal(held.write(bytes), false);
+        else assert.throws(() => held?.write(bytes), /deadline|cancelled/);
+      },
+    }, controller.signal, () => now >= deadline);
+    callbacks.onStarted?.({ pid: 10, write: part => { delivered.push(...part); return false; }, end() {} });
+    callbacks.onBytes?.(Buffer.from('frame'));
+    assert.equal(frames, 1);
+    assert.deepEqual(delivered, action === 'continue' ? [126] : []);
+  });
+}
 
 const usage: Usage = {
   measuredMs: 100, build: 10, data: 20, logs: 2, free: ceilings.free + 100,

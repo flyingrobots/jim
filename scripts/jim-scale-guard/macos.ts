@@ -26,6 +26,23 @@ async function custody(plan: Plan, start: number) {
     && Array.isArray(entry['paths']) && entry['paths'].includes(lease.key) && typeof entry['remaining'] === 'number'
     && entry['remaining'] * 1000 > needed;
 }
+export function guardedObserver(observer: Observer, signal: AbortSignal, expired: () => boolean): Observer {
+  return {
+    ...observer, signal,
+    onStarted: session => observer.onStarted?.({
+      pid: session.pid, end: () => session.end(),
+      write(bytes) {
+        if (expired()) throw new Unavailable('deadline');
+        if (signal.aborted) throw new Unavailable('cancelled');
+        return session.write(bytes);
+      },
+    }),
+    onBytes: bytes => {
+      if (expired()) observer.onTimeout?.();
+      else if (!signal.aborted) observer.onBytes?.(bytes);
+    },
+  };
+}
 async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Promise<boolean>) {
   const plan = frozen.plan;
   const store = new Storage(plan);
@@ -38,6 +55,7 @@ async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Pro
   let wait = async () => {};
   const deadline = AbortSignal.timeout(ceilings.durationMs);
   const signal = observer.signal ? AbortSignal.any([deadline, observer.signal]) : deadline;
+  const expired = () => deadline.aborted || performance.now() - start >= ceilings.durationMs;
   const receipt = await runGuardedTrial({
     now: () => performance.now(), wait: () => wait(),
     enforce: async () => {
@@ -49,18 +67,16 @@ async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Pro
     measure: () => store.measure(readStreamed()),
     onUsage: usage => observer.onUsage?.(usage),
     launch: async () => {
+      observer.onLaunching?.();
       const result = await launchGroup({
         argv: command, cwd: plan.cwd, env, pty: plan.terminal === 'pty', streamBytes: plan.streamBytes,
-      }, { ...observer, signal, onBytes: bytes => {
-        if (deadline.aborted || performance.now() - start >= ceilings.durationMs) observer.onTimeout?.();
-        else if (!signal.aborted) observer.onBytes?.(bytes);
-      } });
+      }, guardedObserver(observer, signal, expired));
       wait = () => result.wait(sampleMs);
       readStreamed = result.streamed;
       return result.group;
     },
   }, signal);
-  receipt.timedOut = deadline.aborted || performance.now() - start >= ceilings.durationMs;
+  receipt.timedOut = expired();
   if (receipt.timedOut && receipt.reason === 'cancelled') receipt.reason = 'deadline';
   return receipt;
 }

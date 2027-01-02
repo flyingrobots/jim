@@ -19,7 +19,7 @@ function launchSummary(attempt: Attempt) {
   const { report } = launch;
   const { memory, guard } = report;
   const first = report.rows[0];
-  return { segment, failure, stored, digest: report.digest, elapsedMs: guard.elapsedMs, outcome: guard.outcome,
+  return { segment, failure, stored, extension: attempt.extension, digest: report.digest, elapsedMs: guard.elapsedMs, outcome: guard.outcome,
     reason: publicGuardReasons.has(guard.reason) ? guard.reason : 'other-guard-diagnostic',
     quiescent: guard.exit?.quiescent ?? null, code: guard.exit?.code ?? null, timedOut: guard.timedOut ?? null,
     openNs: completedNs(first), sourceVerification, lowerRssBytes: memory.lowerBytes, upperRssBytes: memory.upperBytes,
@@ -39,7 +39,8 @@ function summary(result: Result, product: ProductHistory) {
   const failedKey = failedSegment && failureEvent?.phase === Phase.Toggle ? failedSegment.start + failureEvent.ordinal - 1 : null;
   return { profile: historyProfile, status: failure || recoveryFailure ? VerdictStatus.Unqualified : verdict.status, frozenVerdict: verdict.status,
     policy: verdict.policy, declaration: { ...manifest, machineId: legacyDigest(manifest.machineId) },
-    failure, recoveryFailure, failedKey, accepted: verdict.accepted, issues: verdict.issues, failureRecovery: verdict.failureRecovery,
+    failure, recoveryFailure, failedSegment: result.failedSegment, failedKey, accepted: verdict.accepted,
+    issues: verdict.issues, failureRecovery: verdict.failureRecovery,
     checkpoints: verdict.checkpoints, selectedLatenciesNs: verdict.selectedLatenciesNs,
     launches: product.attempts.map(launchSummary), eventColumns: ['row', 'phase', 'status', 'intendedNs', 'dispatchNs', 'frameNs', 'decidedNs'],
     commandCosts: product.proof.costs };

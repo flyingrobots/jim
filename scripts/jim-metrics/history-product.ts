@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { guardMacTrial } from '../jim-scale-guard/macos.ts';
 import type { FrozenTrial } from '../jim-scale-guard/macos.ts';
-import { Outcome } from '../jim-scale-guard/trial.ts';
+import { Outcome, type Receipt } from '../jim-scale-guard/trial.ts';
 import { DarwinWaitFiles } from './wait-files.ts';
 import { DarwinSampler } from './darwin.ts';
 import { monotonic, measureTerminal, productGuard } from './run.ts';
@@ -21,7 +21,13 @@ import { LedgerError, requireLedger } from './wal-metadata.ts';
 import { freezeBound, retainEvidence } from './history-evidence.ts';
 
 const rssIntervalMs = 100;
+// A denial before the guard's launch hook has no group to settle. Every
+// subsequent recovery still has to acquire its own fresh admission.
+export function canReadmit(guard: Receipt, enteredLaunch: boolean) {
+  return guard.exit?.quiescent === true || (!enteredLaunch && guard.outcome === Outcome.Denied && guard.exit === null);
+}
 interface Attempt {
+  extension: HistoryDriver['extension'];
   segment: Segment; launch: Launch; sourceVerification: Verification | null; failure: string | null;
   stored: boolean; wireWriter: number | null; verifiedEntries: number;
 }
@@ -68,7 +74,7 @@ export class ProductHistory {
     return { audit: { kind: EvidenceKind.Product, guardDigest: report.digest, echoPin, release },
       processId: writer === null ? '' : String(writer), beginNs, endNs, machineId, cliSha256, hostSha256, runtimeDigest, report };
   }
-  private async measure(segment: Segment) {
+  private async measure(segment: Segment, boundary: { entered: boolean }) {
     const { manifest, evidenceDirectory } = this.config;
     const beginNs = String(process.hrtime.bigint());
     const time = monotonic();
@@ -84,7 +90,7 @@ export class ProductHistory {
       try { return observations.verification(); } catch { return null; }
     };
     const report = await measureTerminal({ frozen, driver, info, signal }, {
-      time, guard: (bound, observer) => guardMacTrial(bound, { ...observer, beforeLaunch: async checked => {
+      time, guard: (bound, observer) => guardMacTrial(bound, { ...observer, onLaunching: () => { boundary.entered = true; }, beforeLaunch: async checked => {
         await observer?.beforeLaunch?.(checked);
         if (fresh) requireLedger(new WalDirectory(this.config.wal).existingBytes() === null, 'preexisting image at launch');
       } }), sampler, verification: () => fresh ? null : verification(), sink() {},
@@ -100,17 +106,18 @@ export class ProductHistory {
       } catch { failure = 'incomplete-wire-or-source-observation'; }
     }
     const launch = this.launch(report, beginNs, String(process.hrtime.bigint()), driver.writer);
-    const attempt = { segment, launch, sourceVerification: observed, failure, stored: false, wireWriter: driver.writer, verifiedEntries: driver.entries.length };
+    const attempt = { segment, launch, sourceVerification: observed, failure, stored: false, wireWriter: driver.writer,
+      verifiedEntries: driver.entries.length, extension: driver.extension };
     this.attempts.push(attempt);
     const item = driver.recovered && { launch, realm: this.config.realm, recovered: driver.recovered, entries: driver.entries };
-    const safe = !this.signal.aborted && report.guard.exit?.quiescent === true;
-    if (safe) {
+    const safe = !this.signal.aborted && canReadmit(report.guard, boundary.entered);
+    if (safe && report.guard.exit?.quiescent) {
       // This writer receives the evidence after the timed group is quiescent. It has
       // its own admission and uses the same verified fixed-size volume.
       try {
         await retainEvidence(this.config.plan, this.image, join(directory, 'receipt.json'),
           { segment, launch, sourceVerification: observed, failure, wireWriter: driver.writer,
-            recovered: driver.recovered, entries: driver.entries, commandCosts: this.proof.costs.slice(segment.start) });
+            recovered: driver.recovered, extension: driver.extension, entries: driver.entries, commandCosts: this.proof.costs.slice(segment.start) });
         attempt.stored = true;
       } catch { attempt.failure ??= 'evidence-retention-denied'; }
     }
@@ -119,10 +126,12 @@ export class ProductHistory {
   }
   async run(segment: Segment): Promise<SegmentOutcome> {
     process.stderr.write(JSON.stringify({ phase: segment.recovery ? 'prefix-recovery' : 'segment', start: segment.start, target: segment.end }) + '\n');
-    try { return await this.measure(segment); }
+    const boundary = { entered: false };
+    try { return await this.measure(segment, boundary); }
     catch (error) {
       this.proof.stop();
-      return { item: null, safe: false, failure: error instanceof LedgerError ? error.message : 'launch-preparation-failed' };
+      return { item: null, safe: !boundary.entered && !this.signal.aborted,
+        failure: error instanceof LedgerError ? error.message : 'launch-preparation-failed' };
     }
   }
 }

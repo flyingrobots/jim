@@ -4,7 +4,8 @@ import { HistoryLedger } from './history-ledger.ts';
 import type { LedgerLaunch } from './history-ledger.ts';
 import type { HistoryObservation } from './history-observation.ts';
 import type { HistoryEntry, HistoryState, RecoveredHistory } from './qualification-history-types.ts';
-import { requireLedger } from './wal-metadata.ts';
+import { extendedRecovery } from './history-extended-recovery.ts';
+import { imageMetadata, requireLedger } from './wal-metadata.ts';
 import type { MetadataSource } from './wal-metadata.ts';
 
 export const legacyText = 'aA';
@@ -26,6 +27,9 @@ export class HistoryProof {
   private readonly release: string;
   private readonly echoPin: string;
   private ledger: HistoryLedger | null = null;
+  private genesis: string | null = null;
+  private pending: number | null = null;
+  private readonly writers = new Set<number>();
   private current: HistoryState | null = null;
   private editHead: string | null = null;
   readonly costs: (ReturnType<HistoryLedger['accept']> & { priorEditHead: string; editHead: string; attempt: string; receipt: string })[] = [];
@@ -34,7 +38,10 @@ export class HistoryProof {
     // observation before that process exists, then perform every visit on the pinned directory.
     const fresh = source.existingBytes();
     requireLedger(fresh === null, 'preexisting image');
-    this.source = { existingBytes: () => fresh, visit: inspect => source.visit(inspect) };
+    this.source = { existingBytes: () => fresh, visit: inspect => source.visit(file => {
+      this.genesis ??= imageMetadata(file).genesis;
+      return inspect(file);
+    }) };
     this.release = release;
     this.echoPin = echoPin;
   }
@@ -44,6 +51,8 @@ export class HistoryProof {
   open(event: Event, sourceDigest: string, n: number): RecoveredHistory {
     const reply = event.reply;
     requireLedger(reply.kind === 'projection' && event.requestBasis === null && event.requestSequence === null, 'expected open exchange');
+    requireLedger(!this.writers.has(event.writer), 'repeated cold writer');
+    this.writers.add(event.writer);
     const observed = state(reply, sourceDigest, n);
     const frame = { basis: reply.basis, sequence: reply.sequence, terminal: reply.evidence };
     if (this.ledger) {
@@ -64,6 +73,7 @@ export class HistoryProof {
       && (this.editHead === null || reply.edit.priorHead === this.editHead), 'disconnected edit');
     const observed = state(reply, sourceDigest, n);
     const cost = this.ledger.accept(this.launch(event), { basis: reply.basis, sequence: reply.sequence, terminal: reply.evidence });
+    this.pending = null;
     this.costs.push({ ...cost, priorEditHead: reply.edit.priorHead, editHead: reply.edit.head, attempt: reply.evidence.attempt, receipt: reply.evidence.receipt });
     const predecessor = this.current.head;
     this.current = observed;
@@ -71,6 +81,24 @@ export class HistoryProof {
     return { state: observed, accounting: cost.accounting, predecessor, recordId: cost.recordId,
       command: { row, input: Key.Toggle, inputKeys: 1, inputBytes: 1, entryFrames: 0, ticks: 1, invocations: 1,
         invocationBytes: cost.invocationBytes, receipt: reply.evidence.receipt, obstruction: null } };
+  }
+  dispatched(ordinal: number) { this.pending = ordinal; }
+  extend(event: Event, sourceDigest: string, acknowledged: number) {
+    const n = acknowledged + 1;
+    const reply = event.reply;
+    requireLedger(this.pending === n && acknowledged === this.costs.length && this.current?.retained === acknowledged
+      && this.genesis !== null && this.ledger !== null && event.requestBasis === null && event.requestSequence === null
+      && !this.writers.has(event.writer) && Number.isSafeInteger(event.writer) && event.writer > 0, 'unexpected recovery extension');
+    requireLedger(reply.kind === 'projection' && reply.evidence !== null && reply.edit !== null && reply.basis !== this.current.head
+      && reply.edit.priorHead !== reply.edit.head && (this.editHead === null || this.editHead === reply.edit.priorHead)
+      && reply.evidence.order === n && reply.evidence.release === this.release, 'unbound recovery edit');
+    const observed = state(reply, sourceDigest, n);
+    const genesis = this.genesis, terminal = reply.evidence;
+    const { recovery, extension } = this.source.visit(file => extendedRecovery(file, genesis, this.costs, terminal));
+    this.writers.add(event.writer);
+    this.pending = null;
+    this.ledger.stop();
+    return { recovered: { state: observed, ...recovery }, extension };
   }
   stop() { this.ledger?.stop(); }
 }

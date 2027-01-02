@@ -186,6 +186,7 @@ interface HistoryCheck {
 
 export function checkHistory(findings: Findings, check: HistoryCheck) {
   const { history, manifest, requirement } = check;
+  findings.require(!history.stopped, Failure.Guard);
   const starting = history.launches[0]?.recovered;
   const checkpoints: ReturnType<typeof checkpoint>[] = [];
   findings.require(starting !== undefined && hasText(history.realm) && history.launches.length === historyCheckpoints.length + 1, Failure.History);
@@ -212,9 +213,13 @@ export function checkHistory(findings: Findings, check: HistoryCheck) {
         segment.require(progress.timings.length === retained && latency.every(p => p !== undefined && p <= frozenPolicy.keyP95Ns),
           Failure.KeyLatency);
       }
-      const openingFault = findings.issues.slice(beforeOpen).some(issue =>
-        issue.code === Failure.Reopen || issue.code === Failure.SourceIO || issue.code === Failure.Import
-        || issue.code === Failure.Reference || issue.code === Failure.Identity);
+      // A completed but slow open fails the time target. Preserve the later
+      // diagnostic samples when the opening itself was verified.
+      const first = item.launch.report.rows[0];
+      const openingFault = !first || first.phase !== (retained ? Phase.Reopen : Phase.ColdImport)
+        || completedNs(first) === null || (!retained && item.launch.report.emptyJimCache !== true)
+        || findings.issues.slice(beforeOpen).some(issue => issue.code === Failure.SourceIO
+          || issue.code === Failure.Reference || issue.code === Failure.Identity);
       if (!recovered || openingFault) break;
       checkHistorySegment(segment, item, requirement, retained);
       const observed = observeHistorySegment(segment, item, requirement, progress);
@@ -226,7 +231,7 @@ export function checkHistory(findings: Findings, check: HistoryCheck) {
   const firstRefusal = firstOutcome(history, timings.length, row => row.status === Status.Refused);
   const firstFailure = firstOutcome(history, timings.length, row => row.status !== Status.Complete);
   const failureRecovery = inspectFailureRecovery(findings.at('failure-recovery'), check, { progress, failed: finalObserved,
-    required: firstFailure !== null || timings.length < frozenPolicy.acceptedHistory });
+    required: history.stopped === true || firstFailure !== null || timings.length < frozenPolicy.acceptedHistory });
   return {
     checkpoints, accepted: timings.length,
     selectedLatenciesNs: [1, ...historyCheckpoints.slice(1)].map(ordinal => ({ ordinal, latencyNs: timings[ordinal - 1] ?? null })),

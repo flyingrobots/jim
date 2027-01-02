@@ -12,13 +12,17 @@ export type RunSegment = (segment: Segment) => Promise<SegmentOutcome>;
 export async function runHistory(manifest: Manifest, realm: string, run: RunSegment, guard?: ProductGuardPort) {
   const launches: HistoryLaunch[] = [];
   const evidence: LegacyHistoryEvidence = { manifest, realm, policy: frozenPolicy, launches };
+  let failedSegment: Segment | null = null;
   let start = 0, failure: string | null = null, recoveryFailure: string | null = null;
   for (const [index, end] of [...historyCheckpoints, frozenPolicy.acceptedHistory].entries()) {
-    const result = await run({ index, start, end, recovery: false });
+    const segment = { index, start, end, recovery: false };
+    const result = await run(segment);
     if (result.item) launches.push(result.item);
     const accepted = start + (result.item?.entries.filter(entry => entry.state !== null).length ?? 0);
     failure = result.failure ?? (accepted === end && result.item ? null : 'incomplete-segment');
     if (failure) {
+      failedSegment = segment;
+      evidence.stopped = true;
       if (result.safe && launches.length) {
         const cold = await run({ index: index + 1, start: accepted, end: accepted, recovery: true });
         recoveryFailure = cold.failure;
@@ -28,5 +32,5 @@ export async function runHistory(manifest: Manifest, realm: string, run: RunSegm
     }
     start = end;
   }
-  return { failure, recoveryFailure, verdict: judgeLegacyHistory(evidence, guard) };
+  return { failure, recoveryFailure, failedSegment, verdict: judgeLegacyHistory(evidence, guard) };
 }

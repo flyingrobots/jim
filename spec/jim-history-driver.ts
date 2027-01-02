@@ -28,6 +28,16 @@ function sourceFixture() {
   const image = Buffer.concat([genesis.subarray(0, 40), proposal, Buffer.alloc(1), Buffer.alloc(32, 5), Buffer.alloc(32, 6)]);
   let bytes = Buffer.alloc(0);
   return { genesis() { bytes = genesis; }, edit() { bytes = image; },
+    extend(damage?: string) {
+      const previous = Buffer.from(image.subarray(0, -32)), next = Buffer.from(proposal);
+      next.writeBigUInt64BE(1n, 73);
+      Buffer.from(h(3), 'hex').copy(next, 41);
+      if (damage === 'genesis') previous[10] = 0xff;
+      if (damage === 'historical-stamp') previous[previous.length - 1] = 0xff;
+      if (damage === 'historical-attempt') previous[81] = 0xff;
+      if (damage === 'realm') next[1] = 0xff;
+      bytes = Buffer.concat([previous, next, Buffer.alloc(1), Buffer.alloc(32, 7), Buffer.alloc(32, 8)]);
+    },
     existingBytes: () => bytes.length || null,
     visit<T>(inspect: (file: MetadataFile) => T) { return inspect({ bytes: bytes.length, read: (p, length) => bytes.subarray(p, p + length) }); } };
 }
@@ -94,4 +104,66 @@ test('only a complete, wire-correlated refusal line counts as a refused frame', 
   }
   const wrong = new HistoryFrame(1, false, () => event(1, 17), noOp);
   assert.equal(wrong.feed(line), Status.Unmatched);
+});
+
+test('a cold no-command recovery exposes exactly one committed but unacknowledged key', () => {
+  const image = sourceFixture();
+  const proof = new HistoryProof(image, walFormat.pin, release);
+  let tick = 0;
+  const keys: string[] = [];
+  const observations = (e: HistoryEvent) => ({ sourceDigest: () => source, next: () => e,
+    verification: () => ({ beginNs: 3, endNs: 4, readBytes: 2 }) });
+  const attach = (driver: HistoryDriver) => {
+    tick = 0;
+    const port = new TerminalSession(() => ++tick, driver, () => {});
+    port.release();
+    port.attach({ pid: 1, write: b => { keys.push(Buffer.from(b).toString()); return true; }, end() {} });
+    port.bytes(Buffer.from('\x1b[?2004h'));
+    return port;
+  };
+  const live = new HistoryDriver({ index: 0, start: 0, end: 1, recovery: false }, observations(event(0,17)), proof, () => {});
+  image.genesis();
+  attach(live).bytes(Buffer.from(genesisLine));
+  image.edit();
+  proof.stop();
+  const cold = event(1,18);
+  cold.requestBasis = null;
+  cold.requestSequence = null;
+  const recovery = new HistoryDriver({ index: 1, start: 0, end: 0, recovery: true }, observations(cold), proof, () => {});
+  const port = attach(recovery);
+  port.bytes(Buffer.from(editLine));
+  assert.equal(recovery.recovered?.state.retained, 1);
+  assert.equal(recovery.extension?.recordId, Buffer.alloc(32, 5).toString('hex'));
+  assert.equal(recovery.extension?.acknowledged, 0);
+  assert.deepEqual(keys, ['~', '\x03']);
+  assert.deepEqual(recovery.entries, []);
+  assert.deepEqual(proof.costs, []);
+});
+
+test('an additional cold proposal must extend the entire acknowledged history and its last edit', () => {
+  for (const fault of ['none', 'genesis', 'historical-stamp', 'historical-attempt', 'realm', 'parent', 'terminal', 'no-pending']) {
+    const image = sourceFixture();
+    const proof = new HistoryProof(image, walFormat.pin, release);
+    image.genesis();
+    proof.open(event(0, 17), source, 0);
+    image.edit();
+    proof.accept(event(1, 17), source, 1, 2);
+    if (fault !== 'no-pending') proof.dispatched(2);
+    proof.stop();
+    image.extend(fault);
+    const cold = event(2, 18);
+    cold.requestSequence = null;
+    cold.requestBasis = null;
+    assert.ok(cold.reply.kind === 'projection' && cold.reply.edit && cold.reply.evidence);
+    Object.assign(cold.reply, { text: 'aA', register: 'A' });
+    Object.assign(cold.reply.edit, { priorHead: h(fault === 'parent' ? 0 : 101), head: h(102) });
+    Object.assign(cold.reply.evidence, { attempt: h(fault === 'terminal' ? 5 : 3), receipt: h(4) });
+    if (fault === 'none') {
+      const { recovered } = proof.extend(cold, source, 1);
+      assert.deepEqual(recovered.recordIds, [5, 7].map(byte => Buffer.alloc(32, byte).toString('hex')));
+      assert.equal(recovered.derivedGenesisExecutions, 3);
+      assert.equal(recovered.accounting.cumulativeLogicalWrites, 72 + 190 + 308);
+    } else assert.throws(() => proof.extend(cold, source, 1), /history ledger/u, fault);
+    assert.equal(proof.costs.length, 1);
+  }
 });

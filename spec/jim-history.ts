@@ -5,6 +5,8 @@ import type { Segment } from '../scripts/jim-metrics/history-control.ts';
 import { legacyHistory, launchFixture } from './fixtures/jim-policy-evidence.ts';
 import { Failure } from '../scripts/jim-metrics/qualification-contract.ts';
 import { Phase, Status } from '../scripts/jim-metrics/timing.ts';
+import { refusal } from '../scripts/jim-scale-guard/trial.ts';
+import * as product from '../scripts/jim-metrics/history-product.ts';
 
 function fixture(fault: 'refuse' | 'reset' | 'late') {
   const evidence = legacyHistory();
@@ -68,4 +70,56 @@ test('a cold reset with uncertain custody cannot dispatch a subsequent key or la
   assert.deepEqual(f.calls.map(s => s.start), [0, 10]);
   assert.equal(result.failure, 'cold-prefix-mismatch');
   assert.equal(result.verdict.failureRecovery.status, 'missing');
+});
+
+test('a denial before starting a process allows only a fresh guarded recovery', async () => {
+  const denied = refusal('exclusive custody unavailable');
+  assert.equal(product.canReadmit(denied, false), true);
+  assert.equal(product.canReadmit(denied, true), false);
+  assert.equal(product.canReadmit(refusal('unknown launch error'), true), false);
+  const f = legacyHistory(), launches: Segment[] = [];
+  const result = await runHistory(f.manifest, f.realm, async segment => {
+    launches.push(segment);
+    if (segment.index === 1) return { item: null, safe: true, failure: 'guard/denied' };
+    if (segment.index === 0) return { item: f.launches[0] ?? null, safe: true, failure: null };
+    const cold = f.launches[1];
+    assert.ok(cold);
+    return { item: { ...cold, entries: [], launch: launchFixture({ index: 2, phases: [Phase.Reopen, Phase.Shutdown] }) },
+      safe: true, failure: null };
+  });
+  assert.deepEqual(launches.at(-1), { index: 2, start: 10, end: 10, recovery: true });
+  assert.equal(result.failedSegment?.start, 10);
+  assert.equal(result.verdict.failureRecovery.status, 'proven');
+});
+
+test('failure after the final frame can independently prove its prefix without passing', async () => {
+  const f = legacyHistory();
+  const result = await runHistory(f.manifest, f.realm, async segment => {
+    const final = f.launches[4];
+    assert.ok(final);
+    if (segment.recovery) return {
+      item: { ...final, launch: launchFixture({ index: 5, phases: [Phase.Reopen, Phase.Shutdown] }) }, safe: true, failure: null,
+    };
+    return { item: f.launches[segment.index] ?? null, safe: true, failure: segment.index === 4 ? 'evidence-retention-denied' : null };
+  });
+  assert.equal(result.verdict.failureRecovery.status, 'proven');
+  assert.equal(result.verdict.failureRecovery.prefix?.accepted, 318);
+  assert.equal(result.verdict.status, 'unqualified');
+});
+
+test('a complete cold frame over the target still preserves later diagnostic observations', async () => {
+  const f = legacyHistory();
+  const late = f.launches[2];
+  assert.ok(late);
+  const delay = 31_000_000_000;
+  for (const row of late.launch.report.rows) {
+    if (row.ordinal > 1) { row.intendedNs += delay; row.dispatchNs = row.intendedNs; }
+    row.frameNs = row.decidedNs = delay + row.ordinal * 1_000_000;
+  }
+  const result = await runHistory(f.manifest, f.realm, async segment => ({
+    item: f.launches[segment.index] ?? null, safe: true, failure: null,
+  }));
+  assert.equal(result.verdict.accepted, 318);
+  assert.equal(result.verdict.status, 'unqualified');
+  assert.deepEqual(result.verdict.issues.map(issue => issue.code), [Failure.Reopen]);
 });

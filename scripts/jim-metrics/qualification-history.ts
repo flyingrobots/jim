@@ -174,7 +174,8 @@ function inspectFailureRecovery(findings: Findings, check: HistoryCheck, prefix:
   if (progress) checkRecovered(findings, item, progress, progress.timings.length);
   else findings.require(false, Failure.Recovery);
   return { status: initialFindings === findings.issues.length ? FailureRecovery.Proven : FailureRecovery.Unqualified,
-    prefix: progress ? checkpoint(item, progress.timings.length, progress.timings) : null };
+    prefix: progress && item.recovered.state.retained === progress.timings.length
+      ? checkpoint(item, progress.timings.length, progress.timings) : null };
 }
 
 interface HistoryCheck {

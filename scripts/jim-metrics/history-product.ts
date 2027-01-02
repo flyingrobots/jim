@@ -122,7 +122,9 @@ export class ProductHistory {
       } catch { attempt.failure ??= 'evidence-retention-denied'; }
     }
     if (attempt.failure) this.proof.stop();
-    return { item, safe, failure: attempt.failure };
+    const retainedGenesis = fresh && !item && safe && !!report.guard.exit?.quiescent
+      && new WalDirectory(this.config.wal).existingBytes() !== null;
+    return { item, safe, failure: attempt.failure, retainedGenesis, extension: driver.extension };
   }
   async run(segment: Segment): Promise<SegmentOutcome> {
     process.stderr.write(JSON.stringify({ phase: segment.recovery ? 'prefix-recovery' : 'segment', start: segment.start, target: segment.end }) + '\n');

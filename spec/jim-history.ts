@@ -56,6 +56,33 @@ test('the refused hundredth physical key ends editing and reopens the exact 99-c
   assert.equal(result.verdict.failureRecovery.status, 'proven');
 });
 
+test('a lost reply reports a durable extension without crediting the unacknowledged command', async () => {
+  const f = fixture('refuse');
+  const hundred = f.evidence.launches[2];
+  assert.ok(hundred);
+  const extension = { acknowledged: 99, observed: 100, recordId: 'extra', attempt: 'attempt', receipt: 'receipt', invocationBytes: 1285 };
+  const result = await runHistory(f.evidence.manifest, f.evidence.realm, async s => s.recovery
+    ? { item: { ...hundred, entries: [] }, safe: true, failure: null, extension } : f.run(s));
+  assert.equal(result.verdict.accepted, 99);
+  assert.equal(result.verdict.status, 'unqualified');
+  assert.equal(result.verdict.failureRecovery.status, 'unqualified');
+  assert.equal(result.verdict.failureRecovery.prefix, null);
+  assert.deepEqual(result.durableExtension, extension);
+});
+
+test('a settled first launch with a retained genesis gets a readmitted zero-key opening', async () => {
+  for (const retainedGenesis of [true, false]) {
+    const f = legacyHistory(), calls: Segment[] = [];
+    const result = await runHistory(f.manifest, f.realm, async segment => {
+      calls.push(segment);
+      return { item: null, safe: true, failure: 'opening-failed', retainedGenesis };
+    });
+    assert.equal(calls.length, retainedGenesis ? 2 : 1);
+    if (retainedGenesis) assert.deepEqual(calls[1], { index: 1, start: 0, end: 0, recovery: true });
+    assert.equal(result.verdict.status, 'unqualified');
+  }
+});
+
 test('a late final ten leaves every key and every checkpoint available to the frozen verdict', async () => {
   const f = fixture('late');
   const result = await runHistory(f.evidence.manifest, f.evidence.realm, f.run);

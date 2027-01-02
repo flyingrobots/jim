@@ -32,6 +32,14 @@ for (const action of ['expire', 'cancel', 'continue']) {
   });
 }
 
+test('terminal release checks elapsed time again after synchronous preparation', () => {
+  let expired = false;
+  const guarded = guardedObserver({ onRelease: () => { expired = true; } }, new AbortController().signal, () => expired);
+  assert.throws(() => guarded.onRelease?.(), /deadline/);
+  const cancelled = guardedObserver({}, AbortSignal.abort(), () => false);
+  assert.throws(() => cancelled.onRelease?.(), /cancelled/);
+});
+
 const usage: Usage = {
   measuredMs: 100, build: 10, data: 20, logs: 2, free: ceilings.free + 100,
   pendingData: 60, pendingLogs: 10, pendingBacking: 60, backing: [{ path: '/', bytes: ceilings.free + 100 }], quotaFree: null, pressure: false,

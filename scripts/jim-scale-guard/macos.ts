@@ -27,13 +27,21 @@ async function custody(plan: Plan, start: number) {
     && entry['remaining'] * 1000 > needed;
 }
 export function guardedObserver(observer: Observer, signal: AbortSignal, expired: () => boolean): Observer {
+  function checkInput() {
+    if (expired()) throw new Unavailable('deadline');
+    if (signal.aborted) throw new Unavailable('cancelled');
+  }
   return {
     ...observer, signal,
+    onRelease() {
+      checkInput();
+      observer.onRelease?.();
+      checkInput();
+    },
     onStarted: session => observer.onStarted?.({
       pid: session.pid, end: () => session.end(),
       write(bytes) {
-        if (expired()) throw new Unavailable('deadline');
-        if (signal.aborted) throw new Unavailable('cancelled');
+        checkInput();
         return session.write(bytes);
       },
     }),

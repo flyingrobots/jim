@@ -40,7 +40,7 @@ function summary(result: Result, product: ProductHistory) {
   return { profile: historyProfile, status: failure || recoveryFailure ? VerdictStatus.Unqualified : verdict.status, frozenVerdict: verdict.status,
     policy: verdict.policy, declaration: { ...manifest, machineId: legacyDigest(manifest.machineId) },
     failure, recoveryFailure, failedSegment: result.failedSegment, failedKey, accepted: verdict.accepted,
-    issues: verdict.issues, failureRecovery: verdict.failureRecovery,
+    issues: verdict.issues, failureRecovery: verdict.failureRecovery, durableExtension: result.durableExtension,
     checkpoints: verdict.checkpoints, selectedLatenciesNs: verdict.selectedLatenciesNs,
     launches: product.attempts.map(launchSummary), eventColumns: ['row', 'phase', 'status', 'intendedNs', 'dispatchNs', 'frameNs', 'decidedNs'],
     commandCosts: product.proof.costs };

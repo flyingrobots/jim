@@ -73,6 +73,11 @@ This path accepts one key at a time. It rejects bracketed paste, ambiguous
 input, unsupported commands and edits at a non-ASCII character.
 An unmarked pasted character can act as a key, including `x`, `~` or `.`.
 
+To try cursor motion, use a separate file that starts with two ASCII
+characters. Press `l` as the first command in a fresh session to move to
+byte one. That position survives a restart. Further movement and editing
+from byte one are unsupported.
+
 **Earlier recovery logs require the original Jim release.** This build
 refuses them. Keep the original checkout, recovery directory and source
 file intact. To try this release, use a fresh checkout and a copy of the
@@ -118,32 +123,45 @@ A key can still fail, for example when repeat has no previous change.
 
 ## Current posture
 
-The active goalpost is [Jim.edict](https://github.com/flyingrobots/jim/issues/295).
-The [launcher](src/main.ts) selects a session before editing begins.
-The [workspace](docs/jim-component-ownership.md#workspace-and-browser-sessions)
-uses the TypeScript command planner and the native Echo contract dispatcher.
-The separate jim-warpspace project stays retired.
+Jim completed the [Jim.edict cutover](https://github.com/flyingrobots/jim/issues/295)
+for [direct-file sessions](#direct-file-session). With a file argument, the
+[launcher](src/main.ts) opens the [terminal adapter](src/adapters/jim-terminal.ts),
+which accepts one UTF-8 leaf of up to 4,096 bytes. Jim’s verified packages
+interpret physical input. Echo settles each change and returns evidence.
+Reopening the unchanged source with the same release and recovery log
+restores the projection and receipt. Edits leave the source file untouched.
 
-With a file argument, Jim forwards physical input to the verified observer.
-Jim’s packages choose the edit. Echo admits the event, settles the change and
-returns evidence. A fresh host recovers the same projection and receipt.
-[DX-934](docs/design/DX-934.md) supersedes the workspace removal in
-[DX-0298](docs/design/0298-observer-cutover.md). The direct-file protocol
-retains its isolation.
+Without a file, the launcher opens the
+[workspace](docs/jim-component-ownership.md#workspace-and-browser-sessions).
+[DX-934](docs/design/DX-934.md) superseded the workspace removal in
+[DX-0298](docs/design/0298-observer-cutover.md) and restored the TypeScript
+command planner and native Echo contract dispatcher. The two sessions keep
+separate recovery logs. The jim-warpspace project stays retired.
 
 The [native session](docs/echo-application-hosting-guide.md#toggle-two-selected-letters)
 can toggle two selected ASCII letters in one reading. Interactive
 selection remains outside the direct-file terminal protocol.
 
-The standalone rope and bounded-read proofs exercise independent
-operations. They do not add editor commands. `npm run build:web` builds a local
-browser module. The public site build still produces a static notice.
+[Native two-leaf tests](native/jedit-echo-host/tests/jim_branch.rs) read
+across a leaf boundary and recover one initial `l` motion. They also show
+that Jim refuses a second step and a two-leaf `x` deletion. The terminal
+still limits imports to one leaf.
+
+`npm run build:web` builds a local browser module. The public site build
+still produces a static notice.
 
 ### Roadmap
 
-Extend the verified observer with more commands, then prove export and
-provenance against retained history. The product goals below describe the
-target. The direct-file observer supports `x`, `~` and `.` at the start of the buffer.
+Today the direct-file terminal supports one initial `l` step and edits at
+byte zero with `x`, `~` and `.`. Ctrl-D, Ctrl-T and Ctrl-R record a pair of
+changes for replay with `@`.
+
+The [large-file milestone](https://github.com/flyingrobots/jim/issues/987)
+requires [#920](https://github.com/flyingrobots/jim/issues/920) to prove
+native two-leaf editing through a restart. Then
+[#252](https://github.com/flyingrobots/jim/issues/252) must prove navigation,
+editing and recovery on a 1 GiB file in the real terminal. Export and
+provenance against retained history remain separate goals.
 
 ### Hard gates
 

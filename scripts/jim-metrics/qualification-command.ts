@@ -28,6 +28,8 @@ export interface ProofCount {
 export function proofTotal(commands: readonly CommandProof[]) {
   const sum: ProofCount = { inputKeys: 0, inputBytes: 0, entryFrames: 0, ticks: 0, invocations: 0, invocationBytes: 0 };
   for (const command of commands) {
+    // The caller records missing observations as failures. Only sum observed proofs.
+    if (!command) continue;
     sum.inputKeys += command.inputKeys;
     sum.inputBytes += command.inputBytes;
     sum.entryFrames += command.entryFrames;

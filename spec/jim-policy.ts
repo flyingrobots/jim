@@ -257,6 +257,20 @@ test('an overload label on serial timing is no evidence of a waiting key and sta
   assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Negative));
 });
 
+test('overload must refuse the first overflow even if only one key waits at the recorded refusal', () => {
+  const { evidence, scale } = qualificationFixture();
+  const rows = scale.cadence.overload.report.rows;
+  const first = rows[1], second = rows[2], third = rows[3];
+  assert.ok(first && second && third);
+  // Both later keys wait from 201 to 251 ms. At 301 ms only the third still waits.
+  first.frameNs = first.decidedNs = 251 * ms;
+  second.dispatchNs = 251 * ms;
+  second.frameNs = second.decidedNs = 351 * ms;
+  third.dispatchNs = 351 * ms;
+  third.frameNs = third.decidedNs = 352 * ms;
+  assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Negative));
+});
+
 test('the cadence timestamps establish how many keys waited concurrently', () => {
   const { evidence, scale } = qualificationFixture();
   const rows = scale.cadence.paced.report.rows;
@@ -270,6 +284,19 @@ test('the cadence timestamps establish how many keys waited concurrently', () =>
   third.frameNs = third.decidedNs = clock + 2 * ms;
   scale.cadence.queuedPeak = 1;
   assert.ok(verdict(evidence).issues.some(issue => issue.code === Failure.Cadence));
+});
+
+test('missing command proofs retain a negative verdict and the original observations', () => {
+  for (const mode of ['mixed', 'paced', 'overload']) {
+    const { evidence, scale } = qualificationFixture();
+    const list = mode === 'mixed' ? scale.mixed.events
+      : mode === 'paced' ? scale.cadence.commands : scale.cadence.overloadCommands;
+    assert.ok(Reflect.deleteProperty(list, '1'));
+    const result = verdict(evidence);
+    assert.equal(result.status, VerdictStatus.Unqualified);
+    assert.equal(result.raw, evidence);
+    assert.ok(result.issues.some(issue => issue.code === Failure.Sample));
+  }
 });
 
 test('an invalid completed entry cannot enlarge the prefix before a later refusal', () => {

@@ -22,6 +22,10 @@ function waitingAt(intervals: readonly WaitingInterval[], time: number) {
   return intervals.filter(item => item.wake <= time && time < item.dispatch).length;
 }
 
+function peakWaiting(intervals: readonly WaitingInterval[]) {
+  return intervals.reduce((peak, item) => Math.max(peak, waitingAt(intervals, item.wake)), 0);
+}
+
 export interface CadenceEvidence {
   paced: Launch;
   reopened: Launch;
@@ -68,7 +72,7 @@ function checkSlots(findings: Findings, evidence: CadenceEvidence) {
   for (const [index, command] of commands.entries()) {
     const row = paced.report.rows[index + 1];
     const located = findings.at(index + 1);
-    if (!row) { located.require(false, Failure.Sample); continue; }
+    if (!row || !command) { located.require(false, Failure.Sample); continue; }
     checkInput(located, command, row, scheduled(index));
     checkAccepted(located, command, receipts);
     located.require(firstNs !== undefined && row.intendedNs === firstNs + index * frozenPolicy.cadenceIntervalNs, Failure.Cadence);
@@ -82,7 +86,7 @@ function checkSlots(findings: Findings, evidence: CadenceEvidence) {
     dispatch.push(row.frameNs - row.dispatchNs);
     intended.push(row.frameNs - row.intendedNs);
   }
-  const queuePeak = waiting.reduce((peak, item) => Math.max(peak, waitingAt(waiting, item.wake)), 0);
+  const queuePeak = peakWaiting(waiting);
   findings.require(queuePeak <= 1 && queuePeak === evidence.queuedPeak, Failure.Cadence);
   const p95 = ranks(intended)?.p95;
   findings.require(intended.length === frozenPolicy.cadenceKeys && p95 !== undefined && p95 <= frozenPolicy.keyP95Ns, Failure.KeyLatency);
@@ -103,7 +107,7 @@ function checkOverload(findings: Findings, evidence: CadenceEvidence, requiremen
   for (const [index, command] of overloadCommands.entries()) {
     const row = overload.report.rows[index + 1], wake = overloadWakeNs[index];
     const located = findings.at(index + 1);
-    if (!row) { located.require(false, Failure.Sample); continue; }
+    if (!row || !command) { located.require(false, Failure.Sample); continue; }
     checkInput(located, command, row, scheduled(index));
     checkAccepted(located, command, receipts);
     const planned = first === undefined ? null : first + index * frozenPolicy.cadenceIntervalNs;
@@ -126,7 +130,7 @@ function checkOverflow(findings: Findings, evidence: CadenceEvidence, waiting: r
   const planned = first === undefined ? null : first + refusedSlot * frozenPolicy.cadenceIntervalNs;
   const saturated = wake !== undefined && count(wake) && planned !== null && intendedNs === planned
     && wake >= planned && count(visibleNs) && visibleNs >= wake && pending.length === 1
-    && waitingAt(waiting, wake) === 1 && waitingAt(waiting, visibleNs) === 1;
+    && peakWaiting(waiting) === 1 && waitingAt(waiting, wake) === 1 && waitingAt(waiting, visibleNs) === 1;
   const { input } = scheduled(refusedSlot);
   const visible = command.row === overloadKeys + 1 && command.input === input && command.inputKeys === input.length
     && command.inputBytes === input.length && command.entryFrames === 0 && command.obstruction === Obstruction.Overflow

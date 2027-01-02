@@ -12,6 +12,7 @@ related:
   - ../README.md
   - design/0298-observer-cutover.md
   - design/DX-934.md
+  - design/DX-951.md
 ---
 
 # Jim: Components, Responsibilities, and Ownership
@@ -1115,6 +1116,40 @@ nor accepts a host basis. Missing comparison material obstructs only
 operations that depend on it. The terminal has no new settlement command.
 This implements the retention portion of
 [DL-0159](design/0159-edict-rope-representation.md#retained-material).
+
+### Planned direct-file scale profile
+
+[DX-951](design/DX-951.md) extends the bounded-read and state-only motion
+proofs in [DX-913](design/DX-913.md) and [DX-921](design/DX-921.md).
+The storage direction is accepted and the scale runtime remains planned.
+The scale release will bind immutable page and summary encodings, the
+root commitment, verified packages, codecs and exact effect grants.
+An established realm needs its original compatible release to reopen.
+Collapse to one leaf or empty preserves the scale release identity.
+
+Each selected continuation will have one canonical Echo head that
+commits to an ordered tree of immutable subropes. Jim will interpret
+physical input. The verified `jedit.text` law will authenticate an ordered
+occurrence and its absolute position against the live root, then derive
+any rewrite. Equal content may share a page ID at different positions.
+Ambyte will verify the law and applicable footprint. Jedit will render a
+bounded checked observation. The immutable material adapter will fetch,
+stage, seal and retain pages. Echo will select the head.
+
+The native import verifier will bind the complete ordered sealed tree
+to the stable read-only source before genesis. A fenced publication will
+revalidate the basis, release, candidate and durable dependencies and
+settle the head, Jim state and terminal evidence in one Echo Tick. On
+uncertain publication, recovery under the fence precedes reclamation.
+[Retention](#graph-backed-rope-compaction-policy) includes all retained
+committed roots, even before acknowledgment, and any dependencies still
+needed for an unresolved outcome.
+
+A recovered edit will advance the session's text history. A future
+`:w` will freeze a selected head in Keep and witness a private path
+binding. Its saved byte identity is independent of rope shape. Filesystem
+export is a separate WARP Drive operation. Scale editing in this cycle
+preserves the private saved name and the POSIX source.
 
 ## Graph-backed rope compaction policy
 

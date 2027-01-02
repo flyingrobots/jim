@@ -111,6 +111,7 @@ A key can still fail, for example when repeat has no previous change.
 - [Command catalog design](docs/design/0183-command-catalog.md) defines the command discovery boundary.
 - [Architecture](ARCHITECTURE.md) defines the layer boundaries.
 - [Component ownership](docs/jim-component-ownership.md) assigns responsibility for command semantics and settlement.
+- [Direct-file scale design](docs/design/DX-951.md) specifies the planned path from two leaves through 1 GiB.
 - [End-to-end checks](docs/jedit-echo-end-to-end.md) cover the host, compiler and replay.
 - [Restart witness](docs/design/0251-restart-witness.md) covers native recovery with and without export.
 - [Key redelivery](docs/design/0086-key-redelivery.md) describes retries after writer termination.

@@ -1,6 +1,6 @@
 export const Phase = Object.freeze({
   ColdImport: 'cold-import', Reopen: 'reopen', Navigation: 'navigation', Toggle: 'toggle',
-  Deletion: 'deletion', Shutdown: 'shutdown', Positioning: 'positioning', Warmup: 'warmup',
+  Deletion: 'deletion', Shutdown: 'shutdown', Positioning: 'positioning', Warmup: 'warmup', Final: 'final-move',
 });
 export type PhaseName = typeof Phase[keyof typeof Phase];
 export const Status = Object.freeze({
@@ -8,6 +8,7 @@ export const Status = Object.freeze({
   Timeout: 'timeout', Missing: 'missing-frame', Unmatched: 'unmatched', WriteFailed: 'write-failed',
 });
 export type Disposition = typeof Status[keyof typeof Status];
+export const TimingFault = Object.freeze({ UnfinishedSchedule: 'unfinished schedule' });
 export interface TimedEvent {
   ordinal: number; phase: PhaseName; intendedNs: number; dispatchNs: number | null; frameNs: number | null;
   decidedNs: number | null; status: Disposition;

@@ -45,7 +45,7 @@ async function guarded(frozen: FrozenTrial, observer: Observer, owned: () => Pro
     },
     admitted: async () => await owned() && await custody(plan, start),
     measure: () => store.measure(readStreamed()),
-    onUsage: observer.onUsage,
+    onUsage: usage => observer.onUsage?.(usage),
     launch: async () => {
       const result = await launchGroup({
         argv: command, cwd: plan.cwd, env, pty: plan.terminal === 'pty', streamBytes: plan.streamBytes,
